@@ -1,0 +1,147 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>wemustactnow.ai signatures</title>
+<style>
+  .viz-root {
+    color-scheme: light;
+    --surface-1:#fcfcfb; --page:#f9f9f7;
+    --ink-1:#0b0b0b; --ink-2:#52514e; --ink-3:#898781;
+    --grid:#e1e0d9; --axis:#c3c2b7; --border:rgba(11,11,11,0.10);
+    --accent:#2a78d6; --accent-soft:rgba(42,120,214,0.16);
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: var(--page); color: var(--ink-1);
+    max-width: 860px; margin: 0 auto; padding: 24px 16px 48px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) .viz-root {
+      color-scheme: dark;
+      --surface-1:#1a1a19; --page:#0d0d0d;
+      --ink-1:#ffffff; --ink-2:#c3c2b7; --ink-3:#898781;
+      --grid:#2c2c2a; --axis:#383835; --border:rgba(255,255,255,0.10);
+      --accent:#3987e5; --accent-soft:rgba(57,135,229,0.22);
+    }
+  }
+  :root[data-theme="dark"] .viz-root {
+    color-scheme: dark;
+    --surface-1:#1a1a19; --page:#0d0d0d;
+    --ink-1:#ffffff; --ink-2:#c3c2b7; --ink-3:#898781;
+    --grid:#2c2c2a; --axis:#383835; --border:rgba(255,255,255,0.10);
+    --accent:#3987e5; --accent-soft:rgba(57,135,229,0.22);
+  }
+  body { margin:0; background: var(--page); }
+  .viz-root h1 { font-size: 22px; margin: 0 0 4px; }
+  .viz-root .sub { color: var(--ink-2); margin: 0 0 20px; font-size: 14px; }
+  .kpis { display:grid; grid-template-columns: repeat(auto-fit, minmax(150px,1fr)); gap:12px; margin-bottom:20px; }
+  .kpi { background:var(--surface-1); border:1px solid var(--border); border-radius:10px; padding:14px 16px; }
+  .kpi-v { font-size: 34px; font-weight: 700; line-height:1.1; }
+  .kpi-l { color: var(--ink-2); font-size: 13px; margin-top:2px; }
+  .card { background:var(--surface-1); border:1px solid var(--border); border-radius:10px; padding:16px 18px; margin-bottom:20px; }
+  .card h2 { font-size:15px; margin:0 0 12px; }
+  .row { display:flex; align-items:center; gap:10px; padding:2px 0; }
+  .row:hover .fill { opacity:.8; }
+  .lbl { flex: 0 0 200px; font-size:13px; color:var(--ink-1);
+         white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-align:right; }
+  .track { flex:1; height:16px; }
+  .fill { display:block; height:100%; background:var(--accent); border-radius:0 4px 4px 0; min-width:2px; }
+  .val { flex:0 0 52px; font-size:12.5px; color:var(--ink-2); font-variant-numeric: tabular-nums; }
+  svg { width:100%; height:auto; display:block; }
+  .grid { stroke:var(--grid); stroke-width:1; }
+  .axis { stroke:var(--axis); stroke-width:1; }
+  .tick { fill:var(--ink-3); font-size:11px; }
+  .line { fill:none; stroke:var(--accent); stroke-width:2; stroke-linejoin:round; }
+  .area { fill:var(--accent-soft); }
+  .hit { fill:transparent; }
+  .hit:hover { fill:var(--accent); fill-opacity:.35; }
+  #tip { position:fixed; pointer-events:none; background:var(--ink-1); color:var(--page);
+         font-size:12.5px; padding:5px 9px; border-radius:6px; display:none; z-index:9; max-width:340px; }
+  .foot { color:var(--ink-3); font-size:12.5px; }
+  .scroll { overflow-x:auto; }
+</style>
+<div class="viz-root">
+  <h1>wemustactnow.ai — signature tracker</h1>
+  <p class="sub">Aggregate distribution of signatories · generated 2026-07-15 · classification by AI agent</p>
+  
+    <div class="kpis">
+      <div class="kpi"><div class="kpi-v">1770</div><div class="kpi-l">active signatures</div></div>
+      <div class="kpi"><div class="kpi-v">+1770</div><div class="kpi-l">new today</div></div>
+      <div class="kpi"><div class="kpi-v">73</div><div class="kpi-l">countries identified</div></div>
+      <div class="kpi"><div class="kpi-v">52%</div><div class="kpi-l">from academia</div></div>
+    </div>
+  
+  <section class="card">
+    <h2>Affiliation category</h2>
+    <div class="row" data-tip="Academia: 924 (52.2%)"><span class="lbl">Academia</span><span class="track"><span class="fill" style="width:100.00%"></span></span><span class="val">924</span></div>
+<div class="row" data-tip="Industry: 468 (26.4%)"><span class="lbl">Industry</span><span class="track"><span class="fill" style="width:50.65%"></span></span><span class="val">468</span></div>
+<div class="row" data-tip="Nonprofit: 137 (7.7%)"><span class="lbl">Nonprofit</span><span class="track"><span class="fill" style="width:14.83%"></span></span><span class="val">137</span></div>
+<div class="row" data-tip="Independent: 84 (4.7%)"><span class="lbl">Independent</span><span class="track"><span class="fill" style="width:9.09%"></span></span><span class="val">84</span></div>
+<div class="row" data-tip="Unknown: 77 (4.4%)"><span class="lbl">Unknown</span><span class="track"><span class="fill" style="width:8.33%"></span></span><span class="val">77</span></div>
+<div class="row" data-tip="Government: 41 (2.3%)"><span class="lbl">Government</span><span class="track"><span class="fill" style="width:4.44%"></span></span><span class="val">41</span></div>
+<div class="row" data-tip="Retired: 20 (1.1%)"><span class="lbl">Retired</span><span class="track"><span class="fill" style="width:2.16%"></span></span><span class="val">20</span></div>
+<div class="row" data-tip="Student: 19 (1.1%)"><span class="lbl">Student</span><span class="track"><span class="fill" style="width:2.06%"></span></span><span class="val">19</span></div>
+  </section>
+  <section class="card">
+    <h2>Country of affiliation — top 20</h2>
+    <div class="row" data-tip="United States: 584 (33.0%)"><span class="lbl">United States</span><span class="track"><span class="fill" style="width:100.00%"></span></span><span class="val">584</span></div>
+<div class="row" data-tip="Unknown: 454 (25.6%)"><span class="lbl">Unknown</span><span class="track"><span class="fill" style="width:77.74%"></span></span><span class="val">454</span></div>
+<div class="row" data-tip="United Kingdom: 103 (5.8%)"><span class="lbl">United Kingdom</span><span class="track"><span class="fill" style="width:17.64%"></span></span><span class="val">103</span></div>
+<div class="row" data-tip="Canada: 74 (4.2%)"><span class="lbl">Canada</span><span class="track"><span class="fill" style="width:12.67%"></span></span><span class="val">74</span></div>
+<div class="row" data-tip="Germany: 57 (3.2%)"><span class="lbl">Germany</span><span class="track"><span class="fill" style="width:9.76%"></span></span><span class="val">57</span></div>
+<div class="row" data-tip="Italy: 53 (3.0%)"><span class="lbl">Italy</span><span class="track"><span class="fill" style="width:9.08%"></span></span><span class="val">53</span></div>
+<div class="row" data-tip="France: 34 (1.9%)"><span class="lbl">France</span><span class="track"><span class="fill" style="width:5.82%"></span></span><span class="val">34</span></div>
+<div class="row" data-tip="Switzerland: 33 (1.9%)"><span class="lbl">Switzerland</span><span class="track"><span class="fill" style="width:5.65%"></span></span><span class="val">33</span></div>
+<div class="row" data-tip="Brazil: 30 (1.7%)"><span class="lbl">Brazil</span><span class="track"><span class="fill" style="width:5.14%"></span></span><span class="val">30</span></div>
+<div class="row" data-tip="India: 25 (1.4%)"><span class="lbl">India</span><span class="track"><span class="fill" style="width:4.28%"></span></span><span class="val">25</span></div>
+<div class="row" data-tip="Spain: 24 (1.4%)"><span class="lbl">Spain</span><span class="track"><span class="fill" style="width:4.11%"></span></span><span class="val">24</span></div>
+<div class="row" data-tip="Netherlands: 22 (1.2%)"><span class="lbl">Netherlands</span><span class="track"><span class="fill" style="width:3.77%"></span></span><span class="val">22</span></div>
+<div class="row" data-tip="Austria: 18 (1.0%)"><span class="lbl">Austria</span><span class="track"><span class="fill" style="width:3.08%"></span></span><span class="val">18</span></div>
+<div class="row" data-tip="South Korea: 17 (1.0%)"><span class="lbl">South Korea</span><span class="track"><span class="fill" style="width:2.91%"></span></span><span class="val">17</span></div>
+<div class="row" data-tip="Sweden: 15 (0.8%)"><span class="lbl">Sweden</span><span class="track"><span class="fill" style="width:2.57%"></span></span><span class="val">15</span></div>
+<div class="row" data-tip="Ireland: 14 (0.8%)"><span class="lbl">Ireland</span><span class="track"><span class="fill" style="width:2.40%"></span></span><span class="val">14</span></div>
+<div class="row" data-tip="Japan: 14 (0.8%)"><span class="lbl">Japan</span><span class="track"><span class="fill" style="width:2.40%"></span></span><span class="val">14</span></div>
+<div class="row" data-tip="Australia: 14 (0.8%)"><span class="lbl">Australia</span><span class="track"><span class="fill" style="width:2.40%"></span></span><span class="val">14</span></div>
+<div class="row" data-tip="Colombia: 13 (0.7%)"><span class="lbl">Colombia</span><span class="track"><span class="fill" style="width:2.23%"></span></span><span class="val">13</span></div>
+<div class="row" data-tip="Mexico: 12 (0.7%)"><span class="lbl">Mexico</span><span class="track"><span class="fill" style="width:2.05%"></span></span><span class="val">12</span></div>
+  </section>
+  <section class="card">
+    <h2>Most common affiliations — top 20</h2>
+    <div class="row" data-tip="Stanford University: 42 (2.4%)"><span class="lbl">Stanford University</span><span class="track"><span class="fill" style="width:100.00%"></span></span><span class="val">42</span></div>
+<div class="row" data-tip="University of Toronto: 25 (1.4%)"><span class="lbl">University of Toronto</span><span class="track"><span class="fill" style="width:59.52%"></span></span><span class="val">25</span></div>
+<div class="row" data-tip="Harvard University: 20 (1.1%)"><span class="lbl">Harvard University</span><span class="track"><span class="fill" style="width:47.62%"></span></span><span class="val">20</span></div>
+<div class="row" data-tip="MIT: 19 (1.1%)"><span class="lbl">MIT</span><span class="track"><span class="fill" style="width:45.24%"></span></span><span class="val">19</span></div>
+<div class="row" data-tip="Anthropic: 12 (0.7%)"><span class="lbl">Anthropic</span><span class="track"><span class="fill" style="width:28.57%"></span></span><span class="val">12</span></div>
+<div class="row" data-tip="University of Chicago: 11 (0.6%)"><span class="lbl">University of Chicago</span><span class="track"><span class="fill" style="width:26.19%"></span></span><span class="val">11</span></div>
+<div class="row" data-tip="Columbia University: 10 (0.6%)"><span class="lbl">Columbia University</span><span class="track"><span class="fill" style="width:23.81%"></span></span><span class="val">10</span></div>
+<div class="row" data-tip="OpenAI: 10 (0.6%)"><span class="lbl">OpenAI</span><span class="track"><span class="fill" style="width:23.81%"></span></span><span class="val">10</span></div>
+<div class="row" data-tip="Harvard Business School: 9 (0.5%)"><span class="lbl">Harvard Business School</span><span class="track"><span class="fill" style="width:21.43%"></span></span><span class="val">9</span></div>
+<div class="row" data-tip="University of California, Berkeley: 9 (0.5%)"><span class="lbl">University of California, Berkeley</span><span class="track"><span class="fill" style="width:21.43%"></span></span><span class="val">9</span></div>
+<div class="row" data-tip="University of Oxford: 9 (0.5%)"><span class="lbl">University of Oxford</span><span class="track"><span class="fill" style="width:21.43%"></span></span><span class="val">9</span></div>
+<div class="row" data-tip="Microsoft: 9 (0.5%)"><span class="lbl">Microsoft</span><span class="track"><span class="fill" style="width:21.43%"></span></span><span class="val">9</span></div>
+<div class="row" data-tip="University College London: 8 (0.5%)"><span class="lbl">University College London</span><span class="track"><span class="fill" style="width:19.05%"></span></span><span class="val">8</span></div>
+<div class="row" data-tip="Cornell University: 8 (0.5%)"><span class="lbl">Cornell University</span><span class="track"><span class="fill" style="width:19.05%"></span></span><span class="val">8</span></div>
+<div class="row" data-tip="Boston University: 8 (0.5%)"><span class="lbl">Boston University</span><span class="track"><span class="fill" style="width:19.05%"></span></span><span class="val">8</span></div>
+<div class="row" data-tip="Student: 8 (0.5%)"><span class="lbl">Student</span><span class="track"><span class="fill" style="width:19.05%"></span></span><span class="val">8</span></div>
+<div class="row" data-tip="University of Cambridge: 7 (0.4%)"><span class="lbl">University of Cambridge</span><span class="track"><span class="fill" style="width:16.67%"></span></span><span class="val">7</span></div>
+<div class="row" data-tip="Princeton University: 7 (0.4%)"><span class="lbl">Princeton University</span><span class="track"><span class="fill" style="width:16.67%"></span></span><span class="val">7</span></div>
+<div class="row" data-tip="Retired: 7 (0.4%)"><span class="lbl">Retired</span><span class="track"><span class="fill" style="width:16.67%"></span></span><span class="val">7</span></div>
+<div class="row" data-tip="London School of Economics: 6 (0.3%)"><span class="lbl">London School of Economics</span><span class="track"><span class="fill" style="width:14.29%"></span></span><span class="val">6</span></div>
+  </section>
+  <p class="foot">Data: <a href="https://wemustactnow.ai">wemustactnow.ai</a> (featured list + public signature sheet).
+  Full data in <code>data/signatures.jsonl</code>; tables in <code>report/README.md</code>.</p>
+  <div id="tip"></div>
+</div>
+<script>
+  const tip = document.getElementById('tip');
+  document.querySelectorAll('[data-tip]').forEach(el => {
+    el.addEventListener('mousemove', e => {
+      tip.textContent = el.dataset.tip;
+      tip.style.display = 'block';
+      const pad = 12;
+      let x = e.clientX + pad, y = e.clientY + pad;
+      const r = tip.getBoundingClientRect();
+      if (x + r.width > innerWidth - 8) x = e.clientX - r.width - pad;
+      if (y + r.height > innerHeight - 8) y = e.clientY - r.height - pad;
+      tip.style.left = x + 'px'; tip.style.top = y + 'px';
+    });
+    el.addEventListener('mouseleave', () => tip.style.display = 'none');
+  });
+</script>
