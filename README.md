@@ -1,1 +1,57 @@
-# wemustactnow
+# wemustactnow.ai signature tracker
+
+Daily pipeline that scrapes the signatories of [wemustactnow.ai](https://wemustactnow.ai),
+classifies each signature's affiliation and country with an AI agent, and
+regenerates an aggregate report.
+
+**→ [View the latest report](report/README.md)** (tables) · `report/index.html` (charts, self-contained — open in a browser)
+
+## How it works
+
+The site has two signature sources, both collected:
+
+1. **Featured signatories** — rendered statically in the page HTML.
+2. **Public list** — a published Google Sheets CSV that the page's
+   "Show all signatures" widget loads. The CSV URL is re-extracted from the
+   page on every run (with a hardcoded fallback), so URL rotation is handled.
+
+### Pipeline (run daily by a scheduled Claude session)
+
+```bash
+python3 scripts/scrape.py                # fetch + dedupe into data/signatures.jsonl
+python3 scripts/scrape.py --pending      # list entries not yet classified (JSON)
+# → an AI agent classifies the pending entries and writes {id, category, country} JSON
+python3 scripts/merge_classifications.py <classifications.json ...>
+python3 scripts/report.py                # regenerate report/README.md + report/index.html
+```
+
+- **No re-collection**: the store (`data/signatures.jsonl`) is append-only,
+  keyed on normalized *(name, affiliation)*. Each record keeps `first_seen`;
+  signatures that disappear from the site are flagged `active: false`, never
+  deleted. Only **new** entries are sent for classification.
+- `data/history.csv` records one row per run (date, on-site count, tracked
+  count, new, deactivated) and feeds the time-series chart.
+- If the direct page fetch fails and `FIRECRAWL_API_KEY` is set, the scraper
+  falls back to the Firecrawl API.
+
+### Classification taxonomy
+
+Kept fixed across runs so daily increments stay consistent:
+
+- **category** — `Academia` | `Industry` | `Nonprofit` | `Government` |
+  `Independent` | `Student` | `Retired` | `Unknown`
+- **country** — common English name of the country where the affiliation is
+  primarily based (e.g. `United States`, `United Kingdom`), or `Unknown`.
+  For multi-affiliations, the first/primary affiliation wins.
+
+`scripts/merge_classifications.py` validates categories on merge, so invalid
+labels can never enter the store.
+
+## Data files
+
+| File | Contents |
+|---|---|
+| `data/signatures.jsonl` | one JSON record per signature: `id`, `name`, `affiliation`, `source` (featured/public), `first_seen`, `active`, `category`, `country` |
+| `data/history.csv` | per-run counts for trend tracking |
+| `report/README.md` | aggregate tables (renders on GitHub) |
+| `report/index.html` | self-contained chart dashboard |
