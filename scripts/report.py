@@ -111,6 +111,81 @@ def timeline_svg(history):
     )
 
 
+WORLD = os.path.join(ROOT, "scripts", "assets", "world_paths.json")
+
+# our classification names -> Natural Earth 110m names where they differ
+MAP_ALIASES = {
+    "United States": "United States of America",
+    "Czech Republic": "Czechia",
+    "Bosnia and Herzegovina": "Bosnia and Herz.",
+    "Dominican Republic": "Dominican Rep.",
+    "Democratic Republic of the Congo": "Dem. Rep. Congo",
+    "Republic of the Congo": "Congo",
+    "South Sudan": "S. Sudan",
+    "North Macedonia": "Macedonia",
+    "Ivory Coast": "Côte d'Ivoire",
+    "East Timor": "Timor-Leste",
+    "Eswatini": "eSwatini",
+    "Central African Republic": "Central African Rep.",
+    "Equatorial Guinea": "Eq. Guinea",
+    "Myanmar (Burma)": "Myanmar",
+}
+
+MAP_BINS = [(1, "1–2"), (3, "3–9"), (10, "10–29"), (30, "30–99"), (100, "100+")]
+
+
+def worldmap_html(countries):
+    """Choropleth of signature counts per country (sequential blue, log-ish bins)."""
+    world = json.load(open(WORLD))
+    by_name = {v["name"]: (cid, v["d"]) for cid, v in world["countries"].items()}
+
+    counts = {}
+    off_map = []
+    for name, n in countries.items():
+        if name in ("Unknown", "Unclassified"):
+            continue
+        topo = MAP_ALIASES.get(name, name)
+        if topo in by_name:
+            counts[topo] = counts.get(topo, 0) + n
+        else:
+            off_map.append((name, n))
+            print(f"WARN: country not on map: {name} ({n})")
+
+    def bin_of(n):
+        b = 0
+        for i, (lo, _) in enumerate(MAP_BINS):
+            if n >= lo:
+                b = i + 1
+        return b
+
+    paths = []
+    for topo_name, (cid, d) in sorted(by_name.items()):
+        n = counts.get(topo_name, 0)
+        b = bin_of(n)
+        fill = f"var(--m{b})" if b else "var(--map-empty)"
+        plural = "" if n == 1 else "s"
+        paths.append(
+            f'<path d="{d}" fill="{fill}" class="country" '
+            f'data-tip="{esc(topo_name)}: {n} signature{plural}"/>'
+        )
+    legend = '<span class="lg"><span class="sw" style="background:var(--map-empty)"></span>0</span>' + "".join(
+        f'<span class="lg"><span class="sw" style="background:var(--m{i+1})"></span>{label}</span>'
+        for i, (_, label) in enumerate(MAP_BINS)
+    )
+    foot = ""
+    if off_map:
+        off_map.sort(key=lambda x: -x[1])
+        listed = ", ".join(f"{esc(c)} ({n})" for c, n in off_map)
+        foot = f'<p class="note" style="margin-top:10px">Not on map (too small for the 1:110m geometry): {listed}.</p>'
+    return f"""
+  <section class="card">
+    <h2>Where signatures come from</h2>
+    <svg viewBox="{world['viewBox']}" role="img" aria-label="World map of signature counts by country">{''.join(paths)}</svg>
+    <div class="legend">{legend}</div>
+    {foot}
+  </section>"""
+
+
 CROSS_CATS = ["Academia", "Industry", "Nonprofit", "Government", "Other"]
 MIN_COUNTRY_N = 10
 
@@ -316,6 +391,8 @@ def main():
     --grid:#e1e0d9; --axis:#c3c2b7; --border:rgba(11,11,11,0.10);
     --accent:#2a78d6; --accent-soft:rgba(42,120,214,0.16);
     --over:#2a78d6; --under:#e34948;
+    --map-empty:#ecebe5;
+    --m1:#b7d3f6; --m2:#6da7ec; --m3:#2a78d6; --m4:#1c5cab; --m5:#0d366b;
     font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
     background: var(--page); color: var(--ink-1);
     max-width: 860px; margin: 0 auto; padding: 24px 16px 48px;
@@ -328,6 +405,8 @@ def main():
       --grid:#2c2c2a; --axis:#383835; --border:rgba(255,255,255,0.10);
       --accent:#3987e5; --accent-soft:rgba(57,135,229,0.22);
       --over:#3987e5; --under:#e66767;
+      --map-empty:#262624;
+      --m1:#104281; --m2:#256abf; --m3:#3987e5; --m4:#6da7ec; --m5:#b7d3f6;
     }}
   }}
   :root[data-theme="dark"] .viz-root {{
@@ -337,6 +416,8 @@ def main():
     --grid:#2c2c2a; --axis:#383835; --border:rgba(255,255,255,0.10);
     --accent:#3987e5; --accent-soft:rgba(57,135,229,0.22);
     --over:#3987e5; --under:#e66767;
+    --map-empty:#262624;
+    --m1:#104281; --m2:#256abf; --m3:#3987e5; --m4:#6da7ec; --m5:#b7d3f6;
   }}
   body {{ margin:0; background: var(--page); }}
   .viz-root h1 {{ font-size: 22px; margin: 0 0 4px; }}
@@ -376,6 +457,11 @@ def main():
   .xtab .tot {{ color:var(--ink-3); text-align:right; padding:4px 6px; font-variant-numeric:tabular-nums; }}
   .xtab .cell {{ text-align:center; padding:5px 6px; border-radius:4px; min-width:56px;
                 font-variant-numeric:tabular-nums; }}
+  .country {{ stroke:var(--page); stroke-width:0.5; }}
+  .country:hover {{ stroke:var(--ink-1); stroke-width:1; }}
+  .legend {{ display:flex; flex-wrap:wrap; gap:14px; margin-top:10px; align-items:center; }}
+  .lg {{ display:inline-flex; align-items:center; gap:5px; font-size:12px; color:var(--ink-2); }}
+  .sw {{ width:14px; height:14px; border-radius:3px; display:inline-block; border:1px solid var(--border); }}
 </style>
 <div class="viz-root">
   <h1>wemustactnow.ai — signature tracker</h1>
@@ -386,6 +472,7 @@ def main():
     <h2>Affiliation category</h2>
     {bar_rows(cats, total)}
   </section>
+  {worldmap_html(countries)}
   <section class="card">
     <h2>Country of affiliation — top 20</h2>
     {bar_rows(countries, total, 20)}
