@@ -6,6 +6,11 @@ regenerates an aggregate report.
 
 **→ [View the latest report](report/README.md)** (tables) · `report/index.html` (charts, self-contained — open in a browser)
 
+**→ [AI & Economy research database](research/README.md)** — daily-updated
+collection of academic papers on AI's impact on the economy, productivity,
+and policy, seeded from the signatories' universities and authors
+([plan](research/PLAN.md), [daily digests](research/digests/)).
+
 ## How it works
 
 The site has two signature sources, both collected:
