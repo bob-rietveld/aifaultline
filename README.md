@@ -4,6 +4,9 @@ Daily pipeline that scrapes the signatories of [wemustactnow.ai](https://wemusta
 classifies each signature's affiliation and country with an AI agent, and
 regenerates an aggregate report.
 
+**→ [Live website](https://bob-rietveld.github.io/wemustactnow/)** — dashboard,
+searchable signature + research databases, daily digests, and raw data downloads.
+
 **→ [View the latest report](report/README.md)** (tables) · `report/index.html` (charts, self-contained — open in a browser)
 
 **→ [AI & Economy research database](research/README.md)** — daily-updated
@@ -60,3 +63,18 @@ labels can never enter the store.
 | `data/history.csv` | per-run counts for trend tracking |
 | `report/README.md` | aggregate tables (renders on GitHub) |
 | `report/index.html` | self-contained chart dashboard |
+
+## Website (GitHub Pages)
+
+`site/build.py` (stdlib only) generates a static site into `_site/`:
+
+- `/` — landing page with headline stats
+- `/dashboard/` — the chart dashboard (`report/index.html`)
+- `/signatures/` — searchable, filterable signature database browser
+- `/research/` — searchable research paper browser (theme / source / signatory filters)
+- `/digests/` — rendered daily research digests
+- `/data/` — raw database downloads (`signatures.{jsonl,json,csv}`, `papers.{jsonl,json}`, `history.csv`), fetchable directly as a static API
+
+`.github/workflows/pages.yml` rebuilds and deploys the site on every push to
+`main` (Pages source must be set to **GitHub Actions** in the repo settings).
+Build locally with `python3 site/build.py` and open `_site/index.html`.
