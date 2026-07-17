@@ -1,0 +1,149 @@
+# Plan: AI economy & society news feed
+
+> **Status (2026-07-17): implemented** — see "Implementation notes" at the
+> bottom for deviations and hard-won details.
+
+Goal: a daily-updated, reviewable database of **US and EU news coverage** of
+AI's impact on jobs, the economy, and regulation — the current-events
+complement to the academic [research database](../research/PLAN.md) — with an
+AI-agent layer that summarizes the top new articles, a daily digest, and a
+filterable `/news/` page on the site.
+
+## Sources
+
+| Source | Access | Role |
+|---|---|---|
+| Firecrawl v2 news search | `FIRECRAWL_API_KEY` (already used by `scripts/scrape.py`) | Primary aggregator: 8 fixed queries geo-targeted at the US (`country: US`) and EU (`BE`/`DE`/`FR`), `sources: ["news"]`, limit 10 each ≈ **16 credits/day** (2 credits per 10 results) |
+| Google News search RSS | keyless | Aggregation workhorse: 3 US-edition (`hl=en-US&gl=US`) and 3 en-GB-edition EU query feeds, plus a `site:euractiv.com` feed |
+| Outlet RSS feeds | keyless | MIT Tech Review AI, The Verge AI, TechCrunch AI, Guardian AI, Politico EU tech, EUobserver |
+
+Without `FIRECRAWL_API_KEY` the collector prints a notice and runs RSS-only —
+the pipeline (and the freshness check) never depends on paid credits.
+
+Firecrawl API facts the implementation depends on (verified 2026-07-17):
+
+- News search requires **v2** (`POST https://api.firecrawl.dev/v2/search`);
+  v1 search is web-only.
+- `tbs` time filters **do not apply to news results** — freshness is enforced
+  client-side from each item's `date`.
+- News dates arrive as **relative strings** ("3 hours ago"), parsed by
+  `parse_date()`; unparseable dates fall back to the collection date rather
+  than dropping the item.
+- Response: `{"success", "data": {"news": [{title, url, snippet, date,
+  position}]}, "creditsUsed", "warning"}`. `creditsUsed` is logged per run.
+- HTTP 401/402 (bad key / credits exhausted) hard-stops the remaining
+  queries without retries; RSS still runs.
+
+## Phase 1 — collection (`news/scripts/collect.py`)
+
+Mirrors `research/scripts/collect.py`: stdlib-only, append-only store,
+`--days` window (default 2, overlap-safe), `--pending`/`--limit` agent
+handoff.
+
+- **Store**: `news/data/articles.jsonl` — one JSON line per article:
+  `source, source_id, title, url, outlet, description, date, topic, region,
+  score, key, collected, summary`.
+- **Dedupe**: `key = "url:" + sha1(normalize_url(url))[:16]` (lowercased
+  host, `www.`/tracking-params/fragment stripped, params sorted) **plus** a
+  normalized-title hash set — wire syndication publishes the same story
+  under many URLs, so title dedup does most of the work.
+- **Relevance gate**: title+description must hit ≥1 AI term AND ≥1 impact
+  term, else dropped (kills product reviews and model-benchmark fluff).
+- **Score**: `min(ai_hits,3) + min(impact_hits,5) + 3·tier1_outlet +
+  recency (+2 today / +1 ≤2 days)`; drop below 3. No citation signal exists
+  for news; outlet tier and recency stand in.
+- **Region** (frozen enum `us | eu | global`): from the query/feed's default
+  region, overridden by EU outlet domains/ccTLDs and EU vs US keyword hits.
+- **Topic** (frozen taxonomy): most-hits keyword match, like research themes.
+
+| Topic | Sample keywords |
+|---|---|
+| Jobs & Labor | jobs, layoff, wages, labour market, union, displacement |
+| Policy & Regulation | regulation, ai act, congress, european commission, executive order |
+| Economy & Growth | economy, gdp, productivity, inflation, competitiveness |
+| Business & Industry | earnings, startup, adoption, chip, data center, revenue |
+| Inequality & Society | inequality, bias, education, divide, discrimination |
+| Other | (fallback) |
+
+## Phase 2 — AI summaries (`news/scripts/merge_summaries.py`)
+
+`collect.py --pending` prints the top unsummarized articles (JSON, sorted by
+score, default 20). The scheduled Claude session writes 1–2 sentence
+summaries and may correct `topic`/`region`; the merge script validates both
+against the frozen enums (**invalid values reject the whole run**), applies
+summaries only where empty, and rewrites the store. Corrections are
+enrichments and may overwrite the collector's keyword guess — the collector
+never touches existing records, so they persist.
+
+Input: `[{"key", "summary", "topic"?, "region"?}]`.
+
+## Phase 3 — outputs
+
+- `news/scripts/digest.py` → `news/digests/YYYY-MM-DD.md` (grouped by topic,
+  max 6 per topic, `[US]/[EU]/[Global]` visible per item, US·EU·global counts
+  in the header) and regenerates `news/README.md`.
+- `site/build.py build_news()` → `/news/` page (inline-JSON article list with
+  topic/region/search filters, same pattern as `/research/`) and
+  `/news/digests/<date>.html` pages. News digests stay under `/news/`,
+  separate from the research digests at `/digests/`, so each subsystem's
+  outputs remain self-contained.
+- `site/check_freshness.py` fails if `articles.jsonl` is > 3 days stale.
+
+## Architecture
+
+```
+news/
+├── PLAN.md
+├── README.md                # generated index (digest.py)
+├── data/articles.jsonl      # append-only article store
+├── digests/YYYY-MM-DD.md    # generated daily digests
+└── scripts/
+    ├── collect.py           # Firecrawl v2 search + RSS → articles.jsonl
+    ├── merge_summaries.py   # validated merge of summaries + corrections
+    └── digest.py            # daily digest + README.md
+```
+
+## Daily pipeline (scheduled Claude Routine)
+
+```bash
+python3 news/scripts/collect.py            # Firecrawl search + RSS → articles.jsonl
+python3 news/scripts/collect.py --pending  # top unsummarized articles (JSON)
+# → write 1-2 sentence summaries (may correct topic/region), then:
+python3 news/scripts/merge_summaries.py <summaries.json>
+python3 news/scripts/digest.py             # digest + news/README.md
+```
+
+## Review checklist
+
+- Re-running `collect.py` immediately adds 0 (URL + title dedup both firing).
+- `merge_summaries.py` with an invalid topic/region exits 1 and changes nothing.
+- Digest shows a sane US/EU balance and no off-topic items in the top ranks.
+- `_site/news/` has no external resource references (self-contained HTML).
+
+## Risks & mitigations
+
+| Risk | Mitigation |
+|---|---|
+| Firecrawl credit burn | Fixed 8-query budget (~16 credits/day), 401/402 hard-stop, `creditsUsed` logged, RSS keeps the store fresh at zero credits |
+| Google News redirect URLs (`news.google.com/rss/articles/…`) aren't canonical | Title-hash dedup is the real duplicate killer; the real publisher comes from the item's `<source>` element |
+| Wire-story syndication dupes | Normalized-title set + max 6 per topic in digests + score ranking |
+| Paywalled articles / thin snippets | Snippet-only by design; gate, score, and summaries work from title + snippet |
+| EU non-English content | English-only queries, `en-GB` Google News editions, English-language EU outlets; the English term gate drops strays |
+| Feed rot | Per-feed failures logged, never fatal; the freshness check catches a fully dead run |
+
+## Implementation notes (2026-07-17)
+
+- **euractiv.com 403s direct fetches** (bot protection, even with a browser
+  UA) — its coverage comes via a Google News `site:euractiv.com` search feed
+  instead. If another outlet feed starts 403ing, the same trick applies.
+- **The Guardian's feed defaults to `global`, not `eu`**: it is a
+  UK/US/AU-edition outlet, and an `eu` default mislabeled its Australia
+  coverage. Region defaults should only encode where a *feed's* coverage is
+  actually anchored (politico.eu, euobserver → `eu`).
+- US keyword list includes `trump`, `new york`, `california` — state-level AI
+  policy news rarely mentions "congress"/"federal".
+- First live run (RSS-only, 7-day window): 237 candidates → 58 stored;
+  the gate drops roughly three quarters of the raw feed volume.
+- Google News item titles carry an `" - Outlet"` suffix (stripped; outlet
+  taken from the `<source>` element) and descriptions duplicate the title —
+  summaries matter for the digest to read well.

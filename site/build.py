@@ -188,6 +188,7 @@ NAV_ITEMS = [
     ("Signatures", "signatures/", "signatures"),
     ("Research", "research/", "research"),
     ("Network", "network/", "network"),
+    ("News", "news/", "news"),
     ("Paper", "paper/", "paper"),
     ("Digests", "digests/", "digests"),
     ("Data", "data/", "data"),
@@ -579,6 +580,134 @@ summarizes the most relevant ones into a digest.</p>
 """
     (d / "index.html").write_text(
         page("Digests · wemustactnow tracker", "digests", body), encoding="utf-8"
+    )
+    return [p.stem for p in digests]
+
+
+def build_news(articles):
+    d = OUT / "news"
+    d.mkdir(parents=True, exist_ok=True)
+
+    # per-day digest pages (news digests live under /news/, separate from the
+    # research digests at /digests/)
+    dig_dir = d / "digests"
+    dig_dir.mkdir(parents=True, exist_ok=True)
+    digests = sorted((ROOT / "news" / "digests").glob("*.md"), reverse=True)
+    for md_file in digests:
+        content = md_to_html(md_file.read_text(encoding="utf-8"))
+        body = f'<div class="md">{content}</div>\n<p><a href="../">← News database</a></p>'
+        (dig_dir / f"{md_file.stem}.html").write_text(
+            page(f"News digest {md_file.stem} · wemustactnow tracker", "news", body),
+            encoding="utf-8",
+        )
+    digest_links = "".join(
+        f'<a class="badge" href="digests/{p.stem}.html">{p.stem}</a> '
+        for p in digests[:7]
+    )
+
+    slim = []
+    for a in articles:
+        slim.append({
+            "t": a.get("title") or "",
+            "u": a.get("url") or "",
+            "o": a.get("outlet") or "",
+            "d": a.get("date") or "",
+            "r": a.get("region") or "global",
+            "tp": a.get("topic") or "Other",
+            "sc": a.get("score") or 0,
+            "sum": a.get("summary") or "",
+            "ds": (a.get("description") or "")[:500],
+        })
+    body = f"""
+<h1>AI economy &amp; society news</h1>
+<p class="sub">Daily-collected US and EU news coverage of AI's impact on jobs,
+the economy, and regulation — aggregated from geo-targeted news search and
+curated feeds, filtered for relevance and tagged by topic and region.
+Recent digests: {digest_links or '<span class="muted">none yet</span>'}</p>
+
+<div class="controls">
+  <input type="search" id="q" placeholder="Search title, outlet, summary…">
+  <select id="topic"><option value="">All topics</option></select>
+  <select id="region"><option value="">All regions</option></select>
+  <select id="sort">
+    <option value="newest">Sort: newest</option>
+    <option value="score">Sort: relevance score</option>
+  </select>
+</div>
+<p class="count-line" id="count"></p>
+<div id="list"></div>
+<button class="btn" id="more" hidden>Show more</button>
+
+<script id="data" type="application/json">{embed_json(slim)}</script>
+<script>
+var DATA = JSON.parse(document.getElementById('data').textContent);
+var RLABEL = {{us: 'US', eu: 'EU', global: 'Global'}};
+var PAGE = 50, shown = PAGE, filtered = DATA;
+var $ = function (id) {{ return document.getElementById(id); }};
+function esc(s) {{ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }}
+
+function fillSelect(id, key, label) {{
+  var counts = {{}};
+  DATA.forEach(function (r) {{ counts[r[key]] = (counts[r[key]] || 0) + 1; }});
+  var sel = $(id);
+  Object.keys(counts).sort().forEach(function (v) {{
+    var o = document.createElement('option');
+    o.value = v; o.textContent = (label ? label[v] : v) + ' (' + counts[v] + ')';
+    sel.appendChild(o);
+  }});
+}}
+fillSelect('topic', 'tp'); fillSelect('region', 'r', RLABEL);
+
+function apply() {{
+  var q = $('q').value.trim().toLowerCase(),
+      tp = $('topic').value, rg = $('region').value, sort = $('sort').value;
+  filtered = DATA.filter(function (r) {{
+    if (tp && r.tp !== tp) return false;
+    if (rg && r.r !== rg) return false;
+    if (q) {{
+      var hay = (r.t + ' ' + r.o + ' ' + r.sum + ' ' + r.ds).toLowerCase();
+      if (hay.indexOf(q) === -1) return false;
+    }}
+    return true;
+  }});
+  var cmp = {{
+    newest: function (a, b) {{ return String(b.d).localeCompare(String(a.d)); }},
+    score: function (a, b) {{ return b.sc - a.sc; }}
+  }}[sort];
+  filtered.sort(cmp);
+  shown = PAGE;
+  render();
+}}
+
+function render() {{
+  var htmlOut = filtered.slice(0, shown).map(function (r) {{
+    var noteText = r.sum || r.ds;
+    var note = noteText
+      ? '<details' + (r.sum ? ' open' : '') + '><summary>' +
+        (r.sum ? 'summary' : 'snippet') + '</summary><p>' +
+        esc(noteText) + '</p></details>'
+      : '';
+    return '<div class="paper">' +
+      '<div class="t">' + (r.u ? '<a href="' + esc(r.u) + '">' + esc(r.t) + '</a>' : esc(r.t)) + '</div>' +
+      '<div class="meta">' + esc(r.o) + (r.d ? ' · ' + esc(r.d) : '') + '</div>' +
+      '<div class="meta"><span class="badge">' + esc(RLABEL[r.r] || r.r) + '</span> ' +
+      '<span class="badge gray">' + esc(r.tp) + '</span></div>' + note + '</div>';
+  }}).join('');
+  $('list').innerHTML = htmlOut;
+  $('count').textContent = Math.min(shown, filtered.length) + ' shown of ' +
+    filtered.length + ' matching (' + DATA.length + ' total)';
+  $('more').hidden = shown >= filtered.length;
+}}
+
+['q', 'topic', 'region', 'sort'].forEach(function (id) {{
+  $(id).addEventListener('input', apply);
+}});
+$('more').addEventListener('click', function () {{ shown += PAGE; render(); }});
+apply();
+</script>
+"""
+    (d / "index.html").write_text(
+        page("News · wemustactnow tracker", "news", body), encoding="utf-8"
     )
     return [p.stem for p in digests]
 
@@ -1179,13 +1308,17 @@ Co-authorships come from OpenAlex and the
     )
 
 
-def build_data(sigs, papers, graph):
+def build_data(sigs, papers, graph, news):
     d = OUT / "data"
     d.mkdir(parents=True, exist_ok=True)
     # raw copies
     shutil.copy(ROOT / "data" / "signatures.jsonl", d / "signatures.jsonl")
     shutil.copy(ROOT / "data" / "history.csv", d / "history.csv")
     shutil.copy(ROOT / "research" / "data" / "papers.jsonl", d / "papers.jsonl")
+    news_files = []
+    if news:
+        shutil.copy(ROOT / "news" / "data" / "articles.jsonl", d / "articles.jsonl")
+        news_files.append(("articles.jsonl", "news article database, one JSON record per line (canonical)"))
     network_files = []
     if graph:
         shutil.copy(ROOT / "network" / "graph.json", d / "graph.json")
@@ -1225,7 +1358,7 @@ def build_data(sigs, papers, graph):
         ("papers.jsonl", "research paper database, one JSON record per line (canonical)"),
         ("papers.json", "same records as a single JSON array"),
         ("evidence_table.csv", "living paper's coded study database (69+ studies, one row each)"),
-    ] + network_files
+    ] + news_files + network_files
     rows = "".join(
         f'<tr><td class="nowrap"><a href="{f}">{f}</a></td><td>{esc(desc)}</td>'
         f'<td class="nowrap muted">{size(f)}</td></tr>'
@@ -1252,13 +1385,19 @@ Government | Independent | Student | Retired | Unknown) · country</p>
 <p class="small muted">source (openalex | arxiv | nber) · source_id · doi · title ·
 authors[{{name, institutions}}] · abstract · date · venue · url · cited_by ·
 open_access · theme · seed_authors · seed_institutions · score · summary</p>
+
+<h2>News article record schema</h2>
+<p class="small muted">source (firecrawl | rss) · source_id · title · url · outlet ·
+description · date · topic (Jobs &amp; Labor | Policy &amp; Regulation | Economy &amp;
+Growth | Business &amp; Industry | Inequality &amp; Society | Other) ·
+region (us | eu | global) · score · collected · summary</p>
 """
     (d / "index.html").write_text(
         page("Data · wemustactnow tracker", "data", body), encoding="utf-8"
     )
 
 
-def build_index(sigs, papers, digest_names, graph):
+def build_index(sigs, papers, digest_names, graph, news):
     active = [s for s in sigs if s.get("active", True)]
     countries = {s.get("country") for s in active if s.get("country") and s.get("country") != "Unknown"}
     seed_papers = [p for p in papers if p.get("seed_authors")]
@@ -1280,6 +1419,13 @@ def build_index(sigs, papers, digest_names, graph):
         '<div class="d">An interactive map of who works with whom — and who agrees or '
         'disagrees about AI\'s impact on productivity, jobs, and more.</div></a>'
         if graph else ""
+    )
+    news_card = (
+        '<a class="card" href="news/">'
+        '<div class="t">🗞️ News feed</div>'
+        '<div class="d">Daily US &amp; EU news on AI\'s impact on jobs, the economy, '
+        'and regulation — tagged by topic and region.</div></a>'
+        if news else ""
     )
     body = f"""
 <h1>We Must Act Now — signature &amp; research tracker</h1>
@@ -1317,6 +1463,7 @@ on AI's impact on the economy, seeded from the signatories.</p>
     <div class="d">Browse papers on AI × economy, productivity, and policy by theme,
     source, and signatory authorship.</div></a>
   {network_card}
+  {news_card}
   <a class="card" href="paper/">
     <div class="t">📄 Living paper</div>
     <div class="d">A weekly-updated meta-overview of the AI-productivity evidence:
@@ -1352,6 +1499,8 @@ def main():
 
     sigs = load_jsonl(ROOT / "data" / "signatures.jsonl")
     papers = load_jsonl(ROOT / "research" / "data" / "papers.jsonl")
+    news_path = ROOT / "news" / "data" / "articles.jsonl"
+    news = load_jsonl(news_path) if news_path.exists() else []
     graph_path = ROOT / "network" / "graph.json"
     graph = json.loads(graph_path.read_text(encoding="utf-8")) if graph_path.exists() else None
 
@@ -1361,13 +1510,16 @@ def main():
     if graph:
         build_network_page(graph)
     digest_names = build_digests()
-    build_data(sigs, papers, graph)
-    build_index(sigs, papers, digest_names, graph)
+    if news:
+        build_news(news)
+    build_data(sigs, papers, graph, news)
+    build_index(sigs, papers, digest_names, graph, news)
 
     n_files = sum(1 for _ in OUT.rglob("*") if _.is_file())
     total = sum(f.stat().st_size for f in OUT.rglob("*") if f.is_file())
     print(f"built _site/ — {n_files} files, {total / 1024 / 1024:.1f} MB "
-          f"({len(sigs)} signatures, {len(papers)} papers, {len(digest_names)} digests)")
+          f"({len(sigs)} signatures, {len(papers)} papers, {len(news)} news articles, "
+          f"{len(digest_names)} digests)")
 
 
 if __name__ == "__main__":
