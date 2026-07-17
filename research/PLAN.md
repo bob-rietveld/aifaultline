@@ -40,14 +40,34 @@ research/
 ├── PLAN.md                ← this document
 ├── README.md              ← database index (auto-generated)
 ├── seeds.json             ← seed institutions + authors (from signatures)
+├── seeds_extra.json       ← curated seed authors (survives seeds.json regen)
+├── references/*.json      ← curated reference lists from reviewed papers
 ├── data/papers.jsonl      ← append-only paper database
 ├── digests/YYYY-MM-DD.md  ← one digest per day
 └── scripts/
     ├── build_seeds.py     ← signatures → seeds.json
     ├── collect.py         ← sources → papers.jsonl (dedupe, score, theme)
+    ├── fetch_references.py← references/*.json → papers.jsonl (curated backfill)
     ├── merge_summaries.py ← agent summaries → papers.jsonl
     └── digest.py          ← papers.jsonl → daily digest + README index
 ```
+
+### Curated reference backfills
+
+When a review paper's bibliography is worth capturing, extract it into
+`references/<slug>.json` and run
+`python3 research/scripts/fetch_references.py research/references/<slug>.json`.
+Each entry is resolved against OpenAlex (DOI → arXiv id → title search with
+first-author/year checks); works outside scholarly indexes (consultancy and
+bank reports) become `source: "manual"` records. Curated records bypass the
+relevance-score gate and carry `curated: <slug>`. The cited works' authors
+go into `seeds_extra.json` — merged into the seed-author list by
+`collect.py` at load time (kept out of `seeds.json`, which `build_seeds.py`
+regenerates from the signature store) — so future papers by those authors
+score +5 and surface in the ⭐ digest section. First applied to the
+*AI productivity meta-overview* review (2025): 10 references, 25 new seed
+authors, plus 4 OpenAlex / 2 arXiv queries covering generative-AI field
+experiments, developer-productivity studies, and TFP assessments.
 
 ### Database record
 
