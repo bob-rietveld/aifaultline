@@ -78,14 +78,14 @@ def write_digest(recs, day):
     n_seed = sum(1 for r in todays if r["seed_authors"])
     out += [
         f"**{len(todays)} new papers** on AI × economy / productivity / policy"
-        + (f", including **{n_seed}** by wemustactnow.ai signatories" if n_seed else "")
+        + (f", including **{n_seed}** by tracked authors (signatories + curated)" if n_seed else "")
         + ".",
         "",
     ]
 
     highlights = [r for r in todays if r["seed_authors"]][:5]
     if highlights:
-        out += ["## ⭐ From signatory authors", ""]
+        out += ["## ⭐ From tracked authors", ""]
         for r in highlights:
             out += [fmt_entry(r), ""]
 
@@ -128,7 +128,7 @@ def write_index(recs):
         "",
         f"**{len(recs)} papers** · sources: "
         + ", ".join(f"{k} ({v})" for k, v in sorted(by_source.items()))
-        + f" · {sum(1 for r in recs if r['seed_authors'])} by signatory authors",
+        + f" · {sum(1 for r in recs if r['seed_authors'])} by tracked authors",
         "",
         "| Theme | Papers |",
         "|---|---|",
@@ -145,7 +145,7 @@ def write_index(recs):
         out.append(f"- [{p.stem}](digests/{p.name})")
     out += [
         "",
-        "## Top papers by signatory authors",
+        "## Top papers by tracked authors",
         "",
     ]
     for r in seed_papers[:10]:
