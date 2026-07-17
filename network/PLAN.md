@@ -1,5 +1,8 @@
 # Plan: Author network — who works together, who agrees, who disagrees
 
+> **Status (2026-07-17): implemented** — see "Implementation notes" at the
+> bottom for the two places the build deviated from this plan and why.
+
 Goal: an interactive map of the researchers behind wemustactnow.ai (and their
 wider academic/industry network) that a **layperson** can read in under a
 minute: *who has worked together*, and *where they agree or disagree* on the
@@ -208,3 +211,40 @@ stance pass for new authors; add `graph.json` age to
 - **Stale stances** → dated records, latest-wins, revisable by the Routine.
 - **OpenAlex author endpoint migration** (see research/PLAN.md) → match by
   `raw_author_name.search` until entity records are reliable again.
+
+## Implementation notes (2026-07-17)
+
+Two deliberate deviations from the plan above:
+
+1. **Backfill goes to `network/data/works.jsonl`, not `papers.jsonl`.**
+   Appending thousands of historical works (including deliberately off-topic
+   top-cited papers) to the research store would flood the daily research
+   browser with entries that aren't "new AI-economy research", balloon the
+   site pages that inline the whole paper DB, and muddy the freshness
+   check's `collected`-date semantics. `build_network.py` reads both stores.
+2. **`authors.jsonl` / `coauthorships.jsonl` are derived, not append-only.**
+   They are deterministic projections of the works stores (like `report/`),
+   regenerated on each build. Append-only applies to the underlying works
+   and to `stances.jsonl` (dated records, latest wins, history kept).
+
+Hard-won correctness fixes baked into `backfill_openalex.py`:
+
+- **Homonym defense**: seed "Niall Ferguson" (the historian) name-matches
+  Niall D. Ferguson, a heavily cited ICU physician — his medical papers
+  produced an intensive-care cluster in the first build. Off-topic top-cited
+  keeps now require the work's OpenAlex `primary_topic` domain to be Social
+  or Physical Sciences (econ/CS), never Health/Life Sciences.
+- **Gate tightening**: the shared AI×econ keyword gate passes generic ML
+  papers via single hits like "task"; the backfill additionally requires
+  ≥ 2 economics-term hits for a work to count as on-topic.
+- OpenAlex rate-limits aggressive paging (429s): 1.2 s between requests.
+
+Weekly refresh commands (for the scheduled Routine):
+
+```bash
+python3 network/scripts/backfill_openalex.py   # incremental; dedupes, ~15 min
+python3 network/scripts/build_network.py
+python3 network/scripts/build_network.py --pending-stances   # → classify → merge
+python3 network/scripts/merge_stances.py <stances.json>
+python3 network/scripts/export_graph.py
+```

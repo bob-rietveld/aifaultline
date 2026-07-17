@@ -17,6 +17,13 @@ collection of academic papers on AI's impact on the economy, productivity,
 and policy, seeded from the signatories' universities and authors
 ([plan](research/PLAN.md), [daily digests](research/digests/)).
 
+**→ [Author network](https://bob-rietveld.github.io/wemustactnow/network/)** —
+an interactive map of who works with whom among the signatory researchers,
+with an agreement/disagreement overlay: pick a debate question (productivity,
+jobs, inequality, regulation, pace) and see each researcher's documented,
+evidence-cited position — and where collaborators disagree
+([plan & method](network/PLAN.md)).
+
 ## How it works
 
 The site has two signature sources, both collected:
