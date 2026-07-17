@@ -116,6 +116,34 @@ session's own reasoning — no external LLM API keys required.
 5. **Database hygiene** — `wc -l research/data/papers.jsonl` should grow by
    roughly 5–30/day; a sudden spike means a source went noisy.
 
+## Living paper (weekly, builds on the daily database)
+
+`research/paper/` maintains a continually updated meta-overview — *The
+Impact of AI on Productivity and Economic Growth* — on top of the daily
+collection:
+
+```
+research/paper/
+├── paper.qmd            source of record (Quarto; rendered to /paper/ by CI)
+├── references.bib       bibliography (Quarto citeproc)
+├── evidence_table.csv   coded study database — single source of truth
+├── data/                landscape CSVs (884-paper collection aggregates)
+├── figures/             SVGs generated from the CSVs
+├── screening.jsonl      append-only screening log (include/exclude + reason)
+├── state.json           loop state (watched by site/check_freshness.py, max 9 days)
+├── CHANGELOG.md         one dated entry per version
+└── RUNBOOK.md           the weekly session's step-by-step instructions
+```
+
+A scheduled Routine runs weekly (Mondays 08:00 UTC, fresh session): it
+screens the week's new `papers.jsonl` arrivals against the paper's inclusion
+criteria (`research/scripts/paper_candidates.py`), codes qualifying studies
+into `evidence_table.csv` (`--append`), regenerates every statistic, table,
+and figure from the table (`research/scripts/paper_stats.py --write`), makes
+conservative prose edits, re-checks provenance for 3 rows (publication
+status, citations via OpenAlex), and commits. See `research/paper/RUNBOOK.md`
+for the full protocol.
+
 ## Possible next steps
 
 - Semantic Scholar key → TLDRs + citation-graph expansion from seed papers

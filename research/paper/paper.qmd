@@ -1,0 +1,530 @@
+---
+title: "The Impact of Artificial Intelligence on Productivity and Economic Growth: A Meta-Overview of the Post-2017 Evidence"
+author: "Claude Science"
+date: 2026-07-17
+subtitle: "Living paper — v1.1 (continually updated; see the changelog)"
+abstract: |
+  The rapid diffusion of generative artificial intelligence (AI) since 2022 has
+  revived a decades-old question: how much does information technology raise
+  productivity, and how quickly does it show up in aggregate output? This paper
+  provides a structured meta-overview of the empirical and analytical economics
+  literature on AI and productivity, coding 69 studies retrieved from scholarly
+  databases and supplemented with field-defining reference works. We organize
+  the evidence into two tiers that are frequently conflated but not directly
+  comparable. In the micro tier, randomized and field experiments on
+  generative-AI tools report a median productivity gain of roughly 30 percent
+  on the primary task metric (interquartile range 13–39 percent; all 14
+  quantified estimates positive), with gains concentrated among lower-skilled
+  and less-experienced workers—a robust compression of within-occupation
+  productivity dispersion. In the macro tier, model-based assessments by
+  economists diverge by more than an order of magnitude, from roughly 0.05
+  percentage points of annual total factor productivity growth in task-based
+  calibrations to 1.5 percentage points in bullish task-exposure forecasts—and
+  the broader forecast landscape is bimodal, with AI-industry insiders
+  projecting 3–30 percent per year, far above the economist band. We argue that
+  reconciling the two tiers requires taking seriously the productivity J-curve,
+  task-selection and external-validity limits on the micro estimates, and the
+  slow, complementary-investment-intensive nature of
+  general-purpose-technology diffusion. We close with an agenda for measurement
+  and identification.
+bibliography: references.bib
+format:
+  html:
+    toc: true
+    toc-depth: 2
+    number-sections: false
+    html-math-method: plain
+    embed-resources: true
+    include-before-body:
+      text: '<p style="font-size:0.85em"><a href="../">← wemustactnow tracker</a></p>'
+nocite: |
+  @almog2026, @alpay2025, @blank2026, @bono2024, @botti2025, @bruell2025,
+  @cao2025, @carpinelli2026, @chen2025, @cui2024, @dohmke2023, @dominski2025,
+  @du2026, @erdil2023, @filimonovic2025, @fitzpatrick2025, @gondauri2025,
+  @gupta2026, @he2026, @henseke2025, @hosseinioun2026, @jha2024, @kikuchi2025,
+  @ledingham2025, @marguerit2025, @meindl2021, @merali2024, @merali2025,
+  @mertens2026, @makela2024, @nakavachara2024, @ozgul2024, @tonerrodgers2024,
+  @wang2026, @yang2026, @yeverechyahu2024, @zhang2026
+---
+
+*JEL classification: O33, O47, J24, D24, E24.*
+
+*Keywords: artificial intelligence, generative AI, productivity, total factor
+productivity, economic growth, automation, general-purpose technology.*
+
+# I. Introduction
+
+Few questions in contemporary economics have moved as quickly from speculation
+to measurement as the effect of artificial intelligence on productivity. The
+public release of large language model (LLM) assistants in late 2022 gave firms
+and researchers a discrete, datable technology shock, and within two years a
+substantial body of experimental and quasi-experimental evidence had
+accumulated. At the same time, a parallel literature of macroeconomic
+assessments—some produced by academic economists, some by financial
+institutions—has attempted to translate task-level automation potential into
+projections of aggregate growth. The two literatures reach conclusions that
+appear, at first glance, sharply inconsistent: individual studies routinely
+report productivity gains of tens of percent, while sober macroeconomic
+calibrations imply aggregate total factor productivity (TFP) contributions of
+well under one percentage point per year.
+
+This paper does not resolve that tension by re-estimating the underlying
+micro-data. Instead, it offers what the literature currently lacks: a
+structured, transparent meta-overview that (i) assembles a corpus of studies
+through systematic database retrieval, (ii) codes each study on a common set of
+design and effect-size dimensions, and (iii) synthesizes the resulting evidence
+separately for the micro and macro tiers, making explicit why the two are not
+directly comparable. Our aim is closer to a methods-and-findings map than to a
+formal meta-analysis: because reported effect sizes are heterogeneous in
+outcome definition and only inconsistently accompanied by standard errors, we
+favor descriptive distributions and vote-counting over a pooled random-effects
+estimate, and we are explicit about that choice.
+
+Three findings emerge. First, the micro evidence is remarkably consistent in
+sign: across 14 studies reporting a quantifiable productivity effect, every
+estimate is positive, with a median of about 30 percent on the primary metric.
+Second, the micro evidence is equally consistent in a distributional pattern
+first documented by @brynjolfsson2025: gains are largest for less-experienced
+and lower-skilled workers, compressing the productivity distribution within
+occupations. Third, the macro evidence is characterized not by consensus but
+by dispersion: the ratio between the most conservative and most optimistic
+published annual-productivity projection exceeds twenty to one, and the
+disagreement is traceable to a small number of modeling choices—the share of
+tasks exposed, the cost of automating them, and whether displaced labor is
+redeployed productively.
+
+The remainder of the paper proceeds as follows. Section II situates the
+current debate in the longer arc from the Solow productivity paradox to the
+productivity J-curve. Section III describes the corpus, retrieval strategy,
+and coding scheme. Section IV synthesizes the micro-experimental evidence;
+Section V the macro assessments. Section VI discusses reconciliation, Section
+VII treats heterogeneity, diffusion, and measurement, and Section VIII lays
+out open questions. Section IX concludes.
+
+# II. From the Solow Paradox to the Productivity J-Curve
+
+The intellectual backdrop to the AI-productivity debate is Robert Solow's 1987
+observation that the computer age was visible everywhere except in the
+productivity statistics. The "Solow paradox" framed a generation of research
+on information technology and growth, and its central lesson—that
+general-purpose technologies (GPTs) diffuse slowly and require large
+complementary investments before their effects register in measured
+output—remains the most useful lens for the present episode.
+
+@brynjolfsson2021 formalize this lesson as a productivity J-curve. When a GPT
+arrives, firms must accumulate intangible complementary capital—new processes,
+worker skills, organizational redesign—that is largely uncounted in national
+accounts. During the build-out phase, resources are diverted from measured
+output toward this unmeasured investment, so measured productivity growth
+understates true productivity growth and may even dip. Only once the
+intangible stock matures do the gains surface, producing a delayed surge. The
+J-curve reconciles two facts that otherwise sit uneasily together:
+transformative micro-level potential and disappointing aggregate statistics.
+
+This framing carries two implications for reading the current evidence. First,
+early aggregate productivity data will tend to under-record AI's ultimate
+contribution, because the economy is still in the intangible-investment phase.
+Second, the micro field experiments—which measure output on well-defined tasks
+where the complementary capital (a working tool, a trained user) is already in
+place—capture something closer to the technology's frontier potential than to
+its economy-wide average effect. The gap between the two tiers is therefore
+partly a gap between frontier and average, and partly a gap between a
+mature-complementarity setting and an economy mid-transition.
+
+# III. Data and Coding of Studies
+
+## A. Retrieval
+
+We assembled the corpus through programmatic search of scholarly databases,
+principally the arXiv metadata API (with emphasis on the econ.GN General
+Economics category) across the 2015–2026 window, using queries spanning
+generative AI, LLMs, automation, total factor productivity, and economic
+growth. Retrieval returned 263 unique records; a keyword relevance screen
+reduced this to 106 candidates, each of which was then screened and coded by a
+language-model reader instructed to include only economics studies that
+estimate or project an effect of AI or automation on productivity, output,
+TFP, GDP, or growth, and to exclude pure machine-learning,
+human–computer-interaction, ethics, clinical, and pedagogy papers. This
+yielded 61 included studies. We supplemented these with eight field-defining
+reference works, several published in journals or as institutional reports not
+indexed in the retrieved preprint set. The final corpus contains 69 studies.
+
+## B. Provenance and a caveat on the landmark set
+
+A retrieval infrastructure limitation in the original preparation is worth
+stating plainly, because it bears on how the evidence should be read. The
+OpenAlex citation database, which would have supplied peer-reviewed
+bibliographic records and citation counts, required an API key that was
+unavailable when the paper was first prepared; the retrieved corpus therefore
+rests on arXiv. In the original version, only one of the eight supplementary
+landmark studies [@brynjolfsson2025] had its headline figure verified against
+a retrieved abstract; the remaining seven were reproduced by the authors from
+the published sources without re-retrieval.
+
+That caveat has since been resolved. As of the July 2026 revision, all eight
+landmark entries have been verified against OpenAlex records or the
+publishers' own report pages, and every headline figure matched its source.
+The verification also surfaced two publication upgrades: the Dell'Acqua et
+al. working paper has since appeared in *Organization Science* (2026), and
+the Cui et al. field experiments in *Management Science* (2026). One nuance
+is worth recording: the published QJE version of @brynjolfsson2025 reports a
+15 percent average productivity gain, while its earlier 2023 NBER working
+paper reported 14 percent; this paper follows the published version. The
+accompanying evidence table (evidence_table.csv) records the verification
+date and source for every row, and the weekly update protocol (Section III.E)
+re-checks a rotating subset of entries against OpenAlex so that publication
+status and citation counts do not silently go stale again.
+
+## C. Coding scheme
+
+Each study was coded on: (i) strand—micro-experimental, micro-observational,
+macro-projection, macro-observational, theory/foundational, or review; (ii)
+design—e.g., randomized controlled trial (RCT), field experiment,
+difference-in-differences, task-based growth-accounting model; (iii)
+setting—occupation, sector, country, tool; (iv) outcome—throughput,
+time-to-complete, quality, TFP, GDP; and (v) effect size, recorded as
+reported, with sign. @fig-corpus shows the composition of the corpus. The
+evidence concentrates in three strands of comparable size—micro-experimental
+(17), micro-observational (17), and theory/foundational (19)—with 14
+macro-projection studies.
+
+<!-- stats:begin -->
+*Key numbers, generated from evidence_table.csv:*
+
+|  |  |
+|---|---|
+| Corpus | 69 studies (61 retrieved + 8 landmark supplements) |
+| Strands | 17 micro-experimental · 17 micro-observational · 14 macro-projection · 1 macro-observational · 19 theory-foundational · 1 review |
+| Micro quantified effects | n = 14, median +29.96%, mean +30.67%, IQR 12.98–38.5%, range +2.4% to +87%, 14/14 positive |
+| Macro projections (annual pp) | 0.05 to 1.5 across 3 quantified sources — a ratio above 30:1 |
+| Provenance | 61 retrieved · 8 verified · 0 author-supplied |
+<!-- stats:end -->
+
+![Composition of the reviewed corpus by research strand (N = 69 studies).
+Micro studies (experimental and observational) and foundational theory each
+form a comparable share; 14 studies are macro
+projections.](figures/fig3-corpus.svg){#fig-corpus}
+
+## D. The broader literature landscape
+
+The coded corpus of this review is deliberately narrow: economics studies that
+estimate or project an effect of AI or automation on productivity, output,
+TFP, GDP, or growth. That corpus sits inside a much larger research landscape.
+As supplementary context, we track a broader collection of 884 papers on AI,
+work, and the economy, classified into seven themes spanning from the
+pre-generative-AI automation literature to post-ChatGPT occupational evidence.
+Two facts from that broader landscape are worth keeping in view when reading
+the coded evidence.
+
+First, the composition of the field has shifted sharply since the release of
+ChatGPT. Themes centered on firm adoption of earlier AI waves and on wage
+inequality have shrunk as shares of new output, while task-level
+exposure measurement and the study of generative AI's effect on work and
+skills have grown to dominate the inflow (@fig-landscape-shift). The coded
+corpus of this review—concentrated in generative-AI experiments and
+task-based projections—reflects where the field's marginal effort now goes.
+
+Second, the most-cited works in the broader landscape remain the
+pre-generative automation classics (Autor's history of workplace automation,
+Acemoglu and Restrepo's race between man and machine, the early robots
+literature), a reminder that today's generative-AI evidence extends a
+two-decade research program rather than starting one.
+
+<!-- landscape:begin -->
+| Work | Year | Citations | Venue |
+|---|---|---|---|
+| Why Are There Still So Many Jobs? The History and Future of Workplace Automation | 2015 | 3,535 | The Journal of Economic Perspectives |
+| The Race between Man and Machine: Implications of Technology for Growth, Factor Shares,… | 2018 | 2,820 | American Economic Review |
+| The forthcoming Artificial Intelligence (AI) revolution: Its impact on society and firms | 2017 | 1,808 | Futures |
+| A future that works: automation, employment, and productivity | 2017 | 907 |  |
+| Robots and Jobs: Evidence from US Labor Markets | 2017 | 903 | National Bureau of Economic Research |
+| Artificial Intelligence and Jobs: Evidence from Online Vacancies | 2022 | 894 | Journal of Labor Economics |
+| The Risk of Automation for Jobs in OECD Countries | 2016 | 838 | OECD social employment and migration working papers |
+| Hotel employee's artificial intelligence and robotics awareness and its impact on turno… | 2019 | 770 | Tourism Management |
+| Toward understanding the impact of artificial intelligence on labor | 2019 | 665 | Proceedings of the National Academy of Sciences |
+| The wrong kind of AI? Artificial intelligence and the future of labour demand | 2019 | 569 | Cambridge Journal of Regions Economy and Society |
+
+: The ten most-cited works in the broader 884-paper landscape collection. {#tbl-topcited}
+
+Notable contributing authors in the landscape collection, with works in the collection: Daron Acemoglu (12), Erik Brynjolfsson (4), Anton Korinek (4), Ronnie Chatterji (3), Alex Imas (3), Luis Garicano (2), Chad Jones (1), Tom Cunningham (1), Susan Athey (1), Simon Johnson (1).
+<!-- landscape:end -->
+
+![Theme composition of the broader 884-paper literature landscape: papers per
+theme, split by publication status.](figures/fig4-landscape-themes.svg){#fig-landscape-themes}
+
+![The post-ChatGPT shift in the broader landscape: change in each theme's
+share of new papers, pre- vs. post-2022.](figures/fig5-landscape-shift.svg){#fig-landscape-shift}
+
+## E. Living-paper protocol
+
+This document is maintained as a living paper. A daily pipeline collects new
+candidate papers from OpenAlex, arXiv, and NBER into the repository's research
+database; a weekly agent session screens the new arrivals against the
+inclusion criteria of Section III.A, codes qualifying studies into the
+evidence table, regenerates every statistic, table, and figure in this
+document from that table, and re-verifies the provenance of a rotating subset
+of existing entries. All numbers in the tables, figures, and the key-numbers
+block above are generated from evidence_table.csv—the single source of
+truth—never edited by hand. Each revision is dated in the header and logged in
+the accompanying changelog (CHANGELOG.md); screening decisions, including
+exclusions, are recorded in an append-only log (screening.jsonl).
+
+# IV. Micro Evidence from Field Experiments
+
+The micro tier is where the evidence is strongest and most internally
+consistent. @tbl-micro lists the field experiments and quasi-experiments in
+the corpus; @fig-micro plots their headline productivity gains.
+
+The canonical studies share a common architecture: workers are randomly
+assigned, or exposed through a staggered rollout, to a generative-AI tool, and
+output is measured on a well-defined task. @peng2023 find that developers
+given GitHub Copilot complete a programming task 55.8 percent faster.
+@noy2023 report that access to ChatGPT cuts the time to complete professional
+writing tasks by about 40 percent while raising assessed quality.
+@brynjolfsson2025 study the staggered introduction of an LLM-based assistant
+among more than five thousand customer-support agents and find average
+productivity—issues resolved per hour—rises about 15 percent. @dellacqua2023
+document large gains for management consultants on tasks within the AI's
+capability frontier alongside degraded performance on tasks outside it, a
+caution against extrapolating uniformly.
+
+Across the 14 studies reporting a quantifiable percentage productivity effect,
+the distribution is tight in sign and central tendency: median 30 percent,
+mean 31 percent, interquartile range 13–39 percent, and every estimate
+positive. The spread—from 2.4 percent to 87 percent—reflects genuine
+heterogeneity in task, tool, and outcome definition rather than disagreement
+about direction.
+
+![Headline productivity gains in micro field experiments and
+quasi-experiments (n = 14 studies with a quantified percentage effect on the
+primary metric). Dark markers denote randomized or field experiments; light
+markers denote observational or quasi-experimental designs. The dashed line is
+the median (30 percent). Estimates use each study's primary throughput, speed,
+or output metric; magnitudes are not adjusted for differences in outcome
+definition.](figures/fig1-micro-gains.svg){#fig-micro}
+
+<!-- table1:begin -->
+| Study | Design | Setting / outcome | Headline effect |
+|---|---|---|---|
+| Dell'Acqua et al. (2023) | RCT | management consultants (BCG), knowledge-work tasks, GPT-4; tasks completed; speed; quality | +12.2% tasks; +25.1% faster (within frontier); worse outside frontier |
+| Noy & Zhang (2023) | RCT | professional writing tasks, online workers, ChatGPT; time to complete; output quality | time -40%; quality +0.8 SD |
+| Peng et al. (2023) | RCT | software developers, JavaScript task, GitHub Copilot; task completion time | 55.8% faster |
+| Bono & Xu (2024) | RCT | IT administrators, Microsoft Copilot (Security Copilot), Entra/Intune admin centers; task completion time, accuracy, facts identified | +34.53% accuracy, −29.79% time; free-response tasks +146.07% facts, −61.14% time |
+| Cui et al. (2024) | field experiment | software developers, three firms, GitHub Copilot; tasks (pull requests) completed | +26% completed tasks |
+| Merali (2024) | preregistered online RCT | professional translators, US, 13 LLMs varying in compute; task completion speed, quality (grades), earnings per minute | +12.3% speed, +0.18 SD grades, +16.1% earnings/min per 10x compute |
+| Nakavachara et al. (2024) | Randomized experiment (within-subject, task completion) | Economics students, non-English writing (Thai) and programming (Stata); Task completion time and accuracy scores | Average improvement on scores and time; 34% no gain (writing), 42% no gain (math) |
+| Toner-Rodgers (2024) | randomized controlled trial / field experiment | R&D scientists, large U.S. firm, materials discovery AI tool; patent filings, downstream product innovation, material discovery rate | +44% materials discovered, +39% patents, +17% product innovation; top third nearly doubles output |
+| Yeverechyahu et al. (2024) | natural experiment (difference-in-differences) / language-based partition | open-source software developers, GitHub, Python vs R ecosystems, GitHub Copilot; contributions (incremental vs substantive) | +28% to +40% overall; incremental > substantive |
+| Botti et al. (2025) | within-subjects RCT with randomized task assignments | bank analysts, information extraction from GSIB public disclosures, RAG tool; task execution speed and accuracy; hours saved per full task | 10× acceleration; 268 hours saved vs. human-only baseline |
+| Brüll et al. (2025) | randomized information intervention (RCT) | tax advisors, Germany, AI automation risk; productivity expectations, financial performance expectations, hiring & training plans | not reported |
+| Brynjolfsson, Li & Raymond (2025) | staggered rollout / natural experiment | customer-support agents, US firm, LLM assistant; issues resolved per hour | +15% avg; larger for novice/low-skill workers |
+| Cao & Bhatia (2025) | difference-in-differences | digital ventures, coding product segments, GenAI tool diffusion; venture entry rate, time to launch, viable entry incidence | +11% viable entry in partially exposed segments |
+| Fitzpatrick et al. (2025) | field experiment (pre-registered RCT) | public sector knowledge workers, Gen AI document/data tasks; answer quality scores, task completion time | +17% quality & +34% speed (Documents); −12% quality & no effect on time (Data) |
+| Merali (2025) | preregistered RCT with 13 LLM conditions | consultants, data analysts, managers, US, LLM assistants; task completion time; productivity gains per year of model progress | 8% annual time reduction; 56% from compute scaling, 44% from algorithms; ~20% US productivity boost over next decade |
+| Almog et al. (2026) | online experiment with real work task, randomized treatment (AI vs human evaluator) | online workers, real work task, AI evaluator vs human evaluator; output quantity and quality; worker tool use behavior | higher quantity under AI evaluation; lower quality (controlling for quantity); increased external tool use |
+| Yang et al. (2026) | natural experiment with matched task pairs across products | knowledge workers using AI search and autonomous agent tools (Perplexity Search vs. Computer); task completion time, time per session, cost per task, execution quality | 87% reduction in completion time (269→36 min); 94% cost reduction vs. human baseline; 26 min autonomous work per session |
+
+: Micro evidence: field experiments and quasi-experiments on generative-AI productivity effects. {#tbl-micro}
+<!-- table1:end -->
+
+## The skill-compression regularity
+
+The most policy-relevant micro finding is distributional. @brynjolfsson2025
+show that the least-experienced and lowest-skilled agents improve most, while
+the highest-skilled see only small speed gains; @noy2023 similarly find that
+AI compresses the quality gap between weaker and stronger writers. Several
+other studies in the corpus report the same pattern. If AI functions as a
+substitute for the tacit knowledge that experienced workers have accumulated,
+it disproportionately raises the productivity floor—a mechanism with
+implications for wage inequality that differ markedly from those of earlier,
+skill-biased computerization.
+
+# V. Macro Assessments and Growth Accounting
+
+The macro tier attempts what the micro tier cannot: an estimate of AI's effect
+on aggregate output. Because no economy has yet experienced full AI diffusion,
+these are necessarily model-based projections, and they diverge dramatically.
+@tbl-macro lists the macro-projection studies; @fig-macro places three
+influential annual-productivity projections in the wider forecast landscape.
+
+<!-- table2:begin -->
+| Study | Design | Setting / outcome | Headline effect |
+|---|---|---|---|
+| Meindl et al. (2021) | patent-based exposure scoring with NLP; task-level occupational analysis | 900+ occupations; 4IR vs. traditional patent exposure; occupational exposure to 4IR technologies; projected job growth impact | negative impact on job growth 10–20 years post-filing; not quantified in abstract |
+| Briggs & Kodnani (2023) | task-exposure model | global / US economy, 10-year horizon; labor productivity growth; GDP | ~+1.5pp/yr US labor productivity; ~+7% global GDP over 10y |
+| Chui et al. (2023) | use-case bottom-up model | global economy, 63 use cases; annual value added | ~+0.1-0.6pp/yr productivity growth potential |
+| Eloundou et al. (2023) | task-based exposure assessment with rubric classification | U.S. labor market occupations, LLM/GPT-4 capabilities; share of tasks affected; task completion speed; workforce exposure to LLM capability | 80% workforce ≥10% tasks affected; 19% ≥50% tasks; 47–56% tasks faster with LLM-powered software |
+| Erdil & Besiroglu (2023) | narrative review with conceptual growth model | global economy, AI labor force substitution; GDP growth rate acceleration | ~order of magnitude increase (Industrial Revolution scale) |
+| Acemoglu (2024) | task-based model / growth accounting | US economy, 10-year horizon; TFP; GDP level | ~0.5-0.7% TFP over 10y (~0.05-0.07pp/yr) |
+| Jha et al. (2024) | panel regression / predictive model on corporate transcripts | 120,000+ corporate conference calls, US firms, generative AI text extraction; GDP growth, production, employment forecasts (up to 10 quarters ahead) | not reported |
+| Alpay et al. (2025) | calibrated task-allocation model with fixed-point analysis | economy-wide, AI automation vs. human task allocation, 2025–2045; automated task share; human residual employment fraction | automation rises from ~10% to ~65% of work; ~33% tasks remain with humans |
+| Gondauri (2025) | narrative review with case studies | global, multiple countries and regions; GDP growth | not reported |
+| Gondauri (2025) | mathematical model with historical data analysis | cross-country, AI economy-wide; GDP per capita | +23.9% AI required for +1% GDP per capita |
+| Carpinelli et al. (2026) | growth accounting / national accounts framework with stylized AI production model | US economy, data centers, AI services sector, 2025–2026; GDP growth contribution, capital expenditure boost to aggregate demand, future AI service production impact on GDP | Investment boost to aggregate demand 2025 Q1–Q3; future AI service production GDP contribution comparable to investment spending to date; net GDP growth effect smaller after accounting for import content |
+| Gupta & Kumar (2026) | calibrated model / task-based framework extension | six occupational groups (financial, legal, healthcare, sales, admin), five US tech regions, 2025–2030; occupational displacement risk via Agentic Task Exposure (ATE) score; implied labor productivity/reallocation | 93.2% of 236 occupations cross moderate-risk threshold (ATE ≥0.35) by 2030 in Tier 1 regions |
+| Mertens et al. (2026) | task capability benchmarking with extrapolation model | 3000+ broad-based US labor tasks (O*NET), text-based, LLM evaluation; projected task completion success rates and implied economic impact timeline | 50% success (2024-Q2) → 65% (2025-Q3) → 80–95% by 2029; ~3–4 hours per task |
+| Wang & Hu (2026) | calibrated Lotka-Volterra dynamical model with sensitivity analysis | China, 2016–2023, AI capital vs. physical capital and labor; equilibrium trajectories of AI capital, physical capital accumulation, wage bill; stable convergence paths | not reported |
+
+: Macro assessments: model-based projections of AI's aggregate productivity/GDP effect. {#tbl-macro}
+<!-- table2:end -->
+
+![Forecasts of AI's annual contribution to aggregate growth cluster by
+community rather than by economic reasoning. Following the forecast collection
+compiled by Cunningham (2025), most professional economists' forecasts fall in
+a narrow 0.1–1.5 percent-per-year band (blue): the Goldman Sachs and McKinsey
+estimates discussed in the text sit inside it, while Acemoglu's 0.05–0.07
+percent-per-year figure sits just below its lower edge, at the conservative
+extreme. Forecasts by AI-industry insiders occupy a far higher 3–30
+percent-per-year band (red). Note the logarithmic horizontal axis. Estimates
+mix GDP, GWP, TFP, and labor-productivity concepts across the US, EU, and
+world and are not fully harmonized; economist point estimates are reproduced
+from each source's published report (see Section III on
+provenance).](figures/fig2-macro-projections.svg){#fig-macro}
+
+At the conservative end, @acemoglu2024 applies a task-based framework: the
+aggregate TFP gain equals the average cost saving on exposed tasks, weighted
+by the share of tasks affected. Plugging in empirical task-exposure shares and
+the observed cost savings from micro studies yields a total TFP increase of
+roughly 0.5–0.7 percent over ten years—about 0.05–0.07 percentage points per
+year. At the optimistic end, task-exposure forecasts such as
+@briggs2023 [Goldman Sachs] project US labor-productivity growth boosts on the
+order of 1.5 percentage points per year and a global GDP increase near 7
+percent over a decade. Bottom-up use-case accounting [@chui2023, McKinsey]
+lands in between, at 0.1–0.6 percentage points per year of
+productivity-growth potential.
+
+The disagreement is not primarily empirical; it is structural. Three modeling
+choices drive nearly all of it: (i) the share of tasks deemed exposed to AI,
+which @eloundou2023 estimate is large but whose translation into automatable
+tasks is contested; (ii) the assumed cost of automating exposed tasks, where
+Acemoglu's insistence on realistic, often hard-to-automate tasks pulls
+estimates down; and (iii) whether displaced labor is reallocated to comparably
+productive work or to low-value activities, which determines whether task
+automation adds to or merely redistributes output.
+
+The full forecast landscape is wider and more revealing than any single
+figure. @cunningham2025 assembles roughly three dozen forecasts of AI's effect
+on growth over 2025–2035 and documents a striking bimodality (@fig-macro):
+professional economists' forecasts cluster in a narrow 0.1–1.5
+percent-per-year band, while forecasts by AI-industry insiders run from 3 to
+30 percent per year—more than an order of magnitude higher. The macro
+estimates emphasized above fall in or just below this lower, economist
+band—McKinsey and Goldman Sachs inside it, Acemoglu's more conservative
+0.05–0.07 percent-per-year figure just beneath its floor—and the projections
+in @tbl-macro are drawn almost entirely from that same community. A
+meta-overview built from the economics literature therefore samples one mode
+of a bimodal distribution, and the omitted mode is not a fringe: it reflects
+the views of those closest to the technology's development. We flag this so
+the reader does not mistake the internal coherence of the economist band for a
+settled consensus about AI's growth effect.
+
+# VI. Reconciling Micro and Macro
+
+Why do 30-percent micro gains coexist with sub-one-percent macro projections?
+The apparent contradiction dissolves once five wedges are made explicit.
+
+First, task versus job. Micro experiments measure output on a single,
+AI-suited task; jobs bundle many tasks, most of which the tool does not touch.
+A 30-percent gain on the coding portion of a developer's work is a far smaller
+gain on the developer's total output, and smaller still on the firm's value
+added.
+
+Second, selection and external validity. Field experiments are run where AI is
+expected to help, on tasks chosen for measurability. Dell'Acqua et al.'s
+[-@dellacqua2023] "jagged frontier" result—gains inside the frontier, losses
+outside it—warns that the economy-wide task mix includes many tasks on which
+current AI does not help or actively hurts.
+
+Third, the J-curve and complementary capital. As @brynjolfsson2021 argue, the
+aggregate payoff waits on intangible investment that is still being built.
+Today's macro statistics sample the trough of the J-curve, not its eventual
+peak.
+
+Fourth, diffusion and adoption. Even a large frontier effect contributes
+little to aggregate output until a large share of relevant work actually uses
+the technology. Adoption is partial and uneven, and the macro projections that
+assume near-complete diffusion are describing a long-run steady state, not the
+current economy.
+
+Fifth, capabilities progress versus economics. The four wedges above concern
+the economics of a fixed technology. @cunningham2025 argues that the largest
+source of forecast disagreement lies elsewhere—in assumptions about how far AI
+capabilities will advance, not in the economic questions of current impact,
+diffusion speed, or substitutability. Many economists' forecasts, he observes,
+effectively treat AI as a one-time shock and exclude any effect of AI on the
+rate of innovation, implicitly assuming little further capability growth;
+forecasters who expect rapid progress toward broadly capable systems arrive at
+correspondingly higher growth numbers. On this reading the micro–macro gap and
+the economist–insider gap are partly the same phenomenon: estimates anchored
+to today's tools, whether measured in a field experiment or fed into a
+task-based model, will understate the aggregate effect if the tools keep
+improving. This wedge is also the most speculative, since it turns on a
+forecast of technological progress that lies outside economics proper.
+
+Taken together, these wedges imply that the micro and macro estimates are not
+in conflict; they are answers to different questions. The micro literature
+bounds the technology's frontier potential on suited tasks; the macro
+literature projects an economy-wide, diffusion-weighted average that current
+data cannot yet confirm.
+
+# VII. Heterogeneity, Diffusion, and Measurement
+
+Three cross-cutting themes recur across strands. Heterogeneity: the
+productivity effect is not a scalar. It varies by worker skill (larger for the
+less skilled), by task position relative to the capability frontier, and by
+outcome dimension—several studies find speed gains alongside flat or declining
+quality. Diffusion: the observational studies in the corpus, which track
+adoption and firm-level outcomes rather than randomized exposure, generally
+report smaller and noisier effects than the experiments, consistent with
+real-world adoption frictions eroding frontier gains. Measurement: national
+accounts were not designed to capture free or bundled AI services, quality
+improvements, or the intangible investment that the J-curve framework places
+at the center of the story. The mismeasurement is not a nuisance to be signed
+away; it is a first-order feature of GPT episodes.
+
+# VIII. Open Questions
+
+Four questions stand out for future work. (1) Durability: do the large
+short-run experimental gains persist as tasks and tools co-evolve, or do they
+attenuate as the easy wins are exhausted? (2) Aggregation: what is the
+empirical mapping from task-level gains to firm-level and sector-level
+productivity, and how much is lost at each step of aggregation? (3)
+Distribution: does the within-occupation compression documented in the micro
+studies survive general-equilibrium adjustment of wages and employment? (4)
+Measurement: can new data—firm-level adoption panels, task-level output
+logging—close the gap between what experiments measure and what national
+accounts record? Progress on the AI-productivity question will come less from
+more single-task experiments than from studies that bridge these levels.
+
+# IX. Conclusion
+
+The post-2017 literature on AI and productivity is large, fast-moving, and—once
+its two tiers are separated—more coherent than it first appears. Micro field
+experiments deliver a consistent verdict: generative AI raises productivity on
+suited tasks, typically by tens of percent, and most for the least-skilled
+workers. Macro assessments deliver a consistent disagreement, spanning an
+order of magnitude, that is fully attributable to a handful of modeling
+assumptions about task exposure, automation cost, and labor reallocation. The
+reconciliation lies not in splitting the difference but in recognizing that
+the micro estimates describe frontier potential on selected tasks while the
+macro estimates describe a diffusion-weighted, still-unrealized aggregate. The
+productivity J-curve suggests that today's modest aggregate statistics are
+consistent with a large eventual payoff that current national accounts are
+structurally ill-equipped to see. Whether that payoff materializes on the
+timescale of the optimistic forecasts, or the more measured one of the
+task-based models, is the central open empirical question of the coming
+decade.
+
+# References
+
+::: {#refs}
+:::
+
+---
+
+*Prepared and maintained as an automated meta-overview. Effect sizes are
+reproduced from the cited sources; the accompanying evidence table
+(evidence_table.csv) documents provenance for every study, distinguishing
+in-session retrieved records from author-supplied landmark citations. This
+document synthesizes publicly available research and is intended as a
+literature map, not as peer-reviewed primary research.*
