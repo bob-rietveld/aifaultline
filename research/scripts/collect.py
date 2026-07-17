@@ -38,6 +38,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 SEEDS = ROOT / "research" / "seeds.json"
+SEEDS_EXTRA = ROOT / "research" / "seeds_extra.json"
 STORE = ROOT / "research" / "data" / "papers.jsonl"
 UA = {"User-Agent": "wemustactnow-research/1.0 (mailto:bob.rietveld@gmail.com)"}
 
@@ -89,11 +90,21 @@ OPENALEX_QUERIES = [
     '"artificial intelligence" policy regulation economy',
     '"AI adoption" firms workers',
     'automation employment wages',
+    # coverage for the micro/macro AI-productivity literature mapped by the
+    # ai_productivity_review reference backfill: RCT/field-experiment
+    # evidence on generative-AI tools, developer-productivity studies, and
+    # aggregate TFP/growth assessments
+    '"generative AI" "field experiment"',
+    '"generative AI" productivity experiment workers',
+    '"GitHub Copilot" productivity developers',
+    '"artificial intelligence" "total factor productivity"',
 ]
 ARXIV_QUERIES = [
     '(cat:econ.GN OR cat:q-fin.EC) AND (abs:"artificial intelligence" OR abs:"language model" OR abs:automation OR abs:"generative AI")',
     'cat:cs.CY AND (abs:productivity OR abs:"labor market" OR abs:economic OR abs:employment OR abs:policy)',
     'abs:"large language model" AND (abs:"labor market" OR abs:productivity OR abs:"economic growth")',
+    'abs:"generative AI" AND (abs:"field experiment" OR abs:"randomized controlled" OR abs:"natural experiment") AND abs:productivity',
+    '(abs:"GitHub Copilot" OR abs:"AI pair programmer" OR abs:"coding assistant") AND (abs:productivity OR abs:developers)',
 ]
 
 
@@ -129,6 +140,13 @@ def norm_title(title):
 def load_seeds():
     seeds = json.loads(SEEDS.read_text())
     authors = {norm_name(a["name"]): a["name"] for a in seeds["authors"]}
+    # curated additions (e.g. authors of reference lists we backfilled);
+    # kept in a separate file because build_seeds.py regenerates seeds.json
+    if SEEDS_EXTRA.exists():
+        extra = json.loads(SEEDS_EXTRA.read_text())
+        authors.update(
+            {norm_name(a["name"]): a["name"] for a in extra.get("authors", [])}
+        )
     inst_alias = {
         "mit": "massachusetts institute of technology",
         "london school of economics": "london school of economics and political science",
@@ -164,11 +182,15 @@ def classify_theme(text):
     return best
 
 
-def score_and_enrich(rec, seed_authors, seed_insts):
-    """Return None if the paper fails the AI x economics relevance gate."""
+def score_and_enrich(rec, seed_authors, seed_insts, force=False):
+    """Return None if the paper fails the AI x economics relevance gate.
+
+    force=True (curated backfills) skips the gate but still enriches:
+    theme, seed matches, and score are computed either way.
+    """
     text = " %s %s " % (rec["title"].lower(), (rec.get("abstract") or "").lower())
     kw = keyword_score(text)
-    if kw == 0:
+    if kw == 0 and not force:
         return None
     matched_authors = sorted(
         {seed_authors[norm_name(a["name"])] for a in rec["authors"]

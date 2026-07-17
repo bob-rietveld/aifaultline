@@ -11,7 +11,8 @@ import sys
 from datetime import date, datetime, timezone
 from pathlib import Path
 
-MAX_AGE_DAYS = 2        # daily pipelines: one missed day tolerated, two alerts
+MAX_AGE_DAYS = 2       # daily pipelines: one missed day is tolerated
+PAPER_MAX_AGE_DAYS = 9  # weekly living-paper run: tolerates one slipped Monday
 NETWORK_MAX_AGE_DAYS = 9  # network graph is rebuilt weekly
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -45,6 +46,15 @@ def last_network_build():
         return None
     return parse(json.loads(p.read_text())["generated"])
 
+def last_paper_update():
+    # the weekly living-paper session rewrites state.json on every run,
+    # including no-op weeks
+    p = ROOT / "research" / "paper" / "state.json"
+    if not p.exists():
+        return None
+    state = json.loads(p.read_text())
+    return parse(state["last_run"])
+
 
 def main():
     failures = []
@@ -52,6 +62,7 @@ def main():
         ("signature scrape (data/history.csv)", last_signature_run(), MAX_AGE_DAYS),
         ("paper collection (research/data/papers.jsonl)", last_paper_collection(), MAX_AGE_DAYS),
         ("network graph (network/graph.json)", last_network_build(), NETWORK_MAX_AGE_DAYS),
+        ("living paper (research/paper/state.json)", last_paper_update(), PAPER_MAX_AGE_DAYS),
     ]
     for name, last, max_age in checks:
         if last is None:

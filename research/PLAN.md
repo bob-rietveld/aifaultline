@@ -40,14 +40,34 @@ research/
 ├── PLAN.md                ← this document
 ├── README.md              ← database index (auto-generated)
 ├── seeds.json             ← seed institutions + authors (from signatures)
+├── seeds_extra.json       ← curated seed authors (survives seeds.json regen)
+├── references/*.json      ← curated reference lists from reviewed papers
 ├── data/papers.jsonl      ← append-only paper database
 ├── digests/YYYY-MM-DD.md  ← one digest per day
 └── scripts/
     ├── build_seeds.py     ← signatures → seeds.json
     ├── collect.py         ← sources → papers.jsonl (dedupe, score, theme)
+    ├── fetch_references.py← references/*.json → papers.jsonl (curated backfill)
     ├── merge_summaries.py ← agent summaries → papers.jsonl
     └── digest.py          ← papers.jsonl → daily digest + README index
 ```
+
+### Curated reference backfills
+
+When a review paper's bibliography is worth capturing, extract it into
+`references/<slug>.json` and run
+`python3 research/scripts/fetch_references.py research/references/<slug>.json`.
+Each entry is resolved against OpenAlex (DOI → arXiv id → title search with
+first-author/year checks); works outside scholarly indexes (consultancy and
+bank reports) become `source: "manual"` records. Curated records bypass the
+relevance-score gate and carry `curated: <slug>`. The cited works' authors
+go into `seeds_extra.json` — merged into the seed-author list by
+`collect.py` at load time (kept out of `seeds.json`, which `build_seeds.py`
+regenerates from the signature store) — so future papers by those authors
+score +5 and surface in the ⭐ digest section. First applied to the
+*AI productivity meta-overview* review (2025): 10 references, 25 new seed
+authors, plus 4 OpenAlex / 2 arXiv queries covering generative-AI field
+experiments, developer-productivity studies, and TFP assessments.
 
 ### Database record
 
@@ -95,6 +115,34 @@ session's own reasoning — no external LLM API keys required.
    the title? Adjust the summarizer prompt in the Routine if not.
 5. **Database hygiene** — `wc -l research/data/papers.jsonl` should grow by
    roughly 5–30/day; a sudden spike means a source went noisy.
+
+## Living paper (weekly, builds on the daily database)
+
+`research/paper/` maintains a continually updated meta-overview — *The
+Impact of AI on Productivity and Economic Growth* — on top of the daily
+collection:
+
+```
+research/paper/
+├── paper.qmd            source of record (Quarto; rendered to /paper/ by CI)
+├── references.bib       bibliography (Quarto citeproc)
+├── evidence_table.csv   coded study database — single source of truth
+├── data/                landscape CSVs (884-paper collection aggregates)
+├── figures/             SVGs generated from the CSVs
+├── screening.jsonl      append-only screening log (include/exclude + reason)
+├── state.json           loop state (watched by site/check_freshness.py, max 9 days)
+├── CHANGELOG.md         one dated entry per version
+└── RUNBOOK.md           the weekly session's step-by-step instructions
+```
+
+A scheduled Routine runs weekly (Mondays 08:00 UTC, fresh session): it
+screens the week's new `papers.jsonl` arrivals against the paper's inclusion
+criteria (`research/scripts/paper_candidates.py`), codes qualifying studies
+into `evidence_table.csv` (`--append`), regenerates every statistic, table,
+and figure from the table (`research/scripts/paper_stats.py --write`), makes
+conservative prose edits, re-checks provenance for 3 rows (publication
+status, citations via OpenAlex), and commits. See `research/paper/RUNBOOK.md`
+for the full protocol.
 
 ## Possible next steps
 

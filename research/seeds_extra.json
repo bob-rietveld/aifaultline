@@ -1,0 +1,30 @@
+{
+ "comment": "Curated seed authors merged into seeds.json by collect.py's load_seeds(). Kept separate because build_seeds.py regenerates seeds.json from the signature store. Names here use 'First Last' form so collect.py's norm_name (first + last token) matches paper authorships; suffixes like III are deliberately dropped.",
+ "authors": [
+  {"name": "Danielle Li", "why": "ai_productivity_review ref: Generative AI at Work (MIT)"},
+  {"name": "Lindsey Raymond", "why": "ai_productivity_review ref: Generative AI at Work"},
+  {"name": "Daniel Rock", "why": "ai_productivity_review refs: Productivity J-Curve; GPTs are GPTs (Wharton)"},
+  {"name": "Chad Syverson", "why": "ai_productivity_review ref: Productivity J-Curve (Chicago Booth)"},
+  {"name": "Mert Demirer", "why": "ai_productivity_review refs: three-field-experiments; GitHub Copilot (MIT)"},
+  {"name": "Sonia Jaffe", "why": "ai_productivity_review ref: three-field-experiments (Microsoft Research)"},
+  {"name": "Leon Musolff", "why": "ai_productivity_review ref: three-field-experiments (Wharton)"},
+  {"name": "Sida Peng", "why": "ai_productivity_review refs: three-field-experiments; GitHub Copilot (Microsoft)"},
+  {"name": "Tobias Salz", "why": "ai_productivity_review ref: three-field-experiments (MIT)"},
+  {"name": "Zheyuan Cui", "why": "ai_productivity_review ref: three-field-experiments"},
+  {"name": "Fabrizio Dell'Acqua", "why": "ai_productivity_review ref: Jagged Technological Frontier (HBS)"},
+  {"name": "Edward McFowland", "why": "ai_productivity_review ref: Jagged Technological Frontier (HBS)"},
+  {"name": "Ethan Mollick", "why": "ai_productivity_review ref: Jagged Technological Frontier (Wharton)"},
+  {"name": "Hila Lifshitz-Assaf", "why": "ai_productivity_review ref: Jagged Technological Frontier"},
+  {"name": "Katherine Kellogg", "why": "ai_productivity_review ref: Jagged Technological Frontier (MIT Sloan)"},
+  {"name": "Karim Lakhani", "why": "ai_productivity_review ref: Jagged Technological Frontier (HBS)"},
+  {"name": "Tyna Eloundou", "why": "ai_productivity_review ref: GPTs are GPTs (OpenAI)"},
+  {"name": "Sam Manning", "why": "ai_productivity_review ref: GPTs are GPTs (GovAI)"},
+  {"name": "Shakked Noy", "why": "ai_productivity_review ref: Science 2023 writing-tasks RCT (MIT)"},
+  {"name": "Whitney Zhang", "why": "ai_productivity_review ref: Science 2023 writing-tasks RCT (MIT)"},
+  {"name": "Eirini Kalliamvakou", "why": "ai_productivity_review ref: GitHub Copilot study (GitHub)"},
+  {"name": "Peter Cihon", "why": "ai_productivity_review ref: GitHub Copilot study (GitHub)"},
+  {"name": "Michael Chui", "why": "ai_productivity_review ref: McKinsey generative-AI economic potential"},
+  {"name": "Joseph Briggs", "why": "ai_productivity_review ref: Goldman Sachs AI growth effects"},
+  {"name": "Devesh Kodnani", "why": "ai_productivity_review ref: Goldman Sachs AI growth effects"}
+ ]
+}
