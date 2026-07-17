@@ -1,5 +1,8 @@
 # wemustactnow.ai signature tracker
 
+[![Data freshness](https://github.com/bob-rietveld/wemustactnow/actions/workflows/data-freshness.yml/badge.svg)](https://github.com/bob-rietveld/wemustactnow/actions/workflows/data-freshness.yml)
+[![Deploy site](https://github.com/bob-rietveld/wemustactnow/actions/workflows/pages.yml/badge.svg)](https://github.com/bob-rietveld/wemustactnow/actions/workflows/pages.yml)
+
 Daily pipeline that scrapes the signatories of [wemustactnow.ai](https://wemustactnow.ai),
 classifies each signature's affiliation and country with an AI agent, and
 regenerates an aggregate report.
@@ -78,3 +81,12 @@ labels can never enter the store.
 `.github/workflows/pages.yml` rebuilds and deploys the site on every push to
 `main` (Pages source must be set to **GitHub Actions** in the repo settings).
 Build locally with `python3 site/build.py` and open `_site/index.html`.
+
+## Monitoring
+
+`.github/workflows/data-freshness.yml` is a dead-man's switch for the daily
+pipelines: every day at 09:30 UTC it runs `site/check_freshness.py`, which
+fails if `data/history.csv` (signature runs) or `research/data/papers.jsonl`
+(paper collection) is more than 2 days old. A failing scheduled run makes
+GitHub notify the repository owner, so a silently dead pipeline surfaces as a
+red run and a red "Data freshness" badge instead of quietly stale data.

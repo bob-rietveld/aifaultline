@@ -1,0 +1,21 @@
+name: Data freshness
+
+# Dead-man's switch for the daily data pipelines: runs after both daily jobs
+# (signatures ~06:00 UTC, research ~07:00 UTC) should have pushed, and fails
+# if either database is more than 2 days old. A failed scheduled run makes
+# GitHub email the repository owner.
+on:
+  schedule:
+    - cron: "30 9 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check both databases were updated recently
+        run: python3 site/check_freshness.py
