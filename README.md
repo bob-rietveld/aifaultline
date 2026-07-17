@@ -17,6 +17,13 @@ collection of academic papers on AI's impact on the economy, productivity,
 and policy, seeded from the signatories' universities and authors
 ([plan](research/PLAN.md), [daily digests](research/digests/)).
 
+**→ [Author network](https://bob-rietveld.github.io/wemustactnow/network/)** —
+an interactive map of who works with whom among the signatory researchers,
+with an agreement/disagreement overlay: pick a debate question (productivity,
+jobs, inequality, regulation, pace) and see each researcher's documented,
+evidence-cited position — and where collaborators disagree
+([plan & method](network/PLAN.md)).
+
 **→ [Living paper](research/paper/paper.qmd)** — a weekly-updated
 meta-overview, *The Impact of AI on Productivity and Economic Growth*, whose
 statistics, tables, and figures are regenerated from a coded evidence table
@@ -83,11 +90,13 @@ labels can never enter the store.
 - `/dashboard/` — the chart dashboard (`report/index.html`)
 - `/signatures/` — searchable, filterable signature database browser
 - `/research/` — searchable research paper browser (theme / source / signatory filters)
+- `/network/` — author co-authorship graph with evidence-backed stance overlays
 - `/paper/` — the living paper, rendered by Quarto in CI (not part of `site/build.py`; a
   `quarto render` step in `pages.yml` writes `_site/paper/index.html`)
 - `/digests/` — rendered daily research digests
 - `/data/` — raw database downloads (`signatures.{jsonl,json,csv}`, `papers.{jsonl,json}`,
-  `evidence_table.csv`, `history.csv`), fetchable directly as a static API
+  `graph.json`, `works.jsonl`, `stances.jsonl`, `evidence_table.csv`, `history.csv`),
+  fetchable directly as a static API
 
 `.github/workflows/pages.yml` rebuilds and deploys the site on every push to
 `main` (Pages source must be set to **GitHub Actions** in the repo settings).
@@ -99,7 +108,8 @@ Build locally with `python3 site/build.py` and open `_site/index.html`.
 pipelines: every day at 09:30 UTC it runs `site/check_freshness.py`, which
 fails if `data/history.csv` (signature runs) or `research/data/papers.jsonl`
 (paper collection) is more than 2 days old, or if
-`research/paper/state.json` (the weekly living-paper run) is more than 9
-days old. A failing scheduled run makes GitHub notify the repository owner,
-so a silently dead pipeline surfaces as a red run and a red "Data freshness"
-badge instead of quietly stale data.
+`research/paper/state.json` (the weekly living-paper run) or
+`network/graph.json` (the weekly author-network rebuild) is more than 9 days
+old. A failing scheduled run makes GitHub notify the repository owner, so a
+silently dead pipeline surfaces as a red run and a red "Data freshness" badge
+instead of quietly stale data.
