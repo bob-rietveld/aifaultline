@@ -187,6 +187,7 @@ NAV_ITEMS = [
     ("Dashboard", "dashboard/", "dashboard"),
     ("Signatures", "signatures/", "signatures"),
     ("Research", "research/", "research"),
+    ("Paper", "paper/", "paper"),
     ("Digests", "digests/", "digests"),
     ("Data", "data/", "data"),
 ]
@@ -588,6 +589,7 @@ def build_data(sigs, papers):
     shutil.copy(ROOT / "data" / "signatures.jsonl", d / "signatures.jsonl")
     shutil.copy(ROOT / "data" / "history.csv", d / "history.csv")
     shutil.copy(ROOT / "research" / "data" / "papers.jsonl", d / "papers.jsonl")
+    shutil.copy(ROOT / "research" / "paper" / "evidence_table.csv", d / "evidence_table.csv")
     # JSON arrays (fetch-friendly)
     (d / "signatures.json").write_text(
         json.dumps(sigs, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -613,6 +615,7 @@ def build_data(sigs, papers):
         ("history.csv", "per-run counts: date, on-site, tracked, new, deactivated"),
         ("papers.jsonl", "research paper database, one JSON record per line (canonical)"),
         ("papers.json", "same records as a single JSON array"),
+        ("evidence_table.csv", "living paper's coded study database (69+ studies, one row each)"),
     ]
     rows = "".join(
         f'<tr><td class="nowrap"><a href="{f}">{f}</a></td><td>{esc(desc)}</td>'
@@ -697,6 +700,10 @@ on AI's impact on the economy, seeded from the signatories.</p>
     <div class="t">📚 Research database</div>
     <div class="d">Browse papers on AI × economy, productivity, and policy by theme,
     source, and signatory authorship.</div></a>
+  <a class="card" href="paper/">
+    <div class="t">📄 Living paper</div>
+    <div class="d">A weekly-updated meta-overview of the AI-productivity evidence:
+    coded studies, micro vs. macro tiers, regenerated stats and figures.</div></a>
   <a class="card" href="digests/">
     <div class="t">📰 Daily digests</div>
     <div class="d">A daily AI-summarized digest of the most relevant new papers.</div></a>

@@ -24,6 +24,13 @@ jobs:
           python-version: "3.12"
       - name: Build static site
         run: python3 site/build.py
+      - name: Set up Quarto
+        uses: quarto-dev/quarto-actions/setup@v2
+      - name: Render living paper
+        run: |
+          quarto render research/paper/paper.qmd --to html
+          mkdir -p _site/paper
+          mv research/paper/paper.html _site/paper/index.html
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
