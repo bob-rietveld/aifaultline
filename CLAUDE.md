@@ -52,7 +52,8 @@ GitHub Actions Pages on every push to `main`.
   reports all run on bare `python3`. Vendored data (e.g.
   `scripts/assets/world_paths.json`) is fine; dependencies are not.
 - **Append-only stores.** `data/signatures.jsonl`,
-  `research/data/papers.jsonl`, `news/data/articles.jsonl`,
+  `research/data/papers.jsonl`, `research/data/paper_explainers.jsonl`,
+  `news/data/articles.jsonl`,
   `network/data/works.jsonl`, `network/data/stances.jsonl`,
   `network/data/people.jsonl`, and everything under
   `content/data/` are never rewritten or re-collected: records
@@ -72,7 +73,10 @@ GitHub Actions Pages on every push to `main`.
   (`merge_classifications.py`, both `merge_summaries.py`, `merge_stances.py`)
   validate enums on the way in — extend them, don't bypass them. The
   editorial enums (`content/scripts/merge_content.py`: personas, levels,
-  step/resource kinds) are frozen the same way. Stances
+  step/resource kinds) and the paper-explainer method types
+  (`research/scripts/merge_explainers.py`: METHOD_TYPES, plus a
+  characterization/hype deny-list and plain-text-only fields) are frozen the
+  same way. Stances
   additionally require cited evidence (paper keys or quote+URL) — a
   documented-positions-only rule, never sentiment about persons. That rule
   extends to all editorial content: explainer/claim-note/bio records without
@@ -108,12 +112,23 @@ python3 research/scripts/collect.py            # sources → papers.jsonl
 python3 research/scripts/collect.py --pending  # top unsummarized papers (JSON)
 # → write 2-3 sentence summaries, then:
 python3 research/scripts/merge_summaries.py <summaries.json>
+python3 research/scripts/collect.py --pending-explainers  # papers lacking a structured explainer (JSON)
+# → write {key, question, approach, findings, limitations, method_type},
+#   grounded ONLY in the emitted abstract (no outside claims), then:
+python3 research/scripts/merge_explainers.py <explainers.json>
 python3 research/scripts/digest.py             # digest + research/README.md
 ```
 
 Summary quota: ~10/day until the backlog clears, prioritizing papers cited in
 the living paper's evidence table or referenced by paths/claim pages, then
 top-scored.
+
+Explainer quota: ~5/day (the emitter's default limit), prioritized by
+likelihood of being read: papers cited elsewhere in the guide first, then
+already-summarized papers, then top-scored. These records power the
+question/approach/findings storyboard on `/research/p/<slug>/` overview
+pages; papers without one still get a full metadata-driven overview, so the
+permanent backlog is by design.
 
 News:
 
@@ -185,7 +200,9 @@ is > 3 days stale, or `network/graph.json` is
 > 9 days stale (weekly rebuild). Claim notes (> 16 days) and the weekly
 briefing (> 9 days) are also checked, but only warn until their stores exist.
 If you add a new pipeline with a data artifact, add its freshness check
-there.
+there. (Deliberate exception: `research/data/paper_explainers.jsonl` has no
+freshness check — it is optional enrichment with a permanent backlog by
+design, so a staleness alarm would only be noise.)
 
 ## File map
 
@@ -196,6 +213,7 @@ there.
 | `report/` | generated aggregate report (`README.md` tables, `index.html` dashboard) |
 | `research/seeds.json` | seed institutions + authors distilled from signatures (`build_seeds.py`) |
 | `research/data/papers.jsonl` | paper store (key, source, title, authors+institutions, abstract, theme, score, summary, …) |
+| `research/data/paper_explainers.jsonl` | per-paper structured explainers: question/approach/findings/limitations/method_type (append-only, feeds `/research/p/<slug>/`) |
 | `research/digests/` | one markdown digest per day |
 | `news/PLAN.md` | news feed plan + implementation notes (sources, Firecrawl API facts) |
 | `news/data/articles.jsonl` | news article store (key, source, title, url, outlet, topic, region, score, summary, …) |

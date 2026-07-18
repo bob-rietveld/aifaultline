@@ -16,12 +16,19 @@ Usage:
   python3 research/scripts/collect.py            # default 4-day window (daily run)
   python3 research/scripts/collect.py --days 60  # backfill
   python3 research/scripts/collect.py --pending  # print papers with no summary (JSON)
+  python3 research/scripts/collect.py --pending-explainers  # papers with no
+      structured explainer (JSON), prioritized by likelihood of being read:
+      cited elsewhere in the guide first, then already-summarized, then score.
+      The session writes {key, question, approach, findings, limitations,
+      method_type} records grounded in the emitted abstract only; merge with
+      research/scripts/merge_explainers.py.
 
 Dedupe key: DOI when present, else normalized title. Re-running never
 duplicates or overwrites existing records (append-only; `summary` and
 other enrichments are preserved).
 """
 import argparse
+import csv
 import hashlib
 import json
 import math
@@ -366,13 +373,48 @@ def load_store():
     return recs, titles
 
 
+EXPLAINER_STORE = ROOT / "research" / "data" / "paper_explainers.jsonl"
+
+
+def _jsonl_records(path):
+    if not path.exists():
+        return
+    with open(path, encoding="utf-8") as f:
+        for line in f:
+            if line.strip():
+                yield json.loads(line)
+
+
+def project_cited_keys():
+    """Paper keys cited anywhere else in the guide — claim notes, stance
+    evidence, editorial explainers, the living paper's evidence table."""
+    keys = set()
+    for path, field in [(ROOT / "content" / "data" / "claim_notes.jsonl", "sources"),
+                        (ROOT / "content" / "data" / "explainers.jsonl", "sources"),
+                        (ROOT / "network" / "data" / "stances.jsonl", "evidence")]:
+        for r in _jsonl_records(path):
+            for s in r.get(field) or []:
+                if isinstance(s, dict) and s.get("paper_key"):
+                    keys.add(s["paper_key"])
+    table = ROOT / "research" / "paper" / "evidence_table.csv"
+    if table.exists():
+        with open(table, encoding="utf-8") as f:
+            for row in csv.DictReader(f):
+                if (row.get("paper_key") or "").strip():
+                    keys.add(row["paper_key"].strip())
+    return keys
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--days", type=int, default=4, help="lookback window in days")
     ap.add_argument("--pending", action="store_true",
                     help="print top unsummarized papers as JSON and exit")
-    ap.add_argument("--limit", type=int, default=25,
-                    help="max papers listed by --pending")
+    ap.add_argument("--pending-explainers", action="store_true",
+                    help="print papers lacking a structured explainer as JSON and exit")
+    ap.add_argument("--limit", type=int, default=None,
+                    help="max papers listed (default 25 for --pending, "
+                         "5 for --pending-explainers)")
     args = ap.parse_args()
 
     store, titles = load_store()
@@ -380,7 +422,22 @@ def main():
     if args.pending:
         pending = [r for r in store.values() if not r.get("summary")]
         pending.sort(key=lambda r: -r["score"])
-        print(json.dumps(pending[: args.limit], ensure_ascii=False, indent=1))
+        print(json.dumps(pending[: args.limit or 25], ensure_ascii=False, indent=1))
+        return
+
+    if args.pending_explainers:
+        limit = args.limit or 5
+        done = {r.get("key") for r in _jsonl_records(EXPLAINER_STORE)}
+        cited = project_cited_keys()
+        pending = [r for r in store.values()
+                   if r["key"] not in done and (r.get("abstract") or "").strip()]
+        pending.sort(key=lambda r: (-(r["key"] in cited),
+                                    -bool(r.get("summary")),
+                                    -r["score"]))
+        out = [{k: r.get(k) for k in ("key", "title", "abstract", "venue",
+                                      "source", "date", "theme", "cited_by")}
+               for r in pending[:limit]]
+        print(json.dumps(out, ensure_ascii=False, indent=1))
         return
 
     seed_authors, seed_insts = load_seeds()
