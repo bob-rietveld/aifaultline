@@ -229,6 +229,8 @@ design, so a staleness alarm would only be noise.)
 | `briefing/PLAN.md` | weekly briefing plan (assembly, lede merge, caps) |
 | `briefing/briefings/` | one markdown briefing per ISO week (generated + merged lede) |
 | `site/build.py` | static site generator → `_site/` |
+| `.agents/skills/hallmark/` | vendored `hallmark` design skill (installed via `npx skills add nutlope/hallmark`; symlinked from `.claude/skills/hallmark`) |
+| `.claude/hooks/session-start.sh` | SessionStart hook (web sessions): reinstalls the hallmark skill if the vendored copy is missing |
 | `.github/workflows/` | `pages.yml` (deploy), `data-freshness.yml` (dead-man's switch) |
 
 ## Practical notes
@@ -244,3 +246,11 @@ design, so a staleness alarm would only be noise.)
   invalid enum values are rejected by design.
 - Reports and digests are generated files; edit the generators, not the
   output.
+- The `hallmark` design skill (anti-AI-slop guidance for building, auditing,
+  and redesigning pages) is vendored at `.agents/skills/hallmark/` and loads
+  automatically as a project skill. Use it when designing or reworking site
+  pages. A SessionStart hook (`.claude/hooks/session-start.sh`, registered in
+  `.claude/settings.json`) reinstalls it on web sessions if the vendored copy
+  is ever removed; refresh it manually with `npx skills add nutlope/hallmark`.
+  The stdlib-only rule applies to the Python pipelines — the skill is
+  markdown-only and installs nothing.
