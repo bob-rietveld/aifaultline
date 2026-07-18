@@ -248,3 +248,56 @@ python3 network/scripts/build_network.py --pending-stances   # → classify → 
 python3 network/scripts/merge_stances.py <stances.json>
 python3 network/scripts/export_graph.py
 ```
+
+## Profiles (people.jsonl)
+
+The `/people/` pages render short author profiles joined against
+`network/graph.json` (stances, co-authorships) and the paper stores. The
+profile store is `network/data/people.jsonl` — append-only, dated, latest
+record per `author_id` wins at read (like `stances.jsonl`).
+
+### Schema (one JSON object per line)
+
+```
+{
+  "author_id":   node id in network/graph.json (required),
+  "name":        display name,
+  "role_line":   factual one-liner, <= 80 chars (e.g. "Economist, MIT"),
+  "bio_md":      <= 120 words of documented facts only,
+  "links":       [{"kind": "homepage"|"scholar"|"orcid"|"wikipedia"|"other",
+                   "url": "https://..."}],
+  "notable_works": [{"paper_key": <key in works.jsonl or papers.jsonl>}
+                    | {"title": "...", "url": "https://..."}],
+  "sources":     NON-EMPTY list; every biographical claim must be traceable:
+                 {"paper_key": ...} | {"quote": "...", "url": "https://..."}
+                 | {"url": "https://...", "title": "..."},
+  "added":       date first profiled (preserved on re-merge),
+  "updated":     date of this record,
+  "ai_generated": true
+}
+```
+
+### Documented-facts-only rule (defamation rule — binding)
+
+Everything in a profile must be a documented fact with a cited source:
+institution and field via the person's papers (`paper_key` sources),
+signatory status via a quote+URL to wemustactnow.ai, honors only with a
+URL source. Never characterization, sentiment, or inferred opinion —
+`merge_bios.py` rejects records containing characterization language
+(a deny-list backstop: "controversial", "brilliant", "notorious", …) on
+top of the structural checks (enums, caps, non-empty sources, author_id
+must exist in the graph, paper_keys must exist in the stores).
+
+### Workflow (AI-in-the-loop, ~5-8 bios per weekly run)
+
+```bash
+python3 network/scripts/pending_bios.py --limit 8   # who needs a bio (JSON)
+# → the Claude session writes bios.json (schema above, facts + sources only)
+python3 network/scripts/merge_bios.py bios.json     # validate + append
+```
+
+`pending_bios.py` ranks graph nodes by (has stances desc, signatory desc,
+n_works desc) and skips authors already profiled — the people most visible
+on the map get profiles first. The weekly quota (~5-8) keeps each batch
+reviewable; re-merging an `author_id` appends a revision and preserves the
+original `added` date.
