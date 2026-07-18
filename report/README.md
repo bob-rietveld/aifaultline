@@ -1,8 +1,8 @@
 # wemustactnow.ai — signature report
 
-_Generated 2026-07-15. Source: [wemustactnow.ai](https://wemustactnow.ai)._
+_Generated 2026-07-18. Source: [wemustactnow.ai](https://wemustactnow.ai)._
 
-**1770** active signatures tracked (**+1770** first seen today), from **73** identified countries.
+**1770** active signatures tracked, from **73** identified countries.
 
 ## By affiliation category
 

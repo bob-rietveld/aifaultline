@@ -81,6 +81,8 @@ body {
 .wrap { max-width: 960px; margin: 0 auto; padding: 0 16px; }
 a { color: var(--accent); text-decoration: none; }
 a:hover { text-decoration: underline; }
+a, code { overflow-wrap: anywhere; }
+.md, .paper, .card .d, table.db td { overflow-wrap: break-word; }
 h1 { font-size: 24px; margin: 28px 0 6px; }
 h2 { font-size: 18px; margin: 32px 0 10px; }
 .sub { color: var(--ink-2); margin: 0 0 20px; font-size: 14px; }
@@ -89,7 +91,7 @@ h2 { font-size: 18px; margin: 32px 0 10px; }
 
 .site-nav { border-bottom: 1px solid var(--border); background: var(--surface-1); }
 .site-nav .row { max-width: 960px; margin: 0 auto; padding: 10px 16px;
-  display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .site-nav .brand { font-weight: 650; color: var(--ink-1); font-size: 15px; }
 .site-nav a.item { color: var(--ink-2); font-size: 14px; padding: 2px 0; }
 .site-nav a.item:hover { color: var(--ink-1); text-decoration: none; }
@@ -99,6 +101,25 @@ h2 { font-size: 18px; margin: 32px 0 10px; }
   background: transparent; color: var(--ink-2); border-radius: 6px;
   padding: 3px 9px; font-size: 13px; font-family: inherit; }
 .site-nav .theme-btn:hover { color: var(--ink-1); }
+.site-nav .nav-toggle { display: none; cursor: pointer; border: 1px solid var(--border);
+  background: transparent; color: var(--ink-2); border-radius: 6px;
+  padding: 3px 9px; font-size: 13px; font-family: inherit; }
+.site-nav .nav-toggle:hover { color: var(--ink-1); }
+.site-nav .items { display: contents; }
+@media (max-width: 980px) {
+  .site-nav .nav-toggle { display: inline-block; margin-left: auto; }
+  .site-nav .theme-btn { margin-left: 0; }
+  .site-nav .items { display: none; order: 10; flex: 1 0 100%;
+    flex-direction: column; gap: 2px; margin-top: 8px; padding: 6px 0 4px;
+    border-top: 1px solid var(--border); }
+  .site-nav.open .items { display: flex; }
+  .site-nav .items a.item { padding: 9px 8px; font-size: 15px; border-radius: 6px; }
+  .site-nav .items a.item.on { box-shadow: none; background: var(--accent-soft);
+    border-left: 3px solid var(--accent); }
+}
+@media (max-width: 480px) {
+  .site-nav .bt { display: none; }
+}
 
 .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   gap: 10px; margin: 18px 0; }
@@ -211,6 +232,10 @@ THEME_JS = """
   var t = null;
   try { t = localStorage.getItem('theme'); } catch (e) {}
   if (t === 'dark' || t === 'light') document.documentElement.dataset.theme = t;
+  window.__toggleNav = function (btn) {
+    var open = btn.closest('.site-nav').classList.toggle('open');
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  };
   window.__toggleTheme = function () {
     var cur = document.documentElement.dataset.theme;
     if (cur !== 'dark' && cur !== 'light')
@@ -242,9 +267,14 @@ def nav_html(active, root):
         items.append(f'<a class="{cls}" href="{root}/{href}">{label}</a>')
     return (
         '<nav class="site-nav"><div class="row">'
-        f'<a class="brand" href="{root}/index.html">✊ AI &amp; the Economy — field guide</a>'
-        + "".join(items)
-        + '<button class="theme-btn" onclick="__toggleTheme()" title="Toggle light/dark">◐ theme</button>'
+        f'<a class="brand" href="{root}/index.html" title="AI &amp; the Economy — a field guide">✊ AI &amp; the Economy</a>'
+        f'<div class="items" id="site-menu">{"".join(items)}</div>'
+        '<button class="nav-toggle" aria-expanded="false" aria-controls="site-menu" aria-label="Menu" '
+        'onclick="__toggleNav(this)"><span aria-hidden="true">☰</span><span class="bt"> menu</span></button>'
+        '<button class="theme-btn" onclick="__toggleTheme()" title="Toggle light/dark" '
+        'aria-label="Toggle light/dark">◐<span class="bt"> theme</span></button>'
+        '<noscript><style>.site-nav .items{display:flex!important}'
+        '.site-nav .nav-toggle{display:none!important}</style></noscript>'
         "</div></nav>"
     )
 
@@ -766,7 +796,8 @@ NETWORK_CSS = """
 .net-claim-row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin:14px 0 4px; }
 .net-claim-row .lead { font-size:15px; color:var(--ink-2); }
 .net-claim-row select { font:inherit; font-size:14.5px; font-weight:600; color:var(--ink-1);
-  background:var(--surface-1); border:1px solid var(--grid); border-radius:8px; padding:6px 10px; }
+  background:var(--surface-1); border:1px solid var(--grid); border-radius:8px; padding:6px 10px;
+  max-width:100%; min-width:0; }
 .net-claimtext { font-size:14px; color:var(--ink-2); margin:2px 0 10px; }
 .net-claimtext .known { color:var(--ink-3); }
 .net-legend { display:flex; gap:16px; flex-wrap:wrap; font-size:12.5px; color:var(--ink-2);
@@ -776,7 +807,7 @@ NETWORK_CSS = """
 .net-legend .line { width:20px; height:0; border-top:2.5px solid; display:inline-block; }
 .net-stage { position:relative; background:var(--surface-1); border:1px solid var(--border);
   border-radius:10px; overflow:hidden; height:min(72vh,620px); }
-.net-stage canvas { display:block; width:100%; height:100%; cursor:grab; touch-action:none; }
+.net-stage canvas { display:block; width:100%; height:100%; cursor:grab; touch-action:pan-y; }
 .net-tip { position:absolute; pointer-events:none; background:var(--surface-1);
   border:1px solid var(--grid); border-radius:8px; padding:7px 10px; font-size:12.5px;
   max-width:240px; box-shadow:0 2px 10px rgba(0,0,0,.12); display:none; z-index:3; }
@@ -1035,7 +1066,9 @@ function down(e) {
   var p = pos(e); last = p; moved = false; pointerOn = true;
   dragNode = pick(p.x, p.y);
   panning = !dragNode;
-  if (e.touches) e.preventDefault();
+  // Only claim the touch gesture when dragging a node — otherwise let the
+  // browser vertical-scroll the page over the canvas (touch-action: pan-y).
+  if (e.touches && dragNode) e.preventDefault();
 }
 function move(e) {
   var p = pos(e);
@@ -1054,7 +1087,7 @@ function move(e) {
     tip(h, p);
   }
   last = p;
-  if (e.touches) e.preventDefault();
+  if (e.touches && dragNode) e.preventDefault();
 }
 function up(e) {
   if (!pointerOn) return;   // gesture didn't start on the canvas
@@ -1071,6 +1104,10 @@ window.addEventListener('mouseup', up);
 canvas.addEventListener('touchstart', down, { passive: false });
 canvas.addEventListener('touchmove', move, { passive: false });
 canvas.addEventListener('touchend', up);
+canvas.addEventListener('touchcancel', function () {
+  // browser took over the gesture (page scroll) — reset without selecting
+  dragNode = null; panning = false; last = null; pointerOn = false; moved = false;
+});
 canvas.addEventListener('wheel', function (e) {
   e.preventDefault();
   var f = Math.exp(-e.deltaY * 0.0015);
