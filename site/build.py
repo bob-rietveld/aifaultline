@@ -1522,6 +1522,29 @@ def latest_by(records, *keys):
     return out
 
 
+def root_links(html_text, root):
+    """Editorial markdown writes internal links site-root-relative
+    (e.g. debate/jobs/ or learn/glossary/#term); resolve them for the
+    rendering page's depth. External, anchor, and already-relative links
+    pass through untouched."""
+    def fix(m):
+        url = m.group(1)
+        if url.startswith(("http://", "https://", "#", "mailto:", "../", "./", "/", "data:")):
+            return m.group(0)
+        return f'href="{root}/{url}"'
+    return re.sub(r'href="([^"]*)"', fix, html_text)
+
+
+def emd(text, root):
+    """Editorial markdown block → HTML with root-resolved internal links."""
+    return root_links(md_to_html(text or ""), root)
+
+
+def einline(text, root):
+    """Editorial inline markdown → HTML with root-resolved internal links."""
+    return root_links(md_inline(text or ""), root)
+
+
 def ai_chip(root=".."):
     return (f'<a class="ai-chip" href="{root}/about/" '
             'title="Written by an AI agent, evidence-cited — see about &amp; methods">AI-written</a>')
@@ -1713,7 +1736,7 @@ evidence-cited and {ai_chip()}. Start at the top; each level assumes the one bef
         body = f"""
 <h1>{esc(e["title"])} {ai_chip("../..")}</h1>
 <p class="sub">{esc(e.get("summary") or "")} · {mins} min read</p>
-<div class="md">{md_to_html(e.get("body_md") or "")}</div>
+<div class="md">{emd(e.get("body_md"), "../..")}</div>
 {srcs}
 <p><a href="../">← All explainers</a></p>
 """
@@ -1732,7 +1755,7 @@ evidence-cited and {ai_chip()}. Start at the top; each level assumes the one bef
                     continue
                 long_def = g.get("long_def_md") or ""
                 more = (f'<details class="small"><summary>more</summary>'
-                        f'<div class="md">{md_to_html(long_def)}</div></details>' if long_def else "")
+                        f'<div class="md">{root_links(md_to_html(long_def), "../..")}</div></details>' if long_def else "")
                 entries.append(
                     f'<h4 id="{esc(g["id"])}">{esc(g["term"])}</h4>'
                     f'<p class="small">{esc(g.get("short_def") or "")}</p>{more}')
@@ -1828,19 +1851,19 @@ site and the primary sources, with honest time estimates. Curation is {ai_chip()
             steps_html.append(
                 f'<div class="path-step"><div class="n">{i}</div><div>'
                 f'<div class="t">{title}</div>'
-                f'<div class="why">{md_inline(why)}</div>{mins_html}</div></div>')
+                f'<div class="why">{einline(why, "../..")}</div>{mins_html}</div></div>')
         checks = ""
         qs = p.get("check_questions") or []
         if qs:
             items = "".join(
                 f'<details><summary>{esc(q.get("q") or "")}</summary>'
-                f'<p class="small">{md_inline(q.get("a") or "")}</p></details>' for q in qs)
+                f'<p class="small">{einline(q.get("a"), "../..")}</p></details>' for q in qs)
             checks = f'<h2>Check yourself</h2>{items}'
         total = sum(st.get("minutes") or 0 for st in p.get("steps") or [])
         total_html = f' · about {total} minutes in total' if total else ""
         body = f"""
 <h1>{esc(p.get("title") or slug)} {ai_chip("../..")}</h1>
-<div class="sub md">{md_to_html(p.get("intro_md") or "")}</div>
+<div class="sub md">{emd(p.get("intro_md"), "../..")}</div>
 <p class="small muted">{len(p.get("steps") or [])} steps{total_html}.</p>
 {"".join(steps_html)}
 {checks}
@@ -1877,7 +1900,7 @@ def build_resources(resources):
             cards.append(
                 f'<a class="card" href="{esc(r.get("url") or "")}">'
                 f'<div class="t">{esc(r.get("title") or "")}</div>'
-                f'<div class="d">{md_inline(r.get("note_md") or "")}</div>'
+                f'<div class="d">{einline(r.get("note_md"), "..")}</div>'
                 f'<div class="d muted">{esc(r.get("level") or "")}{org}</div></a>')
         if cards:
             sections.append(f'<h2>{kind_labels[kind]}</h2><div class="cards">{"".join(cards)}</div>')
@@ -1918,7 +1941,7 @@ def build_debate(claim_notes, stance_latest, graph, papers, papers_by_key, evide
             for s in STANCE_ORDER if groups[s])
         counts = counts or '<span class="muted">no positions coded yet</span>'
         note = claim_notes.get(c)
-        blurb = md_inline(note.get("summary_md") or "") if note else esc(claim_texts.get(c, ""))
+        blurb = einline(note.get("summary_md"), "..") if note else esc(claim_texts.get(c, ""))
         rows.append(
             f'<tr><td><a href="{c}/">{esc(CLAIM_QUESTIONS[c])}</a></td>'
             f'<td>{counts}</td><td class="nowrap muted">{coded} of {n_nodes}</td></tr>')
@@ -1955,16 +1978,16 @@ table will show movement over time.</p>
 
         note_html = ""
         if note:
-            parts = [f'<div class="md">{md_to_html(note.get("summary_md") or "")}</div>']
+            parts = [f'<div class="md">{emd(note.get("summary_md"), "../..")}</div>']
             if note.get("agree_md"):
                 parts.append(f'<h2>The case for <span class="stance-badge agree">agree</span></h2>'
-                             f'<div class="md">{md_to_html(note["agree_md"])}</div>')
+                             f'<div class="md">{emd(note["agree_md"], "../..")}</div>')
             if note.get("disagree_md"):
                 parts.append(f'<h2>The case against <span class="stance-badge disagree">disagree</span></h2>'
-                             f'<div class="md">{md_to_html(note["disagree_md"])}</div>')
+                             f'<div class="md">{emd(note["disagree_md"], "../..")}</div>')
             if note.get("open_questions_md"):
                 parts.append(f'<h2>Open questions</h2>'
-                             f'<div class="md">{md_to_html(note["open_questions_md"])}</div>')
+                             f'<div class="md">{emd(note["open_questions_md"], "../..")}</div>')
             parts.append(render_sources(note.get("sources"), papers_by_key))
             note_html = "".join(parts)
 
@@ -2132,7 +2155,7 @@ def build_people(people, graph, stance_latest, papers, papers_by_key, sigs):
 <h1>{esc(p.get("name") or aid)}</h1>
 <p class="sub">{esc(p.get("role_line") or node.get("inst") or "")} {"".join(badges)}</p>
 {links_html}
-<div class="md">{md_to_html(p.get("bio_md") or "")}</div>
+<div class="md">{emd(p.get("bio_md"), "../..")}</div>
 <p class="small">{ai_chip("../..")} — documented facts only; sources below.</p>
 {render_sources(p.get("sources"), papers_by_key)}
 {meta_html}
@@ -2260,7 +2283,7 @@ def build_index(sigs, papers, digest_names, graph, news,
     claim_cards = []
     for c in CLAIMS_ORDER:
         note = claim_notes.get(c)
-        blurb = (md_inline(note.get("summary_md") or "") if note
+        blurb = (einline(note.get("summary_md"), ".") if note
                  else esc(claim_texts.get(c, "")))
         coded = sum(1 for (aid, cl), r in stance_latest.items()
                     if cl == c and r.get("stance") in STANCE_ORDER)
