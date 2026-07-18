@@ -462,6 +462,12 @@ def main():
   .legend {{ display:flex; flex-wrap:wrap; gap:14px; margin-top:10px; align-items:center; }}
   .lg {{ display:inline-flex; align-items:center; gap:5px; font-size:12px; color:var(--ink-2); }}
   .sw {{ width:14px; height:14px; border-radius:3px; display:inline-block; border:1px solid var(--border); }}
+  @media (max-width: 560px) {{
+    .row {{ flex-wrap: wrap; row-gap: 2px; padding: 5px 0; }}
+    .lbl {{ flex: 1 1 100%; text-align: left; white-space: normal;
+           overflow: visible; text-overflow: clip; }}
+    .val {{ flex: 0 0 44px; text-align: right; }}
+  }}
 </style>
 <div class="viz-root">
   <h1>wemustactnow.ai — signature tracker</h1>
