@@ -1,17 +1,19 @@
 #!/usr/bin/env python3
 """Build the GitHub Pages site into _site/.
 
-Stdlib only — no dependencies. Reads the two databases
-(data/signatures.jsonl, research/data/papers.jsonl), the generated chart
-dashboard (report/index.html) and the research digests, and emits a static
-site:
+Stdlib only — no dependencies. Reads the data stores (signatures, papers,
+news, network graph, editorial content) and emits a static field-guide site:
 
   _site/
-    index.html            landing page (stats + section links)
-    dashboard/index.html  chart dashboard (copy of report/index.html + nav)
-    signatures/index.html searchable signature database browser
-    research/index.html   searchable research paper browser
-    digests/index.html    digest index + one page per digest
+    index.html            landing page (persona entries + debate at a glance)
+    start/                per-persona learning paths
+    learn/                explainers + glossary
+    debate/               one page per debate claim + state of the debate
+    people/               thought-leader profiles
+    briefing/             weekly briefings
+    letter/               the open letter, annotated
+    about/                methods, AI-labeling and editorial rules
+    dashboard/ signatures/ research/ network/ news/ digests/  data views
     data/                 raw database downloads (jsonl/json/csv) + docs
 """
 import csv
@@ -164,6 +166,44 @@ table.db td.nowrap { white-space: nowrap; }
 
 footer { margin: 48px 0 32px; padding-top: 14px; border-top: 1px solid var(--grid);
   font-size: 12.5px; color: var(--ink-3); }
+
+:root { --agree:#1c5cab; --disagree:#b3261e; --mixed:#8a6d1f; --unknown:#a5a49d; }
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) {
+    --agree:#4a90e8; --disagree:#e05a58; --mixed:#c9a53a; --unknown:#6b6a64; }
+}
+:root[data-theme="dark"] { --agree:#4a90e8; --disagree:#e05a58; --mixed:#c9a53a; --unknown:#6b6a64; }
+
+.ai-chip { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 99px;
+  border: 1px dashed var(--grid); color: var(--ink-3); white-space: nowrap;
+  vertical-align: 2px; }
+.ai-chip:hover { color: var(--ink-1); text-decoration: none; border-color: var(--accent); }
+
+.stance-badge { display: inline-block; font-size: 11.5px; font-weight: 600;
+  padding: 1px 8px; border-radius: 99px; color: #fff; white-space: nowrap; }
+.stance-badge.agree, .stance-badge.lean_agree { background: var(--agree); }
+.stance-badge.disagree, .stance-badge.lean_disagree { background: var(--disagree); }
+.stance-badge.mixed { background: var(--mixed); }
+.stance-badge.unknown { background: var(--unknown); }
+
+.keyfact { background: var(--surface-1); border: 1px solid var(--border);
+  border-left: 3px solid var(--accent); border-radius: 10px; padding: 12px 16px; }
+.keyfact .num { font-size: 24px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.keyfact .what { font-size: 12.5px; color: var(--ink-2); margin-top: 2px; }
+.keyfacts { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 10px; margin: 14px 0; }
+
+.path-step { display: flex; gap: 14px; background: var(--surface-1);
+  border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px;
+  margin: 0 0 10px; }
+.path-step .n { flex: 0 0 auto; width: 28px; height: 28px; border-radius: 50%;
+  background: var(--accent-soft); color: var(--ink-1); font-weight: 650;
+  display: flex; align-items: center; justify-content: center; font-size: 14px; }
+.path-step .t { font-weight: 650; }
+.path-step .why { font-size: 13.5px; color: var(--ink-2); margin-top: 2px; }
+.path-step .min { font-size: 12px; color: var(--ink-3); margin-top: 3px; }
+.path-step details { font-size: 13.5px; color: var(--ink-2); margin-top: 6px; }
+.path-step details summary { cursor: pointer; color: var(--ink-3); font-size: 12.5px; }
 """
 
 THEME_JS = """
@@ -184,13 +224,13 @@ THEME_JS = """
 
 NAV_ITEMS = [
     ("Home", "index.html", ""),
-    ("Dashboard", "dashboard/", "dashboard"),
-    ("Signatures", "signatures/", "signatures"),
-    ("Research", "research/", "research"),
-    ("Network", "network/", "network"),
-    ("News", "news/", "news"),
-    ("Paper", "paper/", "paper"),
-    ("Digests", "digests/", "digests"),
+    ("Start here", "start/", "start"),
+    ("Learn", "learn/", "learn"),
+    ("The debate", "debate/", "debate"),
+    ("People", "people/", "people"),
+    ("Evidence", "research/", "research"),
+    ("Briefing", "briefing/", "briefing"),
+    ("The letter", "letter/", "letter"),
     ("Data", "data/", "data"),
 ]
 
@@ -202,7 +242,7 @@ def nav_html(active, root):
         items.append(f'<a class="{cls}" href="{root}/{href}">{label}</a>')
     return (
         '<nav class="site-nav"><div class="row">'
-        f'<a class="brand" href="{root}/index.html">✊ wemustactnow tracker</a>'
+        f'<a class="brand" href="{root}/index.html">✊ AI &amp; the Economy — field guide</a>'
         + "".join(items)
         + '<button class="theme-btn" onclick="__toggleTheme()" title="Toggle light/dark">◐ theme</button>'
         "</div></nav>"
@@ -222,8 +262,10 @@ def page(title, active, body, root=".."):
 {nav_html(active, root)}
 <div class="wrap">
 {body}
-<footer>Unofficial tracker of <a href="https://wemustactnow.ai">wemustactnow.ai</a> signatures
-and related research. Data updated daily by an automated pipeline ·
+<footer>An unofficial field guide to the debate around the
+<a href="https://wemustactnow.ai">wemustactnow.ai</a> open letter. Data updated daily by an
+automated pipeline. Editorial content is AI-written, evidence-cited, and labeled —
+see <a href="{root}/about/">about &amp; methods</a> ·
 <a href="https://github.com/bob-rietveld/wemustactnow">source &amp; data on GitHub</a></footer>
 </div>
 </body>
@@ -296,11 +338,11 @@ def build_dashboard():
     src = (ROOT / "report" / "index.html").read_text(encoding="utf-8")
     marker = '<div class="viz-root">'
     injected = (
-        f"<title>Dashboard · wemustactnow tracker</title>\n"
+        f"<title>Signature dashboard · AI &amp; the Economy</title>\n"
         f'<link rel="icon" href="{FAVICON}">\n'
         f"<style>{BASE_CSS}</style>\n"
         f"<script>{THEME_JS}</script>\n"
-        + nav_html("dashboard", "..")
+        + nav_html("letter", "..")
         + "\n"
         + marker
     )
@@ -424,7 +466,7 @@ apply();
     d = OUT / "signatures"
     d.mkdir(parents=True, exist_ok=True)
     (d / "index.html").write_text(
-        page("Signatures · wemustactnow tracker", "signatures", body), encoding="utf-8"
+        page("Signatures · AI & the Economy", "letter", body), encoding="utf-8"
     )
 
 
@@ -554,7 +596,7 @@ apply();
     d = OUT / "research"
     d.mkdir(parents=True, exist_ok=True)
     (d / "index.html").write_text(
-        page("Research · wemustactnow tracker", "research", body), encoding="utf-8"
+        page("Evidence · AI & the Economy", "research", body), encoding="utf-8"
     )
 
 
@@ -569,7 +611,7 @@ def build_digests():
         content = md_to_html(md_file.read_text(encoding="utf-8"))
         body = f'<div class="md">{content}</div>\n<p><a href="./">← All digests</a></p>'
         (d / f"{name}.html").write_text(
-            page(f"Digest {name} · wemustactnow tracker", "digests", body), encoding="utf-8"
+            page(f"Digest {name} · AI & the Economy", "briefing", body), encoding="utf-8"
         )
         links.append(f'<li><a href="{name}.html">{name}</a></li>')
     body = f"""
@@ -579,7 +621,7 @@ summarizes the most relevant ones into a digest.</p>
 <ul>{''.join(links) or '<li class="muted">No digests yet.</li>'}</ul>
 """
     (d / "index.html").write_text(
-        page("Digests · wemustactnow tracker", "digests", body), encoding="utf-8"
+        page("Digests · AI & the Economy", "briefing", body), encoding="utf-8"
     )
     return [p.stem for p in digests]
 
@@ -597,7 +639,7 @@ def build_news(articles):
         content = md_to_html(md_file.read_text(encoding="utf-8"))
         body = f'<div class="md">{content}</div>\n<p><a href="../">← News database</a></p>'
         (dig_dir / f"{md_file.stem}.html").write_text(
-            page(f"News digest {md_file.stem} · wemustactnow tracker", "news", body),
+            page(f"News digest {md_file.stem} · AI & the Economy", "briefing", body, root="../.."),
             encoding="utf-8",
         )
     digest_links = "".join(
@@ -707,7 +749,7 @@ apply();
 </script>
 """
     (d / "index.html").write_text(
-        page("News · wemustactnow tracker", "news", body), encoding="utf-8"
+        page("News · AI & the Economy", "briefing", body), encoding="utf-8"
     )
     return [p.stem for p in digests]
 
@@ -1302,7 +1344,7 @@ Co-authorships come from OpenAlex and the
     d = OUT / "network"
     d.mkdir(parents=True, exist_ok=True)
     (d / "index.html").write_text(
-        page("Author network · wemustactnow tracker", "network", body)
+        page("Author network · AI & the Economy", "people", body)
         .replace("<style>", "<style>" + NETWORK_CSS, 1),
         encoding="utf-8",
     )
@@ -1326,11 +1368,24 @@ def build_data(sigs, papers, graph, news):
         for name, desc in [
             ("works.jsonl", "seed authors' back-catalog works from OpenAlex (edge evidence)"),
             ("stances.jsonl", "per-author stances on the debate claims, with evidence (append-only)"),
+            ("people.jsonl", "researcher profiles: role, bio, links — sourced, append-only (feeds /people/)"),
         ]:
             src = ROOT / "network" / "data" / name
             if src.exists():
                 shutil.copy(src, d / name)
                 network_files.append((name, desc))
+    content_files = []
+    for name, desc in [
+        ("glossary.jsonl", "glossary terms (editorial layer, AI-written, append-only)"),
+        ("explainers.jsonl", "explainer articles with sources (editorial layer, append-only)"),
+        ("paths.jsonl", "persona learning paths and reading lists (editorial layer, append-only)"),
+        ("claim_notes.jsonl", "per-claim state-of-the-debate notes with sources (append-only)"),
+        ("resources.jsonl", "curated external resource directory (append-only)"),
+    ]:
+        src = ROOT / "content" / "data" / name
+        if src.exists():
+            shutil.copy(src, d / name)
+            content_files.append((name, desc))
     shutil.copy(ROOT / "research" / "paper" / "evidence_table.csv", d / "evidence_table.csv")
     # JSON arrays (fetch-friendly)
     (d / "signatures.json").write_text(
@@ -1358,7 +1413,7 @@ def build_data(sigs, papers, graph, news):
         ("papers.jsonl", "research paper database, one JSON record per line (canonical)"),
         ("papers.json", "same records as a single JSON array"),
         ("evidence_table.csv", "living paper's coded study database (69+ studies, one row each)"),
-    ] + news_files + network_files
+    ] + news_files + network_files + content_files
     rows = "".join(
         f'<tr><td class="nowrap"><a href="{f}">{f}</a></td><td>{esc(desc)}</td>'
         f'<td class="nowrap muted">{size(f)}</td></tr>'
@@ -1393,100 +1448,930 @@ Growth | Business &amp; Industry | Inequality &amp; Society | Other) ·
 region (us | eu | global) · score · collected · summary</p>
 """
     (d / "index.html").write_text(
-        page("Data · wemustactnow tracker", "data", body), encoding="utf-8"
+        page("Data · AI & the Economy", "data", body), encoding="utf-8"
     )
 
 
-def build_index(sigs, papers, digest_names, graph, news):
+# ------------------------------------------------- field-guide sections ---
+# Editorial stores (content/data/*.jsonl, network/data/people.jsonl) are
+# append-only: the last record per key wins. Every page below renders fine
+# when a store is missing or part-filled — the daily sessions fill them in.
+
+CLAIMS_ORDER = ["productivity", "jobs", "inequality", "regulation", "pace"]
+
+CLAIM_QUESTIONS = {
+    "productivity": "Will AI actually boost productivity and growth?",
+    "jobs": "Will AI destroy more jobs than it creates?",
+    "inequality": "Will AI widen inequality?",
+    "regulation": "Should governments act on AI now?",
+    "pace": "How fast will the impact arrive?",
+}
+
+CLAIM_THEME = {
+    "productivity": "Productivity & Firms",
+    "jobs": "Labor & Work",
+    "inequality": "Inequality & Society",
+    "regulation": "Policy & Governance",
+    "pace": "Growth & Macro",
+}
+
+STANCE_ORDER = ["agree", "lean_agree", "mixed", "lean_disagree", "disagree"]
+STANCE_LABELS = {
+    "agree": "agrees", "lean_agree": "leans agree", "mixed": "it's complicated",
+    "lean_disagree": "leans disagree", "disagree": "disagrees", "unknown": "unknown",
+}
+
+PERSONAS = [
+    ("layperson", "Just curious", "A plain-language route through what the fuss is about — about an hour, no jargon."),
+    ("policymaker", "Policymaker or analyst", "Straight to the claims, the evidence behind each, and the policy toolkit."),
+    ("academic", "Researcher", "Skip the scaffolding: the living paper, the coded evidence table, the raw corpus."),
+    ("journalist", "Journalist", "Who to quote, what they have actually documented, and the numbers worth citing."),
+    ("educator", "Student or teacher", "A structured route with self-check questions along the way."),
+]
+
+STRAND_LABELS = {
+    "theory-foundational": "Theory",
+    "micro-experimental": "Lab & field experiments",
+    "micro-observational": "Firm & worker data",
+    "macro-projection": "Macro projections",
+}
+
+LEVELS = [("intro", "Start with these"), ("intermediate", "Going deeper"), ("advanced", "Advanced")]
+
+PAGE_LABELS = {
+    "paper": "The living paper", "research": "Evidence database",
+    "network": "The author network", "signatures": "Signature database",
+    "dashboard": "Signature dashboard", "news": "News feed",
+    "digests": "Daily digests", "data": "Data downloads",
+    "learn/glossary": "Glossary", "letter": "The open letter",
+    "debate": "The debate", "people": "People", "briefing": "Weekly briefing",
+}
+
+
+def load_optional_jsonl(path):
+    return load_jsonl(path) if path.exists() else []
+
+
+def latest_by(records, *keys):
+    """Append-only stores: the last record per key wins.
+    Single key → plain-keyed dict; multiple keys → tuple-keyed."""
+    out = {}
+    for r in records:
+        k = r.get(keys[0]) if len(keys) == 1 else tuple(r.get(k) for k in keys)
+        out[k] = r
+    return out
+
+
+def root_links(html_text, root):
+    """Editorial markdown writes internal links site-root-relative
+    (e.g. debate/jobs/ or learn/glossary/#term); resolve them for the
+    rendering page's depth. External, anchor, and already-relative links
+    pass through untouched."""
+    def fix(m):
+        url = m.group(1)
+        if url.startswith(("http://", "https://", "#", "mailto:", "../", "./", "/", "data:")):
+            return m.group(0)
+        return f'href="{root}/{url}"'
+    return re.sub(r'href="([^"]*)"', fix, html_text)
+
+
+def emd(text, root):
+    """Editorial markdown block → HTML with root-resolved internal links."""
+    return root_links(md_to_html(text or ""), root)
+
+
+def einline(text, root):
+    """Editorial inline markdown → HTML with root-resolved internal links."""
+    return root_links(md_inline(text or ""), root)
+
+
+def ai_chip(root=".."):
+    return (f'<a class="ai-chip" href="{root}/about/" '
+            'title="Written by an AI agent, evidence-cited — see about &amp; methods">AI-written</a>')
+
+
+def render_sources(sources, papers_by_key, heading="Sources"):
+    items = []
+    for s in sources or []:
+        if not isinstance(s, dict):
+            continue
+        if "paper_key" in s:
+            p = papers_by_key.get(s["paper_key"])
+            if p:
+                url = p.get("url") or ""
+                title = p.get("title") or s["paper_key"]
+                items.append(f'<li><a href="{esc(url)}">{esc(title)}</a></li>' if url
+                             else f"<li>{esc(title)}</li>")
+            else:
+                items.append(f"<li>{esc(s['paper_key'])}</li>")
+        elif "quote" in s:
+            quote, url = s.get("quote") or "", s.get("url") or ""
+            link = f' — <a href="{esc(url)}">source</a>' if url else ""
+            items.append(f"<li>“{esc(quote)}”{link}</li>")
+        elif "url" in s:
+            items.append(f'<li><a href="{esc(s["url"])}">{esc(s.get("title") or s["url"])}</a></li>')
+    if not items:
+        return ""
+    return (f'<details class="small"><summary>{esc(heading)} ({len(items)})</summary>'
+            f'<ul>{"".join(items)}</ul></details>')
+
+
+def load_evidence_rows():
+    path = ROOT / "research" / "paper" / "evidence_table.csv"
+    if not path.exists():
+        return []
+    with open(path, encoding="utf-8") as f:
+        return list(csv.DictReader(f))
+
+
+def _median(vals):
+    s = sorted(vals)
+    n = len(s)
+    if not n:
+        return None
+    return s[n // 2] if n % 2 else (s[n // 2 - 1] + s[n // 2]) / 2
+
+
+def _floats(rows, field):
+    out = []
+    for r in rows:
+        try:
+            out.append(float(r.get(field) or ""))
+        except ValueError:
+            pass
+    return out
+
+
+def build_letter(sigs):
+    d = OUT / "letter"
+    d.mkdir(parents=True, exist_ok=True)
+    md_path = ROOT / "content" / "letter.md"
+    if md_path.exists():
+        content = md_to_html(md_path.read_text(encoding="utf-8"))
+    else:
+        content = '<p class="muted">Letter text not collected yet.</p>'
     active = [s for s in sigs if s.get("active", True)]
     countries = {s.get("country") for s in active if s.get("country") and s.get("country") != "Unknown"}
-    seed_papers = [p for p in papers if p.get("seed_authors")]
-    latest_digest = digest_names[0] if digest_names else None
+    featured = sum(1 for s in active if s.get("source") == "featured")
+    body = f"""
+<div class="md">{content}</div>
 
-    # last-updated = newest first_seen / collected date in the data itself
-    last_sig = max((s.get("first_seen") or "" for s in sigs), default="")
+<h2>Who signed</h2>
+<div class="tiles">
+  <div class="tile"><div class="label">Signatures</div><div class="value">{len(active):,}</div>
+    <div class="ctx">currently on the letter</div></div>
+  <div class="tile"><div class="label">Countries</div><div class="value">{len(countries)}</div>
+    <div class="ctx">of affiliation, where classified</div></div>
+  <div class="tile"><div class="label">Featured</div><div class="value">{featured}</div>
+    <div class="ctx">signatories highlighted by the letter itself</div></div>
+</div>
+<div class="cards">
+  <a class="card" href="../signatures/"><div class="t">✍️ Browse every signature</div>
+    <div class="d">Search and filter all tracked signatories by name, affiliation,
+    category, and country.</div></a>
+  <a class="card" href="../dashboard/"><div class="t">📊 Signature dashboard</div>
+    <div class="d">Charts: category and country breakdowns, world map,
+    representation analysis.</div></a>
+</div>
+"""
+    (d / "index.html").write_text(
+        page("The letter · AI & the Economy", "letter", body), encoding="utf-8")
+
+
+def build_about():
+    d = OUT / "about"
+    d.mkdir(parents=True, exist_ok=True)
+    body = """
+<h1>About this site</h1>
+<p class="sub">An unofficial field guide to the debate about AI's economic impact,
+grown out of tracking the <a href="https://wemustactnow.ai">wemustactnow.ai</a> open letter.
+Not affiliated with the letter's organizers.</p>
+
+<h2>What this is</h2>
+<p>The site is neutral on the debate itself and opinionated only about curation:
+it maps who the researchers are, what they have publicly documented, what the
+evidence says, and where to go next. It takes no position on whether any claim
+is right.</p>
+
+<h2>Where the data comes from</h2>
+<p class="small">Signatures are scraped daily from wemustactnow.ai (removed names are kept,
+marked inactive). Papers are collected daily from OpenAlex, arXiv, and NBER, seeded from the
+signatories' institutions and names. News comes from geo-targeted news search and public RSS
+feeds. The co-authorship network is built from the seed authors' OpenAlex back-catalogs. All
+raw stores are downloadable on the <a href="../data/">data page</a>.</p>
+
+<h2>How the AI is used — and labeled</h2>
+<p class="small">Collection scripts never call AI models. Instead, a scheduled AI agent
+(a Claude session) runs the pipeline: it classifies signatures, summarizes papers and news,
+codes researcher stances, and writes the editorial layer — explainers, the glossary, learning
+paths, claim notes, profiles, and weekly briefings. Everything it writes passes a validating
+merge script before it can appear here, and is marked with an
+<span class="ai-chip">AI-written</span> chip.</p>
+
+<h2>Editorial rules</h2>
+<ul class="small">
+<li><strong>Evidence-cited.</strong> Editorial records without sources are rejected at merge time.</li>
+<li><strong>Documented positions only.</strong> A researcher's stance is coded solely from what
+they have published or publicly said, always with a citation — never inferred from their
+signature alone, and never a judgment about them as a person.</li>
+<li><strong>Unknown by default.</strong> Absence of a coded position means we found no documented
+evidence — it is not neutrality, and it is not agreement. Every stance display shows its
+denominator.</li>
+<li><strong>Fixed taxonomies.</strong> Claims, stance values, sectors, themes, and topics are
+frozen so daily updates stay comparable over time.</li>
+<li><strong>Append-only.</strong> Records are never silently rewritten; revisions append a new
+dated record, so every change is in the <a
+href="https://github.com/bob-rietveld/wemustactnow">public git history</a>.</li>
+</ul>
+
+<h2>Corrections</h2>
+<p class="small">If something about you or your work is wrong, please
+<a href="https://github.com/bob-rietveld/wemustactnow/issues">open an issue</a> — corrections
+are applied as new dated records, and the history stays auditable.</p>
+"""
+    (d / "index.html").write_text(
+        page("About · AI & the Economy", "", body), encoding="utf-8")
+
+
+def build_learn(explainers, glossary, papers_by_key):
+    d = OUT / "learn"
+    d.mkdir(parents=True, exist_ok=True)
+    exps = sorted(explainers.values(), key=lambda e: e.get("title") or "")
+    terms = sorted(glossary.values(), key=lambda g: (g.get("term") or "").lower())
+
+    # index
+    sections = []
+    for level, label in LEVELS:
+        cards = []
+        for e in exps:
+            if e.get("level") != level:
+                continue
+            mins = e.get("reading_min") or 5
+            cards.append(
+                f'<a class="card" href="{esc(e["slug"])}/"><div class="t">{esc(e["title"])}</div>'
+                f'<div class="d">{esc(e.get("summary") or "")}</div>'
+                f'<div class="d muted">{mins} min read</div></a>')
+        if cards:
+            sections.append(f'<h2>{esc(label)}</h2><div class="cards">{"".join(cards)}</div>')
+    glossary_card = (
+        f'<h2>Glossary</h2><div class="cards"><a class="card" href="glossary/">'
+        f'<div class="t">📖 Glossary</div><div class="d">{len(terms)} terms, from plain-language '
+        'basics to the technical vocabulary the papers use.</div></a></div>' if terms else "")
+    empty = ('<p class="muted">Explainers are being written by the daily pipeline — '
+             'check back soon.</p>' if not exps else "")
+    body = f"""
+<h1>Learn</h1>
+<p class="sub">Short, plain-language explainers of the ideas behind the debate — each one
+evidence-cited and {ai_chip()}. Start at the top; each level assumes the one before it.</p>
+{empty}{"".join(sections)}{glossary_card}
+"""
+    (d / "index.html").write_text(page("Learn · AI & the Economy", "learn", body), encoding="utf-8")
+
+    # explainer pages
+    for e in exps:
+        ed = d / e["slug"]
+        ed.mkdir(parents=True, exist_ok=True)
+        mins = e.get("reading_min") or 5
+        srcs = render_sources(e.get("sources"), papers_by_key)
+        body = f"""
+<h1>{esc(e["title"])} {ai_chip("../..")}</h1>
+<p class="sub">{esc(e.get("summary") or "")} · {mins} min read</p>
+<div class="md">{emd(e.get("body_md"), "../..")}</div>
+{srcs}
+<p><a href="../">← All explainers</a></p>
+"""
+        (ed / "index.html").write_text(
+            page(f'{e["title"]} · AI & the Economy', "learn", body, root="../.."), encoding="utf-8")
+
+    # glossary
+    if terms:
+        gd = d / "glossary"
+        gd.mkdir(parents=True, exist_ok=True)
+        sections = []
+        for level, label in LEVELS:
+            entries = []
+            for g in terms:
+                if g.get("level") != level:
+                    continue
+                long_def = g.get("long_def_md") or ""
+                more = (f'<details class="small"><summary>more</summary>'
+                        f'<div class="md">{root_links(md_to_html(long_def), "../..")}</div></details>' if long_def else "")
+                entries.append(
+                    f'<h4 id="{esc(g["id"])}">{esc(g["term"])}</h4>'
+                    f'<p class="small">{esc(g.get("short_def") or "")}</p>{more}')
+            if entries:
+                sections.append(f"<h2>{esc(label)}</h2>{''.join(entries)}")
+        body = f"""
+<h1>Glossary {ai_chip("../..")}</h1>
+<p class="sub">The vocabulary of the debate, in plain language first. Link to any term
+directly with its anchor (e.g. <code>#productivity</code>).</p>
+{"".join(sections)}
+<p><a href="../">← Learn</a></p>
+"""
+        (gd / "index.html").write_text(
+            page("Glossary · AI & the Economy", "learn", body, root="../.."), encoding="utf-8")
+
+
+def _step_target(step, ctx):
+    """Resolve a path step to (href, label) from the depth-2 path page."""
+    kind, ref = step.get("kind"), str(step.get("ref") or "")
+    root = "../.."
+    if kind == "explainer":
+        e = ctx["explainers"].get(ref)
+        return (f"{root}/learn/{e['slug']}/", e["title"]) if e else (None, ref)
+    if kind == "glossary":
+        g = ctx["glossary"].get(ref)
+        return (f"{root}/learn/glossary/#{ref}", g["term"] if g else ref)
+    if kind == "claim":
+        return (f"{root}/debate/{ref}/", CLAIM_QUESTIONS.get(ref, ref))
+    if kind == "paper":
+        p = ctx["papers_by_key"].get(ref)
+        if p:
+            return (p.get("url") or f"{root}/research/", p.get("title") or ref)
+        return (None, ref)
+    if kind == "profile":
+        person = ctx["people"].get(ref)
+        return (f"{root}/people/{ref}/", person["name"]) if person else (f"{root}/network/", ref)
+    if kind == "page":
+        key = ref.strip("/")
+        return (f"{root}/{ref.lstrip('/')}", PAGE_LABELS.get(key, key or "page"))
+    if kind == "external":
+        return (ref, step.get("title") or ref)
+    return (None, ref)
+
+
+def build_start(paths, ctx):
+    d = OUT / "start"
+    d.mkdir(parents=True, exist_ok=True)
+    by_persona = {}
+    lists = []
+    for p in paths.values():
+        if p.get("persona") == "list":
+            lists.append(p)
+        else:
+            by_persona[p.get("persona")] = p
+
+    persona_cards = []
+    for pid, label, blurb in PERSONAS:
+        target = f"{pid}/" if pid in by_persona else None
+        if target:
+            persona_cards.append(
+                f'<a class="card" href="{target}"><div class="t">{esc(label)}</div>'
+                f'<div class="d">{esc(blurb)}</div></a>')
+        else:
+            persona_cards.append(
+                f'<div class="card"><div class="t">{esc(label)}</div>'
+                f'<div class="d">{esc(blurb)}</div>'
+                '<div class="d muted">Path coming soon.</div></div>')
+    list_cards = "".join(
+        f'<a class="card" href="{esc(p["id"])}/"><div class="t">📚 {esc(p["title"])}</div>'
+        f'<div class="d">{esc((p.get("intro_md") or "").split(chr(10))[0][:160])}</div></a>'
+        for p in lists)
+    lists_html = f'<h2>Reading lists</h2><div class="cards">{list_cards}</div>' if list_cards else ""
+    body = f"""
+<h1>Start here</h1>
+<p class="sub">Pick the route that matches you — each is a short, ordered path through this
+site and the primary sources, with honest time estimates. Curation is {ai_chip()}.</p>
+<div class="cards">{"".join(persona_cards)}</div>
+{lists_html}
+"""
+    (d / "index.html").write_text(page("Start here · AI & the Economy", "start", body), encoding="utf-8")
+
+    def write_path_page(slug, p):
+        pd = d / slug
+        pd.mkdir(parents=True, exist_ok=True)
+        steps_html = []
+        for i, st in enumerate(p.get("steps") or [], 1):
+            href, label = _step_target(st, ctx)
+            title = (f'<a href="{esc(href)}">{esc(label)}</a>' if href
+                     else f'{esc(label)} <span class="muted">(coming soon)</span>')
+            mins = st.get("minutes")
+            mins_html = f'<div class="min">~{mins} min</div>' if mins else ""
+            why = st.get("why_md") or ""
+            steps_html.append(
+                f'<div class="path-step"><div class="n">{i}</div><div>'
+                f'<div class="t">{title}</div>'
+                f'<div class="why">{einline(why, "../..")}</div>{mins_html}</div></div>')
+        checks = ""
+        qs = p.get("check_questions") or []
+        if qs:
+            items = "".join(
+                f'<details><summary>{esc(q.get("q") or "")}</summary>'
+                f'<p class="small">{einline(q.get("a"), "../..")}</p></details>' for q in qs)
+            checks = f'<h2>Check yourself</h2>{items}'
+        total = sum(st.get("minutes") or 0 for st in p.get("steps") or [])
+        total_html = f' · about {total} minutes in total' if total else ""
+        body = f"""
+<h1>{esc(p.get("title") or slug)} {ai_chip("../..")}</h1>
+<div class="sub md">{emd(p.get("intro_md"), "../..")}</div>
+<p class="small muted">{len(p.get("steps") or [])} steps{total_html}.</p>
+{"".join(steps_html)}
+{checks}
+<p><a href="../">← All paths</a> · <a href="../../resources/">Where to go next →</a></p>
+"""
+        (pd / "index.html").write_text(
+            page(f'{p.get("title") or slug} · AI & the Economy', "start", body, root="../.."),
+            encoding="utf-8")
+
+    for pid, p in by_persona.items():
+        if pid:
+            write_path_page(pid, p)
+    for p in lists:
+        write_path_page(p["id"], p)
+
+
+def build_resources(resources):
+    d = OUT / "resources"
+    d.mkdir(parents=True, exist_ok=True)
+    kinds = ["report", "book", "course", "podcast", "newsletter", "dataset", "organization"]
+    kind_labels = {
+        "report": "Reports & series", "book": "Books & essays", "course": "Courses",
+        "podcast": "Podcasts", "newsletter": "Newsletters", "dataset": "Datasets",
+        "organization": "Organizations",
+    }
+    entries = sorted(resources.values(), key=lambda r: (r.get("title") or "").lower())
+    sections = []
+    for kind in kinds:
+        cards = []
+        for r in entries:
+            if r.get("kind") != kind:
+                continue
+            org = f' · {esc(r["org"])}' if r.get("org") else ""
+            cards.append(
+                f'<a class="card" href="{esc(r.get("url") or "")}">'
+                f'<div class="t">{esc(r.get("title") or "")}</div>'
+                f'<div class="d">{einline(r.get("note_md"), "..")}</div>'
+                f'<div class="d muted">{esc(r.get("level") or "")}{org}</div></a>')
+        if cards:
+            sections.append(f'<h2>{kind_labels[kind]}</h2><div class="cards">{"".join(cards)}</div>')
+    empty = ('<p class="muted">The resource directory is being curated — check back soon.</p>'
+             if not entries else "")
+    body = f"""
+<h1>Where to go next</h1>
+<p class="sub">Hand-picked external starting points — the durable reports, books, courses, and
+organizations worth your time once you outgrow this site. Curation is {ai_chip()}.</p>
+{empty}{"".join(sections)}
+"""
+    (d / "index.html").write_text(
+        page("Resources · AI & the Economy", "start", body), encoding="utf-8")
+
+
+def build_debate(claim_notes, stance_latest, graph, papers, papers_by_key, evidence_rows):
+    d = OUT / "debate"
+    d.mkdir(parents=True, exist_ok=True)
+    nodes = {n["id"]: n for n in (graph or {}).get("nodes", [])}
+    n_nodes = (graph or {}).get("stats", {}).get("nodes", len(nodes))
+    claim_texts = (graph or {}).get("claims", {})
+
+    def stances_for(claim):
+        out = {s: [] for s in STANCE_ORDER}
+        for (aid, cl), r in stance_latest.items():
+            if cl == claim and r.get("stance") in out:
+                out[r["stance"]].append((aid, r))
+        return out
+
+    # ---- index: state of the debate
+    rows = []
+    cards = []
+    for c in CLAIMS_ORDER:
+        groups = stances_for(c)
+        coded = sum(len(v) for v in groups.values())
+        counts = " · ".join(
+            f'<span class="stance-badge {s}">{len(groups[s])}</span> {STANCE_LABELS[s]}'
+            for s in STANCE_ORDER if groups[s])
+        counts = counts or '<span class="muted">no positions coded yet</span>'
+        note = claim_notes.get(c)
+        blurb = einline(note.get("summary_md"), "..") if note else esc(claim_texts.get(c, ""))
+        rows.append(
+            f'<tr><td><a href="{c}/">{esc(CLAIM_QUESTIONS[c])}</a></td>'
+            f'<td>{counts}</td><td class="nowrap muted">{coded} of {n_nodes}</td></tr>')
+        cards.append(
+            f'<a class="card" href="{c}/"><div class="t">{esc(CLAIM_QUESTIONS[c])}</div>'
+            f'<div class="d">{blurb}</div></a>')
+    body = f"""
+<h1>The debate</h1>
+<p class="sub">Researchers genuinely disagree about AI's economic impact. This section maps the
+five recurring claims: what each side has documented, what the evidence shows, and who stands
+where — always with citations, never inferred. Claim summaries are {ai_chip()}.</p>
+<div class="cards">{"".join(cards)}</div>
+
+<h2>State of the debate</h2>
+<div class="table-scroll"><table class="db">
+<thead><tr><th>Claim</th><th>Documented positions</th><th>Coded</th></tr></thead>
+<tbody>{"".join(rows)}</tbody></table></div>
+<p class="small muted">"Coded" counts researchers whose <em>published, documented</em> position an
+AI agent has classified, with cited evidence, out of the {n_nodes} researchers mapped in
+<a href="../network/">the author network</a>. Uncoded means no documented evidence has been
+reviewed yet — not agreement, and not neutrality. Positions are append-only and dated, so this
+table will show movement over time.</p>
+"""
+    (d / "index.html").write_text(
+        page("The debate · AI & the Economy", "debate", body), encoding="utf-8")
+
+    # ---- per-claim pages
+    for c in CLAIMS_ORDER:
+        cd = d / c
+        cd.mkdir(parents=True, exist_ok=True)
+        note = claim_notes.get(c)
+        groups = stances_for(c)
+        coded = sum(len(v) for v in groups.values())
+
+        note_html = ""
+        if note:
+            parts = [f'<div class="md">{emd(note.get("summary_md"), "../..")}</div>']
+            if note.get("agree_md"):
+                parts.append(f'<h2>The case for <span class="stance-badge agree">agree</span></h2>'
+                             f'<div class="md">{emd(note["agree_md"], "../..")}</div>')
+            if note.get("disagree_md"):
+                parts.append(f'<h2>The case against <span class="stance-badge disagree">disagree</span></h2>'
+                             f'<div class="md">{emd(note["disagree_md"], "../..")}</div>')
+            if note.get("open_questions_md"):
+                parts.append(f'<h2>Open questions</h2>'
+                             f'<div class="md">{emd(note["open_questions_md"], "../..")}</div>')
+            parts.append(render_sources(note.get("sources"), papers_by_key))
+            note_html = "".join(parts)
+
+        # evidence section
+        facts = []
+        ev_html = ""
+        if c == "productivity" and evidence_rows:
+            micro = [r for r in evidence_rows if r.get("strand") == "micro-experimental"]
+            effects = _floats(micro, "effect_pct")
+            med = _median(effects)
+            if med is not None:
+                facts.append((f"+{med:.0f}%", "median task-level gain in controlled experiments"))
+            facts.append((str(len(evidence_rows)), "studies coded in the living paper"))
+        if c == "pace" and evidence_rows:
+            macro = [r for r in evidence_rows if r.get("strand") == "macro-projection"]
+            lows, highs = _floats(macro, "macro_pp_low"), _floats(macro, "macro_pp_high")
+            if lows and highs:
+                facts.append((f"{min(lows):g}–{max(highs):g} pp",
+                              "range of annual growth-effect projections — the disagreement itself"))
+        facts_html = "".join(
+            f'<div class="keyfact"><div class="num">{esc(n)}</div><div class="what">{esc(w)}</div></div>'
+            for n, w in facts)
+        if facts_html:
+            facts_html = f'<div class="keyfacts">{facts_html}</div>'
+
+        if c in ("productivity", "pace") and evidence_rows:
+            strands = ["micro-experimental", "micro-observational", "macro-projection"] \
+                if c == "productivity" else ["macro-projection"]
+            blocks = []
+            for strand in strands:
+                srows = [r for r in evidence_rows if r.get("strand") == strand]
+                srows.sort(key=lambda r: -(int(r.get("cited_by") or 0)))
+                items = []
+                for r in srows[:4]:
+                    url = r.get("url") or ""
+                    t = f'<a href="{esc(url)}">{esc(r.get("title") or "")}</a>' if url else esc(r.get("title") or "")
+                    items.append(f'<li>{t} <span class="muted">({esc(r.get("authors_short") or "")}, '
+                                 f'{esc(r.get("year") or "")})</span><br>'
+                                 f'<span class="small muted">{esc(r.get("effect_summary") or "")}</span></li>')
+                if items:
+                    blocks.append(f'<h4>{STRAND_LABELS.get(strand, strand)}</h4><ul class="small">{"".join(items)}</ul>')
+            ev_html = (f'<h2>What the evidence says</h2>{facts_html}{"".join(blocks)}'
+                       f'<p class="small muted">From the coded studies in '
+                       f'<a href="../../paper/">the living paper</a> — see its evidence table for all rows.</p>')
+        else:
+            theme = CLAIM_THEME[c]
+            tp = [p for p in papers if p.get("theme") == theme]
+            tp.sort(key=lambda p: -(p.get("score") or 0))
+            items = []
+            for p in tp[:6]:
+                url = p.get("url") or ""
+                t = f'<a href="{esc(url)}">{esc(p.get("title") or "")}</a>' if url else esc(p.get("title") or "")
+                venue = p.get("venue") or p.get("source") or ""
+                items.append(f'<li>{t} <span class="muted">({esc(venue)}, {esc((p.get("date") or "")[:4])})</span></li>')
+            if items:
+                ev_html = (f'<h2>What the research covers</h2>{facts_html}<ul class="small">{"".join(items)}</ul>'
+                           f'<p class="small muted">The most relevant papers tagged '
+                           f'"{esc(theme)}" — <a href="../../research/">browse all of them</a>.</p>')
+
+        # who stands where
+        who = []
+        for s in STANCE_ORDER:
+            for aid, r in sorted(groups[s], key=lambda x: x[0]):
+                node = nodes.get(aid) or {}
+                name = node.get("name") or aid
+                person_dir = OUT / "people" / aid
+                link = f"../../people/{aid}/" if person_dir.exists() else "../../network/"
+                ev = render_sources(r.get("evidence"), papers_by_key, heading="Evidence")
+                who.append(
+                    f'<div class="paper"><span class="stance-badge {s}">{STANCE_LABELS[s]}</span> '
+                    f'<a href="{link}"><strong>{esc(name)}</strong></a>'
+                    f'<span class="muted small"> · {esc(node.get("inst") or "")}</span>'
+                    f'<p class="small" style="margin:6px 0 4px">{esc(r.get("rationale") or "")}</p>{ev}</div>')
+        who_html = "".join(who) or '<p class="muted">No positions coded for this claim yet.</p>'
+
+        body = f"""
+<h1>{esc(CLAIM_QUESTIONS[c])}</h1>
+<p class="sub">The claim, as coded: <em>“{esc(claim_texts.get(c, c))}”</em></p>
+{note_html}
+{ev_html}
+<h2>Who stands where</h2>
+<p class="small muted">Documented positions only, coded with cited evidence by an AI agent —
+{coded} of {n_nodes} mapped researchers so far. Everyone else is <em>unknown</em>: no reviewed
+evidence, which is neither agreement nor neutrality.</p>
+{who_html}
+<p><a href="../../network/">See this claim on the author network →</a> ·
+<a href="../">← All claims</a></p>
+"""
+        (cd / "index.html").write_text(
+            page(f"{CLAIM_QUESTIONS[c]} · AI & the Economy", "debate", body, root="../.."),
+            encoding="utf-8")
+
+
+def build_people(people, graph, stance_latest, papers, papers_by_key, sigs):
+    d = OUT / "people"
+    d.mkdir(parents=True, exist_ok=True)
+    nodes = {n["id"]: n for n in (graph or {}).get("nodes", [])}
+    n_nodes = (graph or {}).get("stats", {}).get("nodes", len(nodes))
+    profiled = [p for p in people.values() if p.get("author_id") in nodes]
+    profiled.sort(key=lambda p: (p.get("name") or "").lower())
+
+    # profile pages first (so build_debate's existence check sees them if reordered later)
+    for p in profiled:
+        aid = p["author_id"]
+        node = nodes.get(aid) or {}
+        pd = d / aid
+        pd.mkdir(parents=True, exist_ok=True)
+        badges = []
+        if node.get("sig"):
+            badges.append('<span class="badge">signatory</span>')
+        if node.get("sector"):
+            badges.append(f'<span class="badge gray">{esc(node["sector"])}</span>')
+        if node.get("country") and node.get("country") != "Unknown":
+            badges.append(f'<span class="badge gray">{esc(node["country"])}</span>')
+        links = " · ".join(
+            f'<a href="{esc(l.get("url") or "")}">{esc(l.get("kind") or "link")}</a>'
+            for l in p.get("links") or [] if l.get("url"))
+        links_html = f'<p class="small">{links}</p>' if links else ""
+
+        stances_html = []
+        for c in CLAIMS_ORDER:
+            r = stance_latest.get((aid, c))
+            s = (r or {}).get("stance") or "unknown"
+            if r and s != "unknown":
+                ev = render_sources(r.get("evidence"), papers_by_key, heading="Evidence")
+                why = esc(r.get("rationale") or "")
+                stances_html.append(
+                    f'<div class="paper"><div class="small muted">{esc(CLAIM_QUESTIONS[c])}</div>'
+                    f'<span class="stance-badge {esc(s)}">{STANCE_LABELS.get(s, s)}</span>'
+                    f'<p class="small" style="margin:6px 0 4px">{why}</p>{ev}</div>')
+            else:
+                stances_html.append(
+                    f'<div class="paper"><div class="small muted">{esc(CLAIM_QUESTIONS[c])}</div>'
+                    f'<span class="stance-badge unknown">unknown</span> '
+                    f'<span class="small muted">no documented evidence reviewed</span></div>')
+
+        works = []
+        for w in p.get("notable_works") or []:
+            if "paper_key" in w:
+                wp = papers_by_key.get(w["paper_key"])
+                if wp:
+                    url = wp.get("url") or ""
+                    t = f'<a href="{esc(url)}">{esc(wp.get("title") or "")}</a>' if url else esc(wp.get("title") or "")
+                    works.append(f"<li>{t}</li>")
+            elif w.get("title"):
+                url = w.get("url") or ""
+                t = f'<a href="{esc(url)}">{esc(w["title"])}</a>' if url else esc(w["title"])
+                works.append(f"<li>{t}</li>")
+        recent = [pp for pp in papers if (p.get("name") or "") in (pp.get("seed_authors") or [])]
+        recent.sort(key=lambda pp: -(pp.get("score") or 0))
+        for pp in recent[:4]:
+            url = pp.get("url") or ""
+            t = f'<a href="{esc(url)}">{esc(pp.get("title") or "")}</a>' if url else esc(pp.get("title") or "")
+            works.append(f'<li>{t} <span class="muted small">tracked in the evidence database</span></li>')
+        works_html = f'<h2>Selected work</h2><ul class="small">{"".join(works)}</ul>' if works else ""
+
+        meta = []
+        if node.get("works"):
+            meta.append(f'{node["works"]} works in the co-authorship map')
+        if node.get("cites"):
+            meta.append(f'{node["cites"]:,} citations across them')
+        meta_html = f'<p class="small muted">{" · ".join(meta)}</p>' if meta else ""
+
+        body = f"""
+<h1>{esc(p.get("name") or aid)}</h1>
+<p class="sub">{esc(p.get("role_line") or node.get("inst") or "")} {"".join(badges)}</p>
+{links_html}
+<div class="md">{emd(p.get("bio_md"), "../..")}</div>
+<p class="small">{ai_chip("../..")} — documented facts only; sources below.</p>
+{render_sources(p.get("sources"), papers_by_key)}
+{meta_html}
+<h2>Documented positions</h2>
+{"".join(stances_html)}
+{works_html}
+<p><a href="../../network/">See them on the author network →</a> · <a href="../">← All profiles</a> ·
+<span class="small muted">Something wrong? <a
+href="https://github.com/bob-rietveld/wemustactnow/issues">Request a correction</a>.</span></p>
+"""
+        (pd / "index.html").write_text(
+            page(f'{p.get("name") or aid} · AI & the Economy', "people", body, root="../.."),
+            encoding="utf-8")
+
+    # index
+    rows = []
+    for p in profiled:
+        aid = p["author_id"]
+        node = nodes.get(aid) or {}
+        n_stances = sum(1 for c in CLAIMS_ORDER
+                        if (stance_latest.get((aid, c)) or {}).get("stance") not in (None, "unknown"))
+        sig = "✓" if node.get("sig") else ""
+        rows.append(
+            f'<tr><td><a href="{aid}/">{esc(p.get("name") or aid)}</a></td>'
+            f'<td>{esc(p.get("role_line") or node.get("inst") or "")}</td>'
+            f'<td class="nowrap">{sig}</td><td class="nowrap">{n_stances} of 5</td></tr>')
+    table = (f'<div class="table-scroll"><table class="db">'
+             f'<thead><tr><th>Name</th><th>Role</th><th>Signatory</th><th>Positions coded</th></tr></thead>'
+             f'<tbody>{"".join(rows)}</tbody></table></div>' if rows else
+             '<p class="muted">Profiles are being written by the weekly pipeline — check back soon. '
+             'Meanwhile, the full cast is on <a href="../network/">the author network</a>.</p>')
+    body = f"""
+<h1>People</h1>
+<p class="sub">Profiles of the researchers behind the debate — who they are, what they have
+documented, and where they stand on the five claims. {len(profiled)} of {n_nodes} mapped
+researchers profiled so far; profiles are {ai_chip()}, built from cited sources only.</p>
+{table}
+<div class="cards" style="margin-top:20px">
+  <a class="card" href="../network/"><div class="t">🕸️ The author network</div>
+    <div class="d">All {n_nodes} researchers: who works with whom, and who agrees or disagrees,
+    claim by claim.</div></a>
+  <a class="card" href="../signatures/"><div class="t">✍️ Every signatory</div>
+    <div class="d">The full signature database behind the seed set.</div></a>
+</div>
+"""
+    (d / "index.html").write_text(
+        page("People · AI & the Economy", "people", body), encoding="utf-8")
+
+
+def build_briefings():
+    src_dir = ROOT / "briefing" / "briefings"
+    d = OUT / "briefing"
+    d.mkdir(parents=True, exist_ok=True)
+    briefs = sorted(src_dir.glob("*.md"), reverse=True) if src_dir.exists() else []
+    for md_file in briefs:
+        content = md_to_html(md_file.read_text(encoding="utf-8"))
+        body = f'<div class="md">{content}</div>\n<p><a href="./">← All briefings</a></p>'
+        (d / f"{md_file.stem}.html").write_text(
+            page(f"Briefing {md_file.stem} · AI & the Economy", "briefing", body), encoding="utf-8")
+    latest_html = ""
+    if briefs:
+        latest_html = (f'<div class="md">{md_to_html(briefs[0].read_text(encoding="utf-8"))}</div>')
+        archive = "".join(f'<a class="badge" href="{p.stem}.html">{p.stem}</a> ' for p in briefs[1:13])
+        if archive:
+            latest_html += f'<h2>Earlier briefings</h2><p>{archive}</p>'
+    else:
+        latest_html = '<p class="muted">The first weekly briefing is on its way.</p>'
+    body = f"""
+<h1>Weekly briefing</h1>
+<p class="sub">One readable update a week: what changed in the research, the news, and the
+debate — so you can stay current without following the daily feeds. The narrative is
+{ai_chip()} from that week's collected data.</p>
+{latest_html}
+<h2>Want the daily firehose?</h2>
+<div class="cards">
+  <a class="card" href="../digests/"><div class="t">📰 Daily research digests</div>
+    <div class="d">Every day's new papers, summarized.</div></a>
+  <a class="card" href="../news/"><div class="t">🗞️ News feed</div>
+    <div class="d">US &amp; EU coverage of AI, jobs, and regulation, tagged daily.</div></a>
+</div>
+"""
+    (d / "index.html").write_text(
+        page("Briefing · AI & the Economy", "briefing", body), encoding="utf-8")
+    return [p.stem for p in briefs]
+
+
+def build_paper_placeholder():
+    """site/build.py can't render the Quarto living paper (CI does, and its
+    `mv` overwrites this file) — keep local builds free of dead links."""
+    d = OUT / "paper"
+    if (d / "index.html").exists():
+        return
+    d.mkdir(parents=True, exist_ok=True)
+    body = """
+<h1>The living paper</h1>
+<p class="sub">A weekly-updated meta-overview of the AI-productivity evidence — coded studies,
+micro vs. macro tiers, regenerated statistics and figures.</p>
+<p>This page is rendered by Quarto in the deployment pipeline. You are looking at a local
+build; read it on <a href="https://bob-rietveld.github.io/wemustactnow/paper/">the live
+site</a>, or the source at
+<a href="https://github.com/bob-rietveld/wemustactnow/tree/main/research/paper">research/paper/</a>.</p>
+"""
+    (d / "index.html").write_text(
+        page("Living paper · AI & the Economy", "research", body), encoding="utf-8")
+
+
+def build_index(sigs, papers, digest_names, graph, news,
+                claim_notes, stance_latest, briefing_names, n_profiles, built_personas):
+    active = [s for s in sigs if s.get("active", True)]
+    countries = {s.get("country") for s in active if s.get("country") and s.get("country") != "Unknown"}
+    latest_digest = digest_names[0] if digest_names else None
+    latest_brief = briefing_names[0] if briefing_names else None
+    n_nodes = (graph or {}).get("stats", {}).get("nodes", 0)
+    claim_texts = (graph or {}).get("claims", {})
     last_paper = max(((p.get("collected") or p.get("date") or "")[:10] for p in papers), default="")
 
-    digest_link = (
-        f'<a class="card" href="digests/{latest_digest}.html">'
-        f'<div class="t">📰 Latest digest — {latest_digest}</div>'
-        '<div class="d">AI-written summaries of the most relevant new papers, published daily.</div></a>'
-        if latest_digest else ""
-    )
+    persona_cards = "".join(
+        f'<a class="card" href="start/{pid}/"><div class="t">{esc(label)}</div>'
+        f'<div class="d">{esc(blurb)}</div></a>'
+        if pid in built_personas else
+        f'<a class="card" href="start/"><div class="t">{esc(label)}</div>'
+        f'<div class="d">{esc(blurb)}</div></a>'
+        for pid, label, blurb in PERSONAS)
+
+    claim_cards = []
+    for c in CLAIMS_ORDER:
+        note = claim_notes.get(c)
+        blurb = (einline(note.get("summary_md"), ".") if note
+                 else esc(claim_texts.get(c, "")))
+        coded = sum(1 for (aid, cl), r in stance_latest.items()
+                    if cl == c and r.get("stance") in STANCE_ORDER)
+        meta = (f'<div class="d muted">{coded} of {n_nodes} positions coded</div>'
+                if n_nodes else "")
+        claim_cards.append(
+            f'<a class="card" href="debate/{c}/"><div class="t">{esc(CLAIM_QUESTIONS[c])}</div>'
+            f'<div class="d">{blurb}</div>{meta}</a>')
+
+    week_cards = []
+    if latest_brief:
+        week_cards.append(
+            f'<a class="card" href="briefing/"><div class="t">🗓️ Weekly briefing — {latest_brief}</div>'
+            '<div class="d">What changed this week in the research, the news, and the debate — '
+            'one readable update.</div></a>')
+    if latest_digest:
+        week_cards.append(
+            f'<a class="card" href="digests/{latest_digest}.html">'
+            f'<div class="t">📰 Latest research digest — {latest_digest}</div>'
+            '<div class="d">AI-written summaries of the most relevant new papers, published daily.</div></a>')
+    if news:
+        week_cards.append(
+            '<a class="card" href="news/"><div class="t">🗞️ News feed</div>'
+            '<div class="d">Daily US &amp; EU news on AI\'s impact on jobs, the economy, '
+            'and regulation.</div></a>')
+    week_html = (f'<h2>Staying current</h2><div class="cards">{"".join(week_cards)}</div>'
+                 if week_cards else "")
+
     network_card = (
         '<a class="card" href="network/">'
         '<div class="t">🕸️ Author network</div>'
         '<div class="d">An interactive map of who works with whom — and who agrees or '
-        'disagrees about AI\'s impact on productivity, jobs, and more.</div></a>'
+        'disagrees, claim by claim.</div></a>'
         if graph else ""
     )
-    news_card = (
-        '<a class="card" href="news/">'
-        '<div class="t">🗞️ News feed</div>'
-        '<div class="d">Daily US &amp; EU news on AI\'s impact on jobs, the economy, '
-        'and regulation — tagged by topic and region.</div></a>'
-        if news else ""
-    )
     body = f"""
-<h1>We Must Act Now — signature &amp; research tracker</h1>
-<p class="sub">Unofficial daily tracker of the <a href="https://wemustactnow.ai">wemustactnow.ai</a>
-open letter: who signed, from where — plus a growing database of academic research
-on AI's impact on the economy, seeded from the signatories.</p>
+<h1>What is AI actually doing to the economy?</h1>
+<p class="sub">Researchers genuinely disagree — about productivity, jobs, inequality, regulation,
+and how fast any of it arrives. This site is a field guide to that debate: the evidence, the
+people behind it, and where they part ways. It grew out of tracking the
+<a href="https://wemustactnow.ai">wemustactnow.ai</a> open letter and its
+{len(active):,} signatories.</p>
 
+<h2>I am…</h2>
+<div class="cards">{persona_cards}</div>
+
+<h2>The debate at a glance</h2>
+<div class="cards">{"".join(claim_cards)}</div>
+{week_html}
+
+<h2>Under the hood</h2>
 <div class="tiles">
   <div class="tile"><div class="label">Signatures</div>
     <div class="value">{len(active):,}</div>
-    <div class="ctx">tracked as of {last_sig}</div></div>
-  <div class="tile"><div class="label">Countries</div>
-    <div class="value">{len(countries)}</div>
-    <div class="ctx">among classified signatures</div></div>
+    <div class="ctx">from {len(countries)} countries — <a href="letter/">the letter</a></div></div>
   <div class="tile"><div class="label">Research papers</div>
     <div class="value">{len(papers):,}</div>
-    <div class="ctx">updated {last_paper}</div></div>
-  <div class="tile"><div class="label">By signatories</div>
-    <div class="value">{len(seed_papers)}</div>
-    <div class="ctx">papers with a signatory author</div></div>
+    <div class="ctx">tracked, updated {last_paper}</div></div>
+  <div class="tile"><div class="label">Researchers mapped</div>
+    <div class="value">{n_nodes}</div>
+    <div class="ctx">{n_profiles} profiled so far</div></div>
 </div>
-
-<h2>Explore</h2>
 <div class="cards">
-  <a class="card" href="dashboard/">
-    <div class="t">📊 Dashboard</div>
-    <div class="d">Charts: signatures over time, category and country breakdowns,
-    world map, representation analysis.</div></a>
-  <a class="card" href="signatures/">
-    <div class="t">✍️ Signature database</div>
-    <div class="d">Search and filter every tracked signature by name, affiliation,
-    category, and country.</div></a>
-  <a class="card" href="research/">
-    <div class="t">📚 Research database</div>
-    <div class="d">Browse papers on AI × economy, productivity, and policy by theme,
-    source, and signatory authorship.</div></a>
   {network_card}
-  {news_card}
   <a class="card" href="paper/">
     <div class="t">📄 Living paper</div>
     <div class="d">A weekly-updated meta-overview of the AI-productivity evidence:
     coded studies, micro vs. macro tiers, regenerated stats and figures.</div></a>
-  <a class="card" href="digests/">
-    <div class="t">📰 Daily digests</div>
-    <div class="d">A daily AI-summarized digest of the most relevant new papers.</div></a>
-  {digest_link}
+  <a class="card" href="dashboard/">
+    <div class="t">📊 Signature dashboard</div>
+    <div class="d">Charts: category and country breakdowns, world map,
+    representation analysis.</div></a>
   <a class="card" href="data/">
     <div class="t">⬇️ Data downloads</div>
-    <div class="d">The raw databases (JSONL, JSON, CSV) — fetch them directly, no key needed.</div></a>
+    <div class="d">Every database behind this site (JSONL, JSON, CSV) — fetch directly, no key needed.</div></a>
 </div>
 
 <h2>How it works</h2>
-<p class="small">A scheduled Claude session runs the pipeline daily: it scrapes the
-signatories of wemustactnow.ai, classifies new signatures with an AI agent (category
-+ country), collects new papers from OpenAlex, arXiv, and NBER, summarizes the best
-ones, and commits the results. This site is rebuilt and redeployed to GitHub Pages on
-every push. Everything — code, data, and history — lives in
+<p class="small">A scheduled AI agent (a Claude session) runs the pipeline daily: it scrapes the
+letter's signatories, collects new papers from OpenAlex, arXiv, and NBER, gathers news, and
+writes the editorial layer — summaries, explainers, profiles, stance codings, and briefings.
+Everything editorial is evidence-cited, validated before merge, and labeled
+<span class="ai-chip">AI-written</span>; see <a href="about/">about &amp; methods</a>. This site is
+rebuilt and redeployed on every push. Everything — code, data, and history — lives in
 <a href="https://github.com/bob-rietveld/wemustactnow">the repository</a>.</p>
 """
     (OUT / "index.html").write_text(
-        page("wemustactnow tracker — signatures & AI economy research", "", body, root="."),
+        page("AI & the Economy — a field guide", "", body, root="."),
         encoding="utf-8",
     )
 
@@ -1504,6 +2389,22 @@ def main():
     graph_path = ROOT / "network" / "graph.json"
     graph = json.loads(graph_path.read_text(encoding="utf-8")) if graph_path.exists() else None
 
+    # papers_by_key resolves {"paper_key": ...} citations from both stores
+    works = load_optional_jsonl(ROOT / "network" / "data" / "works.jsonl")
+    papers_by_key = {w.get("key"): w for w in works if w.get("key")}
+    papers_by_key.update({p.get("key"): p for p in papers if p.get("key")})
+
+    cdata = ROOT / "content" / "data"
+    glossary = latest_by(load_optional_jsonl(cdata / "glossary.jsonl"), "id")
+    explainers = latest_by(load_optional_jsonl(cdata / "explainers.jsonl"), "id")
+    paths = latest_by(load_optional_jsonl(cdata / "paths.jsonl"), "id")
+    claim_notes = latest_by(load_optional_jsonl(cdata / "claim_notes.jsonl"), "claim")
+    resources = latest_by(load_optional_jsonl(cdata / "resources.jsonl"), "id")
+    people = latest_by(load_optional_jsonl(ROOT / "network" / "data" / "people.jsonl"), "author_id")
+    stance_latest = latest_by(
+        load_optional_jsonl(ROOT / "network" / "data" / "stances.jsonl"), "author_id", "claim")
+    evidence_rows = load_evidence_rows()
+
     build_dashboard()
     build_signatures(sigs)
     build_research(papers)
@@ -1512,14 +2413,34 @@ def main():
     digest_names = build_digests()
     if news:
         build_news(news)
+
+    build_letter(sigs)
+    build_about()
+    build_learn(explainers, glossary, papers_by_key)
+    ctx = {"explainers": explainers, "glossary": glossary,
+           "papers_by_key": papers_by_key, "people": people}
+    build_start(paths, ctx)
+    build_resources(resources)
+    build_people(people, graph, stance_latest, papers, papers_by_key, sigs)
+    build_debate(claim_notes, stance_latest, graph, papers, papers_by_key, evidence_rows)
+    briefing_names = build_briefings()
+    build_paper_placeholder()
+
     build_data(sigs, papers, graph, news)
-    build_index(sigs, papers, digest_names, graph, news)
+    built_personas = {p.get("persona") for p in paths.values() if p.get("persona") != "list"}
+    build_index(sigs, papers, digest_names, graph, news,
+                claim_notes, stance_latest, briefing_names, len(people), built_personas)
 
     n_files = sum(1 for _ in OUT.rglob("*") if _.is_file())
     total = sum(f.stat().st_size for f in OUT.rglob("*") if f.is_file())
+    for f in sorted(OUT.rglob("*.html")):
+        mb = f.stat().st_size / 1024 / 1024
+        if mb > 1.5:
+            print(f"warning: {f.relative_to(OUT)} is {mb:.1f} MB — keep pages self-contained but slim")
     print(f"built _site/ — {n_files} files, {total / 1024 / 1024:.1f} MB "
           f"({len(sigs)} signatures, {len(papers)} papers, {len(news)} news articles, "
-          f"{len(digest_names)} digests)")
+          f"{len(digest_names)} digests, {len(explainers)} explainers, {len(glossary)} terms, "
+          f"{len(people)} profiles, {len(briefing_names)} briefings)")
 
 
 if __name__ == "__main__":

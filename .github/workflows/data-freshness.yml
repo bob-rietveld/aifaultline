@@ -1,9 +1,12 @@
 name: Data freshness
 
-# Dead-man's switch for the daily data pipelines: runs after both daily jobs
+# Dead-man's switch for the data pipelines: runs after the daily jobs
 # (signatures ~06:00 UTC, research ~07:00 UTC) should have pushed, and fails
-# if either database is more than 2 days old. A failed scheduled run makes
-# GitHub email the repository owner.
+# if any store is staler than its pipeline's cadence allows (daily stores
+# 2-3 days, weekly artifacts 9 days, claim notes 16 days). The claim-notes
+# and weekly-briefing checks skip with a warning until their stores exist,
+# then harden automatically (see site/check_freshness.py). A failed
+# scheduled run makes GitHub email the repository owner.
 on:
   schedule:
     - cron: "30 9 * * *"
