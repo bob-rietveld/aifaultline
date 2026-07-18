@@ -17,11 +17,13 @@ news, network graph, editorial content) and emits a static field-guide site:
     data/                 raw database downloads (jsonl/json/csv) + docs
 """
 import csv
+import hashlib
 import html
 import io
 import json
 import re
 import shutil
+from datetime import date
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -38,6 +40,87 @@ def load_jsonl(path):
 def embed_json(data):
     """JSON safe to inline inside a <script> tag."""
     return json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+
+
+def paper_slugs(papers):
+    """Stable, deterministic {key: slug} for per-paper overview URLs.
+    Keys are canonical (doi:… / title:sha1) so slugs never move; on the
+    rare truncation collision a sha1 suffix keeps them unique."""
+    out, taken = {}, set()
+    for p in papers:
+        key = p.get("key") or ""
+        slug = re.sub(r"[^a-z0-9]+", "-", key.lower()).strip("-")[:80]
+        if slug in taken:
+            slug = f"{slug}-{hashlib.sha1(key.encode()).hexdigest()[:6]}"
+        assert slug and slug not in taken, f"paper slug collision for {key!r}"
+        taken.add(slug)
+        out[key] = slug
+    return out
+
+
+def paper_year(date_str):
+    """Publication year from a date field that may be ISO or 'July 2026'."""
+    m = re.search(r"\d{4}", str(date_str or ""))
+    return int(m.group()) if m else None
+
+
+# Venue-type copy is descriptive, never judgmental — it explains what kind of
+# outlet this is so a reader can gauge the study's remit, not rank it.
+VENUE_TYPE_NOTES = {
+    "journal": ("Academic journal",
+                "Published in an academic journal — typically peer-reviewed before "
+                "publication, though indexing alone doesn't guarantee review depth."),
+    "preprint": ("Preprint",
+                 "A preprint — posted publicly before or without journal peer "
+                 "review; findings may still be revised."),
+    "working-paper": ("Working paper",
+                      "A working paper — circulated for discussion before formal "
+                      "peer review, the standard first outlet in economics."),
+    "conference": ("Conference paper",
+                   "Published in conference proceedings — usually reviewed, with "
+                   "practices that vary by field and venue."),
+    "book": ("Book / book series",
+             "Published as part of a book or book series — editorial review "
+             "rather than journal peer review."),
+    "registry": ("Trial registry",
+                 "A registered study record — a plan or registration entry, not "
+                 "a peer-reviewed report of results."),
+    "industry-report": ("Industry report",
+                        "An industry or consultancy report — produced outside "
+                        "academic peer review."),
+    "unknown": ("Venue not recorded",
+                "Publication venue not recorded by our data source — check the "
+                "paper's landing page for where it appeared."),
+}
+
+_PREPRINT_HINTS = ("ssrn", "preprint", "research square", "zenodo", "osf", "rxiv", "arxiv")
+
+
+def venue_type(source, venue):
+    """(enum, label, plain-language note) for a paper's outlet type."""
+    v = (venue or "").lower()
+    if source == "nber":
+        vt = "working-paper"
+    elif source == "arxiv":
+        vt = "preprint"
+    elif source == "manual":
+        vt = "industry-report"
+    elif not v:
+        vt = "unknown"
+    elif any(h in v for h in _PREPRINT_HINTS):
+        vt = "preprint"
+    elif "working paper" in v or "discussion paper" in v:
+        vt = "working-paper"
+    elif "proceedings" in v or "conference" in v:
+        vt = "conference"
+    elif "book series" in v or "lecture notes" in v:
+        vt = "book"
+    elif "registered" in v or "trial" in v or "registry" in v:
+        vt = "registry"
+    else:
+        vt = "journal"
+    label, note = VENUE_TYPE_NOTES[vt]
+    return vt, label, note
 
 
 # ---------------------------------------------------------------- chrome ---
@@ -225,6 +308,15 @@ footer { margin: 48px 0 32px; padding-top: 14px; border-top: 1px solid var(--gri
 .path-step .min { font-size: 12px; color: var(--ink-3); margin-top: 3px; }
 .path-step details { font-size: 13.5px; color: var(--ink-2); margin-top: 6px; }
 .path-step details summary { cursor: pointer; color: var(--ink-3); font-size: 12.5px; }
+
+.storyboard .path-step { margin-bottom: 0; }
+.storyboard .connector { width: 2px; height: 14px; margin-left: 29px;
+  background: var(--grid); }
+.venue-note { font-size: 13px; color: var(--ink-2); background: var(--surface-1);
+  border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px;
+  margin: 10px 0; }
+.svg-chart { display: block; width: 100%; height: auto; margin: 8px 0 2px;
+  color: var(--ink-2); }
 """
 
 THEME_JS = """
@@ -500,11 +592,12 @@ apply();
     )
 
 
-def build_research(papers):
+def build_research(papers, slugs):
     slim = []
     for p in papers:
         seed_authors = p.get("seed_authors") or []
         slim.append({
+            "k": slugs.get(p.get("key")) or "",
             "t": p.get("title") or "",
             "au": [a.get("name", "") for a in (p.get("authors") or [])][:12],
             "sa": seed_authors,
@@ -608,6 +701,7 @@ function render() {{
       '<div class="meta"><span class="badge">' + esc(r.th) + '</span> ' +
       '<span class="badge gray">' + esc(r.s) + '</span>' +
       (r.c ? ' <span class="muted small">' + r.c + ' citation' + (r.c === 1 ? '' : 's') + '</span>' : '') +
+      (r.k ? ' · <a class="small" href="p/' + r.k + '/">3-minute overview →</a>' : '') +
       '</div>' + note + '</div>';
   }}).join('');
   $('list').innerHTML = htmlOut;
@@ -628,6 +722,291 @@ apply();
     (d / "index.html").write_text(
         page("Evidence · AI & the Economy", "research", body), encoding="utf-8"
     )
+
+
+# Static "how to read this kind of study" copy per explainer method type —
+# editorial framing owned by the builder, not the AI-authored records.
+METHOD_NOTES = {
+    "theory": "A theoretical model — its value is the mechanism it isolates; "
+              "ask whether the assumptions fit the real economy.",
+    "experiment": "Measures a causal effect in a controlled or randomized "
+                  "setting — strong internal validity; ask how far it generalizes.",
+    "observational": "Analysis of real-world firm, worker, or market data — "
+                     "realistic settings; causal claims depend on the identification strategy.",
+    "macro-projection": "A model-based scenario, not a measurement — "
+                        "assumptions drive the range; compare against other projections.",
+    "survey": "Self-reported data from firms or individuals — good for "
+              "perceptions and adoption; answers can differ from behavior.",
+    "review": "A synthesis of existing studies — breadth over novelty; "
+              "quality depends on what it includes and excludes.",
+    "policy-analysis": "Analysis of policy options or impacts — check the "
+                       "stated assumptions; normative choices can shape conclusions.",
+    "dataset-or-tool": "Introduces data or methods others build on — its "
+                       "impact shows up in the studies that use it.",
+    "commentary": "An argued position by researchers — informed opinion "
+                  "rather than new evidence.",
+    "other": "Doesn't fit the standard method categories — see the abstract "
+             "for how the study works.",
+}
+
+
+def _ordinal(n):
+    n = int(n)
+    suffix = "th" if 10 <= n % 100 <= 20 else {1: "st", 2: "nd", 3: "rd"}.get(n % 10, "th")
+    return f"{n}{suffix}"
+
+
+def _citation_strip_svg(cited, cohort):
+    """This paper's citations vs its same-year cohort in this collection.
+    sqrt scale so the long tail doesn't crush the low end."""
+    mx = max(cohort) or 1
+
+    def x(v):
+        return 30 + 540 * ((v / mx) ** 0.5)
+
+    med = _median(cohort) or 0
+    med_mark = ""
+    if med > 0:  # at zero it would just overlap the axis origin label
+        med_mark = (f'<line x1="{x(med):.0f}" y1="24" x2="{x(med):.0f}" y2="44" '
+                    'stroke="currentColor" stroke-width="1.5"/>'
+                    f'<text x="{x(med):.0f}" y="59" font-size="11" fill="currentColor" '
+                    f'text-anchor="middle">median {med:g}</text>')
+    plural = "" if cited == 1 else "s"
+    return f"""<svg class="svg-chart" viewBox="0 0 600 62" role="img"
+  aria-label="{cited} citation{plural}, cohort median {med:g}">
+  <line x1="30" y1="34" x2="570" y2="34" stroke="var(--grid)" stroke-width="2"/>
+  {med_mark}
+  <circle cx="{x(cited):.0f}" cy="34" r="6" fill="var(--accent)"/>
+  <text x="{x(cited):.0f}" y="14" font-size="11.5" font-weight="600" fill="var(--accent)"
+    text-anchor="middle">this paper: {cited}</text>
+  <text x="30" y="59" font-size="11" fill="currentColor">0</text>
+  <text x="570" y="59" font-size="11" fill="currentColor" text-anchor="end">{mx}</text>
+</svg>"""
+
+
+def _timeline_svg(pub_year, collected_year, now_year):
+    y0 = min(pub_year, now_year - 6)
+    span = (now_year - y0) or 1
+
+    def x(y):
+        return 30 + 540 * ((y - y0) / span)
+
+    ticks = []
+    step = 1 if span <= 10 else 2
+    for y in range(y0, now_year + 1, step):
+        ticks.append(f'<line x1="{x(y):.0f}" y1="30" x2="{x(y):.0f}" y2="36" '
+                     'stroke="var(--grid)" stroke-width="1"/>'
+                     f'<text x="{x(y):.0f}" y="52" font-size="11" fill="currentColor" '
+                     f'text-anchor="middle">{y}</text>')
+    collected = ""
+    if collected_year and collected_year != pub_year:
+        collected = (f'<rect x="{x(collected_year) - 4:.0f}" y="29" width="8" height="8" '
+                     'fill="none" stroke="currentColor" stroke-width="1.5"/>')
+    return f"""<svg class="svg-chart" viewBox="0 0 600 56" role="img"
+  aria-label="published {pub_year}">
+  <line x1="30" y1="33" x2="570" y2="33" stroke="var(--grid)" stroke-width="2"/>
+  {''.join(ticks)}
+  {collected}
+  <circle cx="{x(pub_year):.0f}" cy="33" r="6" fill="var(--accent)"/>
+  <text x="{x(pub_year):.0f}" y="16" font-size="11.5" font-weight="600" fill="var(--accent)"
+    text-anchor="middle">published</text>
+</svg>"""
+
+
+def build_paper_pages(papers, slugs, paper_explainers, project_refs):
+    """One self-contained overview page per paper: a ~3-minute read built
+    from data the store already holds (tier 0), upgraded with the
+    AI-authored structured explainer when one exists (tier 1)."""
+    root = "../../.."
+    now_year = date.today().year
+    today = date.today()
+
+    # same-publication-year citation cohorts, openalex only (the one source
+    # with citation counts)
+    cohorts = {}
+    for p in papers:
+        if p.get("source") == "openalex":
+            y = paper_year(p.get("date"))
+            if y:
+                cohorts.setdefault(y, []).append(p.get("cited_by") or 0)
+
+    by_theme = {}
+    for p in papers:
+        by_theme.setdefault(p.get("theme") or "Other", []).append(p)
+
+    for p in papers:
+        key = p.get("key")
+        slug = slugs.get(key)
+        if not slug:
+            continue
+        title = p.get("title") or key
+        url = p.get("url") or ""
+        vt, vt_label, vt_note = venue_type(p.get("source"), p.get("venue"))
+        year = paper_year(p.get("date"))
+        seed_authors = [a.lower() for a in (p.get("seed_authors") or [])]
+
+        authors = []
+        for a in (p.get("authors") or [])[:10]:
+            name = a.get("name") or ""
+            authors.append(f"⭐ <strong>{esc(name)}</strong>"
+                           if name.lower() in seed_authors else esc(name))
+        more_authors = max(len(p.get("authors") or []) - 10, 0)
+        author_line = ", ".join(authors) + (f" +{more_authors} more" if more_authors else "")
+
+        # --- at a glance -----------------------------------------------
+        age = ""
+        m = re.match(r"(\d{4})-(\d{2})-(\d{2})", str(p.get("date") or ""))
+        if m:
+            months = max((today - date(*map(int, m.groups()))).days // 30, 0)
+            age = f"{months} months ago" if months >= 2 else "recently"
+        elif year:
+            age = f"in {year}"
+        cited = p.get("cited_by") or 0
+        cites_fact = str(cited) if p.get("source") == "openalex" else "n/a"
+        facts = [
+            (vt_label, "type of publication"),
+            (str(year or "?"), f"published {age}" if age else "publication year"),
+            (cites_fact, "citations (OpenAlex)" if cites_fact != "n/a"
+             else "citations not recorded for this source"),
+            (p.get("theme") or "Other", "theme in this collection"),
+        ]
+        facts_html = '<div class="keyfacts">' + "".join(
+            f'<div class="keyfact"><div class="num">{esc(n)}</div>'
+            f'<div class="what">{esc(w)}</div></div>' for n, w in facts) + "</div>"
+
+        # --- tier 1: structured explainer ------------------------------
+        ex = paper_explainers.get(key)
+        if ex:
+            steps = [("1", "The question", ex.get("question") or ""),
+                     ("2", "The approach", ex.get("approach") or ""),
+                     ("3", "The findings", ex.get("findings") or "")]
+            step_html = f'<div class="connector"></div>'.join(
+                f'<div class="path-step"><div class="n">{n}</div><div>'
+                f'<div class="t">{t}</div><div class="why">{esc(txt)}</div></div></div>'
+                for n, t, txt in steps)
+            mt = ex.get("method_type") or "other"
+            explainer_html = f"""
+<h2>The paper in three steps {ai_chip(root)}</h2>
+<p class="small muted">Written by an AI agent from the paper's abstract — the
+abstract below is the primary source.</p>
+<div class="storyboard">{step_html}</div>
+<div class="venue-note"><span class="badge">{esc(mt)}</span>
+{esc(METHOD_NOTES.get(mt, METHOD_NOTES["other"]))}</div>
+<h2>Limitations &amp; counterpoints {ai_chip(root)}</h2>
+<div class="venue-note">{esc(ex.get("limitations") or "")}</div>
+"""
+        else:
+            explainer_html = ('<p class="small muted">A structured explainer for this '
+                              'paper hasn\'t been written yet — the abstract below is '
+                              'the primary source for what it asks and finds.</p>')
+
+        # --- citations in context --------------------------------------
+        cites_html = ""
+        if p.get("source") == "openalex" and year:
+            cohort = cohorts.get(year) or []
+            if len(cohort) >= 8:
+                pct = 100.0 * sum(1 for c in cohort if c <= cited) / len(cohort)
+                cites_html = f"""
+<h2>Citations in context</h2>
+{_citation_strip_svg(cited, cohort)}
+<p class="small muted">{cited} citation{'' if cited == 1 else 's'} — {_ordinal(round(pct))}
+percentile among the {len(cohort)} indexed papers from {year} in this collection.
+Citation counts favor older papers; this compares only same-year papers here,
+not the whole literature.</p>"""
+            else:
+                cites_html = (f'<p class="small muted">{cited} citation'
+                              f'{"" if cited == 1 else "s"} recorded by OpenAlex — too few '
+                              f'{year} papers in this collection for a fair comparison.</p>')
+        elif p.get("source") in ("arxiv", "nber"):
+            cites_html = ('<p class="small muted">Citation counts come from OpenAlex; '
+                          'none are recorded for this source — absence of a count is '
+                          'not absence of citations.</p>')
+
+        timeline_html = ""
+        if year:
+            collected_year = paper_year(p.get("collected"))
+            timeline_html = _timeline_svg(year, collected_year, now_year)
+            if collected_year and collected_year != year:
+                timeline_html += (f'<p class="small muted">□ added to this collection '
+                                  f'in {collected_year}.</p>')
+
+        # --- debate relevance ------------------------------------------
+        claim_html = ""
+        claim = THEME_CLAIM.get(p.get("theme"))
+        if claim:
+            claim_html = (f'<p><span class="badge">{esc(p.get("theme"))}</span> '
+                          f'This paper sits in the evidence pool for the claim '
+                          f'<a href="{root}/debate/{claim}/">“{esc(CLAIM_QUESTIONS[claim])}”</a></p>')
+
+        seed_html = ""
+        if p.get("seed_authors") or p.get("seed_institutions"):
+            bits = []
+            if p.get("seed_authors"):
+                bits.append("⭐ " + esc(", ".join(p["seed_authors"])) +
+                            " signed the wemustactnow.ai letter")
+            if p.get("seed_institutions"):
+                bits.append("author affiliation matches seed institution"
+                            + ("s" if len(p["seed_institutions"]) > 1 else "")
+                            + " " + esc(", ".join(p["seed_institutions"])))
+            seed_html = ('<p class="small">' + " · ".join(bits) +
+                         ' — part of why this paper is in the collection.</p>')
+
+        refs_html = ""
+        refs = project_refs.get(key) or []
+        if refs:
+            items = "".join(f'<li><a href="{root}/{href}">{esc(label)}</a></li>'
+                            for label, href in refs)
+            refs_html = (f'<h2>Cited elsewhere in this guide</h2>'
+                         f'<ul class="small">{items}</ul>')
+
+        related = [r for r in by_theme.get(p.get("theme") or "Other", [])
+                   if r.get("key") != key]
+        related.sort(key=lambda r: -(r.get("score") or 0))
+        rel_items = "".join(
+            f'<li><a href="../{slugs[r["key"]]}/">{esc(r.get("title") or "")}</a> '
+            f'<span class="muted small">({esc(r.get("venue") or r.get("source") or "")}'
+            f'{", " + str(paper_year(r.get("date"))) if paper_year(r.get("date")) else ""})</span></li>'
+            for r in related[:4] if r.get("key") in slugs)
+        related_html = (f'<h2>Related papers in this collection</h2>'
+                        f'<ul class="small">{rel_items}</ul>') if rel_items else ""
+
+        summary_html = ""
+        if p.get("summary"):
+            summary_html = (f'<h2>Summary {ai_chip(root)}</h2>'
+                            f'<p>{esc(p["summary"])}</p>')
+        abstract_html = ""
+        if p.get("abstract"):
+            abstract_html = f'<h2>Abstract</h2><p class="small">{esc(p["abstract"])}</p>'
+
+        oa = ' · <span class="badge gray">open access</span>' if p.get("open_access") else ""
+        read_link = (f'<p><a href="{esc(url)}"><strong>Read the paper →</strong></a>{oa}</p>'
+                     if url else "")
+
+        body = f"""
+<h1>{esc(title)}</h1>
+<p class="sub">{author_line}{' · <em>' + esc(p.get("venue")) + '</em>' if p.get("venue") else ''}
+{' · ' + esc(p.get("date")) if p.get("date") else ''}</p>
+{read_link}
+{facts_html}
+<div class="venue-note"><strong>{esc(vt_label)}.</strong> {esc(vt_note)}</div>
+{explainer_html}
+{cites_html}
+{timeline_html}
+{claim_html}
+{seed_html}
+{refs_html}
+{summary_html}
+{abstract_html}
+{related_html}
+<p><a href="../../">← Evidence database</a> ·
+<span class="small muted">Overview assembled automatically from collected metadata —
+<a href="{root}/about/">how this site is built</a>.</span></p>
+"""
+        pd = OUT / "research" / "p" / slug
+        pd.mkdir(parents=True, exist_ok=True)
+        (pd / "index.html").write_text(
+            page(f"{title} · AI & the Economy", "research", body, root=root),
+            encoding="utf-8")
 
 
 def build_digests():
@@ -1394,6 +1773,13 @@ def build_data(sigs, papers, graph, news):
     shutil.copy(ROOT / "data" / "signatures.jsonl", d / "signatures.jsonl")
     shutil.copy(ROOT / "data" / "history.csv", d / "history.csv")
     shutil.copy(ROOT / "research" / "data" / "papers.jsonl", d / "papers.jsonl")
+    research_files = []
+    pe_src = ROOT / "research" / "data" / "paper_explainers.jsonl"
+    if pe_src.exists():
+        shutil.copy(pe_src, d / "paper_explainers.jsonl")
+        research_files.append(("paper_explainers.jsonl",
+                               "per-paper structured explainers: question / approach / "
+                               "findings / limitations (AI-written, append-only)"))
     news_files = []
     if news:
         shutil.copy(ROOT / "news" / "data" / "articles.jsonl", d / "articles.jsonl")
@@ -1450,7 +1836,7 @@ def build_data(sigs, papers, graph, news):
         ("papers.jsonl", "research paper database, one JSON record per line (canonical)"),
         ("papers.json", "same records as a single JSON array"),
         ("evidence_table.csv", "living paper's coded study database (69+ studies, one row each)"),
-    ] + news_files + network_files + content_files
+    ] + research_files + news_files + network_files + content_files
     rows = "".join(
         f'<tr><td class="nowrap"><a href="{f}">{f}</a></td><td>{esc(desc)}</td>'
         f'<td class="nowrap muted">{size(f)}</td></tr>'
@@ -1474,9 +1860,15 @@ first_seen (YYYY-MM-DD) · active (bool) · category (Academia | Industry | Nonp
 Government | Independent | Student | Retired | Unknown) · country</p>
 
 <h2>Paper record schema</h2>
-<p class="small muted">source (openalex | arxiv | nber) · source_id · doi · title ·
+<p class="small muted">source (openalex | arxiv | nber | manual) · source_id · doi · title ·
 authors[{{name, institutions}}] · abstract · date · venue · url · cited_by ·
 open_access · theme · seed_authors · seed_institutions · score · summary</p>
+
+<h2>Paper explainer record schema</h2>
+<p class="small muted">key (→ papers.jsonl) · question · approach · findings ·
+limitations · method_type (theory | experiment | observational | macro-projection |
+survey | review | policy-analysis | dataset-or-tool | commentary | other) ·
+added · updated · ai_generated</p>
 
 <h2>News article record schema</h2>
 <p class="small muted">source (firecrawl | rss) · source_id · title · url · outlet ·
@@ -1511,6 +1903,7 @@ CLAIM_THEME = {
     "regulation": "Policy & Governance",
     "pace": "Growth & Macro",
 }
+THEME_CLAIM = {v: k for k, v in CLAIM_THEME.items()}
 
 STANCE_ORDER = ["agree", "lean_agree", "mixed", "lean_disagree", "disagree"]
 STANCE_LABELS = {
@@ -1621,6 +2014,42 @@ def load_evidence_rows():
         return list(csv.DictReader(f))
 
 
+def build_project_refs(claim_notes, stance_latest, evidence_rows, explainers, graph):
+    """Reverse index {paper_key: [(label, site-root-relative href)]} of every
+    place this guide cites a paper — shown on its overview page."""
+    refs = {}
+    nodes = {n["id"]: n for n in (graph or {}).get("nodes", [])}
+
+    def add(source, label, href):
+        if not isinstance(source, list):
+            return
+        for s in source:
+            if isinstance(s, dict) and s.get("paper_key"):
+                entry = (label, href)
+                if entry not in refs.setdefault(s["paper_key"], []):
+                    refs[s["paper_key"]].append(entry)
+
+    for c, note in claim_notes.items():
+        if c in CLAIM_QUESTIONS:
+            add(note.get("sources"), f"State of the debate: {CLAIM_QUESTIONS[c]}",
+                f"debate/{c}/")
+    for (aid, c), r in stance_latest.items():
+        if c in CLAIM_QUESTIONS:
+            name = (nodes.get(aid) or {}).get("name") or aid
+            add(r.get("evidence"), f"Evidence for {name}'s position on "
+                f"“{CLAIM_QUESTIONS[c]}”", f"debate/{c}/")
+    for e in explainers.values():
+        add(e.get("sources"), f"Explainer: {e.get('title') or e.get('id')}",
+            f"learn/{e.get('slug') or ''}/")
+    for row in evidence_rows:
+        pk = (row.get("paper_key") or "").strip()
+        if pk:
+            entry = ("Coded in the living paper's evidence table", "paper/")
+            if entry not in refs.setdefault(pk, []):
+                refs[pk].append(entry)
+    return refs
+
+
 def _median(vals):
     s = sorted(vals)
     n = len(s)
@@ -1701,8 +2130,9 @@ raw stores are downloadable on the <a href="../data/">data page</a>.</p>
 <p class="small">Collection scripts never call AI models. Instead, a scheduled AI agent
 (a Claude session) runs the pipeline: it classifies signatures, summarizes papers and news,
 codes researcher stances, and writes the editorial layer — explainers, the glossary, learning
-paths, claim notes, profiles, and weekly briefings. Everything it writes passes a validating
-merge script before it can appear here, and is marked with an
+paths, claim notes, profiles, per-paper structured explainers (the question / approach /
+findings breakdowns on paper overview pages), and weekly briefings. Everything it writes
+passes a validating merge script before it can appear here, and is marked with an
 <span class="ai-chip">AI-written</span> chip.</p>
 
 <h2>Editorial rules</h2>
@@ -1953,7 +2383,7 @@ organizations worth your time once you outgrow this site. Curation is {ai_chip()
         page("Resources · AI & the Economy", "start", body), encoding="utf-8")
 
 
-def build_debate(claim_notes, stance_latest, graph, papers, papers_by_key, evidence_rows):
+def build_debate(claim_notes, stance_latest, graph, papers, papers_by_key, evidence_rows, slugs):
     d = OUT / "debate"
     d.mkdir(parents=True, exist_ok=True)
     nodes = {n["id"]: n for n in (graph or {}).get("nodes", [])}
@@ -2078,7 +2508,10 @@ table will show movement over time.</p>
                 url = p.get("url") or ""
                 t = f'<a href="{esc(url)}">{esc(p.get("title") or "")}</a>' if url else esc(p.get("title") or "")
                 venue = p.get("venue") or p.get("source") or ""
-                items.append(f'<li>{t} <span class="muted">({esc(venue)}, {esc((p.get("date") or "")[:4])})</span></li>')
+                slug = slugs.get(p.get("key"))
+                ov = (f' · <a class="small" href="../../research/p/{slug}/">overview</a>'
+                      if slug else "")
+                items.append(f'<li>{t} <span class="muted">({esc(venue)}, {esc((p.get("date") or "")[:4])})</span>{ov}</li>')
             if items:
                 ev_html = (f'<h2>What the research covers</h2>{facts_html}<ul class="small">{"".join(items)}</ul>'
                            f'<p class="small muted">The most relevant papers tagged '
@@ -2441,10 +2874,15 @@ def main():
     stance_latest = latest_by(
         load_optional_jsonl(ROOT / "network" / "data" / "stances.jsonl"), "author_id", "claim")
     evidence_rows = load_evidence_rows()
+    paper_explainers = latest_by(
+        load_optional_jsonl(ROOT / "research" / "data" / "paper_explainers.jsonl"), "key")
+    slugs = paper_slugs(papers)
+    project_refs = build_project_refs(claim_notes, stance_latest, evidence_rows,
+                                      explainers, graph)
 
     build_dashboard()
     build_signatures(sigs)
-    build_research(papers)
+    build_research(papers, slugs)
     if graph:
         build_network_page(graph)
     digest_names = build_digests()
@@ -2459,7 +2897,8 @@ def main():
     build_start(paths, ctx)
     build_resources(resources)
     build_people(people, graph, stance_latest, papers, papers_by_key, sigs)
-    build_debate(claim_notes, stance_latest, graph, papers, papers_by_key, evidence_rows)
+    build_debate(claim_notes, stance_latest, graph, papers, papers_by_key, evidence_rows, slugs)
+    build_paper_pages(papers, slugs, paper_explainers, project_refs)
     briefing_names = build_briefings()
     build_paper_placeholder()
 
@@ -2475,7 +2914,8 @@ def main():
         if mb > 1.5:
             print(f"warning: {f.relative_to(OUT)} is {mb:.1f} MB — keep pages self-contained but slim")
     print(f"built _site/ — {n_files} files, {total / 1024 / 1024:.1f} MB "
-          f"({len(sigs)} signatures, {len(papers)} papers, {len(news)} news articles, "
+          f"({len(sigs)} signatures, {len(papers)} papers "
+          f"({len(paper_explainers)} with explainers), {len(news)} news articles, "
           f"{len(digest_names)} digests, {len(explainers)} explainers, {len(glossary)} terms, "
           f"{len(people)} profiles, {len(briefing_names)} briefings)")
 
