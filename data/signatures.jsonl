@@ -1768,3 +1768,750 @@
 {"id": "6bf4dedb466c", "name": "Fabian Hildesheim", "affiliation": "Stealth Founder - prev. Stanford / A16Z Scout", "source": "public", "first_seen": "2026-07-15", "active": true, "category": "Industry", "country": "United States"}
 {"id": "1efd54f8a6ef", "name": "John Tancreto", "affiliation": "Microsoft", "source": "public", "first_seen": "2026-07-15", "active": true, "category": "Industry", "country": "United States"}
 {"id": "7a3b4efdc490", "name": "Thomas Meister", "affiliation": "Konjo International", "source": "public", "first_seen": "2026-07-15", "active": true, "category": "Industry", "country": "Unknown"}
+{"id": "608c66d3e593", "name": "Cyro G A", "affiliation": "Etrix.IM", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "f1769624c430", "name": "Stephanie Bone", "affiliation": "None", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "f7481ebe31b9", "name": "Sathya Narayanan", "affiliation": "California State University Monterey Bay", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "7668bb9f99ac", "name": "John Minns", "affiliation": "Proptech Australia", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "b42397866664", "name": "Nick Moore", "affiliation": "Business owner", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "e79648ae3e5a", "name": "Andrea Pimpini", "affiliation": "University of Macau", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "e5e8267a1010", "name": "ANW GHO", "affiliation": "EMTHES", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "19d9ef6b8a43", "name": "Michael Kerrison", "affiliation": "AI Safety Australia & New Zealand", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "74ccb3f793ee", "name": "Roy Vella", "affiliation": "Stanford University & Next CoLab Corp.", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "42a4b051ab2a", "name": "Nick McIntosh", "affiliation": "RMIT University Vietnam", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "ed8ed5e3c665", "name": "Leonardo Zani", "affiliation": "Universidade Católica de Santos", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "87052fef06bb", "name": "Paul Selway", "affiliation": "Henley Business School", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "f3bdf0e84989", "name": "jaqueline vargas", "affiliation": "Writer and psychanalyste", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "f4f43c694eda", "name": "Rynelle Chen", "affiliation": "Mirea Music", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "f04adb3f2171", "name": "Shailendra Singh Bisht", "affiliation": "IFHE", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "088558cdd628", "name": "Walter Vallari", "affiliation": "Waltter vallari", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "99938a7ca226", "name": "Kerlly Santos", "affiliation": "Fórum Integra", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "ba4bd4f63481", "name": "Michael Schwarz", "affiliation": "Microsoft", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "6de7ddb5bbdb", "name": "Humberto Serrano", "affiliation": "UASB Quito - Ecuador", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "99f01406851a", "name": "Shinwoo Her", "affiliation": "ITBS Korea", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "323e1e2ea032", "name": "Charley Dong", "affiliation": "Dr.", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "7464871eab63", "name": "Achim Amling", "affiliation": "Bank Julius Baer & Co. Ltd.", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "3571de451265", "name": "Rahul Rekhi", "affiliation": "Rogo", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "fe761e3dd16f", "name": "Kimberley Dietemann", "affiliation": "University of Washington", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "34974c37bbb8", "name": "Stephen Leider", "affiliation": "Opportunity Science Inc.", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "673cf32d58ec", "name": "Peter Auer", "affiliation": "Private", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "80db8638f360", "name": "Adrian Belitu", "affiliation": "Wavecraft Ai", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "29a408e75bf1", "name": "Kathleen Brandenburg", "affiliation": "Harvard University", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "3be358c2bea9", "name": "Scotty McLennsn", "affiliation": "Stanford University", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "ff8148bc526c", "name": "William Lee", "affiliation": "Digital Edge", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "d04fa48a8750", "name": "Xavier Nesbit", "affiliation": "University of Tasmania", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "b91e40799a5b", "name": "Nik Westbury", "affiliation": "Ballarat University", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "7a763e242789", "name": "Leonard Carlucci", "affiliation": "CHAI", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "7b250e291a44", "name": "Luka Kemoklidze", "affiliation": "Georgian Institute for R&I", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "22316cb5b6de", "name": "Felipe Daguila", "affiliation": "Microsoft", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "17adb7706c2a", "name": "Andrew Boyd II", "affiliation": "Microsoft", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "8feed38ddae7", "name": "John Brussen", "affiliation": "Engineering Institute of Technology", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "ae6655661c78", "name": "Bertrand Duflos", "affiliation": "Kmiip", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "79ca8bc0ce1a", "name": "Georgia Artmann", "affiliation": "Teacher", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "d7929a1a9e7c", "name": "David Evans", "affiliation": "Retired IT Professional.", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "6a9e11218ac1", "name": "Taylor Floyd", "affiliation": "Minneapolis College", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "8cc4bbfd35f8", "name": "Humphrey Katotoka", "affiliation": "Department for Business and Trade, UK.", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "509441f3f9ce", "name": "Koert van Mensvoort", "affiliation": "Next Nature Network", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "4e1d76c6d18c", "name": "Gabriel Cerón Viveros", "affiliation": "University of Antioquia", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "b538bb112ac5", "name": "John Beluca", "affiliation": "Procedo Dev", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "a62a3a8c437d", "name": "So Kubota", "affiliation": "Tohoku University", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "b7ad89d2054f", "name": "Rajeevan PP", "affiliation": "Graphic Designer", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "7da7c27c3694", "name": "Amin Ebrahimi Afrouzi", "affiliation": "UCLA", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "5aee60b67948", "name": "Siddy Jobe", "affiliation": "Econopolis", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "3bac37fe71a0", "name": "Vineeth Adolph", "affiliation": "BSNL", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "b5a3cd903c48", "name": "Leah Elizabeth Reny", "affiliation": "Sathyabama Institute of Science and Technology, Chennai, India B.Tech Student, Chemical Engineering", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "5ef6f5674968", "name": "Kelly Sennholz MD", "affiliation": "eWN", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "3d170c0b2e6a", "name": "Ram Bala", "affiliation": "Santa Clara University", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "cfa3b67d1d97", "name": "Pradyut Nath", "affiliation": "Designer", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "e14ed66214e0", "name": "Vera Dianova", "affiliation": "Franklin Switzerland", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "6c751da05ef7", "name": "Stephanie Zhao", "affiliation": "University of Chicago", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "c3796d2c5195", "name": "Andrea Evans", "affiliation": "Retired IT Professional", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "a4fe9d4c11d7", "name": "Lukas Niederberger", "affiliation": "House of Future, Hertenstein, Switzerland", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "10ee0c69b98f", "name": "Nicholas Reid", "affiliation": "University of New England", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "828f5e77402d", "name": "Albena Antonova", "affiliation": "Sofia University, Bulgaria", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "897163467d4a", "name": "Marg Evans", "affiliation": "Retired data analyst", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "2160ba67446e", "name": "David Fernandez Tavares", "affiliation": "Disruptive Innovations", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "e8916741984b", "name": "Anirudh Badam", "affiliation": "Adopt AI", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "cd228692ce58", "name": "Andy Boddington", "affiliation": "Researcher", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "a9fcd6e5ac4b", "name": "Cosmin Dragoiu", "affiliation": "MBRDNA", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "82401b856224", "name": "Alexander Wicher", "affiliation": "Human", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "a69d738c7e4f", "name": "Mihnea Constantinescu", "affiliation": "National Bank of Moldova", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "7e94df06c75b", "name": "Violetta Gatev", "affiliation": "Deutsch", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "8357e7635b43", "name": "Gregory Clark", "affiliation": "Australian National University", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "b983a8de9e25", "name": "Adrian Leu", "affiliation": "Techlead Consulting Ltd", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "45ae46c6b213", "name": "Toby Hamblin", "affiliation": "Stratarium sàrl", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "e17147033035", "name": "Abhishek Singh", "affiliation": "University of Lucknow", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "b62b3156d90a", "name": "Pietro Perona", "affiliation": "Koodit", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "b8f7e83c6286", "name": "Suchi Vattyam", "affiliation": "BITS Pilani, India", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "f5360e92cc90", "name": "Dongyang Xiao", "affiliation": "Tencent", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "e4f116700917", "name": "Róbert Karsa", "affiliation": "University of Pécs", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "d0f2c11e5ade", "name": "Mattia Pedota", "affiliation": "Politecnico di Milano", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "b545c5591474", "name": "Juergen Rink", "affiliation": "AI Advisary Services", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "a54317602e5b", "name": "Tracey Grose", "affiliation": "Next Curve Strategy", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "b6df542e2a7c", "name": "Mandy Miranda", "affiliation": "Two One Media", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "d544f20c5c83", "name": "Jens-Olaf Wegner", "affiliation": "World citizen", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "d8c00c8aadf2", "name": "Gianluca Malchiodi", "affiliation": "Allianz Bank FA", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "45f28ea85274", "name": "MD ASIF KHAN", "affiliation": "University of Dhaka", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "1aeff19b61f5", "name": "Danilo Puchelt", "affiliation": "Software Developer", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "7c99214ac688", "name": "Xiaohu Zhu", "affiliation": "Center for Safe AGI", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "05db180e6d5f", "name": "Mattia Ippoliti", "affiliation": "Luiss Guido Carli", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "cb6df21d6971", "name": "Daniël Vermeer", "affiliation": "world citizen", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "698186ca5f30", "name": "Patrick Vanhoudt", "affiliation": "The Luxembourg School of Business", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "403b86f8e6bc", "name": "Herb Eaversmels", "affiliation": "THSD", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "eea53baac976", "name": "Robert Brunbäck", "affiliation": "Consat", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "402d72f1b12f", "name": "Gonzalo Cortés Valdés", "affiliation": "Economist", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "6ea652c3a889", "name": "Massimo Bianchi", "affiliation": "Puzzle", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "8e4a4296eb81", "name": "Sowmya Penmetsa", "affiliation": "Sowmya", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "16225c551f67", "name": "Jonty Warner", "affiliation": "Warner IP", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "9d137c8b7119", "name": "Mikael Petersson", "affiliation": "BatchCon AB", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "a66aa9f75de5", "name": "Mervin Goklas Hamonangan", "affiliation": "Universitas Indonesia", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "e36608342b35", "name": "Laurent Vandenberghe", "affiliation": "De Brug VZW / Taktikz", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "930d8a6221e0", "name": "Oliver Hauser", "affiliation": "University of Cambridge", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "d4804810b656", "name": "Priya Varghese", "affiliation": "Kannur University", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "1f71577cea00", "name": "Timon Zielonka", "affiliation": "bad programmer", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "573a0c888b10", "name": "Alice Ferraris", "affiliation": "Employee", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "ad70b9b83751", "name": "Christian Andany", "affiliation": "RESPIRE School", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "c21f0e167f5e", "name": "Lukas Delgado-Prieto", "affiliation": "University of Oslo", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "fb6af186d082", "name": "Kathryn Lodge", "affiliation": "Strategy, Vodafone", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "733f38433968", "name": "Richard Grillenbeck", "affiliation": "Coach", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "ee945e833c80", "name": "Marco Tregua", "affiliation": "University of Naples Federico II", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "515a5d61023d", "name": "Javier Fernandez", "affiliation": "Universitat Autònoma de Barcelona", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "5ff559d7e9d4", "name": "Luciano Melodia", "affiliation": "Friedrich-Alexander Universität Erlangen-Nürnberg", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "5efa7864e5f8", "name": "Dharshan Rajakaruna", "affiliation": "UOM", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "56118826d38a", "name": "Robert Similea", "affiliation": "University of Bucharest", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "ce923cdba094", "name": "qi chen", "affiliation": "IT manager", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "a6f48185f451", "name": "Shubh Gautam", "affiliation": "Lawyer in India", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "9bc9cdd7ecb4", "name": "Nicholas Clark", "affiliation": "University of Glasgow", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "e346340bd0c8", "name": "Thomas Haskamp", "affiliation": "University of Münster", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "bad67a1a497c", "name": "Hans-Martin von Gaudecker", "affiliation": "University of Bonn", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "44471d130558", "name": "John Welch", "affiliation": "University of Queensland", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "ae192df89c17", "name": "Tobias Rees", "affiliation": "Stella. Matutina", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "a12cb8bc8945", "name": "Elly Valk", "affiliation": "Valk photography", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "b4126b6cef31", "name": "Dirk Gilbert", "affiliation": "University of Hamburg", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "a19969339605", "name": "Dauna Williams", "affiliation": "TechTango.co", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "21f14025b49d", "name": "gosia kiszkiel", "affiliation": "ms", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "9997b67b6c6b", "name": "Maike Scholz", "affiliation": "Company", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "913ce3d7d5be", "name": "Cecilia Olowu", "affiliation": "HCT", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "31284d92aa5b", "name": "Marco Adragna", "affiliation": "Oxford University", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "63aa2b31def7", "name": "Carlo Milanese", "affiliation": "freelance", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "cca81dfeec5d", "name": "Francisco Cantero Tercero", "affiliation": "Futuro Alternativo", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "a7cdb9821141", "name": "Simon Davidmann", "affiliation": "Southampton University, UK", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "8f8ec0747bee", "name": "Elena Simperl", "affiliation": "King’s College London", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "2ed5e783bc63", "name": "Tiziano Dimastrogiovanni", "affiliation": "TD Model", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "6f6127281aa0", "name": "Neil Lancastle", "affiliation": "De Montfort University, UK", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "4b777ef0efef", "name": "Sven Schmidt", "affiliation": "MARITIM MINDS® UG", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "38bdc52df8f3", "name": "Luca Gastaldi", "affiliation": "Politecnico di Milano", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "31ca437276d3", "name": "Sebastien Bosse-Platiere", "affiliation": "Sebepe, consultant GEO Lyon", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "671d529e8493", "name": "Tracy André", "affiliation": "Engineer", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "720b8dc7b977", "name": "Frederico Roman Ramos", "affiliation": "FGV-EAESP - São Paulo School of Business Administration", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "75352a1f3b6e", "name": "Slobodanka Cvetkovic", "affiliation": "Historical archives of Požarevac", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "46e2d13dc596", "name": "Harro Lemstra", "affiliation": "N/A", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "c4e32c399602", "name": "Daniel Enrique Kostzer", "affiliation": "Chief Economist International Trade Union Confederation ITUC-CSI", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "9bb8412f0ed2", "name": "Giorgio Veronesi", "affiliation": "ACM Member", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "b1e108340ca6", "name": "Marlos Lima", "affiliation": "Fundação Getulio Vargas (FGV)", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "eb55d483eb75", "name": "Paolo Seri", "affiliation": "University of Enna \"Kore\", Italy", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "39cee1155517", "name": "Jonathan J. Mao", "affiliation": "Xiamen University", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "6937352f5240", "name": "Francisco Souza", "affiliation": "IFRN, Brazil", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "f72b0259487a", "name": "Dalia Marin", "affiliation": "Technical University of Munich", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "dddb782bbc8c", "name": "Timothy Lillicrap", "affiliation": "Google DeepMind", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "09839c9a89fa", "name": "Onofrio Gigliotta", "affiliation": "University of Naples Federico II", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "dfc04a3bb0e3", "name": "Antonio Da Cruz", "affiliation": "Vice president ABPC", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "58c3ebae80e7", "name": "Peter Gloor", "affiliation": "Retired", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "b1193767f388", "name": "Kirill Chernuaev", "affiliation": "OOO “Expert”", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "418c0d70a8be", "name": "Rotimi Ogunyemi", "affiliation": "BOC LEGAL", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "be47008651d3", "name": "Lisa Harpalani", "affiliation": "HuxAI by Deep Design Innovation", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "ef5f066eb106", "name": "Bernd Roessler", "affiliation": "Student", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "d779d120e0f5", "name": "Xavier Theret", "affiliation": "néant", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "83df72821306", "name": "Stephan Joest", "affiliation": "X-24 AI Solutions", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "157d9cd95007", "name": "Aigerim Shilibekova", "affiliation": "University Canada West", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "c1fa5a3978d2", "name": "Mireia Gine", "affiliation": "IESE Business School", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "64201319709c", "name": "Joaquim Santini", "affiliation": "Harvard business school", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "b860905ea4ed", "name": "Alfred Mettler", "affiliation": "Swiss Finance Institute", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "6ee7e4ef7b80", "name": "Pamuditha Ranbadu", "affiliation": "SCCM", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "6b92fa4d7431", "name": "Rufus lidman", "affiliation": "Datalenta AB", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "8c9b35e819dc", "name": "Tommy Chien", "affiliation": "Tang Digital Integration Co., LTD.", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "af7d5b23f3d5", "name": "Simmons Auber", "affiliation": "Coursera", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "c1f2366fc273", "name": "Barbara Knoflach", "affiliation": "Independent board member", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "fc8f312d7a97", "name": "Mantej Pardesi", "affiliation": "Maastricht University", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "2a4b85cfbd71", "name": "Krerley Oliveira", "affiliation": "Federal University of Alagoas", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "de9246b16ae1", "name": "Pietro Valetto", "affiliation": "Antwerp university", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "8cd4e340f09e", "name": "Dipo Satria Ramli", "affiliation": "Universitas Indonesia", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "5bd5d0a95c6b", "name": "margaret eames", "affiliation": "Master Coach - UK", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "575c4e0a13d5", "name": "Mauro Andreassa", "affiliation": "Pontifície Universidade Católica de Minas Gerais - Brasil", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "9006ee592c04", "name": "Jason Robinson", "affiliation": "Trusted Energy Advisory", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "38c16e6ea0dc", "name": "Ondřej Lukeš", "affiliation": "Student of ČVUT", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "3af8a2f94964", "name": "Frederic Gruaz", "affiliation": "Aidoption", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "56fe338a903e", "name": "Alfred Obermair", "affiliation": "Social Laws Expert, Austria", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "d35869ceff41", "name": "Ganna Pogrebna", "affiliation": "Queen’s University Belfast & Australian Strategic Policy Institute", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "cbc2521b09f2", "name": "Jakub Nowak", "affiliation": "AI Safety Poland", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "2d02707b9228", "name": "Geertrui Mieke De Ketelaere", "affiliation": "Vlerick Business School", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "f70072699bf0", "name": "Yayan Satyakti", "affiliation": "University of Padjadjaran", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "fa1048a32b6b", "name": "Ivan Avino", "affiliation": "Rosa Novaski Avino", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "4ec77a004589", "name": "Luis Alberto Galvis Lopez", "affiliation": "Tech Lead at Softgic", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "82d385b832f4", "name": "Muhammad Imran", "affiliation": "MNC Kapital", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "39b8482325d7", "name": "Enzo Emanuele", "affiliation": "2E Science", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "11260fb2efbf", "name": "Rafael Coimbra", "affiliation": "MIT Technology Review Brazil", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "7d87b0a59af6", "name": "Paola Guerreiro", "affiliation": "In", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "008d25cc9b1a", "name": "Alexander Edeling", "affiliation": "KU Leuven", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "8ea1287c9baa", "name": "Sooraj HS", "affiliation": "UPASI", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "3a071fa793a0", "name": "Joséphine Baland", "affiliation": "no idea", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "0f93d4f3c233", "name": "Thierry Warin", "affiliation": "HEC Montreal", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "457d577ded13", "name": "Georgios Dimitriou", "affiliation": "IT Advisor", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "0235f1449bea", "name": "Severino Antero", "affiliation": "Hermógenes Antero", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "5b495385d38c", "name": "Gianluca Tartaglia", "affiliation": "Polytechnic of Milan", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "1bc82d2ad548", "name": "Nusrat Fathima", "affiliation": "India", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "544c3041bfba", "name": "José Varela", "affiliation": "UGT", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "846e5bcd8e6a", "name": "Paolo Agnolin", "affiliation": "Princeton University", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "39165895f998", "name": "Alberto Salmini", "affiliation": "NovaSBE", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "0863de6af88d", "name": "Ruben Sutton", "affiliation": "The Friends’ School", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "5a38c9d7d888", "name": "Lorraine Dearden", "affiliation": "University College London", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "8aec34776adc", "name": "Peter Bishop", "affiliation": "City St Georges University", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "22a2162ccc94", "name": "Nick Ladany", "affiliation": "San Francisco Bay University", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "979a27bd1993", "name": "Maddalena Mula", "affiliation": "University of Rome ‘Tor Vergata’", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "5c577f7b4c89", "name": "Nang Noon", "affiliation": "Hysan Education", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "70add043d767", "name": "José Valente de Oliveira", "affiliation": "University of Algarve", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "b8bc98df65c2", "name": "Antonio Bahamonde", "affiliation": "Universidad de Oviedo", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "164078d37e35", "name": "Meena Shah", "affiliation": "iView Labs", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "cfc95999dee1", "name": "Michael Kummer", "affiliation": "NovaSBE", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "fbd9f29c63d3", "name": "Virgilio Almeida", "affiliation": "University of Brasilia", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "79b2ef8874fc", "name": "Shingo Tani", "affiliation": "Wakayama Prefecture Data Utilization Promotion Center, Japan", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "88163a40038e", "name": "Sandor Horvath", "affiliation": "European Institute for Future Generations", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "4ee6716c129f", "name": "Stephen Shore", "affiliation": "Georgia State University, Maurice R. Greenberg School of Risk Science", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "d4eba0bb0277", "name": "Arif Jetha", "affiliation": "Institute for Work & Health", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "3a979f44a7ea", "name": "Arnaldo Nogueira", "affiliation": "USP", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "eb397b2adb77", "name": "insub kwak", "affiliation": "pastor", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "8c2dd577bd45", "name": "Dalia Brunet Liquet", "affiliation": "Universidad de Puerto Rico Recinto de Mayagüez", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "916ace841b9e", "name": "JAN SVEJNAR", "affiliation": "Columbia University", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "8e74358d554c", "name": "Dogu Taskiran", "affiliation": "Stambol", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "f305c18ae8f4", "name": "Amit Kumar", "affiliation": "Research and Information System for Developing Countries (RIS) (India)", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "c8542518a414", "name": "Mahendra Joshi", "affiliation": "IIMA", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "6400c2a660b2", "name": "François Langlois", "affiliation": "Graduate Researcher in Educational Technology, Université Laval", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "9661c711d573", "name": "Leandro Pessoa", "affiliation": "Overdub Tech", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "2f2fce0adf18", "name": "Radhika Raizada", "affiliation": "Impact Edge", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "0896e50ffc59", "name": "Martin Kloeckner-Habicht", "affiliation": "AI-Monitor", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "19719adbd81c", "name": "Antonio Carlos Albani de Oliveira", "affiliation": "Ifes vila velha", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "e8b78c017918", "name": "James Moseley", "affiliation": "Liberty University", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "986bde1794a4", "name": "Giuseppe Sposito", "affiliation": "University of Kent", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "d76fa657cfc6", "name": "Josh Nard", "affiliation": "Financial Industry", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "79db9d8ac4e3", "name": "Jacques Lawarree", "affiliation": "University of Washington", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "4d489874077b", "name": "Sean Hobson", "affiliation": "Arizona State University", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "b076c2f17130", "name": "Alexander Quispe", "affiliation": "California Institute of Technology", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "7d713648d07c", "name": "Nikola Mirkov", "affiliation": "Belgrade Banking Academy", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "cc76eb9f37a3", "name": "Alexandre Commerot", "affiliation": "SEITOSEI.ACTIFIN", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "cae5cd9ec525", "name": "Lovelynne Chong", "affiliation": "Fyreflyz", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "68e307dabac7", "name": "Heather DelCarpini", "affiliation": "Director AI Enablement, Catania Oils", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "1e3f9b8dede8", "name": "Fabio Nagahama", "affiliation": "FGV-EAESP", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "f1d113e030f6", "name": "Marco Buti", "affiliation": "European University Institute", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "c2aa42ab4366", "name": "Bence Gratzl", "affiliation": "Moment Porta Kft.", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "ecf3c20c5bef", "name": "Jan Damsgaard", "affiliation": "Copenhagen Business School", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "e2c7aa5bf4f2", "name": "Gideon Aschwanden", "affiliation": "UBS Asset Management", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "e0358f9fa9f8", "name": "Francesca Visintin", "affiliation": "University of Udine", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "0c1ebf465dc2", "name": "Paolo Omero", "affiliation": "University of Udine", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "05bf49af5419", "name": "Daniel Pittino", "affiliation": "Jönköping International Business School", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "53ea9449e210", "name": "Matt Almassian", "affiliation": "AI-Powered Consulting", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "57ffb564c0c1", "name": "Yuta Ito", "affiliation": "UNSW Sydney", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "9c1ca183a90b", "name": "Nils Oppelstrup", "affiliation": "Lenera Group", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "916a06dfddb2", "name": "Jinyoung Lee", "affiliation": "University of California, Riverside", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "139bf1e8993e", "name": "Cesar Brod", "affiliation": "BrodTec", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "c1cbe4be6b66", "name": "Joseph Logan", "affiliation": "Human Innovation Institute", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "62d53f6072cf", "name": "Ellie McNeill", "affiliation": "Amateur radio operator", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "6bc2439ebbd2", "name": "Alexandre Coleoni Bullara", "affiliation": "Advogado (Lawyer) - Brasil - São Paulo/SP", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "03b4cc28623a", "name": "Peter Stridh", "affiliation": "AthreQ", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "ee9982aa003c", "name": "Yukun Hu", "affiliation": "University College London", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "cde268fe11f3", "name": "Christian Zorzi", "affiliation": "Università degli Studi di Udine", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "820e0965ab64", "name": "Joaquin Gajardo", "affiliation": "ETH", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "55434a172fc0", "name": "Can Uncu", "affiliation": "Asepha", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "a7d93cf0a621", "name": "Mary Padron", "affiliation": "marypadron.com", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "af18934737a1", "name": "Nick Pinkston", "affiliation": "Siemens", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "c4d7453cf615", "name": "Dennis Meier", "affiliation": "UBS", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "a63c354959af", "name": "Bill Grindle", "affiliation": "CodeBaby", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "42f34a7b5c06", "name": "Nidhal Jegham", "affiliation": "Sustainable AI Group", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "0ba838946556", "name": "Esfandiar Jahangard", "affiliation": "Allameh Tabataba’i University", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "6da437e68f7b", "name": "Mark Muro", "affiliation": "Brookings Institution", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "a2010bf5ae7c", "name": "Reimar Mueller-Thum", "affiliation": "CODE University of Applied Sciences", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "df38dae4dc6e", "name": "Deborah Nas", "affiliation": "Delft University of Technology", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "9e27bbd1b261", "name": "Harris Kyriakou", "affiliation": "ESSEC Business School", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "73917220a6f4", "name": "Dan Reiley", "affiliation": "Software Industry", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "ffd960a42074", "name": "Alfredo Montelongo", "affiliation": "TelessaudeRS", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "013ab04302d6", "name": "Chris Mentzel", "affiliation": "Superintelligence Researcher, Kumu Inc", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "7c238fa8c1cd", "name": "Carol Corrado", "affiliation": "Georgetown University", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "77bc01bfe196", "name": "Samuel Goodger", "affiliation": "European Policy Centre", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "eec80f4ebbe0", "name": "Stefan Nyström", "affiliation": "Company owner", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "3271a2093ed8", "name": "Boris Debic", "affiliation": "Zagreb School of Economics and Management", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "67ba63d34639", "name": "simon kelly", "affiliation": "private citizen", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "07b2de626a04", "name": "Marco Lotito", "affiliation": "WMF We Make Future", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "d3c80247fc9c", "name": "Katarina Cornelius", "affiliation": "Norbound", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "4c7fba20c153", "name": "Anderson Bermon", "affiliation": "Fundación Cardiovascular de Colombia", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "fe0375bfbca9", "name": "Ruchi Dass", "affiliation": "Healthcursor Consulting Group", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "458d804cbdd9", "name": "Ernesto Álvarez", "affiliation": "UNAM", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "873157b6eb8f", "name": "EDISON FILHO", "affiliation": "FMU", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "0e2942e33034", "name": "Niv Sharma", "affiliation": "Hollow-Bamboo Innovations", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "2f61893ebd9b", "name": "Juan García Martínez", "affiliation": "Alliance to Feed the Earth in Disasters", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "8b79220bbf77", "name": "PEDRO NEVES", "affiliation": "CO-CEO DAVINCI GROUP ( Brazil )", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "6b61bf923cd5", "name": "Kaleb Loosbrock", "affiliation": "Independent Consultant", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "af3303155cc5", "name": "Sergei Iurkevich", "affiliation": "Telcore", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "711f1c00388c", "name": "Narciso Perales", "affiliation": "Banco Pichincha", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "66c0a413b1cc", "name": "Nicolas Miailhe", "affiliation": "AI Safety Connect", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "ba4733ac3d74", "name": "Diego Pérez Floreán", "affiliation": "ITAM /COLMEX", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "d85a5946ac8e", "name": "Juergen Schroeder", "affiliation": "S-Advisory", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "b3d9ccaeba5c", "name": "Beata Olejnicka", "affiliation": "Lunds universitet", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "d9efe993e82a", "name": "Thomas Schulze", "affiliation": "ZEISS SMT", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "8ca70033251c", "name": "Michael McFaul", "affiliation": "Stanford University", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "3fd213c82b3a", "name": "EDGAR SANCHEZ", "affiliation": "INSTITUTO TECNOLOGICO DE SONORA", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "3ab680ebd956", "name": "Markus Leippold", "affiliation": "University of Zurich", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "d13b64ad5df9", "name": "Sebastian Katz", "affiliation": "University of Buenos Aires", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "c702e96e97ab", "name": "Vanita Gangwal", "affiliation": "Business", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "8f46c668a955", "name": "Pranava Sai", "affiliation": "Contesthopper.com", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "d3016cf643d7", "name": "Brian Pirrone", "affiliation": "None", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "474640c73288", "name": "Katherine Rondeau", "affiliation": "Global Affairs Canada", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "d7c359c6e9bd", "name": "Lorenzo Larini", "affiliation": "IDC", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "406d694c96f0", "name": "Daniel Schulz PhD", "affiliation": "MIT", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "edc71e96b333", "name": "Andrew Waldron", "affiliation": "Authorit Services Ltd", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "21b429bad2cd", "name": "Carsten Lange", "affiliation": "California State Polytechnic University, Pomona, Department of Economics", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "97984c6a2db8", "name": "Igor Baranov", "affiliation": "Imperial College London", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "3fbc4c186962", "name": "Valeria Malavenda", "affiliation": "Università degli Studi di Messina", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "de3eea151bec", "name": "Robin Goudappel", "affiliation": "Managing Director Cyver security company", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "48b7fcaaa69a", "name": "Towfique Raj", "affiliation": "Icahn School of Medicine at Mount Sinai", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "bfde2b76a721", "name": "Nicola Bianchi", "affiliation": "EDI Confcommercio", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "472012e3d763", "name": "Renita Fisher", "affiliation": "Aegis Ethos Consulting LLC", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "9bb5f1855b27", "name": "Sonia Jaffe", "affiliation": "Microsoft AI for Good Lab", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "ab70bc6105e4", "name": "Aldo Arciniega", "affiliation": "Independent Board", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "e17b95580d4c", "name": "Jorge Domingo Gonzalez Izquierdo", "affiliation": "Professor Emeritus Of Economics, Universidad Del Pacifico, Lima, Perú", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "a5ab29e45162", "name": "Blaine Mathieu", "affiliation": "Author, The River Doesn't Wait: A Senior Executive Guide to Navigating the Surge of Agentic AI", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "0e3ef542655d", "name": "Amedeo Lepore", "affiliation": "Università della Campania Luigi Vanvitelli", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "f40a8ac9e3ec", "name": "Arnab Bhattacharyya", "affiliation": "University of Warwick", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "6896913a1a13", "name": "Marc-Olivier Strauss-Kahn", "affiliation": "Banque de France", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "90330a4eaa7c", "name": "Lisset Cabanillas", "affiliation": "MIT", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "7490fc35b401", "name": "Leon Lukas", "affiliation": "University of South Africa, Graduate School of Business Leadership", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "c7cd2375705c", "name": "Jason Corso", "affiliation": "University of Michigan", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "b04c6fee906f", "name": "Carlos Salazar", "affiliation": "Chief AI Officer at Kalosys", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "0f07b000b099", "name": "Michael Heckeroth", "affiliation": "Private Researcher", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "72b8b1eb3e38", "name": "Xili Wu", "affiliation": "IESE Business School", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "c995ce2addf7", "name": "Victor Hugo Bin", "affiliation": "StartSe", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "8c72c2cf99c8", "name": "Arley Gomez", "affiliation": "University of Health Science", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "18547f06deb0", "name": "Sean Hao", "affiliation": "Google Deepmind", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "446fa9bdb766", "name": "Fredrik Sjögren", "affiliation": "CS and Data Science student at Uppsala University", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "0f6d39b7b38e", "name": "Santiago Garcia", "affiliation": "Future for Work Institute", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "251e6685c877", "name": "Axel Palme", "affiliation": "trans4m.ai", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "63973126afdd", "name": "FERNANDO DE MATEO", "affiliation": "El Colegio de Mexico", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "49b984d1d32c", "name": "Steve Maraspin", "affiliation": "MV Labs", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "3639fdd40f98", "name": "Dimitris Andriosopoulos", "affiliation": "University of Strathclyde", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "a77b649d005f", "name": "Mike Turner", "affiliation": "Plymouth Voice", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "5807a5e8baac", "name": "Urs Gysling", "affiliation": "GRYPS", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "1dccc8f1823b", "name": "Tony Chapman", "affiliation": "Host of the acclaimed podcast Chatter that Matters", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "53fde48278d0", "name": "Israel Ramírez Galicia", "affiliation": "UNAM", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "029edd430c67", "name": "Wesley Yin", "affiliation": "UCLA", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "d08da249c42f", "name": "Tim Kinsky", "affiliation": "Business", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "327ce505fd46", "name": "Scott Hunt", "affiliation": "Sustainability Revolution", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "9ea57e6b7acc", "name": "Joe Halloran", "affiliation": "Volunteer", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "62160856ef77", "name": "Elliott Sainsbury", "affiliation": "Entrepreneur", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "d7cbe1c8621d", "name": "Lars Lindenberg", "affiliation": "CEO Euroask", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "3126249c2bab", "name": "Vince Castillo", "affiliation": "The Ohio State University", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "4bc34946617a", "name": "David Rogier", "affiliation": "MasterClass", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "a24c93cc1283", "name": "Rebecca LeBlanc", "affiliation": "LCA Resource", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "f407be870238", "name": "John Capobianco", "affiliation": "Head of AI; Itential", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "bbb50c3e3209", "name": "Drew Neller", "affiliation": "IIT", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "bd0ff470fbdc", "name": "Kevin Gildea", "affiliation": "IBM (retired)", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "fb1a5fc24a2a", "name": "Nuri Robinson", "affiliation": "Colby College", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "e433ff7ba141", "name": "Pawan Maheshwari", "affiliation": "TCS", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "faaf47d42a0f", "name": "Andrea Pomella", "affiliation": "Università degli Studi della Campania \"Luigi Vanvitelli\"", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "f3115e2327d1", "name": "Jacob Ortiz", "affiliation": "Experian", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "46833ce19bdb", "name": "Paul Shepard", "affiliation": "University of Maryland School of Medicine", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "0427d2a3d9b7", "name": "Niklas Wallmeier", "affiliation": "arq decisons", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "c5db15df9232", "name": "Manuel Gomes Samuel", "affiliation": "Autonomous University of Lisbon - UAL, Portugal", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "7bb113143c40", "name": "He Wang", "affiliation": "World Bank", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "3e9315cf793b", "name": "Eirik Torheim", "affiliation": "Inven2", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "33ef0834f497", "name": "Akram Sheriff", "affiliation": "Cisco Systems, Stanford", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "9a62f30d8112", "name": "Ronnie Dan", "affiliation": "AI solopreneur", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "7f0c831a3171", "name": "Geoffrey Grow", "affiliation": "Service Objects, Inc.", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "51aa5a0055ce", "name": "Tina Dhariwal", "affiliation": "Independent", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "aca7d0f4e1d1", "name": "Michele M Potter", "affiliation": "University of New Mexiclo", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "881045c76b0f", "name": "Brett Holland", "affiliation": "Creative HQ", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "cab6b163842a", "name": "Maksym Chernomaz", "affiliation": "ppviper.com", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "78abaefa310a", "name": "Roger Lam", "affiliation": "Ordify AI", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "1c5c10e5eb55", "name": "Tina Chan Gonzalez", "affiliation": "Ordify AI", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "759779b026eb", "name": "Andrea Apodaca", "affiliation": "Retired", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "91ae6b58be61", "name": "Kirsten Kuehl", "affiliation": "Consultant and Advisor | Independent", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "b12a84e75322", "name": "Timon Kaple", "affiliation": "Big Shaky Music", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "0a03c2461068", "name": "Ruben Diaz", "affiliation": "Instituto Nexus", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "c3a7939aa48c", "name": "Tricia Wang", "affiliation": "Advanced AI Society", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "168f03106ce1", "name": "Sheila Warren", "affiliation": "Advanced AI Society", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "ae6dd65d68f1", "name": "Christopher Thorpe", "affiliation": "University of Oxford", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "fc68fdfed458", "name": "Jennifer Waldern", "affiliation": "Microsoft", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "29d451ffe651", "name": "Maria Costa", "affiliation": "", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "a8b0562a4ea1", "name": "Fabio Gandour", "affiliation": "COESA", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "1db97729411b", "name": "Paul Fericano", "affiliation": "Editor & Publisher, Yossarian Universal News Service (YU)", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "99b667bbae98", "name": "Cornelius Kalenzi", "affiliation": "Makerere University", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "df62d1f1e837", "name": "Nicolas Franco Cerame", "affiliation": "Universidad Politécnica de Madrid", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "e75b611b15d7", "name": "Robert Weiderman", "affiliation": "Humans in Control", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "f2b30cae7f70", "name": "Ben Seidel", "affiliation": "Igniting Business", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "d213e0a50bfc", "name": "Zayed Yasin", "affiliation": "Writer", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "af2cd81c73bd", "name": "Gaia Dempsey", "affiliation": "EarthKind Collective", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "4a202254d981", "name": "Ken Fujioka", "affiliation": "ADA Strategy", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "1bd39a05a9a8", "name": "Cecilia Castaño", "affiliation": "Universidad Complutense de Madrid", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "0dbaf45357bf", "name": "Ron Hof", "affiliation": "AI agency", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "8c2f09511c15", "name": "Mike Gozzo", "affiliation": "CPTO at Ada.cx", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "d9a2904aa15e", "name": "Benjamin Dourthe", "affiliation": "Supira Medical", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "6482d454517c", "name": "Paul Trevithick", "affiliation": "EPAM Systems, Inc.", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "b9be3e14795d", "name": "Jaime URRUTIA LERMA", "affiliation": "Universidad Nacional del Altiplano", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "db35428b1b42", "name": "Paul Kihn", "affiliation": "Washington DC City Government", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "c8747891bd09", "name": "Ornispyr Marcondes de Oliveira Filho", "affiliation": "", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "7aac36b05dc2", "name": "Daniil Zaitsau", "affiliation": "Software Engineer", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "1fb7b3885538", "name": "MAURICIO GARCIA", "affiliation": "Dejusticia", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "d9e190429af2", "name": "Jong Hyun Lee", "affiliation": "Founder CEO, Told One LLC", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "be57c1f5fae3", "name": "Richard Stewart", "affiliation": "AI Analyst", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "9c7d5667c3e6", "name": "Hoo Kwee", "affiliation": "Private Clinic", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "5f8656f1e1e0", "name": "Purnur Ozbirinci", "affiliation": "Santa Rosa Junior College", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "6569e76c848f", "name": "Nancy Black", "affiliation": "Mercury Press Inc", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "dc6e91088d8d", "name": "Tirthankar Ghosh", "affiliation": "University of New Haven", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "92c912313666", "name": "Keiichi Igarashi", "affiliation": "", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "94f08d61fefb", "name": "Cecilia Kremer", "affiliation": "ceciliakremer.com", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "612f203852e8", "name": "Yves Bourgeois", "affiliation": "Mount Allison University", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "ccce6d1f22d6", "name": "Catherine Beaudry", "affiliation": "Polytechnique Montréal", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "7aba05ead0a5", "name": "Clair Brown", "affiliation": "UC Berkeley", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "1e9737974f10", "name": "Omar Santiago Benavides Gimenez", "affiliation": "Rosario Castellanos University", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "299af9c969d0", "name": "Alberto Hernandez", "affiliation": "Independent", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "bc69eb11d788", "name": "Lisandro De la Torre", "affiliation": "DLTR Consulting", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "7ab3f1e6fe1e", "name": "Alan Garcia", "affiliation": "Simply Human Ventures", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "0bea16de2304", "name": "Mark Gubrud", "affiliation": "N/A", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "7789e47861e2", "name": "Wenny R", "affiliation": "Care Indonesia", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "6db4ffa5c28b", "name": "Dan Pontefract", "affiliation": "University of Victoria", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "42318f08761b", "name": "Son Le", "affiliation": "sixonefourlabs", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "1ec55afda700", "name": "Daniel Stilerman", "affiliation": "Former Google Argentina head of AI", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "504b7428ce51", "name": "Steven Adger", "affiliation": "Independent Web Developer", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "c74177de3d46", "name": "Raj Yadav", "affiliation": "Queensland University of Technology, Australia", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "279033c04b66", "name": "Sajad Sheikh", "affiliation": "University of Kashmir", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "06cf3e6e4c38", "name": "Cyrus Hodes", "affiliation": "AI Safety Connect", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "3292f9e8ba92", "name": "Himanshu Joshi", "affiliation": "University of Texas Austin", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "ddae5995b25f", "name": "Peter Wills", "affiliation": "Auckland University", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "905899f74f43", "name": "Boju wang", "affiliation": "University of Birmingham", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "62bd91da73cc", "name": "Joseph Rizzuto", "affiliation": "Independent Researcher", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "139d4939cd87", "name": "Ariel Parkinson", "affiliation": "DevMatrix Inc.", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "570b979fc4f6", "name": "Hiroshi Nagata", "affiliation": "retired", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "a61d6ebfb5f0", "name": "Gerard Hefferan", "affiliation": "Catholic priest, Brisbane, Australia", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "7012a301507f", "name": "Jo Virgona", "affiliation": "U3A", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "43edeaec8539", "name": "Anthony C. Milou", "affiliation": "Milou & Associates", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "6aa56fc4f463", "name": "James Lennox", "affiliation": "Victoria University, Australia", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "5b75a36a7fba", "name": "Christina Yan Zhang", "affiliation": "The Metaverse Institute", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "cea4eaae46c7", "name": "Eva Thelisson", "affiliation": "AI Transparency Institute", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "c72f18fc658f", "name": "Ivan Andhika", "affiliation": "CIO of Engliven", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "6fae7e6b4191", "name": "Juan S. Morales", "affiliation": "Wilfrid Laurier University", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "90a163401972", "name": "Mauricio Villagrán", "affiliation": "UCSC - Chile", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "b207016baaf5", "name": "Rafael Díaz", "affiliation": "Future for Work Institute", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "3f648d76a36c", "name": "Wu Shumin", "affiliation": "Individual", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "4a6927f0cd44", "name": "Malek Bajbouj", "affiliation": "Charité- Universitätsmedizin Berlin", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "9a8d52bea085", "name": "Ana Sharma", "affiliation": "NGO Sapna", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "4da67e0feb4e", "name": "Eduardo Zambrano", "affiliation": "California Polytechnic State University", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "4f7f19348bb4", "name": "Zongze Wu", "affiliation": "BGI", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "833347a58b96", "name": "Eric Elnes", "affiliation": "Eden Tree Foundation", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "46a970c846c9", "name": "jean-marie annoni", "affiliation": "University of Fribourg, Switzerland (retired)", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "29f56cdf21f4", "name": "Abhinav Kapur", "affiliation": "University of Delhi [DU]", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "e4f796cf4da0", "name": "Jochen Fasco", "affiliation": "Thüringer Landesmedienanstalt, Direktor", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "dd51927e1ba4", "name": "Darryl Slabe", "affiliation": "ERA Cambridge", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "798c53836ef7", "name": "Valerie Wood", "affiliation": "University of Cambridge", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "8b8389317985", "name": "Voxi Heinrich Amavilah", "affiliation": "Estrella Mountain College", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "0edba8e25377", "name": "Antonio Chidiac", "affiliation": "Columbia University", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "0fdc1a83b1c9", "name": "Lotta Saxe", "affiliation": "Knack", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "9a829f01d027", "name": "Claudia Avram", "affiliation": "Bucharest University of Economic Studies", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "862d0af2bb46", "name": "Maria-Luiza Popescu", "affiliation": "Eclecticon Consulting/HumAIn Teams", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "33abcf0c58f5", "name": "Dumitrel Toma", "affiliation": "Liceul Danubius Călărași", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "9ff7161b4ec5", "name": "Claudia Werker", "affiliation": "TU Delft", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "121566997235", "name": "Matteo Machiorlatti", "affiliation": "University of Zurich", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "e0e2efe1b191", "name": "Roxana Mihet", "affiliation": "University of Neuchatel", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "0f7733cd833f", "name": "David Evan Harris", "affiliation": "University of California, Berkeley", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "4cb7f74fb71d", "name": "Ole Teutloff", "affiliation": "University of Oxford", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "47b7025fb26b", "name": "Lukasz Bolikowski", "affiliation": "Comarch", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "1b4e8e6a3309", "name": "Andrej Savin", "affiliation": "Copenhagen Business School", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "3543b294d067", "name": "Tobias Popovic", "affiliation": "Stuttgart University of Applied Sciences", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "1f57db9218af", "name": "Tim Hagenhoff", "affiliation": "Deutsche Bundesbank", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "f3dbc8988c37", "name": "J Downie", "affiliation": "Citizen", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "a82258099615", "name": "Steven Lees", "affiliation": "Google", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "d1cd041cac5f", "name": "Christo Bakalov", "affiliation": "user", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "4ec66906995b", "name": "Peter Horniak", "affiliation": "PauseAI Australia", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "195d1bb27f86", "name": "Maxime Colagioia", "affiliation": "HEC Lausanne", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "695911da44aa", "name": "Lisa Burton", "affiliation": "Legal Technologist", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "7d2d15e56fea", "name": "Thilo Büsching", "affiliation": "Technical University of Applied Sciences, Würzburg/Schweinfurt, Germany", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "9f31e5fd0081", "name": "Giovanni Lucchese", "affiliation": "IT Consulting Firm", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "99c064e4e8ca", "name": "Nasim Selmani", "affiliation": "Entrepreneur", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "384fcb6ffa02", "name": "Kari Tuomi", "affiliation": "Myself", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "05dbeb4ce144", "name": "Janpieter van der Pol", "affiliation": "Utrecht University", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "dcd7a68b694f", "name": "jean-François Witz", "affiliation": "CNRS", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "604cb5ec1092", "name": "Max Ainscough", "affiliation": "Humanitarian", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "f317c4afd82d", "name": "Sasha Scholes", "affiliation": "Concerned citizen", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "b06eb112e7d0", "name": "Deepu S Nath", "affiliation": "The Purple Movement", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "0ef5b9975bbe", "name": "Shteryo Dzhimov", "affiliation": "Sofia University", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "6068ffeeebea", "name": "Syed Waleed Mehmood Wasti", "affiliation": "Salim Habib University", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "f3c683ae3be6", "name": "Stefan Mangelsdorf", "affiliation": "Hochschule der Gesetzlichen Unfallversicherung - University of Applied Sciences", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "cd7149209ba6", "name": "Julienn Brabet", "affiliation": "Université Paris Est Créteil", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "395e24879060", "name": "Stefan Bleses", "affiliation": "Motif Transformation Institute", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "6267c972761a", "name": "Stefan Riegel", "affiliation": "TELIG GmbH", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "59e9631a4f71", "name": "Alessio Plebe", "affiliation": "Univ. of Messina Dep. Cognitive Scienze", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "374b598e263e", "name": "Petri Pirnes", "affiliation": "Finnish citizen", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "0ff118aa1e0a", "name": "Robbie Höll", "affiliation": "AI developer", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "17dbcf0d77ad", "name": "Bernhard Edgren", "affiliation": "Medicine", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "ea0e68e9ff5d", "name": "Pulkit Yadav", "affiliation": "INSEAD", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "8001238c5c17", "name": "Ben Elsner", "affiliation": "University College Dublin", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "444d33dcaeef", "name": "Devanshee Shukla", "affiliation": "INSEAD", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "ae298a1c2877", "name": "Theodore athanasopoulos", "affiliation": "Dr.", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "6b4d06b1d612", "name": "David Madden", "affiliation": "University College Dublin", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "f8e57255988b", "name": "Nico Somerwil", "affiliation": "KVEO, SFC, SJV | NL", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "7cd0da2333ed", "name": "Anu Ojala", "affiliation": "University of Lapland (Finland)", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "4c983bb63046", "name": "Hampus Nyström", "affiliation": "University of Gothenburg", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "c09925d1f7ae", "name": "Kristin Knight-Altieri", "affiliation": "Macmillan Learning", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "89ca25a3a108", "name": "Melchior Philips", "affiliation": "ArtEZ University of the Arts", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "97737af64938", "name": "Zheng Yan", "affiliation": "University at Albany", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "d874c7b05c01", "name": "Marcos Antônio de Almeida", "affiliation": "UFRJ", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "c691ed33bab3", "name": "Kévin Dunglas", "affiliation": "Les-Tilleuls.coop", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "3a9df2a79200", "name": "Francesco Celentano", "affiliation": "University of Lausanne", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "75021fe2e956", "name": "Claudia Marquesani", "affiliation": "Copa Energia", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "2de3a97a523d", "name": "Ivo Ruckstuhl", "affiliation": "Swiss Centre for Responsible AI", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "7f63dc5b160b", "name": "Costis Toregas", "affiliation": "The George Washington University", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "47f2c8c2ebd3", "name": "Ahmed Alrajhi", "affiliation": "King Saud University", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "cea12c241547", "name": "Eduardo Fernández Riveira", "affiliation": "CEO&Founder AI Startup", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "19aed5554a47", "name": "ANNA RIZZO", "affiliation": "Enterpreneur", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "1dd3a991f890", "name": "Michael Borchardt", "affiliation": "INFOConsultant.de", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "1247e1151892", "name": "Mickael Bournonville", "affiliation": "Intratio", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "b56b88c9ccb9", "name": "Stefan Schneck", "affiliation": "Institut für Mittelstandsforschung (IfM) Bonn", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "18f9453b6b04", "name": "Thomas Schlag", "affiliation": "University of Zurich, Switzerland - URPP Digital Religion(s)", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "826c6c4ef2b0", "name": "Kyle Arndt", "affiliation": "Wilfrid Laurier University", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "1dd8cb1bcb4f", "name": "Avdullah Hoti", "affiliation": "University of Prishtina", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "75da1fcd975e", "name": "Annelies Bruhne", "affiliation": "KWA", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "dd7063af9c07", "name": "Pawel Swieboda", "affiliation": "NeuroCentury", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "a991de3b4edc", "name": "Sachin Sahil", "affiliation": "Lancaster University", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "90443c3831f0", "name": "Andres de Castro", "affiliation": "Espigas", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "489b33ba547a", "name": "Naif Aladham", "affiliation": "The Four Centers for Consultancy and Research", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "ca23d56cede8", "name": "Theodore Skylakakis", "affiliation": "Member of the Greek parliament- author of the book: The displacement of labor", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "bf897229814e", "name": "Tapio Angervuori", "affiliation": "AngerSoft", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "55c290c6467c", "name": "Jari Ritsilä", "affiliation": "Tampere University", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "44cbc0efc7cd", "name": "Ali Baseghi", "affiliation": "Developer", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "68d21a6611b3", "name": "Gabriel Oancea", "affiliation": "University of Bucharest", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "fba04ca6eff4", "name": "Zhao Ma", "affiliation": "ETH Zurich", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "9aadf5f32560", "name": "A. Abigail Payne", "affiliation": "University of Melbourne", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "7f730581bb5a", "name": "Carlos J. Costa", "affiliation": "Universidade de Lisboa", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "fea402ab2d33", "name": "Elisabeth Mira Rothweiler", "affiliation": "University of Oxford", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "ebd8bc297432", "name": "Mercedes de la Maza", "affiliation": "Employee", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "68f92216d34e", "name": "Jennie Siat", "affiliation": "Northeastern University", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "7d4e6b8fb852", "name": "Holger Schmidt", "affiliation": "Frankfurter Allgemeine Zeitung / Germany", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "0c5cca1819cc", "name": "Quentin Solt", "affiliation": "Legal profession", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "37406a4a670c", "name": "Venkat Siva", "affiliation": "CompFly AI", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "efa776961998", "name": "Saite Lu", "affiliation": "Emmanuel College, University of Cambridge", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "3aba8a352abd", "name": "alvaro del campo", "affiliation": "Independent filmmaker", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "e3e802dc426d", "name": "Leonardo Bassi", "affiliation": "Federal University of ABC", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "5b252a3fc125", "name": "anny atti", "affiliation": "FAAP, Fundação Alvares Penteado", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "e5e9092eb676", "name": "Deborah Woodruff", "affiliation": "Democrat", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "5664e903081b", "name": "Dave Morris", "affiliation": "Manchester University", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "95959f359693", "name": "Elizabeth Dhuey", "affiliation": "University of Toronto", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "ef03ed1c0a63", "name": "Marie Zabell", "affiliation": "My home", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "96338265147e", "name": "Vaishnavi C R", "affiliation": "UNH Alumni", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "e951db20bddd", "name": "Christina Sjögren", "affiliation": "Freelance", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "821590d20770", "name": "Isidoros Sideridis", "affiliation": "CEO, Pobuca", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "4208e50f4623", "name": "Louie Kesson", "affiliation": "University of Stirling", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "6dd89ee37842", "name": "Rudy Setiawan", "affiliation": "Harvard Business School class of 1996", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "c7f50e972b35", "name": "David Cobham", "affiliation": "Heriot-Watt University, Edinburgh", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "87a5c86add2f", "name": "Panagiota Kotsoni", "affiliation": "Aristotle University of Thessaloniki", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "247ef1308aab", "name": "Prof. Rym Ayadi", "affiliation": "Founder and President of the Euro-Mediterranean Economists Association, Founder of the Brain Capital Alliance", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "fd66e473ccae", "name": "Anna Thomas MBE", "affiliation": "Institute for the Future of Work", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "ed80a7230ec2", "name": "Abby Gilbert", "affiliation": "Institute for the Future of Work", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "d709a7676431", "name": "Rory Stoller MBA", "affiliation": "Summit Base Advisors", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "de00cf6246c2", "name": "Sheetal Sekhri", "affiliation": "University of Virginia", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "fab3211d5120", "name": "Akash Shaji", "affiliation": "University of California, Berkeley", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "7550f64db141", "name": "Vassilis Theodoridis", "affiliation": "architect", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "40b96e861b1d", "name": "Mika Mäkäläinen", "affiliation": "Private citizen", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "413606cbbef5", "name": "Brittany Innes", "affiliation": "University of north Texas", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "54011c637806", "name": "Jibu Elias", "affiliation": "Mozilla Foundation", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "98af1911a23a", "name": "Nava Ashraf", "affiliation": "London School of Economics", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "4b142284a8ed", "name": "Gary Shiffman", "affiliation": "Clemson University", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "8abef1f5eadf", "name": "Jobst Heitzig", "affiliation": "Potsdam Institute for Climate Impact Research", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "5cfffd827eda", "name": "Fouad Bendi", "affiliation": "IMRI", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "646c52179623", "name": "Isabel Costa", "affiliation": "Sustentar Brasil", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "1b120873e084", "name": "Frank Nagle", "affiliation": "Microsoft and MIT", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "8a39d3e9b304", "name": "Courtney Montemayor", "affiliation": "Independent", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "c8d2681d1744", "name": "Marco Fernandes", "affiliation": "Nova School of Business and Economics", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "36f4897816e5", "name": "Daniel Ruke", "affiliation": "", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "eee3cb19a36b", "name": "Nora Strecker", "affiliation": "University College Dublin", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "fbf15654f5a9", "name": "Martin Vlach", "affiliation": "PauseAI CZ", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "ad71a63fea36", "name": "Vir Khosla", "affiliation": "Singapore American School", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "5baf8cde2350", "name": "Guillermo Muñoz Herrera", "affiliation": "UAI Chile", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "b37996a8fdeb", "name": "Alexandra Spyrou", "affiliation": "Thomson Reuters", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "f52a151a7d19", "name": "Ohood Alharbi", "affiliation": "Ba9maGenetics Inc.", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "a0f53962359f", "name": "Kristina Elliot", "affiliation": "Founder CEO Rehappen", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "4d96aa5fc287", "name": "Edith Kuiper", "affiliation": "State University of New York at New Paltz", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "4bb59a1861a8", "name": "Cesar Cisneros", "affiliation": "Universidad de Tarapacá, Chile", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "aa81caee32f3", "name": "Fuat Yazar", "affiliation": "Self, Software Developer", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "692a6277ddea", "name": "Brian Cordero", "affiliation": "VLAB", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "221f07b919b3", "name": "Douglas Sumi", "affiliation": "Boston University", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "63490e6a1253", "name": "Luca Manfredi Fiorillo", "affiliation": "KPMG", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "cc02bcdd49b5", "name": "Wolfgang Weber", "affiliation": "Head of Advisory Board, cxomni", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "91c9013928fc", "name": "Faruque Hossain", "affiliation": "Dynamicsoft Inc", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "e92b6d3b3963", "name": "Regis Maignan", "affiliation": "CAP", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "098fefb370f5", "name": "Ken Wong", "affiliation": "Smith school of business, Queens University at Kingston", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "68e834f8e307", "name": "Nick STARIDAS", "affiliation": "Working in IT area", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "a11581c28a29", "name": "Constantinos Stavropoulos", "affiliation": "InnoValue", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "84945cf4f1e6", "name": "Bo Young Lee", "affiliation": "AI4ALL", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "d4556b334c38", "name": "Eero Anhava", "affiliation": "Entrepreneur", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "a89cea17a838", "name": "Jeff T", "affiliation": "Columbia Business School", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "171525ea392c", "name": "Jonathan Chiang", "affiliation": "University of Toronto", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "a5491c2afa8a", "name": "Bentley Macleod", "affiliation": "Yale University", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "0b2a90ab39ea", "name": "Michael Baechle", "affiliation": "DHBW Ravensburg", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "06081ce2a63f", "name": "Uwe Cantner", "affiliation": "Friedrich Schiller University Jena", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "779a5a6426b8", "name": "Sky Sheridan", "affiliation": "Visage Agency AI", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "b6766a49bbee", "name": "Parker Howell", "affiliation": "University of Michigan", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "29376005f79b", "name": "Jaana Saherma", "affiliation": "Maailmankansalainen", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "701b6970cfee", "name": "George Kyriakidis", "affiliation": "Brandapt, University of East London", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "923d32363b94", "name": "Christopher Wintergreen", "affiliation": "Four Of All Trades", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "e215a49330eb", "name": "Jeff Sitting", "affiliation": "Moxwai", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "794506a36531", "name": "Jari Nuutinen", "affiliation": "University of Helsinki", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "012233f57800", "name": "Jennifer Armstrong", "affiliation": "Pure Notions NZ Ltd", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "983e14284d0a", "name": "Savvas Verdis", "affiliation": "London School of Economics", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "6d75dfffa08d", "name": "Marie-Therese Claes", "affiliation": "UCLouvain", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "c0f3d59829a2", "name": "Mihai Dan Iordache", "affiliation": "Fiver House Records", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "d8b83f4f20f0", "name": "Yuchen Huang", "affiliation": "University of Neuchatel", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "c2bd4dc9c574", "name": "Anqi Peter Li", "affiliation": "Substrate Foundation", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "4a649271b024", "name": "Van Williams", "affiliation": "University of California", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "cce56bda37d3", "name": "Pradeep Khosla", "affiliation": "UC San Diego", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "6c6586ac8cb9", "name": "Ann kirschner", "affiliation": "CUNY", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "06a9984fec45", "name": "Tomas Sanchez Valenzuela", "affiliation": "Politropia", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "7029954ee3b9", "name": "Andoni Lekube", "affiliation": "University of Toronto", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "a15ada70cb6d", "name": "Judith Clifton", "affiliation": "University of Cantabria", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "c7e508bc2d53", "name": "Paul Verhagen", "affiliation": "Tandem", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "f14ec2ed3cb5", "name": "Fook Hwa Tan", "affiliation": "Northwave", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "014ac8bfd180", "name": "Leonardo Lopes", "affiliation": "AI Engineer, Consultant", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "22a56b2d0043", "name": "Cynthia West", "affiliation": "CynthiaWestPhD.com", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "8d6f73d6d709", "name": "Glauco Arbix", "affiliation": "University of Sao Paulo", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "9ec75fce5f39", "name": "Lisa Murphy", "affiliation": "Limited to Limitless", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "28b8d3bc35a0", "name": "Aaron Jones", "affiliation": "UFA New Zealand", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "dade1d19f7f5", "name": "Dionne Bunsha", "affiliation": "University of British Columbia", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "39282974df4f", "name": "Alfredos Marios Bozikis Sioutis", "affiliation": "Student", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "19b92b728ff9", "name": "Petros Batiridis", "affiliation": "Goethe University Frankfurt", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "05383cfb6d7c", "name": "Alvaro Zerda Sarmiento", "affiliation": "Universidad Nacional de Colombia", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "555e693e67ac", "name": "Luiz Fernando Aparecido de Almeida", "affiliation": "CerradinhoBio", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "bfd2f416b755", "name": "Allan Murota", "affiliation": "AYM Consulting Inc", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "f6dbee0e1bb1", "name": "Ademil G Moreira Junior", "affiliation": "Gama Moreira Advocacia", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "919633752fef", "name": "Martti Wilhelm Kullervo Mustonen", "affiliation": "Timmis AB", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "976293a9531a", "name": "Maurizio Dotti", "affiliation": "Sindacato Lavoratori della Comunicazione", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "a588f2bebd6c", "name": "Tonya McKenna Trabant", "affiliation": "Self Employed", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "1b8fd01c17d9", "name": "Shane Dikolli", "affiliation": "University of Virginia", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "e84ea0babfc7", "name": "Moses Kachala", "affiliation": "Facebook", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "7090a5c95058", "name": "Byron Auguste", "affiliation": "Opportunity@Work", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "d4bcab5fcfe8", "name": "Fice Bee Lim", "affiliation": "Beehive", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "fc6ae0aaa0b9", "name": "Maksym Taran", "affiliation": "Databricks", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "6eb7dc4c1f71", "name": "José Manuel Espinosa", "affiliation": "Exponential Ventures", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "65cfe50ccbf6", "name": "Tyler Schipper", "affiliation": "University of St. Thomas", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "f0fc3514f118", "name": "Ravi Venkatesan", "affiliation": "Global Energy Alliance", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "07f5138b0668", "name": "Henry Lee", "affiliation": "Substack Content Creator", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "0bf53be02825", "name": "Rafael Mery", "affiliation": "Diego Portales University", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "9ba5efea1708", "name": "Björn Lantz", "affiliation": "Chalmers University of Technology", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "cc4730235e3c", "name": "Simon Wilkie", "affiliation": "Monash University", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "887a8706f71b", "name": "Philip McAdams", "affiliation": "Colorado Technical University", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "b2faf9eca4ec", "name": "Yao Schultz-Zheng", "affiliation": "E-Mobility Sharing Economy Services ( EMSES)", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "fad2755a6661", "name": "Malahat Hosseini", "affiliation": "Luminous cloud consulting", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "a487e9b6b887", "name": "David Young", "affiliation": "Australia", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "f77b7efd34de", "name": "Alexander Brem", "affiliation": "University of Stuttgart", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "5d09d53c96bc", "name": "Anh Le", "affiliation": "Stanford University", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "0d7fdd32165f", "name": "Katrin Löhr", "affiliation": "Deutsche Gesellschaft für Finanzkompetenz DeGeFin eG", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "a7d27d50c36f", "name": "Sunmean Kim", "affiliation": "National Assembly of the Republic of Korea", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "7827f694f366", "name": "Jose Fernández Tamames", "affiliation": "UNIE Universidad", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "133e02c4cb2a", "name": "Costas Popotas", "affiliation": "Attirney at Law", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "7d43315819db", "name": "Gerasimos Molfesis", "affiliation": "Architect D. P. L. G.", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "c3f8544cadfd", "name": "Krzysztof Wojewodzic", "affiliation": "Escola", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "40c791cccb96", "name": "Piers Pigou", "affiliation": "Executive Director - Intelwatch", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "a3440243bd21", "name": "Fotis Alexopoulos", "affiliation": "ΟΙΚΟΝΟΜΟΛΟΓΟΣ -ΕΛΛΑΔΑ", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "0b78d80545c5", "name": "Hans-Joerg Weiss", "affiliation": "Hochschule Offenburg", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "670d97aadd60", "name": "Kruthika Ved", "affiliation": "Volvo Group", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "098744a4b091", "name": "Ali Kamalizade", "affiliation": "Sunhat GmbH", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "1445493a8198", "name": "Anastasios Dosis", "affiliation": "ESSEC Business School", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "9b4297c79179", "name": "Katharina Hölzle", "affiliation": "University of Stuttgart / Fraunhofer IAO", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "13dc7cf393c5", "name": "Ronny Schüritz", "affiliation": "strive studio", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "8297741e0b2b", "name": "Nasser Ali", "affiliation": "King Faisal university", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "827d99f9cede", "name": "Hatidzhe Mehmed", "affiliation": "Futu're", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "4b14fc3572fa", "name": "Shivansh Gupta", "affiliation": "Indian School of Business", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "bb9180d9d1d4", "name": "Xuemei Yin", "affiliation": "BANK", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "64a74ec3c373", "name": "Amal Almalki", "affiliation": "Economic Researcher", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "62f9fc04f710", "name": "Dmitry Zakotyansky", "affiliation": "Axenix (ex-Accenture Russia)", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "04c060649c21", "name": "Shireen Fahmy", "affiliation": "Central Bank of Egypt", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "3796e7f56f23", "name": "Vasco Mateus", "affiliation": "ANI", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "89ab1e025c1d", "name": "Christian Laboranowitsch", "affiliation": "Freelance Software-Developer", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "85950066302c", "name": "Jaqie Lee", "affiliation": "Office for Humanity", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "48153fcd880f", "name": "Alan O'Malley", "affiliation": "Aona", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "0213805a4f65", "name": "Christopher Molin", "affiliation": "Software Engineer", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "7d4510db7811", "name": "Klaus Leutbecher", "affiliation": "DRV", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "d9e3e188d116", "name": "Fabio Di Memmo", "affiliation": "Ai Advisor and former CDO at AptarGroup", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "2df57da38583", "name": "Karina Wendling", "affiliation": "Université de Lorraine", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "d3e31c8f10b6", "name": "abdelrahman Hashim", "affiliation": "Khamis", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "443cb2042fac", "name": "Neha Durga", "affiliation": "BITS Pilani", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "fcf623bdf4ca", "name": "Michael Wilmes", "affiliation": "Techische Universität Berlin", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "5fc3711154a5", "name": "Ahmed Elbokl", "affiliation": "Suez University", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "f18d6ab0cc33", "name": "Almudena Sevilla", "affiliation": "LSE", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "af6bcc2f0a87", "name": "Stefanos Nastis", "affiliation": "Aristotle University of Thessaloniki", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "3bf1ec7bdf89", "name": "Kiran Kadekoppa", "affiliation": "HUEX Labs", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "9d82a43688bf", "name": "Jose Faria", "affiliation": "Oswaldo Paulista de Faria", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "d0a541c0bcca", "name": "Steven Robert Barnes", "affiliation": "University of Warwick", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "bb8a98ed2c33", "name": "Feryel Ouerghi", "affiliation": "University of Tunis", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "be3f59e13b31", "name": "Lucy Hampton", "affiliation": "MIT", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "5ec9cca14c10", "name": "Cathy Hackl", "affiliation": "Future Dynamics", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "9f57e4a1912b", "name": "Tammy Mackenzie", "affiliation": "The Aula Fellowship", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "f94c81cfbf81", "name": "Ihsan Buhulaiga", "affiliation": "Joatha Consulting", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "defb404e2ecc", "name": "Eduard Letifov", "affiliation": "TechTime Initiative Group Limited", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "0c633c4e6441", "name": "Peter Ott", "affiliation": "Software Developer", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "7abca122f145", "name": "Danilo A Bessa", "affiliation": "USP", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "db1f83291545", "name": "Jens Prufer", "affiliation": "Tilburg University & University of East Anglia", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "b6037d3cbc32", "name": "Derek Madson", "affiliation": "Entrepreneur", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "88a2364df212", "name": "David Manheim", "affiliation": "Alter.org.il", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "828f93ba502b", "name": "Markus Petman", "affiliation": "Fennia", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "471be5cb6807", "name": "Jordi Bacaria Martinez", "affiliation": "J3B3 Consulting", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "1a1a8ff99d87", "name": "Gilberto Rego Junior", "affiliation": "Nú-Dës", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "5541e2274ff8", "name": "Khalid Alshehri", "affiliation": "Student at The University of Melbourne", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "bedd336b5c61", "name": "Hmway Tar", "affiliation": "University of IT , Yangon", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "ade436f08d07", "name": "Julian Christ", "affiliation": "Baden-Württemberg Cooperative State University, Stuttgart", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "a84f2b604685", "name": "Arnobio Morelix", "affiliation": "Sirius Education", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "8cfc62c47d8d", "name": "mary katie sotor", "affiliation": "usa citizen", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "ec51a702848a", "name": "Muneesh Batra", "affiliation": "Harvard USA, MIT USA, IIT Delhi India, MNNIT India", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "030069d0d0d5", "name": "Pohan Fong", "affiliation": "National Taiwan University", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "0a8fb2b24983", "name": "Vinay Kumar Kandula", "affiliation": "My AI", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "a7c1768eece5", "name": "Benjamin Delk", "affiliation": "Disco Advisors", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "899182167925", "name": "Ben Drisch", "affiliation": "cryptovision", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "91ba1752bd06", "name": "Jean-Michel Gathon", "affiliation": "retraité", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "2f4fd38dbf2c", "name": "Vinicius Galera", "affiliation": "Oxford University", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "9c033fc0355f", "name": "Sumoj Simon", "affiliation": "Blogger on Product Management (Sumoj - That Product Guy)", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "ee3864bcf9fe", "name": "Nicolas van Zeebroeck", "affiliation": "Université libre de Bruxelles", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "a9a4f193c06e", "name": "Glen McNiel", "affiliation": "The Arnold Academy", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "70f10e800eff", "name": "Achim Weidner", "affiliation": "HW Digitalservice", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "71bed91a6d3c", "name": "Tapani Martti", "affiliation": "Finnish Society for Futures Studies", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "45dad824f465", "name": "Jean-Michel Bachtarzi", "affiliation": "Business manager", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "d0af3414077b", "name": "Xavier CAMPUZANO IBÁÑEZ", "affiliation": "Govern d'Andorra", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "c72135440131", "name": "Martin Skoog", "affiliation": "Journalist", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "6c84a4bfd252", "name": "Chiara Bersano", "affiliation": "HR Technology and Governance", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "704160bc4b0f", "name": "David Bondo", "affiliation": "ESA Namur", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "34604049ca5c", "name": "José Mínguez", "affiliation": "Universidad Pontificia Comillas", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "c97e71f9caa9", "name": "John Boone", "affiliation": "RDI Education", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "56e5dd8d7d2c", "name": "Ricardo Pereira", "affiliation": "SLB", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "84b1d5ae4e9c", "name": "Atta Elmaghawri", "affiliation": "Ain Shams University", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "3c39c5eecb01", "name": "Julio César Toledo García", "affiliation": "Tikeo Academy", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "da255c5d6acf", "name": "Luke Budka", "affiliation": "Definition AI", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "8ee5c85ffd33", "name": "Scottia McGrath", "affiliation": "University of Ottawa", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "8b905a5bc007", "name": "Seth Richards", "affiliation": "United Drywall", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "da497ec677c6", "name": "Thomas Hirschmann", "affiliation": "University of Kent", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "f92ae080af26", "name": "Christian Biegler", "affiliation": "BearingPoint", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "615eed5baa90", "name": "Frances Turner", "affiliation": "Ithaca College", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "a81e2c7ec8ff", "name": "Hormuz Dadabhoy", "affiliation": "Creative Destruction Lab-Toronto, University of Toronto", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "9ba3f906845d", "name": "Carina Antonia Hallin", "affiliation": "Hybrid Intelligence World, University of Stavanger, IT University of Copenhagen", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "c5aa84ad70ef", "name": "Jeff Schwane", "affiliation": "Kraken Technologies, Stanford University", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "127e3adb4a91", "name": "Jean Ellefson", "affiliation": "Alfred University", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "efcd18a23c66", "name": "Paul Hofmarcher", "affiliation": "University Salzburg", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "86c1a0acc090", "name": "S Douglas Beets", "affiliation": "Wake Forest University", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "1a921b262d7e", "name": "Jacob Gordon", "affiliation": "Harvard Kennedy School MPA", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "96631fbe44dd", "name": "Andreas Gradert", "affiliation": "Humanistische Akademie Österreich", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "b69cc8a21477", "name": "Preston Cardwell", "affiliation": "Memorial Ridge", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "6106294faad8", "name": "Andreas Edler", "affiliation": "Deutsche Telekom", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "a2ff50bd449a", "name": "Anne Ho", "affiliation": "AI Tennessee (University of Tennessee, Knoxville)", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "e288c1cd848f", "name": "Karlin Soelberg", "affiliation": "Empowered Fitness & Recovery", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "0d928d9d71e8", "name": "Cassandra Merritt", "affiliation": "University of Notre Dame", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "94c0697b06d2", "name": "Alexsandra Sukhoy", "affiliation": "Cleveland State University", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "92bacbb6d198", "name": "Martijn Van der Weide", "affiliation": "ProRail", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "436e9148ec24", "name": "Johannes Lauber", "affiliation": "Avonlea Consulting", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "024aece309ac", "name": "Thomas Bedrnik", "affiliation": "FH Technikum Wien", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "cd6b0819afb4", "name": "Mehmet Aydeniz", "affiliation": "The University of Tennessee, Knoxville", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "6a88e0a9cbbf", "name": "Alexander Weltzsch", "affiliation": "dealcode AI", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "b7c569e13c79", "name": "John Beeley", "affiliation": "Retired", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "494c9d0660d3", "name": "Carlos PIres da Silva", "affiliation": "Universidade Portucalense", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "f57ae8c38a80", "name": "Beth White", "affiliation": "MeBeBot", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
+{"id": "b71e72a29131", "name": "Gernot Ludescher", "affiliation": "LUCOM", "source": "public", "first_seen": "2026-07-19", "active": true, "category": null, "country": null}
