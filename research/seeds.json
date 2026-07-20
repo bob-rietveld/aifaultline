@@ -1,76 +1,88 @@
 {
- "generated": "2026-07-19",
+ "generated": "2026-07-20",
  "institutions": [
   {
    "name": "Stanford University",
-   "signatories": 43
+   "signatories": 49
   },
   {
    "name": "University of Toronto",
-   "signatories": 25
-  },
-  {
-   "name": "Harvard University",
-   "signatories": 22
+   "signatories": 28
   },
   {
    "name": "MIT",
-   "signatories": 20
+   "signatories": 24
+  },
+  {
+   "name": "Harvard University",
+   "signatories": 23
   },
   {
    "name": "University of California",
-   "signatories": 15
-  },
-  {
-   "name": "University of Chicago",
-   "signatories": 11
+   "signatories": 19
   },
   {
    "name": "University of Oxford",
-   "signatories": 11
+   "signatories": 14
   },
   {
    "name": "Columbia University",
-   "signatories": 10
+   "signatories": 13
+  },
+  {
+   "name": "University of Chicago",
+   "signatories": 12
   },
   {
    "name": "Boston University",
+   "signatories": 11
+  },
+  {
+   "name": "University of Cambridge",
+   "signatories": 10
+  },
+  {
+   "name": "London School of Economics",
    "signatories": 10
   },
   {
    "name": "Harvard Business School",
-   "signatories": 9
-  },
-  {
-   "name": "London School of Economics",
-   "signatories": 8
+   "signatories": 10
   },
   {
    "name": "University College London",
-   "signatories": 8
+   "signatories": 10
   },
   {
    "name": "Cornell University",
    "signatories": 8
   },
   {
-   "name": "University of Cambridge",
-   "signatories": 7
-  },
-  {
    "name": "Princeton University",
-   "signatories": 7
+   "signatories": 8
   },
   {
    "name": "University of British Columbia",
+   "signatories": 8
+  },
+  {
+   "name": "University of Virginia",
    "signatories": 7
   },
   {
-   "name": "Brown University",
+   "name": "Yale University",
+   "signatories": 7
+  },
+  {
+   "name": "University of Zurich",
+   "signatories": 7
+  },
+  {
+   "name": "INSEAD",
    "signatories": 6
   },
   {
-   "name": "Yale University",
+   "name": "Brown University",
    "signatories": 6
   },
   {
@@ -78,11 +90,19 @@
    "signatories": 6
   },
   {
+   "name": "University of Washington",
+   "signatories": 6
+  },
+  {
    "name": "Carnegie Mellon University",
    "signatories": 6
   },
   {
-   "name": "University of Virginia",
+   "name": "University of Michigan",
+   "signatories": 6
+  },
+  {
+   "name": "Georgetown University",
    "signatories": 5
   },
   {
@@ -90,7 +110,23 @@
    "signatories": 5
   },
   {
+   "name": "ETH Zurich",
+   "signatories": 5
+  },
+  {
+   "name": "University of Vienna",
+   "signatories": 5
+  },
+  {
    "name": "University of Pennsylvania",
+   "signatories": 5
+  },
+  {
+   "name": "UCLA",
+   "signatories": 5
+  },
+  {
+   "name": "Maastricht University",
    "signatories": 5
   },
   {
@@ -98,19 +134,11 @@
    "signatories": 4
   },
   {
-   "name": "Georgetown University",
+   "name": "George Mason University",
    "signatories": 4
   },
   {
-   "name": "University of Zurich",
-   "signatories": 4
-  },
-  {
-   "name": "ETH Zurich",
-   "signatories": 4
-  },
-  {
-   "name": "University of Washington",
+   "name": "European University Institute",
    "signatories": 4
   },
   {
@@ -118,23 +146,55 @@
    "signatories": 4
   },
   {
-   "name": "University of Michigan",
+   "name": "University of Waterloo",
    "signatories": 4
   },
   {
-   "name": "Maastricht University",
+   "name": "IESE Business School",
    "signatories": 4
   },
   {
-   "name": "INSEAD",
-   "signatories": 3
+   "name": "KU Leuven",
+   "signatories": 4
+  },
+  {
+   "name": "University of Bonn",
+   "signatories": 4
+  },
+  {
+   "name": "UC San Diego",
+   "signatories": 4
+  },
+  {
+   "name": "University of Notre Dame",
+   "signatories": 4
+  },
+  {
+   "name": "Northeastern University",
+   "signatories": 4
+  },
+  {
+   "name": "University of Southern California",
+   "signatories": 4
+  },
+  {
+   "name": "UC Berkeley",
+   "signatories": 4
+  },
+  {
+   "name": "University College Dublin",
+   "signatories": 4
+  },
+  {
+   "name": "University of Udine",
+   "signatories": 4
   },
   {
    "name": "Université de Montréal",
    "signatories": 3
   },
   {
-   "name": "George Mason University",
+   "name": "Emory University",
    "signatories": 3
   },
   {
@@ -142,15 +202,23 @@
    "signatories": 3
   },
   {
-   "name": "University of Vienna",
+   "name": "Tilburg University",
    "signatories": 3
   },
   {
-   "name": "European University Institute",
+   "name": "Bocconi University",
    "signatories": 3
   },
   {
-   "name": "University of Waterloo",
+   "name": "Imperial College London",
+   "signatories": 3
+  },
+  {
+   "name": "University of Victoria",
+   "signatories": 3
+  },
+  {
+   "name": "Arizona State University",
    "signatories": 3
   },
   {
@@ -158,19 +226,23 @@
    "signatories": 3
   },
   {
-   "name": "UCLA",
+   "name": "University of Warwick",
    "signatories": 3
   },
   {
-   "name": "KU Leuven",
+   "name": "University of Naples Federico II",
    "signatories": 3
   },
   {
-   "name": "University of Bonn",
+   "name": "University of Glasgow",
    "signatories": 3
   },
   {
    "name": "ETH Zürich",
+   "signatories": 3
+  },
+  {
+   "name": "Copenhagen Business School",
    "signatories": 3
   },
   {
@@ -179,10 +251,6 @@
   },
   {
    "name": "University of Cologne",
-   "signatories": 3
-  },
-  {
-   "name": "UC San Diego",
    "signatories": 3
   },
   {
@@ -198,11 +266,11 @@
    "signatories": 3
   },
   {
-   "name": "Northeastern University",
+   "name": "Chalmers University of Technology",
    "signatories": 3
   },
   {
-   "name": "University of Southern California",
+   "name": "Monash University",
    "signatories": 3
   },
   {
@@ -210,7 +278,7 @@
    "signatories": 3
   },
   {
-   "name": "UC Berkeley",
+   "name": "Politecnico di Milano",
    "signatories": 3
   },
   {
@@ -218,7 +286,27 @@
    "signatories": 3
   },
   {
+   "name": "Trinity College Dublin",
+   "signatories": 3
+  },
+  {
+   "name": "TU Wien",
+   "signatories": 3
+  },
+  {
    "name": "Stanford",
+   "signatories": 3
+  },
+  {
+   "name": "Boston College",
+   "signatories": 3
+  },
+  {
+   "name": "Oxford University",
+   "signatories": 3
+  },
+  {
+   "name": "USP",
    "signatories": 3
   }
  ],
