@@ -53,6 +53,7 @@ GitHub Actions Pages on every push to `main`.
   `scripts/assets/world_paths.json`) is fine; dependencies are not.
 - **Append-only stores.** `data/signatures.jsonl`,
   `research/data/papers.jsonl`, `research/data/paper_explainers.jsonl`,
+  `research/data/paper_appraisals.jsonl`,
   `news/data/articles.jsonl`,
   `network/data/works.jsonl`, `network/data/stances.jsonl`,
   `network/data/people.jsonl`, and everything under
@@ -76,7 +77,10 @@ GitHub Actions Pages on every push to `main`.
   step/resource kinds) and the paper-explainer method types
   (`research/scripts/merge_explainers.py`: METHOD_TYPES, plus a
   characterization/hype deny-list and plain-text-only fields) are frozen the
-  same way. Stances
+  same way, as are the paper decision models
+  (`research/scripts/assess.py`: DESIGNS, criterion weights, tier cuts,
+  decision matrix) and the appraisal enums
+  (`research/scripts/merge_appraisals.py`: ratings, RED_FLAGS). Stances
   additionally require cited evidence (paper keys or quote+URL) — a
   documented-positions-only rule, never sentiment about persons. That rule
   extends to all editorial content: explainer/claim-note/bio records without
@@ -116,12 +120,25 @@ python3 research/scripts/collect.py --pending-explainers  # papers lacking a str
 # → write {key, question, approach, findings, limitations, method_type},
 #   grounded ONLY in the emitted abstract (no outside claims), then:
 python3 research/scripts/merge_explainers.py <explainers.json>
+python3 research/scripts/assess.py --pending-appraisals  # papers lacking an appraisal (JSON)
+# → rate {key, design, identification, sample, transparency, generalizability,
+#   relevance, decision_relevance (high|medium|low|unclear), red_flags, rationale},
+#   grounded ONLY in the emitted abstract, then:
+python3 research/scripts/merge_appraisals.py <appraisals.json>
+python3 research/scripts/assess.py             # → research/ASSESSMENT.md
 python3 research/scripts/digest.py             # digest + research/README.md
 ```
 
 Summary quota: ~10/day until the backlog clears, prioritizing papers cited in
 the living paper's evidence table or referenced by paths/claim pages, then
 top-scored.
+
+Appraisal quota: ~5/day (the emitter's default limit), guide-cited papers
+first, then papers whose rule-based validity sits nearest a tier boundary
+(where an appraisal moves the decision most). Every paper is scored by the
+rule layer regardless, so the backlog is permanent by design. The decision
+models are a curation aid (how much weight a design can bear, how useful a
+paper is to this guide), never a verdict on authors; see `research/PLAN.md`.
 
 Explainer quota: ~5/day (the emitter's default limit), prioritized by
 likelihood of being read: papers cited elsewhere in the guide first, then
@@ -202,7 +219,8 @@ briefing (> 9 days) are also checked, but only warn until their stores exist.
 If you add a new pipeline with a data artifact, add its freshness check
 there. (Deliberate exception: `research/data/paper_explainers.jsonl` has no
 freshness check — it is optional enrichment with a permanent backlog by
-design, so a staleness alarm would only be noise.)
+design, so a staleness alarm would only be noise. The same holds for
+`research/data/paper_appraisals.jsonl`.)
 
 ## File map
 
@@ -214,6 +232,8 @@ design, so a staleness alarm would only be noise.)
 | `research/seeds.json` | seed institutions + authors distilled from signatures (`build_seeds.py`) |
 | `research/data/papers.jsonl` | paper store (key, source, title, authors+institutions, abstract, theme, score, summary, …) |
 | `research/data/paper_explainers.jsonl` | per-paper structured explainers: question/approach/findings/limitations/method_type (append-only, feeds `/research/p/<slug>/`) |
+| `research/data/paper_appraisals.jsonl` | per-paper AI appraisals: design, criterion ratings, red flags, rationale (append-only, refine the decision models) |
+| `research/scripts/assess.py` | paper decision models: validity + usefulness scores and curation decision (rules + appraisals); renders `research/ASSESSMENT.md`, feeds `/research/` and `/research/p/<slug>/` |
 | `research/digests/` | one markdown digest per day |
 | `news/PLAN.md` | news feed plan + implementation notes (sources, Firecrawl API facts) |
 | `news/data/articles.jsonl` | news article store (key, source, title, url, outlet, topic, region, score, summary, …) |

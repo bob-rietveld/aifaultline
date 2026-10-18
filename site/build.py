@@ -23,11 +23,17 @@ import io
 import json
 import re
 import shutil
+import sys
 from datetime import date
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "_site"
+
+# the paper decision models (validity / usefulness) live with the research
+# pipeline; the site renders them, it doesn't re-implement them
+sys.path.insert(0, str(ROOT / "research" / "scripts"))
+import assess  # noqa: E402
 
 esc = html.escape
 
@@ -317,6 +323,20 @@ footer { margin: 48px 0 32px; padding-top: 14px; border-top: 1px solid var(--gri
   margin: 10px 0; }
 .svg-chart { display: block; width: 100%; height: auto; margin: 8px 0 2px;
   color: var(--ink-2); }
+
+.assess-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 10px; margin: 10px 0; }
+.assess-card { background: var(--surface-1); border: 1px solid var(--border);
+  border-radius: 10px; padding: 12px 16px; }
+.assess-card .head { display: flex; justify-content: space-between; align-items: baseline; }
+.assess-card .head .num { font-size: 22px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.crit { margin: 8px 0 0; font-size: 12.5px; }
+.crit .row { display: flex; justify-content: space-between; gap: 8px; color: var(--ink-1); }
+.crit .row .w { color: var(--ink-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.crit .track { height: 5px; border-radius: 3px; background: var(--grid); margin: 3px 0 2px; }
+.crit .fill { height: 5px; border-radius: 3px; background: var(--accent); }
+.crit .why { color: var(--ink-2); }
+.crit.na .row, .crit.na .why { color: var(--ink-3); }
 """
 
 THEME_JS = """
@@ -592,11 +612,15 @@ apply();
     )
 
 
-def build_research(papers, slugs):
+def build_research(papers, slugs, assessments):
     slim = []
     for p in papers:
         seed_authors = p.get("seed_authors") or []
+        a = assessments.get(p.get("key")) or {}
         slim.append({
+            "dc": assess.DECISION_LABELS[a["decision"]][0] if a else "",
+            "vs": a["validity"]["score"] if a else 0,
+            "us": a["usefulness"]["score"] if a else 0,
             "k": slugs.get(p.get("key")) or "",
             "t": p.get("title") or "",
             "au": [a.get("name", "") for a in (p.get("authors") or [])][:12],
@@ -617,16 +641,22 @@ def build_research(papers, slugs):
 <p class="sub">Academic papers on AI's impact on the economy, productivity, and
 policy — collected daily from OpenAlex, arXiv, and NBER, seeded from the
 wemustactnow.ai signatories' universities and authors. ⭐ marks papers with a
-signatory as author. Raw files on the <a href="../data/">data page</a>.</p>
+signatory as author. Each paper also carries a transparent
+<a href="../about/#decision-models">validity &amp; usefulness assessment</a> —
+a curation aid scored from design, outlet and fit, not a verdict on the authors.
+Raw files on the <a href="../data/">data page</a>.</p>
 
 <div class="controls">
   <input type="search" id="q" placeholder="Search title, author, venue, abstract…">
   <select id="theme"><option value="">All themes</option></select>
   <select id="source"><option value="">All sources</option></select>
+  <select id="decision"><option value="">All assessments</option></select>
   <select id="sort">
     <option value="newest">Sort: newest</option>
     <option value="cites">Sort: citations</option>
     <option value="score">Sort: relevance score</option>
+    <option value="validity">Sort: validity</option>
+    <option value="usefulness">Sort: usefulness</option>
   </select>
   <label class="chk"><input type="checkbox" id="seedonly"> ⭐ signatory authors only</label>
 </div>
@@ -651,15 +681,16 @@ function fillSelect(id, key) {{
     sel.appendChild(o);
   }});
 }}
-fillSelect('theme', 'th'); fillSelect('source', 's');
+fillSelect('theme', 'th'); fillSelect('source', 's'); fillSelect('decision', 'dc');
 
 function apply() {{
   var q = $('q').value.trim().toLowerCase(),
-      th = $('theme').value, src = $('source').value,
+      th = $('theme').value, src = $('source').value, dc = $('decision').value,
       seed = $('seedonly').checked, sort = $('sort').value;
   filtered = DATA.filter(function (r) {{
     if (th && r.th !== th) return false;
     if (src && r.s !== src) return false;
+    if (dc && r.dc !== dc) return false;
     if (seed && !r.sa.length) return false;
     if (q) {{
       var hay = (r.t + ' ' + r.au.join(' ') + ' ' + r.v + ' ' + r.ab).toLowerCase();
@@ -670,7 +701,9 @@ function apply() {{
   var cmp = {{
     newest: function (a, b) {{ return String(b.d).localeCompare(String(a.d)); }},
     cites: function (a, b) {{ return b.c - a.c; }},
-    score: function (a, b) {{ return b.sc - a.sc; }}
+    score: function (a, b) {{ return b.sc - a.sc; }},
+    validity: function (a, b) {{ return b.vs - a.vs; }},
+    usefulness: function (a, b) {{ return b.us - a.us; }}
   }}[sort];
   filtered.sort(cmp);
   shown = PAGE;
@@ -700,6 +733,8 @@ function render() {{
       (r.d ? ' · ' + esc(r.d) : '') + inst + '</div>' +
       '<div class="meta"><span class="badge">' + esc(r.th) + '</span> ' +
       '<span class="badge gray">' + esc(r.s) + '</span>' +
+      (r.dc ? ' <span class="badge gray" title="validity ' + r.vs + ' · usefulness ' + r.us +
+        ' (0-100, automated rubric)">' + esc(r.dc) + ' · V' + r.vs + ' U' + r.us + '</span>' : '') +
       (r.c ? ' <span class="muted small">' + r.c + ' citation' + (r.c === 1 ? '' : 's') + '</span>' : '') +
       (r.k ? ' · <a class="small" href="p/' + r.k + '/">3-minute overview →</a>' : '') +
       '</div>' + note + '</div>';
@@ -710,7 +745,7 @@ function render() {{
   $('more').hidden = shown >= filtered.length;
 }}
 
-['q', 'theme', 'source', 'sort', 'seedonly'].forEach(function (id) {{
+['q', 'theme', 'source', 'decision', 'sort', 'seedonly'].forEach(function (id) {{
   $(id).addEventListener('input', apply);
 }});
 $('more').addEventListener('click', function () {{ shown += PAGE; render(); }});
@@ -813,7 +848,67 @@ def _timeline_svg(pub_year, collected_year, now_year):
 </svg>"""
 
 
-def build_paper_pages(papers, slugs, paper_explainers, project_refs):
+CRITERION_LABELS = {
+    "identification": "Study design", "outlet": "Outlet", "sample": "Sample & data",
+    "transparency": "Transparency", "scrutiny": "Scrutiny (citations / year)",
+    "generalizability": "Generalizability", "topical": "Economic focus",
+    "debate": "Debate linkage", "quantified": "Quantified findings",
+    "recency": "Recency", "connection": "Signatory connection",
+    "used": "Used in this guide",
+}
+
+
+def _assessment_html(a, root):
+    """The paper's validity / usefulness assessment, every criterion shown."""
+    def card(title, part, extra=""):
+        rows = []
+        for c in part["criteria"]:
+            label = CRITERION_LABELS.get(c["criterion"], c["criterion"])
+            src = " · AI appraisal" if c["basis"] == "appraisal" else ""
+            if c["rating"] is None:
+                rows.append(f'<div class="crit na"><div class="row"><span>{esc(label)}</span>'
+                            f'<span class="w">n/a</span></div>'
+                            f'<div class="why">{esc(c["reason"])}</div></div>')
+                continue
+            pct = round(100 * c["rating"])
+            rows.append(f'<div class="crit"><div class="row"><span>{esc(label)}</span>'
+                        f'<span class="w">{pct}/100 · weight {c["weight"]}{src}</span></div>'
+                        f'<div class="track"><div class="fill" style="width:{pct}%"></div></div>'
+                        f'<div class="why">{esc(c["reason"])}</div></div>')
+        return (f'<div class="assess-card"><div class="head"><strong>{title}</strong>'
+                f'<span><span class="num">{part["score"]}</span>'
+                f'<span class="muted small"> /100 · {esc(part["tier"])}</span></span></div>'
+                f'{"".join(rows)}{extra}</div>')
+
+    flags = a["validity"].get("red_flags") or []
+    flag_html = (f'<p class="small muted" style="margin:8px 0 0">Caveats flagged '
+                 f'(−5 each): {esc(", ".join(f.replace("-", " ") for f in flags))}</p>'
+                 if flags else "")
+    label, meaning = assess.DECISION_LABELS[a["decision"]]
+    appraised = a["basis"] != "rules"
+    chip = f" {ai_chip(root)}" if appraised else ""
+    note = (f'<div class="venue-note"><strong>Appraisal note.</strong> '
+            f'{esc(a["appraisal_note"])}</div>' if a.get("appraisal_note") else "")
+    basis = ("Rule-based scores, refined by an AI appraisal of the abstract."
+             if appraised else
+             "Scored by fixed rules from the abstract and metadata — no AI appraisal yet.")
+    return f"""
+<h2>Validity &amp; usefulness{chip}</h2>
+<div class="venue-note"><span class="badge">{esc(label)}</span>
+{esc(meaning)} <span class="muted">Design read as: {esc(assess.DESIGN_LABELS[a["design"]])}.</span></div>
+<div class="assess-grid">
+{card("Validity", a["validity"], flag_html)}
+{card("Usefulness", a["usefulness"])}
+</div>
+{note}
+<p class="small muted">{basis} A curation aid that rates what the study's design and
+outlet can support, not a judgment of its authors or conclusions; criteria marked n/a
+don't count for or against.
+<a href="{root}/about/#decision-models">How the decision models work</a>.</p>
+"""
+
+
+def build_paper_pages(papers, slugs, paper_explainers, project_refs, assessments):
     """One self-contained overview page per paper: a ~3-minute read built
     from data the store already holds (tier 0), upgraded with the
     AI-authored structured explainer when one exists (tier 1)."""
@@ -990,6 +1085,7 @@ not the whole literature.</p>"""
 {facts_html}
 <div class="venue-note"><strong>{esc(vt_label)}.</strong> {esc(vt_note)}</div>
 {explainer_html}
+{_assessment_html(assessments[key], root) if key in assessments else ""}
 {cites_html}
 {timeline_html}
 {claim_html}
@@ -1766,7 +1862,7 @@ Co-authorships come from OpenAlex and the
     )
 
 
-def build_data(sigs, papers, graph, news):
+def build_data(sigs, papers, graph, news, assessments):
     d = OUT / "data"
     d.mkdir(parents=True, exist_ok=True)
     # raw copies
@@ -1780,6 +1876,20 @@ def build_data(sigs, papers, graph, news):
         research_files.append(("paper_explainers.jsonl",
                                "per-paper structured explainers: question / approach / "
                                "findings / limitations (AI-written, append-only)"))
+    pa_src = assess.APPRAISALS
+    if pa_src.exists():
+        shutil.copy(pa_src, d / "paper_appraisals.jsonl")
+        research_files.append(("paper_appraisals.jsonl",
+                               "per-paper AI appraisals of design and fit, from the abstract "
+                               "(append-only; feed the validity / usefulness scores)"))
+    (d / "paper_assessments.json").write_text(json.dumps(
+        [{"key": a["key"], "design": a["design"], "decision": a["decision"],
+          "validity": a["validity"]["score"], "usefulness": a["usefulness"]["score"],
+          "red_flags": a["validity"]["red_flags"], "basis": a["basis"]}
+         for a in assessments.values()], ensure_ascii=False), encoding="utf-8")
+    research_files.append(("paper_assessments.json",
+                           "derived validity / usefulness scores and curation decision per "
+                           "paper (regenerated each build by research/scripts/assess.py)"))
     news_files = []
     if news:
         shutil.copy(ROOT / "news" / "data" / "articles.jsonl", d / "articles.jsonl")
@@ -1868,6 +1978,12 @@ open_access · theme · seed_authors · seed_institutions · score · summary</p
 <p class="small muted">key (→ papers.jsonl) · question · approach · findings ·
 limitations · method_type (theory | experiment | observational | macro-projection |
 survey | review | policy-analysis | dataset-or-tool | commentary | other) ·
+added · updated · ai_generated</p>
+
+<h2>Paper appraisal record schema</h2>
+<p class="small muted">key (→ papers.jsonl) · design ({" | ".join(assess.DESIGNS)}) ·
+identification · sample · transparency · generalizability · relevance ·
+decision_relevance (each high | medium | low | unclear) · red_flags[] · rationale ·
 added · updated · ai_generated</p>
 
 <h2>News article record schema</h2>
@@ -2134,6 +2250,25 @@ paths, claim notes, profiles, per-paper structured explainers (the question / ap
 findings breakdowns on paper overview pages), and weekly briefings. Everything it writes
 passes a validating merge script before it can appear here, and is marked with an
 <span class="ai-chip">AI-written</span> chip.</p>
+
+<h2 id="decision-models">Decision models: validity &amp; usefulness</h2>
+<p class="small">Every collected paper gets two transparent scores (0–100) and a curation
+decision, computed by <a
+href="https://github.com/bob-rietveld/wemustactnow/blob/main/research/scripts/assess.py">research/scripts/assess.py</a>.
+<strong>Validity</strong> asks how much weight the study can bear: its design (randomized
+trials and quasi-experiments rate highest, loosely following the Maryland Scientific Methods
+Scale), its outlet (journal, working paper, preprint, report), its sample, transparency
+(preregistration, open data), citations per year, and generalizability.
+<strong>Usefulness</strong> asks how much it helps a reader here: its focus on economic
+outcomes, its link to a debate claim, whether it reports quantified estimates, recency, a
+signatory connection, and whether the guide already cites it. A fixed matrix turns the two
+into core, supporting, use-with-caution, background, or low-priority.</p>
+<p class="small">Scores start from fixed rules over the abstract and metadata. The scheduled AI
+agent then appraises papers from their abstracts, rating each criterion from a fixed scale and
+flagging caveats such as convenience samples or outcomes that aren't economic; those
+appraisals pass a validating merge script and are marked <span class="ai-chip">AI-written</span>.
+Criteria that can't be judged are shown as n/a and don't count for or against a paper. The
+scores are a curation aid for weighting evidence, not a verdict on any author or finding.</p>
 
 <h2>Editorial rules</h2>
 <ul class="small">
@@ -2877,12 +3012,13 @@ def main():
     paper_explainers = latest_by(
         load_optional_jsonl(ROOT / "research" / "data" / "paper_explainers.jsonl"), "key")
     slugs = paper_slugs(papers)
+    assessments = assess.assess_all(papers)
     project_refs = build_project_refs(claim_notes, stance_latest, evidence_rows,
                                       explainers, graph)
 
     build_dashboard()
     build_signatures(sigs)
-    build_research(papers, slugs)
+    build_research(papers, slugs, assessments)
     if graph:
         build_network_page(graph)
     digest_names = build_digests()
@@ -2898,11 +3034,11 @@ def main():
     build_resources(resources)
     build_people(people, graph, stance_latest, papers, papers_by_key, sigs)
     build_debate(claim_notes, stance_latest, graph, papers, papers_by_key, evidence_rows, slugs)
-    build_paper_pages(papers, slugs, paper_explainers, project_refs)
+    build_paper_pages(papers, slugs, paper_explainers, project_refs, assessments)
     briefing_names = build_briefings()
     build_paper_placeholder()
 
-    build_data(sigs, papers, graph, news)
+    build_data(sigs, papers, graph, news, assessments)
     built_personas = {p.get("persona") for p in paths.values() if p.get("persona") != "list"}
     build_index(sigs, papers, digest_names, graph, news,
                 claim_notes, stance_latest, briefing_names, len(people), built_personas)
