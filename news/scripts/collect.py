@@ -8,6 +8,8 @@ Sources:
   - RSS feeds (keyless fallback/complement; Google News search feeds in US
     and EU editions plus curated outlet feeds) — the pipeline still produces
     a full run without any API key
+  - Substack newsletters by featured signatories (per-publication RSS,
+    NEWSLETTER_FEEDS; 120-day lookback, labeled outlet, tier-1 boost)
 
 Every candidate must mention both an AI term and an impact term
 (title + description). Relevance score combines keyword hits, a tier-1
@@ -169,6 +171,50 @@ RSS_FEEDS = [
     ("rss:euobserver", "https://euobserver.com/rss", "eu"),
 ]
 
+# Substack newsletters written by featured signatories of the letter who post
+# on AI x economy/work/policy. id, feed url, default region, outlet label.
+# Substack has no official API; the per-publication RSS feed is the public,
+# stable access path (full text in content:encoded). Off-topic posts are
+# dropped by the same AI x impact gate as any other feed.
+NEWSLETTER_FEEDS = [
+    ("rss:substack-kinder", "https://mollykinder2.substack.com/feed", "us",
+     "Kinder Futures (Molly Kinder)"),
+    ("rss:substack-imas", "https://aleximas.substack.com/feed", "global",
+     "Ghosts of Electricity (Alex Imas)"),
+    ("rss:substack-chandar", "https://bharatchandar.substack.com/feed",
+     "global", "What's Next (Bharat Chandar)"),
+    ("rss:substack-fradkin", "https://empiricrafting.substack.com/feed",
+     "global", "Justified Posteriors (Andrey Fradkin)"),
+    ("rss:substack-gans", "https://joshuagans.substack.com/feed", "global",
+     "Joshua Gans' Newsletter"),
+    ("rss:substack-krugman", "https://paulkrugman.substack.com/feed", "us",
+     "Paul Krugman"),
+    ("rss:substack-normaltech", "https://www.normaltech.ai/feed", "global",
+     "AI as Normal Technology (Arvind Narayanan)"),
+    ("rss:substack-mahoney", "https://nealemahoney.substack.com/feed", "us",
+     "Neale Mahoney"),
+    ("rss:substack-beane", "https://www.wildworldofwork.org/feed", "global",
+     "Wild World of Work (Matt Beane)"),
+    ("rss:substack-wolfers", "https://newsletter.platypuseconomics.com/feed",
+     "us", "Platypus Economics (Justin Wolfers)"),
+    ("rss:substack-importai", "https://importai.substack.com/feed", "global",
+     "Import AI (Jack Clark)"),
+    ("rss:substack-aifutures", "https://blog.aifutures.org/feed", "global",
+     "AI Futures Project (Daniel Kokotajlo)"),
+    ("rss:substack-greatdivergence", "https://www.greatdivergence.com/feed",
+     "global", "Great Divergence (Cheryl Wu, Parker Whitfill)"),
+    ("rss:substack-hoffman", "https://reidhoffman.substack.com/feed", "us",
+     "Theory of the Game (Reid Hoffman)"),
+    ("rss:substack-jasmine", "https://jasmi.news/feed", "us",
+     "jasmi.news (Jasmine Sun)"),
+    ("rss:substack-aigovlab", "https://aigovlab.substack.com/feed", "global",
+     "AI Governance Lab (Rob Reich)"),
+]
+# Newsletters post weekly at most, so they get a longer lookback than news
+# feeds; dedup keeps re-scans idempotent (and backfills the first run).
+NEWSLETTER_DAYS = 120
+NEWSLETTER_OUTLETS = {label for _, _, _, label in NEWSLETTER_FEEDS}
+
 
 def _ssl_context():
     ca = os.environ.get("REQUESTS_CA_BUNDLE") or "/root/.ccr/ca-bundle.crt"
@@ -293,7 +339,7 @@ def score_and_enrich(rec, default_region, today):
     rec["region"] = classify_region(text, rec["outlet"], default_region)
     rec["score"] = round(
         min(ai, 3) + min(impact, 5)
-        + (3 if rec["outlet"] in TIER1_OUTLETS else 0)
+        + (3 if rec["outlet"] in TIER1_OUTLETS | NEWSLETTER_OUTLETS else 0)
         + (2 if age <= 0 else 1 if age <= 2 else 0),
         2,
     )
@@ -370,18 +416,24 @@ def collect_firecrawl(since, today):
 
 
 ATOM = "{http://www.w3.org/2005/Atom}"
+CONTENT = "{http://purl.org/rss/1.0/modules/content/}encoded"
 
 
-def parse_feed(raw):
+def parse_feed(raw, with_body=False):
     """Yield (title, url, date_raw, description, source_name) from RSS 2.0
-    or Atom."""
+    or Atom. `with_body` appends the post body (content:encoded) to the
+    description — used for newsletters, whose description is only a
+    subtitle too short for the relevance gate."""
     root = ET.fromstring(raw)
     for item in root.iter("item"):  # RSS 2.0
+        desc = item.findtext("description") or ""
+        if with_body:
+            desc += " " + TAG_RE.sub(" ", item.findtext(CONTENT) or "")
         yield (
             item.findtext("title") or "",
             item.findtext("link") or "",
             item.findtext("pubDate"),
-            item.findtext("description") or "",
+            desc,
             item.findtext("source"),
         )
     for entry in root.iter(f"{ATOM}entry"):  # Atom
@@ -400,13 +452,19 @@ def parse_feed(raw):
 
 
 def collect_rss(since, today):
+    newsletter_since = min(
+        since,
+        (date.fromisoformat(today) - timedelta(days=NEWSLETTER_DAYS)).isoformat())
+    feeds = [(fid, url, region, None, since) for fid, url, region in RSS_FEEDS]
+    feeds += [(fid, url, region, label, newsletter_since)
+              for fid, url, region, label in NEWSLETTER_FEEDS]
     out = []
-    for fid, feed_url, region in RSS_FEEDS:
+    for fid, feed_url, region, label, since in feeds:
         raw = fetch(feed_url)
         if not raw:
             continue
         try:
-            entries = list(parse_feed(raw))
+            entries = list(parse_feed(raw, with_body=label is not None))
         except ET.ParseError as e:
             print(f"  ! {fid}: parse error ({e})", file=sys.stderr)
             continue
@@ -428,7 +486,7 @@ def collect_rss(since, today):
                 "source_id": fid,
                 "title": title,
                 "url": url,
-                "outlet": outlet.lower(),
+                "outlet": label or outlet.lower(),
                 "description": clean_text(desc),
                 "date": pub,
                 "_region": region,

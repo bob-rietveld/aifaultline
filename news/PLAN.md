@@ -16,6 +16,7 @@ filterable `/news/` page on the site.
 | Firecrawl v2 news search | `FIRECRAWL_API_KEY` (already used by `scripts/scrape.py`) | Primary aggregator: 8 fixed queries geo-targeted at the US (`country: US`) and EU (`BE`/`DE`/`FR`), `sources: ["news"]`, limit 10 each ≈ **16 credits/day** (2 credits per 10 results) |
 | Google News search RSS | keyless | Aggregation workhorse: 3 US-edition (`hl=en-US&gl=US`) and 3 en-GB-edition EU query feeds, plus a `site:euractiv.com` feed |
 | Outlet RSS feeds | keyless | MIT Tech Review AI, The Verge AI, TechCrunch AI, Guardian AI, Politico EU tech, EUobserver |
+| Signatory Substack newsletters | keyless (per-publication `/feed`) | `NEWSLETTER_FEEDS`: 16 newsletters by featured signatories who write on AI × economy/work/policy (Kinder, Imas, Chandar, Fradkin, Gans, Krugman, Narayanan, Mahoney, Beane, Wolfers, Clark, Kokotajlo, Wu/Whitfill, Hoffman, Sun, Reich) |
 
 Without `FIRECRAWL_API_KEY` the collector prints a notice and runs RSS-only —
 the pipeline (and the freshness check) never depends on paid credits.
@@ -147,3 +148,25 @@ python3 news/scripts/digest.py             # digest + news/README.md
 - Google News item titles carry an `" - Outlet"` suffix (stripped; outlet
   taken from the `<source>` element) and descriptions duplicate the title —
   summaries matter for the digest to read well.
+
+## Substack newsletters (2026-10-18)
+
+- **Substack has no official public API.** The per-publication RSS feed
+  (`<pub>.substack.com/feed`, or `<custom-domain>/feed`) is the stable,
+  intended access path and carries the full post body in `content:encoded`.
+  Unofficial JSON endpoints exist (`<pub>/api/v1/archive`,
+  `substack.com/api/v1/top/search?query=…`) but are undocumented and
+  discouraged for automation; they were used once, by hand, to build the
+  shortlist (featured signatories → Substack profiles → publications with
+  recent AI × economy posts) and are not called by the collector.
+- Newsletter descriptions are only a subtitle, so the gate also sees the
+  start of the post body (`parse_feed(..., with_body=True)`).
+- 120-day lookback (`NEWSLETTER_DAYS`): newsletters post weekly at most, and
+  URL/title dedup keeps the re-scan idempotent. The first run backfills.
+- Outlet is the newsletter's label ("Kinder Futures (Molly Kinder)"), and
+  newsletters get the tier-1 score boost (`NEWSLETTER_OUTLETS`). `source`
+  stays `rss`; `source_id` is `rss:substack-<slug>`.
+- Dropped from the shortlist: broad commentary feeds whose posts mention AI
+  only in passing and slipped the gate (Niall Ferguson's Time Machine), and
+  signatory publications with no posts. To add one, append to
+  `NEWSLETTER_FEEDS` after checking its archive is on topic.
