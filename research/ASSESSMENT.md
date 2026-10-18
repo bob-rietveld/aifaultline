@@ -2,34 +2,34 @@
 
 _Generated 2026-10-18 by `research/scripts/assess.py` — do not edit by hand._
 
-444 papers assessed; 5 carry an AI appraisal (`research/data/paper_appraisals.jsonl`), the rest are rule-based.
+457 papers assessed; 10 carry an AI appraisal (`research/data/paper_appraisals.jsonl`), the rest are rule-based.
 See the model description in `research/PLAN.md` (Decision models).
 
-**Publish gate:** 295 papers published to the site and digests, 149 held back (low priority, or no abstract to assess). Held papers stay in the store and are re-evaluated every run.
+**Publish gate:** 303 papers published to the site and digests, 154 held back (low priority, or no abstract to assess). Held papers stay in the store and are re-evaluated every run.
 
 ## Decisions
 
 | Decision | Papers | Meaning |
 |---|---:|---|
-| Core evidence | 22 | Strong design and directly useful for the debate — lead with it. |
-| Supporting evidence | 83 | Sound enough and relevant — use alongside core studies. |
-| Use with caution | 81 | Relevant to the debate, but the design carries limited weight — cite with its caveats. |
-| Background | 107 | Solid but only loosely tied to the debate — context, not evidence for a claim. |
-| Low priority | 133 | Weak fit and limited design weight — kept in the collection, not surfaced. |
+| Core evidence | 23 | Strong design and directly useful for the debate — lead with it. |
+| Supporting evidence | 84 | Sound enough and relevant — use alongside core studies. |
+| Use with caution | 83 | Relevant to the debate, but the design carries limited weight — cite with its caveats. |
+| Background | 111 | Solid but only loosely tied to the debate — context, not evidence for a claim. |
+| Low priority | 138 | Weak fit and limited design weight — kept in the collection, not surfaced. |
 | Needs review | 18 | No abstract in the store — the model has too little to assess. |
 
 ## Calibration against the core benchmark
 
-16 hand-picked core papers (`research/references/*.json` marked `"benchmark": "core"`) are always decided core. The model reaches core on its own for **3 of 16**; the rest show where the rubric and the benchmark disagree.
+16 hand-picked core papers (`research/references/*.json` marked `"benchmark": "core"`) are always decided core. The model reaches core on its own for **2 of 16**; the rest show where the rubric and the benchmark disagree.
 
 | Paper | Design | Validity | Usefulness | Model decision |
 |---|---|---:|---:|---|
 | The simple macroeconomics of AI | Simulation, projection or exposure model | 75 | 98 | core |
 | Miracle or Myth? Assessing the macroeconomic productivity gains from Artificial Intelligence | Simulation, projection or exposure model | 73 | 80 | core |
-| Macroeconomic productivity gains from Artificial Intelligence in G7 economies | Simulation, projection or exposure model | 70 | 82 | core |
 | AI and Growth: Where Do We Stand? | Simulation, projection or exposure model | 66 | 88 | supporting |
 | The Past, Present and Future of European Productivity | Simulation, projection or exposure model | 66 | 52 | supporting |
 | GATE: An Integrated Assessment Model for AI Automation | Simulation, projection or exposure model | 65 | 56 | supporting |
+| Macroeconomic productivity gains from Artificial Intelligence in G7 economies | Simulation, projection or exposure model | 62 | 82 | supporting |
 | Machines of Mind: The Case for an AI-Powered Productivity Boom | Simulation, projection or exposure model | 52 | 75 | supporting |
 | AI and Productivity in Europe | Simulation, projection or exposure model | 52 | 38 | background |
 | The Projected Impact of Generative AI on Future Productivity Growth | Simulation, projection or exposure model | 52 | 70 | supporting |
@@ -45,24 +45,26 @@ See the model description in `research/PLAN.md` (Decision models).
 
 | Design | Papers |
 |---|---:|
-| Randomized controlled trial | 11 |
-| Quasi-experiment (DiD, IV, RDD, natural experiment) | 13 |
-| Experiment (randomization not stated) | 32 |
+| Randomized controlled trial | 12 |
+| Quasi-experiment (DiD, IV, RDD, natural experiment) | 14 |
+| Experiment (randomization not stated) | 31 |
 | Meta-analysis / systematic review | 8 |
-| Observational study (panel or large-sample data) | 40 |
-| Simulation, projection or exposure model | 72 |
+| Observational study (panel or large-sample data) | 43 |
+| Simulation, projection or exposure model | 74 |
 | Survey / cross-sectional | 19 |
 | Qualitative / case study | 21 |
-| Theory / formal model | 24 |
+| Theory / formal model | 26 |
 | Narrative review | 10 |
 | Dataset, index or tool | 1 |
-| Commentary / policy discussion | 193 |
+| Commentary / policy discussion | 198 |
 
 ## Held back (top 25 by usefulness)
 
 | Paper | Design | Validity | Usefulness | Basis |
 |---|---|---:|---:|---|
 | [ARTIFICIAL INTELLIGENCE ADOPTION, LABOR MARKET RESTRUCTURING, WORKFORCE SKILL TRANSFORMATION, AND PRODUCTIVITY GROWTH IN THE ERA OF THE GLOBAL DIGITAL ECONOMY](https://doi.org/10.62441/actainnovations.v60i.735) | Commentary / policy discussion | 42 | 62 | rules |
+| [Designing marketing strategies based on a dual-method analysis of consumer attitudes toward generative AI](https://doi.org/10.1007/s44163-026-01382-1) | Observational study (panel or large-sample data) | 42 | 44 | rules+appraisal |
+| [CentaurBench: Benchmarking LLM Capabilities on Augmenting vs. Automating Real-World Work Tasks](https://www.nber.org/papers/w35663) | Commentary / policy discussion | 44 | 42 | rules |
 | [Economic Incentives, Artificial Intelligence, and Labor Productivity](https://doi.org/10.1257/rct.18654) | Commentary / policy discussion | 22 | 40 | rules |
 | [Enhancing Soil Productivity and Health and Crop Yield with Artificial Intelligence](https://doi.org/10.1201/9781003715726-3) | Commentary / policy discussion | 22 | 40 | rules |
 | [Diffusion-Adjusted Economic Triage of Artificial Intelligence Research for Emerging-Market Productivity](https://doi.org/10.5281/zenodo.21135804) | Commentary / policy discussion | 30 | 40 | rules |
@@ -85,20 +87,19 @@ See the model description in `research/PLAN.md` (Decision models).
 | [Doom Researching: A Conceptual Framework for Repetitive AI-Assisted Information Seeking, Cognitive Offloading, and the Illusion of Knowing](https://arxiv.org/abs/2607.02723v1) | Commentary / policy discussion | 34 | 40 | rules |
 | [Towards an Agent-First Web: Redesigning the Web for AI Agents](https://arxiv.org/abs/2606.19116v1) | Commentary / policy discussion | 34 | 40 | rules |
 | [Writing Code vs. Shipping Code: Productivity Effects Across Generations of AI Coding Tools](https://www.nber.org/papers/w35275) | Commentary / policy discussion | 44 | 40 | rules |
-| [How workers are unlocking new ways of working](https://openai.com/index/unlocking-new-ways-of-working) | Commentary / policy discussion | 34 | 40 | rules |
-| [OpenAI joins PORTS-Pike project](https://openai.com/index/openai-joins-ports-pike-project) | Commentary / policy discussion | 34 | 40 | rules |
 
-## Core evidence (top 22)
+## Core evidence (top 23)
 
 | Paper | Design | Validity | Usefulness | Basis |
 |---|---|---:|---:|---|
+| [Generative AI at Work](https://doi.org/10.1093/qje/qjae044) | Quasi-experiment (DiD, IV, RDD, natural experiment) | 86 | 100 | rules+appraisal |
 | [The simple macroeconomics of AI](https://doi.org/10.1093/epolic/eiae042) | Simulation, projection or exposure model | 75 | 98 | rules+appraisal+benchmark |
-| [Experimental evidence on the productivity effects of generative artificial intelligence](https://doi.org/10.1126/science.adh2586) | Randomized controlled trial | 97 | 97 | rules |
+| [Experimental evidence on the productivity effects of generative artificial intelligence](https://doi.org/10.1126/science.adh2586) | Randomized controlled trial | 87 | 97 | rules+appraisal |
 | [The Productivity J-Curve: How Intangibles Complement General Purpose Technologies](https://doi.org/10.1257/mac.20180386) | Theory / formal model | 75 | 95 | rules+appraisal |
 | [AI and Growth: Where Do We Stand?](https://www.frbsf.org/wp-content/uploads/AI-and-Growth-Aghion-Bunel.pdf) | Simulation, projection or exposure model | 66 | 88 | rules+benchmark |
 | [The Shift to Agentic AI: Evidence from Codex](https://arxiv.org/abs/2606.26959v1) | Quasi-experiment (DiD, IV, RDD, natural experiment) | 71 | 84 | rules |
 | [THE ASYMMETRIC IMPACT OF GENERATIVE ARTIFICIAL INTELLIGENCE ON THE RETURNS TO COGNITIVE LABOR: A QUASI-EXPERIMENTAL STUDY OF HIGH-SKILLED FREELANCE MARKETS](https://doi.org/10.34218/ijeco_03_01_003) | Quasi-experiment (DiD, IV, RDD, natural experiment) | 75 | 82 | rules |
-| [Macroeconomic productivity gains from Artificial Intelligence in G7 economies](https://doi.org/10.1787/a5319ab5-en) | Simulation, projection or exposure model | 70 | 82 | rules+benchmark |
+| [Macroeconomic productivity gains from Artificial Intelligence in G7 economies](https://doi.org/10.1787/a5319ab5-en) | Simulation, projection or exposure model | 62 | 82 | rules+appraisal+benchmark |
 | [Miracle or Myth? Assessing the macroeconomic productivity gains from Artificial Intelligence](https://doi.org/10.1787/b524a072-en) | Simulation, projection or exposure model | 73 | 80 | rules+benchmark |
 | [Machines of Mind: The Case for an AI-Powered Productivity Boom](https://www.brookings.edu/articles/machines-of-mind-the-case-for-an-ai-powered-productivity-boom/) | Simulation, projection or exposure model | 52 | 75 | rules+benchmark |
 | [The Impact of Artificial Intelligence as a General-Purpose Technology on Economic Growth and Structural Transformation: An Innovation Ecosystem Perspective](https://doi.org/10.3390/economies14070239) | Meta-analysis / systematic review | 72 | 72 | rules |

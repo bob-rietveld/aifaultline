@@ -5,19 +5,20 @@ Daily-updated collection of academic papers on the impact of AI on the
 researchers who signed [wemustactnow.ai](https://wemustactnow.ai)
 (see [`seeds.json`](seeds.json)).
 
-**370 papers** · sources: arxiv (145), manual (2), nber (14), openalex (209) · 20 by tracked authors
+**457 papers** · sources: arxiv (146), lab (61), manual (10), nber (26), openalex (214) · 31 by tracked authors
 
 | Theme | Papers |
 |---|---|
-| Productivity & Firms | 104 |
-| Labor & Work | 120 |
-| Growth & Macro | 32 |
-| Policy & Governance | 83 |
+| Productivity & Firms | 132 |
+| Labor & Work | 155 |
+| Growth & Macro | 39 |
+| Policy & Governance | 89 |
 | Inequality & Society | 13 |
-| Other | 18 |
+| Other | 29 |
 
 ## Recent digests
 
+- [2026-10-18](digests/2026-10-18.md)
 - [2026-07-20](digests/2026-07-20.md)
 - [2026-07-17](digests/2026-07-17.md)
 - [2026-07-16](digests/2026-07-16.md)
@@ -69,10 +70,10 @@ Arul Murugan, Tomás Aguirre, **Abhishek Nagaraj**, Rishi Bommasani · *arXiv (C
 
 > The authors build a national AI exposure metric spanning 141 countries by combining occupation-level exposure scores with international employment data, finding high-income countries far more exposed than low-income ones (Europe/Central Asia 50% more exposed than Sub-Saharan Africa) and women more exposed than men in 91% of countries due to concentration in white-collar and sales work. They also introduce an indirect-exposure channel via remittances — Tajikistan's below-average direct exposure becomes above-average once its 37%-of-GDP dependence on Russian remittances is accounted for. This matters because it shows AI labor-market policy calibrated to US/European evidence will misfire elsewhere, and it validates the metric against Anthropic, Microsoft, and OpenAI adoption data.
 
-#### [AI Adoption in S&P 500 Firms](https://arxiv.org/abs/2607.08920v1)
-Yang Yu, Martin Fleming, Lucy Hampton, Christophe Combemale, **Neil Thompson** · *arXiv* · 2026-07-09
+#### [What Work Does Generative AI Do?](https://www.nber.org/papers/w35677)
+Alexander Bick, Adam Blandin, **David J. Deming**, Tyler R. Schumacher · *NBER Working Papers* · August 2026
 
-> Using SEC 10-K filings — where misleading statements are legally prohibited — as a hype-resistant measure, the authors find 11% of S&P 500 firms had AI deeply integrated into business processes in 2025 (plus 10% using it in production/delivery), up more than fourfold from 5% in 2022, with tech firms accounting for two-thirds of deep adoption. Profitability follows a J-curve across adoption stages, but capex and productivity show no differences, feeding directly into the Solow-paradox debate: even among bellwether firms, deep AI integration has yet to show up in measured productivity.
+> Using a nationally representative survey that links generative AI use to detailed occupations and tasks, the authors build the first task-level indexes of genAI adoption. They show these adoption measures can sharpen analyses of genAI's labor-market impact, and that standard exposure scores explain only part of actual use.
 
 ## How it works
 
