@@ -45,7 +45,7 @@ _spec = importlib.util.spec_from_file_location(
 news_assess = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(news_assess)
 sys.path.insert(0, str(ROOT / "network" / "scripts"))
-import graph_stats  # noqa: E402  (fallback when graph.json predates its stats)
+import graph_stats  # noqa: E402  (network statistics, recomputed every build)
 
 esc = html.escape
 
@@ -2843,7 +2843,7 @@ def main():
     news = [a for a in news if a.get("key") in news_published]
     graph_path = ROOT / "network" / "graph.json"
     graph = json.loads(graph_path.read_text(encoding="utf-8")) if graph_path.exists() else None
-    if graph and "netstats" not in graph:  # graph.json from before graph_stats.py
+    if graph:  # recompute every build (<1 s) so the stats always match the graph
         per_node, graph["netstats"] = graph_stats.compute(graph["nodes"], graph["links"])
         for n in graph["nodes"]:
             n.update(per_node[n["id"]])

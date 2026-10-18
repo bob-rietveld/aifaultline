@@ -22,3 +22,5 @@ jobs:
       - uses: actions/checkout@v4
       - name: Check both databases were updated recently
         run: python3 site/check_freshness.py
+      - name: Check the network statistics (deterministic, connected clusters)
+        run: python3 network/scripts/graph_stats.py --check

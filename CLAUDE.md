@@ -192,8 +192,15 @@ python3 network/scripts/build_network.py            # → authors.jsonl + coauth
 python3 network/scripts/build_network.py --pending-stances  # authors needing stances (JSON)
 # → classify stances (claim/stance/confidence/rationale/evidence), then:
 python3 network/scripts/merge_stances.py <stances.json>
-python3 network/scripts/export_graph.py             # → network/graph.json
+python3 network/scripts/export_graph.py             # → network/graph.json (+ network stats,
+                                                    #   + a row in netstats_history.csv)
+python3 network/scripts/graph_stats.py --check      # must print "ok" before committing
 ```
+
+The network statistics (PageRank, betweenness, steps from the centre, Leiden
+clusters) are recomputed by `export_graph.py` every week and again by
+`site/build.py` on every build, so the site always matches the current
+graph; `data-freshness.yml` runs the `--check` daily.
 
 Stance quota: ~15/week, prioritizing profile targets, top-degree nodes, and
 authors of macro-projection papers (documented disagreement is likeliest
@@ -263,6 +270,7 @@ design, so a staleness alarm would only be noise. The same holds for
 | `network/data/works.jsonl` | seed authors' OpenAlex back-catalog (edge evidence, append-only) |
 | `network/data/stances.jsonl` | (author, claim) stances with evidence, dated (append-only) |
 | `network/data/people.jsonl` | researcher profiles: role, bio, links, sources (append-only, feeds `/authors/<id>/`) |
+| `network/data/netstats_history.csv` | one row per network export: size, main web, average steps, centre, clusters, modularity (derived, tracks change over time) |
 | `network/graph.json` | exported graph consumed by `/authors/network/`, incl. per-node network stats + `netstats` (generated) |
 | `content/PLAN.md` | editorial layer plan (schemas, enums, editorial rules, quotas) |
 | `content/letter.md` | the letter's verbatim text + labeled AI summary (feeds `/about/`) |

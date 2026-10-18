@@ -108,6 +108,7 @@ def main():
     }
     OUT.write_text(json.dumps(graph, ensure_ascii=False, separators=(",", ":")),
                    encoding="utf-8")
+    graph_stats.append_history(graph["generated"], len(out_nodes), len(out_edges), netstats)
     kb = OUT.stat().st_size / 1024
     print(f"graph.json: {len(out_nodes)} nodes, {len(out_edges)} edges, "
           f"stances for {n_with_stances} authors, "

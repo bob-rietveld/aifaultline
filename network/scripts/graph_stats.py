@@ -23,13 +23,18 @@ Communities use the Leiden algorithm (Traag, Waltman & van Eck 2019,
 modularity with resolution 1.0, best of SEEDS fixed seeds, so the result is
 reproducible run to run on the same graph.
 
-  python3 network/scripts/graph_stats.py      # print a summary
+  python3 network/scripts/graph_stats.py          # print a summary
+  python3 network/scripts/graph_stats.py --check  # sanity checks (CI, scheduled runs)
+
+export_graph.py also appends one row per run to network/data/netstats_history.csv.
 """
+import csv
 import json
 import math
 import random
 from collections import defaultdict, deque
 from pathlib import Path
+import sys
 
 DAMPING = 0.85
 RESOLUTION = 1.0
@@ -362,8 +367,59 @@ def compute(nodes, links):
     return per_node, netstats
 
 
+HISTORY = Path(__file__).resolve().parent.parent / "data" / "netstats_history.csv"
+HISTORY_FIELDS = ["date", "nodes", "edges", "components", "giant", "isolated",
+                  "avg_steps", "diameter", "centre", "max_steps", "clusters", "modularity"]
+
+
+def append_history(day, n_nodes, n_edges, ns):
+    """One row per export, so the network's shape can be compared over time.
+    Re-running on the same day replaces that day's row."""
+    row = {"date": day, "nodes": n_nodes, "edges": n_edges,
+           **{k: ns[k] for k in HISTORY_FIELDS if k in ns and k != "clusters"},
+           "clusters": len(ns["clusters"])}
+    rows = []
+    if HISTORY.exists():
+        with HISTORY.open(encoding="utf-8", newline="") as f:
+            rows = [r for r in csv.DictReader(f) if r["date"] != day]
+    rows.append(row)
+    with HISTORY.open("w", encoding="utf-8", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=HISTORY_FIELDS)
+        w.writeheader()
+        w.writerows(rows)
+
+
+def check(nodes, links):
+    """Sanity checks for the scheduled runs and CI: every node gets stats,
+    two runs give identical results, and every cluster is connected (the
+    Leiden guarantee). Returns a list of problems (empty = fine)."""
+    problems = []
+    per, ns = compute(nodes, links)
+    per2, ns2 = compute(nodes, links)
+    if (per, ns) != (per2, ns2):
+        problems.append("results differ between two runs on the same graph")
+    missing = [n["id"] for n in nodes if n["id"] not in per]
+    if missing:
+        problems.append(f"{len(missing)} nodes without stats, e.g. {missing[:3]}")
+    adj = adjacency([n["id"] for n in nodes], links)
+    for c in ns["clusters"]:
+        members = {v for v, m in per.items() if m["cluster"] == c["id"]}
+        sub = {v: {u: w for u, w in adj[v].items() if u in members} for v in members}
+        if len(components(sub)) > 1:
+            problems.append(f"cluster {c['id']} is not connected")
+    if nodes and links and not ns["clusters"]:
+        problems.append("no clusters found")
+    return problems
+
+
 def main():
     g = json.loads((Path(__file__).resolve().parent.parent / "graph.json").read_text(encoding="utf-8"))
+    if "--check" in sys.argv:
+        problems = check(g["nodes"], g["links"])
+        for p in problems:
+            print("FAIL:", p)
+        print("network stats check:", "failed" if problems else "ok")
+        sys.exit(1 if problems else 0)
     per, ns = compute(g["nodes"], g["links"])
     names = {n["id"]: n["name"] for n in g["nodes"]}
     print({k: v for k, v in ns.items() if k != "clusters"})
