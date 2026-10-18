@@ -118,8 +118,10 @@ python3 scripts/scrape.py                 # fetch + dedupe → data/signatures.j
 python3 scripts/scrape.py --pending       # unclassified entries (JSON)
 # → classify {id, category, country}, then:
 python3 scripts/merge_classifications.py <classifications.json ...>
-python3 scripts/report.py                 # → report/README.md + report/index.html
 ```
+
+(`scripts/report.py` still regenerates `report/`, but the dashboard is no
+longer on the site, so the routine skips it.)
 
 Research:
 
@@ -191,16 +193,18 @@ Stance quota: ~15/week, prioritizing profile targets, top-degree nodes, and
 authors of macro-projection papers (documented disagreement is likeliest
 there).
 
-Editorial content (daily, small; see `content/PLAN.md`):
+Claim notes (roughly biweekly; see `content/PLAN.md`):
 
 ```bash
-python3 content/scripts/pending.py --type glossary   # (or explainer|path|claim_note) gaps (JSON)
+python3 content/scripts/pending.py --type claim_note  # claims due a refresh (JSON)
 # → write the records (evidence-cited, markdown subset only), then:
-python3 content/scripts/merge_content.py --type glossary <records.json>
+python3 content/scripts/merge_content.py --type claim_note <records.json>
 ```
 
-Quota: ≤3 glossary terms or 1 explainer per daily run; claim notes refreshed
-roughly biweekly.
+Glossary terms, explainers, learning paths, and the weekly briefing are no
+longer written: the site doesn't show them (see "The public site is
+deliberately small" above). Their scripts and stores stay, so they can be
+restarted if a section comes back.
 
 Profiles (weekly, after the network run; see `network/PLAN.md`):
 
@@ -208,14 +212,6 @@ Profiles (weekly, after the network run; see `network/PLAN.md`):
 python3 network/scripts/pending_bios.py --limit 8   # top unprofiled authors (JSON)
 # → write documented-facts-only bios with sources, then:
 python3 network/scripts/merge_bios.py <bios.json>   # → network/data/people.jsonl
-```
-
-Weekly briefing (Mondays; see `briefing/PLAN.md`):
-
-```bash
-python3 briefing/scripts/build_briefing.py --pending  # assemble week + pending lede (JSON)
-# → write ~250-word neutral lede + ≤3 picks, then:
-python3 briefing/scripts/merge_briefing.py <lede.json>  # fills briefing/briefings/YYYY-WW.md
 ```
 
 Site (CI does this on push; locally for preview):
@@ -233,8 +229,7 @@ Pages deploys from `main`.
 and fails (red badge + owner notification) if `data/history.csv` or
 `research/data/papers.jsonl` is > 2 days stale, `news/data/articles.jsonl`
 is > 3 days stale, or `network/graph.json` is
-> 9 days stale (weekly rebuild). Claim notes (> 16 days) and the weekly
-briefing (> 9 days) are also checked, but only warn until their stores exist.
+> 9 days stale (weekly rebuild). Claim notes (> 16 days) are also checked.
 If you add a new pipeline with a data artifact, add its freshness check
 there. (Deliberate exception: `research/data/paper_explainers.jsonl` has no
 freshness check — it is optional enrichment with a permanent backlog by
