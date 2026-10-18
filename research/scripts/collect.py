@@ -6,6 +6,10 @@ Sources:
   - OpenAlex works search (journals, working papers, preprints — broadest net)
   - arXiv (econ.GN, q-fin.EC, cs.CY + keyword queries — freshest preprints)
   - NBER working papers (where many seed economists publish first)
+  - AI labs' own economic research (OpenAI, Anthropic, Google DeepMind,
+    Microsoft Research, METR, Epoch AI) via their RSS/Atom feeds or
+    sitemap; only items on economic outcomes (work, jobs, productivity,
+    growth…) are kept, customer stories are skipped (source "lab")
 
 Every candidate must mention both an AI term and an economics term
 (title + abstract). Relevance score combines keyword hits, seed-author and
@@ -15,6 +19,7 @@ wemustactnow.ai signatories), and citations.
 Usage:
   python3 research/scripts/collect.py            # default 4-day window (daily run)
   python3 research/scripts/collect.py --days 60  # backfill
+  python3 research/scripts/collect.py --days 730 --sources labs  # one source
   python3 research/scripts/collect.py --pending  # print papers with no summary (JSON)
   python3 research/scripts/collect.py --pending-explainers  # papers with no
       structured explainer (JSON), prioritized by likelihood of being read:
@@ -29,7 +34,9 @@ other enrichments are preserved).
 """
 import argparse
 import csv
+import gzip
 import hashlib
+import html
 import json
 import math
 import re
@@ -41,6 +48,7 @@ import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 from datetime import date, timedelta
+from email.utils import parsedate_to_datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent.parent
@@ -356,6 +364,160 @@ def collect_nber(since, until):
     return out
 
 
+# AI labs' economic research. Feeds carry everything a lab publishes, so
+# items must name an economic outcome (LAB_ECON_RE, stricter than
+# ECON_TERMS, which would admit every policy or governance post) and are
+# skipped when they read as customer stories, product news or corporate announcements.
+LAB_FEEDS = [
+    # (lab, feed url, categories to keep or None for all)
+    ("OpenAI", "https://openai.com/news/rss.xml",
+     {"research", "publication", "global affairs", "intelligence age",
+      "economic research", "company"}),
+    ("Google DeepMind", "https://deepmind.google/blog/rss.xml", None),
+    ("Microsoft Research", "https://www.microsoft.com/en-us/research/feed/", None),
+    ("METR", "https://metr.org/feed.xml", None),
+    ("Epoch AI", "https://epoch.ai/atom.xml", None),
+]
+ANTHROPIC_SITEMAP = "https://www.anthropic.com/sitemap.xml"
+ANTHROPIC_SLUG_RE = re.compile(
+    r"/(research|news)/[^<]*(econom|labou?r|jobs?|work|productiv|wage|employ|"
+    r"occupation|81k)", re.I)
+LAB_ECON_RE = re.compile(
+    r"\b(econom\w*|labou?r( market)?s?|jobs?|productivity|wages?|employment|"
+    r"unemployment|gdp|workforce|occupations?|income|inequality|"
+    r"growth rates?|economic growth)\b", re.I)
+CORPORATE_RE = re.compile(
+    r"\b(with|using) (codex|chatgpt|gpt[-‑]?\S*|claude|gemini|copilot|openai)\b|"
+    r"\b(brings?|partners? with|partnership|collaborat\w*|customers?|webinar|"
+    r"academy|team up|helps|launch(es)?|announc\w*|stargate|datacenters?|"
+    r"infrastructure|supply chain|foundation|fund|students|community|"
+    r"(openai|anthropic|claude) for \w+)\b", re.I)
+
+
+def _strip_html(s):
+    s = html.unescape(re.sub(r"<[^>]+>", " ", s or ""))
+    return re.sub(r"\s+", " ", s).strip()
+
+
+def _page_text(page):
+    """Leading body paragraphs of an article page (skips nav/layout <p>s)."""
+    paras = [_strip_html(p) for p in re.findall(r"<p[^>]*>(.*?)</p>", page, re.S)
+             if not re.search(r"<(div|nav|button|h\d)\b", p)]
+    return " ".join(p for p in paras if len(p) > 80)[:2000]
+
+
+def _fetch_text(url):
+    """Like fetch(), but tolerates gzip bodies sent without negotiation."""
+    try:
+        req = urllib.request.Request(url, headers=UA)
+        with urllib.request.urlopen(req, timeout=60) as r:
+            data = r.read()
+    except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError) as e:
+        print(f"  ! fetch failed ({e}): {url[:120]}", file=sys.stderr)
+        return None
+    if data[:2] == b"\x1f\x8b":
+        data = gzip.decompress(data)
+    return data.decode("utf-8", "replace")
+
+
+def _iso(d):
+    if not d:
+        return ""
+    if re.match(r"\d{4}-\d{2}-\d{2}", d):
+        return d[:10]
+    try:
+        return parsedate_to_datetime(d).date().isoformat()
+    except (TypeError, ValueError):
+        return ""
+
+
+def _lab_record(lab, title, url, text, pub):
+    return {
+        "source": "lab",
+        "source_id": url,
+        "doi": None,
+        "title": title,
+        "authors": [],
+        "abstract": text[:2000],
+        "date": pub,
+        "venue": f"{lab} (AI lab research)",
+        "url": url,
+        "cited_by": 0,
+        "open_access": True,
+        "lab": lab,
+    }
+
+
+def _lab_keep(title, text):
+    blob = f"{title} {text[:600]}"
+    return bool(LAB_ECON_RE.search(blob)) and not CORPORATE_RE.search(title)
+
+
+def collect_labs(since, until, known_urls=()):
+    out = []
+    atom = "{http://www.w3.org/2005/Atom}"
+    for lab, feed, cats in LAB_FEEDS:
+        raw = _fetch_text(feed)
+        if not raw:
+            continue
+        try:
+            root = ET.fromstring(raw)
+        except ET.ParseError:
+            print(f"  ! {lab}: feed not parseable", file=sys.stderr)
+            continue
+        n = 0
+        for it in root.iter():
+            tag = it.tag.replace(atom, "")
+            if tag not in ("item", "entry"):
+                continue
+            get = lambda name: (it.findtext(name) or it.findtext(atom + name) or "")
+            title = _strip_html(get("title"))
+            link = get("link").strip()
+            if not link:
+                el = it.find(atom + "link")
+                link = el.get("href", "") if el is not None else ""
+            pub = _iso(get("pubDate") or get("published") or get("updated"))
+            if not (title and link and since <= pub <= until):
+                continue
+            cat_terms = {(c.text or c.get("term") or "").strip().lower()
+                         for c in it.findall("category") + it.findall(atom + "category")}
+            if cats is not None and not (cat_terms & cats):
+                continue
+            body = (get("description") or get("summary")
+                    or get("{http://purl.org/rss/1.0/modules/content/}encoded"))
+            text = _strip_html(body)
+            if not _lab_keep(title, text):
+                continue
+            out.append(_lab_record(lab, title, link, text, pub))
+            n += 1
+        print(f"  {lab}: {n} economic items in window")
+        time.sleep(1)
+
+    # Anthropic publishes no feed: walk the sitemap, open only research/news
+    # pages whose slug points at economics and that are not yet stored.
+    raw = _fetch_text(ANTHROPIC_SITEMAP)
+    n = 0
+    for url in re.findall(r"<loc>([^<]+)</loc>", raw or ""):
+        if not ANTHROPIC_SLUG_RE.search(url) or url in known_urls:
+            continue
+        page = _fetch_text(url)
+        if not page:
+            continue
+        meta = lambda prop: (re.search(
+            r'<meta[^>]+(?:property|name)="%s"[^>]+content="([^"]*)"' % prop, page)
+            or [None, ""])[1]
+        title = _strip_html(meta("og:title"))
+        text = (_page_text(page)
+                or _strip_html(meta("og:description") or meta("description")))
+        pub = _iso(meta("article:published_time"))
+        if title and since <= pub <= until and _lab_keep(title, text):
+            out.append(_lab_record("Anthropic", title, url, text, pub))
+            n += 1
+        time.sleep(0.5)
+    print(f"  Anthropic: {n} economic items in window")
+    return out
+
+
 # ---------------- main ----------------
 
 def title_key(title):
@@ -412,6 +574,8 @@ def main():
                     help="print top unsummarized papers as JSON and exit")
     ap.add_argument("--pending-explainers", action="store_true",
                     help="print papers lacking a structured explainer as JSON and exit")
+    ap.add_argument("--sources", default="openalex,arxiv,nber,labs",
+                    help="comma-separated sources to collect (default: all)")
     ap.add_argument("--limit", type=int, default=None,
                     help="max papers listed (default 25 for --pending, "
                          "5 for --pending-explainers)")
@@ -444,10 +608,15 @@ def main():
     today = date.today().isoformat()
     since = (date.today() - timedelta(days=args.days)).isoformat()
 
+    known_urls = {r.get("url") for r in store.values()}
+    wanted = set(args.sources.split(","))
     candidates = []
     for name, fn in [("openalex", collect_openalex),
                      ("arxiv", collect_arxiv),
-                     ("nber", collect_nber)]:
+                     ("nber", collect_nber),
+                     ("labs", lambda a, b: collect_labs(a, b, known_urls))]:
+        if name not in wanted:
+            continue
         got = fn(since, today)
         print(f"{name}: {len(got)} candidates")
         candidates.extend(got)
@@ -462,8 +631,11 @@ def main():
             tkey = title_key(rec["title"])
             if key in store or tkey in titles:
                 continue
-            rec = score_and_enrich(rec, seed_authors, seed_insts)
-            if rec is None or rec["score"] < 3:
+            # lab items are AI by definition and already passed the stricter
+            # LAB_ECON_RE gate, so the keyword gate and score floor don't apply
+            lab = rec["source"] == "lab"
+            rec = score_and_enrich(rec, seed_authors, seed_insts, force=lab)
+            if rec is None or (rec["score"] < 3 and not lab):
                 continue
             rec["key"] = key
             rec["collected"] = today

@@ -8,6 +8,9 @@ Writes:
   news/README.md              — database index: totals, breakdowns,
                                 digest archive links
 
+Only articles that pass the publish gate (assess.py: search → evaluate →
+publish) are listed; the digest notes how many new articles were held back.
+
 Usage:
   python3 news/scripts/digest.py                # digest for today
   python3 news/scripts/digest.py --date 2026-07-16
@@ -16,6 +19,8 @@ import argparse
 import json
 from datetime import date
 from pathlib import Path
+
+from assess import published_keys
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 STORE = ROOT / "news" / "data" / "articles.jsonl"
@@ -56,22 +61,26 @@ def region_counts(recs):
     return counts
 
 
-def write_digest(recs, day):
-    todays = [r for r in recs if r.get("collected") == day]
+def write_digest(recs, day, published):
+    collected = [r for r in recs if r.get("collected") == day]
+    todays = [r for r in collected if r["key"] in published]
+    held = len(collected) - len(todays)
     todays.sort(key=lambda r: -r["score"])
     DIGESTS.mkdir(parents=True, exist_ok=True)
     path = DIGESTS / f"{day}.md"
 
     out = [f"# AI economy & society news digest — {day}", ""]
     if not todays:
-        out += ["No new articles collected today.", ""]
+        out += ["No new articles collected today." if not held else
+                f"No new articles passed the evaluation today ({held} held back).", ""]
         path.write_text("\n".join(out))
         return path, 0
 
     rc = region_counts(todays)
     out += [
         f"**{len(todays)} new articles** — "
-        f"{rc['us']} US · {rc['eu']} EU · {rc['global']} global.",
+        f"{rc['us']} US · {rc['eu']} EU · {rc['global']} global."
+        + (f" {held} more were held back by the evaluation." if held else ""),
         "",
     ]
 
@@ -139,7 +148,7 @@ def main():
     ap.add_argument("--date", default=date.today().isoformat())
     args = ap.parse_args()
     recs = load()
-    path, n = write_digest(recs, args.date)
+    path, n = write_digest(recs, args.date, published_keys(recs))
     write_index(recs)
     print(f"Wrote {path} ({n} articles) and {INDEX}")
 

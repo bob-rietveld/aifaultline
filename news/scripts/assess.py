@@ -1,0 +1,188 @@
+#!/usr/bin/env python3
+"""Decision model for news articles: publish or hold (search → evaluate → publish).
+
+The news counterpart of research/scripts/assess.py. Articles are judged from
+what the store holds (title, description, outlet, AI summary) on four
+transparent criteria, each rated 0-1 with a plain-language reason:
+
+  relevance (35) — distinct economic-outcome terms (jobs, wages, GDP, prices,
+                   productivity, regulation…) on top of the collector topic;
+                   topic "Other" halves it
+  source    (30) — outlet class: institutional (central banks, statistical
+                   offices, international organizations, government) ·
+                   established news · business & trade press · unknown ·
+                   viral / entertainment
+  evidence  (20) — refers to data, a study, survey or report, or a figure
+  tone      (15) — sensational framing ("takeover", "doom", "no jobs will
+                   survive") or a product press release lowers it
+
+Score ≥ PUBLISH_CUT publishes; anything below is held, and sensational
+framing or a product press release holds an article whatever its score. Held articles stay in
+the append-only store and are re-evaluated every run (a later summary can
+release one). The model is a curation aid for what the site surfaces, never
+shown on the site and never a verdict on an outlet's journalism overall.
+Outlet lists, weights and the cut are frozen like the other taxonomies —
+change them deliberately, in one commit, with a note in news/PLAN.md.
+
+Usage:
+  python3 news/scripts/assess.py             # summary → news/ASSESSMENT.md
+  python3 news/scripts/assess.py --key <key> # one article's breakdown (JSON)
+"""
+import argparse
+import json
+import re
+from collections import Counter
+from datetime import date
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent.parent
+STORE = ROOT / "news" / "data" / "articles.jsonl"
+REPORT = ROOT / "news" / "ASSESSMENT.md"
+
+WEIGHTS = {"relevance": 35, "source": 30, "evidence": 20, "tone": 15}
+PUBLISH_CUT = 50
+
+# outlet classes, matched as substrings of the stored (lower-cased) outlet
+INSTITUTIONAL = ("federal reserve", "central bank", "bank of england", "ecb",
+                 "european central", "bureau of labor", "bls.gov", "eurostat",
+                 "oecd", "imf", "world bank", "ilo", "european commission",
+                 "europa.eu", ".gov", "national association of counties",
+                 "world economic forum", "brookings", "nber", "university",
+                 "professor")
+ESTABLISHED = ("reuters", "apnews", "associated press", "bloomberg", "ft.com",
+               "financial times", "wsj", "wall street journal", "nytimes",
+               "new york times", "washingtonpost", "washington post",
+               "economist", "politico", "euractiv", "theguardian", "guardian",
+               "technologyreview", "bbc", "cnbc", "abc news", "time magazine",
+               "theverge", "the verge", "axios", "npr", "le monde", "spiegel",
+               "the logic", "fedscoop", "telegraph", "ct mirror", "the atlantic",
+               "fortune", "fast company", "wired", "forbes")
+VIRAL = ("ladbible", "unilad", "buzzfeed", "daily star", "the sun", "aol.com",
+         "crypto", "tradingview", "the block")
+
+ECON_RE = re.compile(
+    r"\b(labou?r markets?|employment|unemployment|jobs?|workers?|workforce|"
+    r"wages?|pay|earnings|income|layoffs?|hiring|gdp|growth|economy|economic|"
+    r"productivity|inflation|prices?|investment|inequality|tax(es)?|"
+    r"regulation|regulators?|ai act|law|rules|policy|antitrust|competition|"
+    r"trade|moratorium|enforcement|compliance|interest rates?)\b", re.I)
+EVIDENCE_RE = re.compile(
+    r"\d+(\.\d+)?\s?(%|percent|per cent|billion|million|trillion)|"
+    r"\b(survey|study|report|data|research|analysis|statistics|index|"
+    r"findings|estimate[sd]?)\b", re.I)
+SENSATIONAL_RE = re.compile(
+    r"takeover|apocalyp|doom|terrif|shocking|nightmare|wipe (out|away)|"
+    r"(no|almost no|zero) jobs|will survive|end of work|destroy (all|every)", re.I)
+PROMO_RE = re.compile(
+    r"\b(introduces|launches|unveils|debuts|rolls out)\b.{0,60}"
+    r"\b(platform|product|tool|solution|simulator|suite|agent)\b", re.I)
+
+
+def load():
+    if not STORE.exists():
+        return []
+    with open(STORE, encoding="utf-8") as f:
+        return [json.loads(line) for line in f if line.strip()]
+
+
+def _crit(name, rating, reason):
+    return {"criterion": name, "rating": round(rating, 2),
+            "weight": WEIGHTS[name], "reason": reason}
+
+
+def assess_article(a):
+    outlet = (a.get("outlet") or "").lower()
+    text = " ".join(filter(None, [a.get("title"), a.get("description"),
+                                  a.get("summary")]))
+    crits = []
+
+    terms = sorted({m.group(0).lower() for m in ECON_RE.finditer(text)})
+    # a collector topic already means the article passed the AI × economy
+    # gate; the terms measure how squarely it addresses economic outcomes
+    if (a.get("topic") or "Other") == "Other":
+        r = 0.5 * min(1.0, len(terms) / 4)
+    else:
+        r = min(1.0, 0.4 + len(terms) / 5)
+    crits.append(_crit("relevance", r, f"{len(terms)} economic term"
+                       f"{'' if len(terms) == 1 else 's'}; topic “{a.get('topic')}”"))
+
+    if any(k in outlet for k in VIRAL):
+        crits.append(_crit("source", 0.15, f"{outlet}: viral, entertainment or "
+                           "market-promotion outlet"))
+    elif any(k in outlet for k in INSTITUTIONAL):
+        crits.append(_crit("source", 1.0, f"{outlet}: institutional source"))
+    elif any(k in outlet for k in ESTABLISHED):
+        crits.append(_crit("source", 0.85, f"{outlet}: established news outlet"))
+    elif any(k in outlet for k in ("dive", "review", "news", "today", "times",
+                                   "week", "journal", "report", "law")):
+        crits.append(_crit("source", 0.6, f"{outlet}: business or trade press"))
+    else:
+        crits.append(_crit("source", 0.45, f"{outlet or 'outlet'}: not classified"))
+
+    m = EVIDENCE_RE.search(text)
+    crits.append(_crit("evidence", 1.0 if m else 0.4,
+                       f"refers to “{m.group(0)}”" if m
+                       else "no data, study or figure mentioned"))
+
+    s, p = SENSATIONAL_RE.search(text), PROMO_RE.search(text)
+    veto = None
+    if s:
+        veto = f"sensational framing (“{s.group(0)}”)"
+        crits.append(_crit("tone", 0.0, veto))
+    elif p:
+        veto = "product announcement / press release"
+        crits.append(_crit("tone", 0.0, veto))
+    else:
+        crits.append(_crit("tone", 1.0, "neutral framing"))
+
+    score = round(100 * sum(c["rating"] * c["weight"] for c in crits)
+                  / sum(WEIGHTS.values()))
+    return {"key": a["key"], "score": score,
+            "decision": "publish" if score >= PUBLISH_CUT and not veto else "hold",
+            "veto": veto, "criteria": crits}
+
+
+def published_keys(articles=None):
+    articles = load() if articles is None else articles
+    return {a["key"] for a in articles if assess_article(a)["decision"] == "publish"}
+
+
+def write_report(articles, assessed):
+    by_key = {a["key"]: a for a in articles}
+    dec = Counter(x["decision"] for x in assessed.values())
+    held = sorted((x for x in assessed.values() if x["decision"] == "hold"),
+                  key=lambda x: -x["score"])
+    out = ["# News assessments — publish or hold", "",
+           f"_Generated {date.today().isoformat()} by `news/scripts/assess.py` — "
+           "do not edit by hand._", "",
+           f"{len(assessed)} articles: **{dec.get('publish', 0)} published**, "
+           f"{dec.get('hold', 0)} held (score below {PUBLISH_CUT}).", "",
+           "## Held back", "",
+           "| Article | Outlet | Score | Lowest criterion |", "|---|---|---:|---|"]
+    for x in held:
+        a = by_key[x["key"]]
+        low = min(x["criteria"], key=lambda c: c["rating"])
+        out.append(f"| [{a['title'].replace('|', '/')}]({a['url']}) | {a.get('outlet')} "
+                   f"| {x['score']} | {low['criterion']}: {low['reason']} |")
+    REPORT.write_text("\n".join(out) + "\n", encoding="utf-8")
+    return dec
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--key", help="print one article's assessment as JSON")
+    args = ap.parse_args()
+    articles = load()
+    assessed = {a["key"]: assess_article(a) for a in articles}
+    if args.key:
+        if args.key not in assessed:
+            raise SystemExit(f"unknown key {args.key!r}")
+        print(json.dumps(assessed[args.key], ensure_ascii=False, indent=1))
+        return
+    dec = write_report(articles, assessed)
+    print(f"Assessed {len(assessed)} articles → {REPORT.relative_to(ROOT)}: "
+          f"publish {dec.get('publish', 0)}, hold {dec.get('hold', 0)}")
+
+
+if __name__ == "__main__":
+    main()

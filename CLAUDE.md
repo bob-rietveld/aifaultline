@@ -16,7 +16,8 @@ itself, opinionated only about curation. Six subsystems:
    letter's signatories daily, classifies each one's sector and country with
    an AI agent, and regenerates an aggregate report/dashboard.
 2. **Research database** (`research/`) — collects academic papers on AI ×
-   economy/productivity/policy from OpenAlex, arXiv, and NBER, scores them
+   economy/productivity/policy from OpenAlex, arXiv, NBER, and the AI labs'
+   own economic research (OpenAI, Anthropic, METR, Epoch AI…), scores them
    against seed authors/institutions derived from the signatories, and
    produces a daily digest. See `research/PLAN.md`.
 3. **Author network** (`network/`) — a co-authorship graph of the signatory
@@ -33,8 +34,8 @@ itself, opinionated only about curation. Six subsystems:
    explainers, persona learning paths, per-claim debate notes, and an external
    resource directory, all AI-written via the pending/merge pattern,
    evidence-cited, and labeled on the site. Also `content/letter.md` (the
-   letter's verbatim text + labeled summary). Feeds `/learn/`, `/start/`,
-   `/debate/`, `/resources/`, `/letter/`. See `content/PLAN.md`.
+   letter's verbatim text + labeled summary). Claim notes feed `/debate/`; the letter
+   feeds `/about/`. See `content/PLAN.md`.
    Researcher profiles live in `network/data/people.jsonl`
    (`pending_bios.py` / `merge_bios.py`, documented-facts-only) and feed
    `/people/`.
@@ -46,6 +47,16 @@ itself, opinionated only about curation. Six subsystems:
 Everything is rebuilt into `_site/` by `site/build.py` and deployed by
 GitHub Actions Pages on every push to `main`.
 
+**The public site is deliberately small** (simplified 2026-10-18): home,
+`/debate/` (five claims, with `/people/` profiles linked from them),
+`/research/` (+ paper pages and the living paper at `/paper/`), `/news/`,
+`/about/` (which carries the letter), and `/data/` downloads. Glossary,
+explainers, learning paths, resources, briefings, daily digests, the
+network map, and the signature dashboard are no longer rendered; their
+pipelines and stores still exist, and the old URLs redirect
+(`site/build.py: REDIRECTS`). Don't add a new top-level section without the
+owner asking for it.
+
 ## Hard conventions (do not break)
 
 - **Stdlib-only Python.** No pip installs anywhere — scrapers, builders, and
@@ -53,6 +64,7 @@ GitHub Actions Pages on every push to `main`.
   `scripts/assets/world_paths.json`) is fine; dependencies are not.
 - **Append-only stores.** `data/signatures.jsonl`,
   `research/data/papers.jsonl`, `research/data/paper_explainers.jsonl`,
+  `research/data/paper_appraisals.jsonl`,
   `news/data/articles.jsonl`,
   `network/data/works.jsonl`, `network/data/stances.jsonl`,
   `network/data/people.jsonl`, and everything under
@@ -76,7 +88,11 @@ GitHub Actions Pages on every push to `main`.
   step/resource kinds) and the paper-explainer method types
   (`research/scripts/merge_explainers.py`: METHOD_TYPES, plus a
   characterization/hype deny-list and plain-text-only fields) are frozen the
-  same way. Stances
+  same way, as are the paper decision models
+  (`research/scripts/assess.py`: DESIGNS, criterion weights, tier cuts,
+  decision matrix, plus the always-core benchmark set in
+  `research/references/*.json` marked `"benchmark": "core"`) and the appraisal enums
+  (`research/scripts/merge_appraisals.py`: ratings, RED_FLAGS). Stances
   additionally require cited evidence (paper keys or quote+URL) — a
   documented-positions-only rule, never sentiment about persons. That rule
   extends to all editorial content: explainer/claim-note/bio records without
@@ -102,8 +118,10 @@ python3 scripts/scrape.py                 # fetch + dedupe → data/signatures.j
 python3 scripts/scrape.py --pending       # unclassified entries (JSON)
 # → classify {id, category, country}, then:
 python3 scripts/merge_classifications.py <classifications.json ...>
-python3 scripts/report.py                 # → report/README.md + report/index.html
 ```
+
+(`scripts/report.py` still regenerates `report/`, but the dashboard is no
+longer on the site, so the routine skips it.)
 
 Research:
 
@@ -116,12 +134,31 @@ python3 research/scripts/collect.py --pending-explainers  # papers lacking a str
 # → write {key, question, approach, findings, limitations, method_type},
 #   grounded ONLY in the emitted abstract (no outside claims), then:
 python3 research/scripts/merge_explainers.py <explainers.json>
-python3 research/scripts/digest.py             # digest + research/README.md
+python3 research/scripts/assess.py --pending-appraisals  # papers lacking an appraisal (JSON)
+# → rate {key, design, identification, sample, transparency, generalizability,
+#   relevance, decision_relevance (high|medium|low|unclear), red_flags, rationale},
+#   grounded ONLY in the emitted abstract, then:
+python3 research/scripts/merge_appraisals.py <appraisals.json>
+python3 research/scripts/assess.py             # evaluate → research/ASSESSMENT.md
+python3 research/scripts/digest.py             # digest (published papers only) + README
 ```
 
 Summary quota: ~10/day until the backlog clears, prioritizing papers cited in
 the living paper's evidence table or referenced by paths/claim pages, then
 top-scored.
+
+Search → evaluate → publish: `assess.py` is the publish gate. Only papers
+whose decision is core, supporting, caution or background (plus curated
+backfills and papers the guide cites) reach the site and the digest; low
+priority and no-abstract papers are held in the store and re-evaluated every
+run. The scores and decisions themselves are never shown on the site.
+
+Appraisal quota: ~5/day (the emitter's default limit), guide-cited papers
+first, then papers whose rule-based validity sits nearest a tier boundary
+(where an appraisal moves the decision most). Every paper is scored by the
+rule layer regardless, so the backlog is permanent by design. The decision
+models are a curation aid (how much weight a design can bear, how useful a
+paper is to this guide), never a verdict on authors; see `research/PLAN.md`.
 
 Explainer quota: ~5/day (the emitter's default limit), prioritized by
 likelihood of being read: papers cited elsewhere in the guide first, then
@@ -137,7 +174,8 @@ python3 news/scripts/collect.py            # Firecrawl search + RSS → articles
 python3 news/scripts/collect.py --pending  # top unsummarized articles (JSON)
 # → write 1-2 sentence summaries (may correct topic/region), then:
 python3 news/scripts/merge_summaries.py <summaries.json>
-python3 news/scripts/digest.py             # digest + news/README.md
+python3 news/scripts/assess.py             # evaluate: publish or hold → news/ASSESSMENT.md
+python3 news/scripts/digest.py             # digest (published articles only) + README
 ```
 
 Network (weekly, after the research run):
@@ -155,16 +193,18 @@ Stance quota: ~15/week, prioritizing profile targets, top-degree nodes, and
 authors of macro-projection papers (documented disagreement is likeliest
 there).
 
-Editorial content (daily, small; see `content/PLAN.md`):
+Claim notes (roughly biweekly; see `content/PLAN.md`):
 
 ```bash
-python3 content/scripts/pending.py --type glossary   # (or explainer|path|claim_note) gaps (JSON)
+python3 content/scripts/pending.py --type claim_note  # claims due a refresh (JSON)
 # → write the records (evidence-cited, markdown subset only), then:
-python3 content/scripts/merge_content.py --type glossary <records.json>
+python3 content/scripts/merge_content.py --type claim_note <records.json>
 ```
 
-Quota: ≤3 glossary terms or 1 explainer per daily run; claim notes refreshed
-roughly biweekly.
+Glossary terms, explainers, learning paths, and the weekly briefing are no
+longer written: the site doesn't show them (see "The public site is
+deliberately small" above). Their scripts and stores stay, so they can be
+restarted if a section comes back.
 
 Profiles (weekly, after the network run; see `network/PLAN.md`):
 
@@ -172,14 +212,6 @@ Profiles (weekly, after the network run; see `network/PLAN.md`):
 python3 network/scripts/pending_bios.py --limit 8   # top unprofiled authors (JSON)
 # → write documented-facts-only bios with sources, then:
 python3 network/scripts/merge_bios.py <bios.json>   # → network/data/people.jsonl
-```
-
-Weekly briefing (Mondays; see `briefing/PLAN.md`):
-
-```bash
-python3 briefing/scripts/build_briefing.py --pending  # assemble week + pending lede (JSON)
-# → write ~250-word neutral lede + ≤3 picks, then:
-python3 briefing/scripts/merge_briefing.py <lede.json>  # fills briefing/briefings/YYYY-WW.md
 ```
 
 Site (CI does this on push; locally for preview):
@@ -197,12 +229,12 @@ Pages deploys from `main`.
 and fails (red badge + owner notification) if `data/history.csv` or
 `research/data/papers.jsonl` is > 2 days stale, `news/data/articles.jsonl`
 is > 3 days stale, or `network/graph.json` is
-> 9 days stale (weekly rebuild). Claim notes (> 16 days) and the weekly
-briefing (> 9 days) are also checked, but only warn until their stores exist.
+> 9 days stale (weekly rebuild). Claim notes (> 16 days) are also checked.
 If you add a new pipeline with a data artifact, add its freshness check
 there. (Deliberate exception: `research/data/paper_explainers.jsonl` has no
 freshness check — it is optional enrichment with a permanent backlog by
-design, so a staleness alarm would only be noise.)
+design, so a staleness alarm would only be noise. The same holds for
+`research/data/paper_appraisals.jsonl`.)
 
 ## File map
 
@@ -214,6 +246,9 @@ design, so a staleness alarm would only be noise.)
 | `research/seeds.json` | seed institutions + authors distilled from signatures (`build_seeds.py`) |
 | `research/data/papers.jsonl` | paper store (key, source, title, authors+institutions, abstract, theme, score, summary, …) |
 | `research/data/paper_explainers.jsonl` | per-paper structured explainers: question/approach/findings/limitations/method_type (append-only, feeds `/research/p/<slug>/`) |
+| `research/data/paper_appraisals.jsonl` | per-paper AI appraisals: design, criterion ratings, red flags, rationale (append-only, refine the decision models) |
+| `research/scripts/assess.py` | paper decision models: validity + usefulness scores and curation decision (rules + appraisals); renders `research/ASSESSMENT.md` (internal curation aid — deliberately not published on the site) |
+| `news/scripts/assess.py` | news publish gate: relevance, source class, evidence, tone → publish/hold; renders `news/ASSESSMENT.md` (not shown on the site) |
 | `research/digests/` | one markdown digest per day |
 | `news/PLAN.md` | news feed plan + implementation notes (sources, Firecrawl API facts) |
 | `news/data/articles.jsonl` | news article store (key, source, title, url, outlet, topic, region, score, summary, …) |
@@ -224,7 +259,7 @@ design, so a staleness alarm would only be noise.)
 | `network/data/people.jsonl` | researcher profiles: role, bio, links, sources (append-only, feeds `/people/`) |
 | `network/graph.json` | exported graph consumed by the `/network/` page (generated) |
 | `content/PLAN.md` | editorial layer plan (schemas, enums, editorial rules, quotas) |
-| `content/letter.md` | the letter's verbatim text + labeled AI summary (feeds `/letter/`) |
+| `content/letter.md` | the letter's verbatim text + labeled AI summary (feeds `/about/`) |
 | `content/data/` | editorial stores: glossary, explainers, paths, claim_notes, resources (append-only) |
 | `briefing/PLAN.md` | weekly briefing plan (assembly, lede merge, caps) |
 | `briefing/briefings/` | one markdown briefing per ISO week (generated + merged lede) |

@@ -28,6 +28,7 @@ Evaluated from this environment (all free, no API keys):
 | **OpenAlex** | ✅ primary | Broadest scholarly index (succeeds Microsoft Academic). Works search with title/abstract queries, date filters, authorships incl. institutions, abstracts (inverted index), citation counts. No key needed. *Caveat: the author-entity endpoint currently returns empty/zero-work records (mid-migration), so we match seed authors by name against work authorships instead of by author ID.* |
 | **arXiv API** | ✅ primary | Freshest preprints. Queries over `econ.GN`, `q-fin.EC`, `cs.CY` + keyword searches. Atom XML, generous limits. |
 | **NBER working papers** | ✅ primary | Where many seed economists publish first. Undocumented but stable JSON listing API; filtered locally by keywords. |
+| **AI labs' economic research** | ✅ added | OpenAI, Google DeepMind, Microsoft Research (RSS), METR (RSS, full text), Epoch AI (Atom) and Anthropic (no feed: sitemap pages whose slug points at economics). `collect_labs` keeps only items naming an economic outcome (`LAB_ECON_RE`) and skips customer stories, product news and corporate announcements (`CORPORATE_RE`); records have source `lab`. They are judged by the same decision models, with a lab outlet tier (0.5: unreviewed, and the lab has a commercial interest in the findings), so policy blueprints and promotional posts are held and data-backed reports are published. Backfill: `collect.py --days 1100 --sources labs`. |
 | **Crossref** | ⏸ not used | Reachable, but OpenAlex already ingests Crossref; adds mostly noise. |
 | **Semantic Scholar** | ⏸ optional | Rate-limited (429) without an API key from this environment. Worth adding (TLDR summaries, citation graph) if a free key is obtained: https://www.semanticscholar.org/product/api |
 | **SSRN / RePEc** | ⏸ future | No clean public API. RePEc has FTP/data dumps; SSRN would need scraping. Revisit if working-paper coverage feels thin. |
@@ -143,6 +144,75 @@ and figure from the table (`research/scripts/paper_stats.py --write`), makes
 conservative prose edits, re-checks provenance for 3 rows (publication
 status, citations via OpenAlex), and commits. See `research/paper/RUNBOOK.md`
 for the full protocol.
+
+## Decision models: validity & usefulness
+
+`research/scripts/assess.py` scores every paper in the store on two
+transparent, criteria-based scales (0–100) and turns them into one curation
+decision. Each criterion keeps its rating, weight, and a plain-language
+reason (`assess.py --key <key>` prints the full breakdown). The
+assessments are an internal curation aid and are deliberately **not**
+published on the site.
+Criteria that can't be judged are n/a and their weight is renormalized away,
+so missing metadata never counts against a paper.
+
+| Validity (weight) | Rule layer | Appraisal layer |
+|---|---|---|
+| Study design / identification (40) | design inferred from the abstract (or the evidence table / explainer), rated on a Maryland-SMS-style ladder: RCT 1.0 · quasi-experiment 0.85 · meta-analysis 0.8 · experiment 0.75 · observational 0.55 · theory 0.45 · projection 0.4 · survey 0.35 · qualitative 0.3 · commentary 0.2 | design + identification rating (averaged with the ladder) |
+| Outlet (20) | journal 1.0 · research institution / official body 0.85 · conference 0.75 · working paper 0.7 · preprint / book / AI lab research 0.5 · industry report 0.35 · unknown 0.3 | — |
+| Sample & data (15) | stated N, admin/census data, convenience samples | rating |
+| Transparency (10) | preregistration / replication material, else open access | rating |
+| Scrutiny (10) | OpenAlex citations per year, log-scaled (n/a for arXiv/NBER) | — |
+| Generalizability (5) | n/a | rating |
+
+Red flags (convenience sample, single site, outcome not economic, …) cost 5
+points each.
+
+| Usefulness (weight) | Rule layer | Appraisal layer |
+|---|---|---|
+| Economic focus (30) | distinct economic-outcome terms (wages, employment, GDP, firms…) | relevance rating |
+| Debate linkage (20) | theme maps to a debate claim, full credit with ≥3 economic terms | — |
+| Quantified findings (20) | numeric estimate on economic outcomes in the abstract | decision-relevance rating |
+| Recency (10) | publication year | — |
+| Signatory connection (10) | seed author 1.0 · seed institution 0.6 | — |
+| Used in this guide (10) | cited by claim notes, explainers, stances, evidence table | — |
+
+Tiers: ≥70 high, 45–69 moderate, <45 low. Decision matrix (validity ×
+usefulness): high×high **core**; high×moderate, moderate×high,
+moderate×moderate **supporting**; low×(high|moderate) **caution**;
+(high|moderate)×low **background**; low×low **low-priority**; no abstract and
+no appraisal → **needs-review**.
+
+The rule layer runs on everything, every build. The AI layer follows the
+pending/merge pattern: `assess.py --pending-appraisals` emits ~5 papers a
+day (guide-cited first, then those nearest a validity tier boundary),
+the session rates them from the abstract only, and `merge_appraisals.py`
+validates the enums, the plain-text rationale (≤400 chars), and the shared
+characterization/hype deny-list before appending to
+`data/paper_appraisals.jsonl` (append-only, latest per key wins).
+`assess.py` with no flags regenerates `research/ASSESSMENT.md`.
+
+**Publish gate.** The decision drives search → evaluate → publish: only
+core, supporting, caution and background papers (plus curated backfills and
+guide-cited papers) appear on the site and in the daily digest. Low-priority
+and needs-review papers are held — kept in the store, re-evaluated each run,
+released if a later appraisal lifts them. The site never shows the scores.
+
+**Core benchmark & calibration.** `references/*.json` files marked
+`"benchmark": "core"` (currently `ai_growth_forecasts.json`, the owner's
+core set of 16 macro AI-growth forecasts, 2023-2025) are always decided
+**core**; the model's own decision is kept as `model_decision` and
+`assess.py --calibrate` prints the model-vs-benchmark table (also in
+`ASSESSMENT.md`). Calibration added an institutional-outlet tier (central
+banks, IMF/OECD/BIS, NBER, Brookings, Penn Wharton: 0.85) and an "anchored
+projection" design strength (0.65) for task-based / growth-accounting /
+integrated-assessment forecasts built on existing estimates. Without the
+override the model reaches core for 3 of 16: the blog posts and interview in
+the set are weak on validity by design, and three records have no abstract.
+
+These are curation aids, not verdicts on authors or findings. Weights,
+ladders, tier cuts and the matrix are frozen like the other taxonomies;
+change them deliberately in one commit and note it here.
 
 ## Possible next steps
 
