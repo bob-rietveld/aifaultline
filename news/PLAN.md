@@ -171,11 +171,23 @@ python3 news/scripts/digest.py             # digest + news/README.md
   signatory publications with no posts. To add one, append to
   `NEWSLETTER_FEEDS` after checking its archive is on topic.
 
+## Publish gate (search → evaluate → publish)
+
+`news/scripts/assess.py` scores every article 0–100 from what the store holds
+(title, description, outlet, AI summary): relevance to economic outcomes (35),
+source class — institutional, established news, business/trade press,
+unclassified, viral/promotional (30), reference to data or a study (20), and
+tone (15). Articles scoring ≥ 50 publish; sensational framing or a product
+press release holds an article whatever its score. Only published articles
+reach `/news/` and the daily digest; held ones stay in the append-only store
+and are re-evaluated every run. `news/ASSESSMENT.md` lists what was held and
+why. Outlet lists, weights and the cut are frozen — change them deliberately.
+
 ## Podcasts (2026-10-18)
 
 Podcast episodes live in the same store as articles (`kind: "podcast"`, plus
-`show` and `people`), go through the same relevance gate and summary step,
-and appear on `/news/` with a Podcast label and filter. No API key is needed.
+`show` and `people`), go through the same relevance gate, summary step and
+publish gate, and appear on `/news/` with a Podcast label and filter. No API key is needed.
 
 - **Curated shows** (`collect.py: PODCAST_FEEDS`): VoxTalks Economics,
   EconTalk, Odd Lots, Planet Money, Capitalisn't, Exponential View, Hard Fork,
@@ -194,6 +206,9 @@ and appear on `/news/` with a Podcast label and filter. No API key is needed.
 - **`people`**: profiled researchers named in full in an episode's text, for
   curated and guest episodes alike. It feeds the "Heard on" list on
   `/people/<id>/` pages (newest 5, with the denominator).
+- **Publish gate**: podcast source class is curated show (0.85), episode
+  naming a profiled researcher (0.75), or other show (0.45). The curated
+  show list in `assess.py` must match `PODCAST_FEEDS`.
 - Not used: Podcast Index (free but needs a key + secret; a possible upgrade
   for person search), Listen Notes (paid beyond a small free tier), Spotify
   (OAuth, nothing RSS doesn't give).

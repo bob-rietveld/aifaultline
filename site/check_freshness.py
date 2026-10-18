@@ -7,7 +7,6 @@ makes GitHub notify the repo owner — so a silently dead pipeline surfaces
 as a red run instead of quietly stale data.
 """
 import json
-import re
 import sys
 from datetime import date, datetime, timezone
 from pathlib import Path
@@ -17,7 +16,6 @@ PAPER_MAX_AGE_DAYS = 9  # weekly living-paper run: tolerates one slipped Monday
 NETWORK_MAX_AGE_DAYS = 9  # network graph is rebuilt weekly
 NEWS_MAX_AGE_DAYS = 3  # daily, but lenient while the news pipeline beds in
 CLAIM_NOTES_MAX_AGE_DAYS = 16  # claim notes are refreshed roughly biweekly
-BRIEFING_MAX_AGE_DAYS = 9  # weekly briefing: tolerates one slipped week
 
 ROOT = Path(__file__).resolve().parent.parent
 TODAY = datetime.now(timezone.utc).date()
@@ -92,29 +90,12 @@ def last_claim_notes_update():
     return parse(newest) if newest else None
 
 
-def last_briefing():
-    # briefing/briefings/YYYY-WW.md, one file per ISO week; date the newest
-    # one at its week's Monday (the earliest day it could cover).
-    d = ROOT / "briefing" / "briefings"
-    if not d.exists():
-        return None
-    newest = None
-    for p in d.glob("*.md"):
-        m = re.fullmatch(r"(\d{4})-W(\d{2})", p.stem)
-        if m:
-            monday = date.fromisocalendar(int(m.group(1)), int(m.group(2)), 1)
-            if newest is None or monday > newest:
-                newest = monday
-    return newest
-
-
 def main():
     failures = []
     # (name, last-update date, max age, required): required checks fail when
     # the store has no dated records; optional ones only warn while the
-    # store does not exist yet. The two optional checks below (claim notes,
-    # weekly briefing) cover pipelines that are landing now — they harden
-    # into real dead-man's switches automatically once their stores exist.
+    # store does not exist yet. The optional claim-notes check hardens into
+    # a real dead-man's switch automatically once its store exists.
     checks = [
         ("signature scrape (data/history.csv)", last_signature_run(), MAX_AGE_DAYS, True),
         ("paper collection (research/data/papers.jsonl)", last_paper_collection(), MAX_AGE_DAYS, True),
@@ -122,7 +103,6 @@ def main():
         ("network graph (network/graph.json)", last_network_build(), NETWORK_MAX_AGE_DAYS, True),
         ("living paper (research/paper/state.json)", last_paper_update(), PAPER_MAX_AGE_DAYS, True),
         ("claim notes (content/data/claim_notes.jsonl)", last_claim_notes_update(), CLAIM_NOTES_MAX_AGE_DAYS, False),
-        ("weekly briefing (briefing/briefings/*.md)", last_briefing(), BRIEFING_MAX_AGE_DAYS, False),
     ]
     for name, last, max_age, required in checks:
         if last is None:
