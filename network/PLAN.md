@@ -301,3 +301,16 @@ n_works desc) and skips authors already profiled — the people most visible
 on the map get profiles first. The weekly quota (~5-8) keeps each batch
 reviewable; re-merging an `author_id` appends a revision and preserves the
 original `added` date.
+
+## Network statistics (added 2026-10-18)
+
+`network/scripts/graph_stats.py` (stdlib) runs inside `export_graph.py` and
+stores per-node `degree`, `pagerank`/`pr_rank` (weighted, d = 0.85),
+`betweenness`/`bt_rank` (Brandes, unweighted hops), `steps` (hops to the
+PageRank #1, the map's "Erdős number") and `cluster` (Leiden on modularity,
+resolution 1.0, best of 10 fixed seeds; clusters under 3 people get none),
+plus a graph-level `netstats` block. `site/build.py` computes them itself if
+an older graph.json lacks them. The site renders them on `/authors/network/`
+(tiles, color-by-cluster, degrees-of-separation path finder, top-10 lists,
+cluster table) and as an "In the network" line on profiles, always with the
+caveat that they describe this signatory-seeded map, not the field.

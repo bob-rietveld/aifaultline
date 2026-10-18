@@ -23,7 +23,10 @@ itself, opinionated only about curation. Six subsystems:
 3. **Author network** (`network/`) — a co-authorship graph of the signatory
    researchers with an agreement/disagreement overlay on fixed debate claims
    (productivity, jobs, inequality, regulation, pace), rendered as an
-   interactive map for laypeople on `/authors/`. See `network/PLAN.md`
+   interactive map for laypeople on `/authors/network/`, with network
+   statistics (PageRank, betweenness, steps from the most central
+   researcher, Leiden clusters) computed by `network/scripts/graph_stats.py`
+   during `export_graph.py`. See `network/PLAN.md`
    (including its implementation notes).
 4. **News feed** (`news/`) — collects US and EU news coverage of AI's impact
    on jobs, the economy, and regulation via the Firecrawl news search API
@@ -51,9 +54,9 @@ GitHub Actions Pages on every push to `main`.
 **The public site is deliberately small** (simplified 2026-10-18): home,
 `/debate/` (five claims), `/research/` (+ paper pages and the living paper
 at `/paper/`), `/authors/` (added 2026-10-18 at the owner's request: a
-searchable directory of every researcher on the co-authorship map, the
-network map, and profiles at `/authors/<id>/`, linked from the debate
-pages), `/news/`, `/about/` (which carries the letter), and `/data/`
+searchable directory of every researcher on the co-authorship map, a
+Network sub-tab at `/authors/network/` with the map and network statistics,
+and profiles at `/authors/<id>/`, linked from the debate pages), `/news/`, `/about/` (which carries the letter), and `/data/`
 downloads. Glossary, explainers, learning paths, resources, briefings,
 daily digests, and the signature dashboard are no longer rendered; their
 pipelines and stores still exist, and the old URLs redirect
@@ -260,7 +263,7 @@ design, so a staleness alarm would only be noise. The same holds for
 | `network/data/works.jsonl` | seed authors' OpenAlex back-catalog (edge evidence, append-only) |
 | `network/data/stances.jsonl` | (author, claim) stances with evidence, dated (append-only) |
 | `network/data/people.jsonl` | researcher profiles: role, bio, links, sources (append-only, feeds `/authors/<id>/`) |
-| `network/graph.json` | exported graph consumed by the `/authors/` map (generated) |
+| `network/graph.json` | exported graph consumed by `/authors/network/`, incl. per-node network stats + `netstats` (generated) |
 | `content/PLAN.md` | editorial layer plan (schemas, enums, editorial rules, quotas) |
 | `content/letter.md` | the letter's verbatim text + labeled AI summary (feeds `/about/`) |
 | `content/data/` | editorial stores: glossary, explainers, paths, claim_notes, resources (append-only) |

@@ -7,6 +7,9 @@ disagreement is NOT stored — the page computes it per selected claim from
 the two endpoints' stances, so polarity always reflects positions on a
 stated claim, never stored sentiment between people.
 
+Also attaches the network statistics from graph_stats.py (centrality,
+steps from the centre, Leiden clusters) to each node and as "netstats".
+
 Run after build_network.py (and merge_stances.py when stances changed):
   python3 network/scripts/export_graph.py
 """
@@ -18,6 +21,7 @@ import sys
 ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(ROOT / "network" / "scripts"))
 from build_network import CLAIMS, latest_stances, load_jsonl  # noqa: E402
+import graph_stats  # noqa: E402
 
 OUT = ROOT / "network" / "graph.json"
 
@@ -83,6 +87,11 @@ def main():
         for e in edges
     ]
 
+    # centrality, steps from the centre, Leiden clusters (see graph_stats.py)
+    per_node, netstats = graph_stats.compute(out_nodes, out_edges)
+    for n in out_nodes:
+        n.update(per_node[n["id"]])
+
     n_with_stances = sum(1 for n in out_nodes if n["stances"])
     graph = {
         "generated": date.today().isoformat(),
@@ -93,6 +102,7 @@ def main():
             "signatories": sum(1 for n in out_nodes if n["sig"]),
             "with_stances": n_with_stances,
         },
+        "netstats": netstats,
         "nodes": out_nodes,
         "links": out_edges,
     }
@@ -100,7 +110,8 @@ def main():
                    encoding="utf-8")
     kb = OUT.stat().st_size / 1024
     print(f"graph.json: {len(out_nodes)} nodes, {len(out_edges)} edges, "
-          f"stances for {n_with_stances} authors — {kb:.0f} KB")
+          f"stances for {n_with_stances} authors, "
+          f"{len(netstats['clusters'])} clusters — {kb:.0f} KB")
 
 
 if __name__ == "__main__":
