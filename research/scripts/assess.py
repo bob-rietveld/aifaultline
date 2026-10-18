@@ -135,6 +135,12 @@ DECISION_LABELS = {
 DECISION_ORDER = ["core", "supporting", "caution", "background",
                   "low-priority", "needs-review"]
 
+# The publish gate (search → evaluate → publish): only these decisions reach
+# the site and the daily digest. Held papers stay in the append-only store
+# and are re-evaluated on every run, so a later appraisal can release them.
+# Curated backfills and papers the guide already cites always publish.
+PUBLISH_DECISIONS = {"core", "supporting", "caution", "background"}
+
 THEME_CLAIM = {"Productivity & Firms": "productivity", "Labor & Work": "jobs",
                "Inequality & Society": "inequality",
                "Policy & Governance": "regulation", "Growth & Macro": "pace"}
@@ -577,6 +583,19 @@ def assess_all(papers=None, ctx=None):
     return {p["key"]: assess_paper(p, ctx) for p in papers}
 
 
+def is_published(paper, assessment, cited):
+    return (assessment["decision"] in PUBLISH_DECISIONS
+            or bool(paper.get("curated")) or paper["key"] in cited)
+
+
+def published_keys(papers=None, ctx=None):
+    """Keys of the papers that pass the publish gate."""
+    papers = load_papers() if papers is None else papers
+    ctx = load_context() if ctx is None else ctx
+    return {p["key"] for p in papers
+            if is_published(p, assess_paper(p, ctx), ctx["cited"])}
+
+
 # ---------------------------------------------------------------- outputs --
 
 def pending_appraisals(limit):
@@ -605,7 +624,7 @@ def pending_appraisals(limit):
             for *_, p, a in out[:limit]]
 
 
-def write_report(papers, assessments):
+def write_report(papers, assessments, published):
     by_key = {p["key"]: p for p in papers}
     rows = list(assessments.values())
     dec = Counter(a["decision"] for a in rows)
@@ -630,6 +649,10 @@ def write_report(papers, assessments):
         f"(`research/data/paper_appraisals.jsonl`), the rest are rule-based.",
         "See the model description in `research/PLAN.md` (Decision models).",
         "",
+        f"**Publish gate:** {len(published)} papers published to the site and digests, "
+        f"{len(rows) - len(published)} held back (low priority, or no abstract to assess). "
+        "Held papers stay in the store and are re-evaluated every run.",
+        "",
         "## Decisions",
         "",
         "| Decision | Papers | Meaning |",
@@ -642,6 +665,13 @@ def write_report(papers, assessments):
     for d in DESIGNS:
         if des.get(d):
             out.append(f"| {DESIGN_LABELS[d]} | {des[d]} |")
+    held = sorted((a for a in rows if a["key"] not in published),
+                  key=lambda a: -a["usefulness"]["score"])
+    if held:
+        out += ["", f"## Held back (top {min(len(held), 25)} by usefulness)", "",
+                "| Paper | Design | Validity | Usefulness | Basis |",
+                "|---|---|---:|---:|---|"]
+        out += [line(a) for a in held[:25]]
     for d in ("core", "caution"):
         group = sorted((a for a in rows if a["decision"] == d),
                        key=lambda a: (-a["usefulness"]["score"], -a["validity"]["score"]))
@@ -668,15 +698,19 @@ def main():
         print(json.dumps(pending_appraisals(args.limit), ensure_ascii=False, indent=1))
         return
     papers = load_papers()
-    assessments = assess_all(papers)
+    ctx = load_context()
+    assessments = assess_all(papers, ctx)
     if args.key:
         if args.key not in assessments:
             raise SystemExit(f"unknown key {args.key!r}")
         print(json.dumps(assessments[args.key], ensure_ascii=False, indent=1))
         return
-    dec = write_report(papers, assessments)
+    published = {p["key"] for p in papers
+                 if is_published(p, assessments[p["key"]], ctx["cited"])}
+    dec = write_report(papers, assessments, published)
     print(f"Assessed {len(assessments)} papers → {REPORT.relative_to(ROOT)}: " +
-          ", ".join(f"{d} {dec.get(d, 0)}" for d in DECISION_ORDER))
+          ", ".join(f"{d} {dec.get(d, 0)}" for d in DECISION_ORDER) +
+          f" · published {len(published)}, held {len(papers) - len(published)}")
 
 
 if __name__ == "__main__":

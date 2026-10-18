@@ -125,13 +125,19 @@ python3 research/scripts/assess.py --pending-appraisals  # papers lacking an app
 #   relevance, decision_relevance (high|medium|low|unclear), red_flags, rationale},
 #   grounded ONLY in the emitted abstract, then:
 python3 research/scripts/merge_appraisals.py <appraisals.json>
-python3 research/scripts/assess.py             # → research/ASSESSMENT.md
-python3 research/scripts/digest.py             # digest + research/README.md
+python3 research/scripts/assess.py             # evaluate → research/ASSESSMENT.md
+python3 research/scripts/digest.py             # digest (published papers only) + README
 ```
 
 Summary quota: ~10/day until the backlog clears, prioritizing papers cited in
 the living paper's evidence table or referenced by paths/claim pages, then
 top-scored.
+
+Search → evaluate → publish: `assess.py` is the publish gate. Only papers
+whose decision is core, supporting, caution or background (plus curated
+backfills and papers the guide cites) reach the site and the digest; low
+priority and no-abstract papers are held in the store and re-evaluated every
+run. The scores and decisions themselves are never shown on the site.
 
 Appraisal quota: ~5/day (the emitter's default limit), guide-cited papers
 first, then papers whose rule-based validity sits nearest a tier boundary
@@ -154,7 +160,8 @@ python3 news/scripts/collect.py            # Firecrawl search + RSS → articles
 python3 news/scripts/collect.py --pending  # top unsummarized articles (JSON)
 # → write 1-2 sentence summaries (may correct topic/region), then:
 python3 news/scripts/merge_summaries.py <summaries.json>
-python3 news/scripts/digest.py             # digest + news/README.md
+python3 news/scripts/assess.py             # evaluate: publish or hold → news/ASSESSMENT.md
+python3 news/scripts/digest.py             # digest (published articles only) + README
 ```
 
 Network (weekly, after the research run):
@@ -234,6 +241,7 @@ design, so a staleness alarm would only be noise. The same holds for
 | `research/data/paper_explainers.jsonl` | per-paper structured explainers: question/approach/findings/limitations/method_type (append-only, feeds `/research/p/<slug>/`) |
 | `research/data/paper_appraisals.jsonl` | per-paper AI appraisals: design, criterion ratings, red flags, rationale (append-only, refine the decision models) |
 | `research/scripts/assess.py` | paper decision models: validity + usefulness scores and curation decision (rules + appraisals); renders `research/ASSESSMENT.md` (internal curation aid — deliberately not published on the site) |
+| `news/scripts/assess.py` | news publish gate: relevance, source class, evidence, tone → publish/hold; renders `news/ASSESSMENT.md` (not shown on the site) |
 | `research/digests/` | one markdown digest per day |
 | `news/PLAN.md` | news feed plan + implementation notes (sources, Firecrawl API facts) |
 | `news/data/articles.jsonl` | news article store (key, source, title, url, outlet, topic, region, score, summary, …) |

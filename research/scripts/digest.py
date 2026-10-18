@@ -8,6 +8,9 @@ Writes:
   research/README.md              — database index: totals, breakdowns,
                                     highlights, digest archive links
 
+Only papers that pass the publish gate (assess.py: search → evaluate →
+publish) are listed; the digest notes how many new papers were held back.
+
 Usage:
   python3 research/scripts/digest.py                # digest for today
   python3 research/scripts/digest.py --date 2026-07-16
@@ -16,6 +19,8 @@ import argparse
 import json
 from datetime import date
 from pathlib import Path
+
+from assess import published_keys
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 STORE = ROOT / "research" / "data" / "papers.jsonl"
@@ -63,15 +68,18 @@ def fmt_entry(rec, with_abstract=True):
     return "\n".join(lines)
 
 
-def write_digest(recs, day):
-    todays = [r for r in recs if r.get("collected") == day]
+def write_digest(recs, day, published):
+    collected = [r for r in recs if r.get("collected") == day]
+    todays = [r for r in collected if r["key"] in published]
+    held = len(collected) - len(todays)
     todays.sort(key=lambda r: -r["score"])
     DIGESTS.mkdir(parents=True, exist_ok=True)
     path = DIGESTS / f"{day}.md"
 
     out = [f"# AI & Economy research digest — {day}", ""]
     if not todays:
-        out += ["No new papers collected today.", ""]
+        out += ["No new papers collected today." if not held else
+                f"No new papers passed the evaluation today ({held} held back).", ""]
         path.write_text("\n".join(out))
         return path, 0
 
@@ -79,7 +87,8 @@ def write_digest(recs, day):
     out += [
         f"**{len(todays)} new papers** on AI × economy / productivity / policy"
         + (f", including **{n_seed}** by tracked authors (signatories + curated)" if n_seed else "")
-        + ".",
+        + "."
+        + (f" {held} more were held back by the evaluation." if held else ""),
         "",
     ]
 
@@ -168,7 +177,7 @@ def main():
     ap.add_argument("--date", default=date.today().isoformat())
     args = ap.parse_args()
     recs = load()
-    path, n = write_digest(recs, args.date)
+    path, n = write_digest(recs, args.date, published_keys(recs))
     write_index(recs)
     print(f"Wrote {path} ({n} papers) and {INDEX}")
 

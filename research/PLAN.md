@@ -191,6 +191,12 @@ characterization/hype deny-list before appending to
 `data/paper_appraisals.jsonl` (append-only, latest per key wins).
 `assess.py` with no flags regenerates `research/ASSESSMENT.md`.
 
+**Publish gate.** The decision drives search → evaluate → publish: only
+core, supporting, caution and background papers (plus curated backfills and
+guide-cited papers) appear on the site and in the daily digest. Low-priority
+and needs-review papers are held — kept in the store, re-evaluated each run,
+released if a later appraisal lifts them. The site never shows the scores.
+
 These are curation aids, not verdicts on authors or findings. Weights,
 ladders, tier cuts and the matrix are frozen like the other taxonomies;
 change them deliberately in one commit and note it here.

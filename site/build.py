@@ -23,11 +23,22 @@ import io
 import json
 import re
 import shutil
+import sys
 from datetime import date
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "_site"
+
+# the publish gates (search → evaluate → publish) live with their pipelines;
+# the site only shows what passes them and never displays the assessments
+sys.path.insert(0, str(ROOT / "research" / "scripts"))
+import assess  # noqa: E402
+import importlib.util  # noqa: E402
+_spec = importlib.util.spec_from_file_location(
+    "news_assess", ROOT / "news" / "scripts" / "assess.py")
+news_assess = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(news_assess)
 
 esc = html.escape
 
@@ -2856,6 +2867,8 @@ def main():
     papers = load_jsonl(ROOT / "research" / "data" / "papers.jsonl")
     news_path = ROOT / "news" / "data" / "articles.jsonl"
     news = load_jsonl(news_path) if news_path.exists() else []
+    news_published = news_assess.published_keys(news)
+    news = [a for a in news if a.get("key") in news_published]
     graph_path = ROOT / "network" / "graph.json"
     graph = json.loads(graph_path.read_text(encoding="utf-8")) if graph_path.exists() else None
 
@@ -2876,7 +2889,9 @@ def main():
     evidence_rows = load_evidence_rows()
     paper_explainers = latest_by(
         load_optional_jsonl(ROOT / "research" / "data" / "paper_explainers.jsonl"), "key")
-    slugs = paper_slugs(papers)
+    slugs = paper_slugs(papers)  # from the full store, so URLs never move
+    published = assess.published_keys(papers)
+    papers = [p for p in papers if p.get("key") in published]
     project_refs = build_project_refs(claim_notes, stance_latest, evidence_rows,
                                       explainers, graph)
 

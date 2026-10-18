@@ -147,3 +147,15 @@ python3 news/scripts/digest.py             # digest + news/README.md
 - Google News item titles carry an `" - Outlet"` suffix (stripped; outlet
   taken from the `<source>` element) and descriptions duplicate the title —
   summaries matter for the digest to read well.
+
+## Publish gate (search → evaluate → publish)
+
+`news/scripts/assess.py` scores every article 0–100 from what the store holds
+(title, description, outlet, AI summary): relevance to economic outcomes (35),
+source class — institutional, established news, business/trade press,
+unclassified, viral/promotional (30), reference to data or a study (20), and
+tone (15). Articles scoring ≥ 50 publish; sensational framing or a product
+press release holds an article whatever its score. Only published articles
+reach `/news/` and the daily digest; held ones stay in the append-only store
+and are re-evaluated every run. `news/ASSESSMENT.md` lists what was held and
+why. Outlet lists, weights and the cut are frozen — change them deliberately.

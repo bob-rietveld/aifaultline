@@ -5,6 +5,8 @@ _Generated 2026-10-18 by `research/scripts/assess.py` — do not edit by hand._
 370 papers assessed; 5 carry an AI appraisal (`research/data/paper_appraisals.jsonl`), the rest are rule-based.
 See the model description in `research/PLAN.md` (Decision models).
 
+**Publish gate:** 245 papers published to the site and digests, 125 held back (low priority, or no abstract to assess). Held papers stay in the store and are re-evaluated every run.
+
 ## Decisions
 
 | Decision | Papers | Meaning |
@@ -32,6 +34,36 @@ See the model description in `research/PLAN.md` (Decision models).
 | Narrative review | 10 |
 | Dataset, index or tool | 1 |
 | Commentary / policy discussion | 151 |
+
+## Held back (top 25 by usefulness)
+
+| Paper | Design | Validity | Usefulness | Basis |
+|---|---|---:|---:|---|
+| [ARTIFICIAL INTELLIGENCE ADOPTION, LABOR MARKET RESTRUCTURING, WORKFORCE SKILL TRANSFORMATION, AND PRODUCTIVITY GROWTH IN THE ERA OF THE GLOBAL DIGITAL ECONOMY](https://doi.org/10.62441/actainnovations.v60i.735) | Commentary / policy discussion | 42 | 62 | rules |
+| [Economic Incentives, Artificial Intelligence, and Labor Productivity](https://doi.org/10.1257/rct.18654) | Commentary / policy discussion | 22 | 40 | rules |
+| [Enhancing Soil Productivity and Health and Crop Yield with Artificial Intelligence](https://doi.org/10.1201/9781003715726-3) | Commentary / policy discussion | 22 | 40 | rules |
+| [Diffusion-Adjusted Economic Triage of Artificial Intelligence Research for Emerging-Market Productivity](https://doi.org/10.5281/zenodo.21135804) | Commentary / policy discussion | 30 | 40 | rules |
+| [Artificial Intelligence Effects on Transforming Labor Markets and Employment Opportunities study Egypt case](https://doi.org/10.21608/ijosei.2026.515230) | Commentary / policy discussion | 39 | 40 | rules |
+| [ARTIFICIAL INTELLIGENCE AND HUMAN ETHICS: PROBLEMS OF DIGITAL SOCIETY](https://doi.org/10.5281/zenodo.20560296) | Commentary / policy discussion | 30 | 40 | rules |
+| [Disruption of Economic Theories in the Era of Generative AI: Performance, Accountability, and Reward](https://doi.org/10.5281/zenodo.20815056) | Commentary / policy discussion | 30 | 40 | rules |
+| [The Humanities in the Age of Generative AI](https://doi.org/10.22554/26yk4973) | Commentary / policy discussion | 42 | 40 | rules |
+| [Signal Inflation: Generative AI and the Devaluation of Professional Signaling](https://doi.org/10.5281/zenodo.20263919) | Commentary / policy discussion | 30 | 40 | rules |
+| [Beyond technical necessity: rethinking the copyright puzzle of generative AI](https://doi.org/10.1093/jiplp/jpag073) | Commentary / policy discussion | 39 | 40 | rules |
+| [Beyond Individualistic Creativity: A Multi-Relational Evaluation Framework for Generative AI Across Scales](https://doi.org/10.1145/3803784.3816834) | Commentary / policy discussion | 25 | 40 | rules |
+| [Towards Praxis GenAI: Exploring Generative AI Tools for Huayao Embroidery Craft Practice](https://doi.org/10.1145/3803784.3807557) | Commentary / policy discussion | 25 | 40 | rules |
+| [Leveraging generative AI for financial fraud detection in the platform economy: a GAN-based data augmentation method](https://doi.org/10.1057/s41599-026-07552-x) | Commentary / policy discussion | 42 | 40 | rules |
+| [What is artificial intelligence doing to emergency medicine? From hype to real‐world impact](https://doi.org/10.1002/hkj2.70102) | Commentary / policy discussion | 42 | 40 | rules |
+| [The role of Artificial Intelligence in Startup Eco system](https://doi.org/10.5281/zenodo.20807357) | Commentary / policy discussion | 30 | 40 | rules |
+| [Artificial Intelligence Investment, Green Innovation, Trade Openness, and Sustainable Economic Growth in China and the United States under Trump Tariff 2.0: Evidence from ARDL Analysis (2015–2025)](https://doi.org/10.1016/j.indic.2026.101417) | Commentary / policy discussion | 42 | 40 | rules |
+| [Exploring the Challenges and Opportunities of Artificial Intelligence and Its Future Impact on Society](https://www.neliti.com/publications/738957/exploring-the-challenges-and-opportunities-of-artificial-intelligence-and-its-fu) | Commentary / policy discussion | 39 | 40 | rules |
+| [Distributed Artificial Intelligence and Health Governance: A Multidimensional Analysis of the Tensions Between Rules, Ethics and Innovation](https://doi.org/10.5281/zenodo.21245259) | Simulation, projection or exposure model | 40 | 40 | rules |
+| [Empowering Emerging Economies through Predictive Intelligence: A Strategic Framework for Overcoming AI Challenges in Sustainable Talent Management](https://doi.org/10.1201/9781042005550-56) | Commentary / policy discussion | 22 | 40 | rules |
+| [Hyper-S Civilization and the Loss of Life AI Optimization, Generative Resonance, and the Collapse of Living Formation](https://doi.org/10.5281/zenodo.20697735) | Commentary / policy discussion | 30 | 40 | rules |
+| [Doom Researching: A Conceptual Framework for Repetitive AI-Assisted Information Seeking, Cognitive Offloading, and the Illusion of Knowing](https://arxiv.org/abs/2607.02723v1) | Commentary / policy discussion | 34 | 40 | rules |
+| [Towards an Agent-First Web: Redesigning the Web for AI Agents](https://arxiv.org/abs/2606.19116v1) | Commentary / policy discussion | 34 | 40 | rules |
+| [Writing Code vs. Shipping Code: Productivity Effects Across Generations of AI Coding Tools](https://www.nber.org/papers/w35275) | Commentary / policy discussion | 40 | 40 | rules |
+| [Conceptual Frameworks for Institutional Policy Development on Generative AI](https://doi.org/10.4018/979-8-2600-0116-5.ch003) | Simulation, projection or exposure model | 37 | 38 | rules |
+| [Mapping the economics of water misinformation in the generative AI–driven era](https://doi.org/10.1201/9781003626558-12) | Survey / cross-sectional | 29 | 38 | rules |
 
 ## Core evidence (top 5)
 
