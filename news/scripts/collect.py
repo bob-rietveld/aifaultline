@@ -10,6 +10,11 @@ Sources:
     a full run without any API key
   - Substack newsletters by featured signatories (per-publication RSS,
     NEWSLETTER_FEEDS; 120-day lookback, labeled outlet, tier-1 boost)
+  - Podcasts (keyless): curated show feeds (PODCAST_FEEDS), plus a guest
+    search of Apple's iTunes Search API for the profiled researchers
+    (network/data/people.jsonl), a rotating batch of names per run. Episodes
+    are stored like articles with kind "podcast", the show name, and
+    `people` — the profiled researchers named in the episode text
 
 Every candidate must mention both an AI term and an impact term
 (title + description). Relevance score combines keyword hits, a tier-1
@@ -20,6 +25,8 @@ Usage:
   python3 news/scripts/collect.py            # default 2-day window (daily run)
   python3 news/scripts/collect.py --days 7   # backfill
   python3 news/scripts/collect.py --pending  # print articles with no summary (JSON)
+  python3 news/scripts/collect.py --guests 0           # skip the podcast guest search
+  python3 news/scripts/collect.py --guests 99 --days 90  # backfill every guest
 
 Dedupe key: normalized URL, plus a normalized-title set (wire-story
 syndication produces the same story under many URLs). Re-running never
@@ -215,6 +222,30 @@ NEWSLETTER_FEEDS = [
 NEWSLETTER_DAYS = 120
 NEWSLETTER_OUTLETS = {label for _, _, _, label in NEWSLETTER_FEEDS}
 
+# id, show name, feed url — curated shows on economics that cover AI, and AI
+# shows that cover the economy; every episode still passes the AI x impact gate
+PODCAST_FEEDS = [
+    ("pod:voxtalks", "VoxTalks Economics", "https://audioboom.com/channels/4966228.rss"),
+    ("pod:econtalk", "EconTalk", "https://feeds.simplecast.com/wgl4xEgL"),
+    ("pod:oddlots", "Odd Lots",
+     "https://www.omnycontent.com/d/playlist/e73c998e-6e60-432f-8610-ae210140c5b1/"
+     "8a94442e-5a74-4fa2-8b8d-ae27003a8d6b/982f5071-765c-403d-969d-ae27003a8d83/podcast.rss"),
+    ("pod:planetmoney", "Planet Money", "https://feeds.npr.org/510289/podcast.xml"),
+    ("pod:capitalisnt", "Capitalisn't", "https://feeds.simplecast.com/XytPkydI"),
+    ("pod:expview", "Exponential View", "https://feeds.simplecast.com/e_GRxR9a"),
+    ("pod:hardfork", "Hard Fork", "https://feeds.simplecast.com/6HKOhNgS"),
+    ("pod:dwarkesh", "Dwarkesh Podcast", "https://apple.dwarkesh-podcast.workers.dev/feed.rss"),
+]
+CURATED_SHOWS = {name.lower() for _, name, _ in PODCAST_FEEDS}
+PEOPLE = ROOT / "network" / "data" / "people.jsonl"
+ITUNES_SEARCH = "https://itunes.apple.com/search"
+# guest-search hits that are someone else's reading or summary of a
+# researcher's work, not an appearance by them
+NOT_AN_APPEARANCE = re.compile(
+    r"summar(y|ies|ized|ised)|\[review\]|book review|audiobook|readings?\b|"
+    r"narrat(ed|ion)", re.I)
+GUEST_WINDOW_DAYS = 30  # guest hits look further back than the news window
+
 
 def _ssl_context():
     ca = os.environ.get("REQUESTS_CA_BUNDLE") or "/root/.ccr/ca-bundle.crt"
@@ -339,7 +370,8 @@ def score_and_enrich(rec, default_region, today):
     rec["region"] = classify_region(text, rec["outlet"], default_region)
     rec["score"] = round(
         min(ai, 3) + min(impact, 5)
-        + (3 if rec["outlet"] in TIER1_OUTLETS | NEWSLETTER_OUTLETS else 0)
+        + (3 if rec["outlet"] in TIER1_OUTLETS | NEWSLETTER_OUTLETS | CURATED_SHOWS else 0)
+        + (2 if rec.get("people") else 0)
         + (2 if age <= 0 else 1 if age <= 2 else 0),
         2,
     )
@@ -497,6 +529,132 @@ def collect_rss(since, today):
     return out
 
 
+# ---------------- podcasts ----------------
+
+def load_people():
+    """(author_id, name, compiled full-name pattern) for profiled researchers;
+    latest record per author wins (append-only store)."""
+    latest = {}
+    if PEOPLE.exists():
+        with open(PEOPLE, encoding="utf-8") as f:
+            for line in f:
+                if line.strip():
+                    r = json.loads(line)
+                    if r.get("author_id") and r.get("name"):
+                        latest[r["author_id"]] = r["name"]
+    return [(aid, name, re.compile(r"\b%s\b" % re.escape(name), re.I))
+            for aid, name in sorted(latest.items())]
+
+
+def match_people(text, people):
+    """Profiled researchers named in full in the text (initials/surnames alone
+    never count — common surnames would match strangers)."""
+    return [aid for aid, _, pat in people if pat.search(text)]
+
+
+def podcast_record(source_id, show, title, url, pub, raw_text, people):
+    full_text = clean_text(raw_text, 5000) or ""
+    return {
+        "source": "podcast",
+        "source_id": source_id,
+        "kind": "podcast",
+        "show": show,
+        "title": title,
+        "url": url,
+        "outlet": show.lower(),
+        "description": clean_text(full_text),
+        "date": pub,
+        # people are matched on the full text; the relevance gate only sees
+        # the stored excerpt, since long show notes carry sponsor copy
+        "people": match_people(f"{title} {full_text}", people),
+        "_region": "global",
+    }
+
+
+def collect_podcast_feeds(since, today, people):
+    out = []
+    for pid, show, feed_url in PODCAST_FEEDS:
+        raw = fetch(feed_url)
+        if not raw:
+            continue
+        try:
+            root = ET.fromstring(raw)
+        except ET.ParseError as e:
+            print(f"  ! {pid}: parse error ({e})", file=sys.stderr)
+            continue
+        items = list(root.iter("item"))
+        channel_link = (root.findtext("channel/link") or "").strip()
+        links = [(i.findtext("link") or "").strip() for i in items]
+        n = 0
+        for item, link in zip(items, links):
+            # some shows give every episode the show's homepage as its link;
+            # fall back to the audio file so each episode has its own key
+            if not link or link == channel_link or links.count(link) > 1:
+                enc = item.find("enclosure")
+                link = enc.get("url", "") if enc is not None else ""
+            title = clean_text(item.findtext("title"), 300)
+            if not link or not title:
+                continue
+            pub = parse_date(item.findtext("pubDate"), today)
+            if pub < since:
+                continue
+            out.append(podcast_record(pid, show, title, link, pub,
+                                      item.findtext("description") or "", people))
+            n += 1
+        print(f"  {pid}: {n} in window", file=sys.stderr)
+        time.sleep(1)
+    return out
+
+
+def guest_batch(people, size, today):
+    """Rotate through the profiled researchers, `size` names per run, so the
+    whole list is searched every few days without hammering the API."""
+    if size <= 0 or not people:
+        return []
+    if size >= len(people):
+        return people
+    n_batches = -(-len(people) // size)
+    i = date.fromisoformat(today).toordinal() % n_batches
+    return people[i * size:(i + 1) * size]
+
+
+def collect_podcast_guests(since, today, people, size):
+    """Apple iTunes Search API (keyless) episode search by researcher name.
+    A hit counts only when the full name appears in the episode title or
+    description; the AI x impact gate then applies as for any article."""
+    out = []
+    for aid, name, pat in guest_batch(people, size, today):
+        q = urllib.parse.urlencode({"term": name, "media": "podcast",
+                                    "entity": "podcastEpisode", "limit": 25})
+        raw = fetch(f"{ITUNES_SEARCH}?{q}")
+        time.sleep(4)  # Apple's informal limit is ~20 calls/minute; bursts get 403s
+        if not raw:
+            continue
+        try:
+            results = json.loads(raw).get("results", [])
+        except ValueError:
+            print(f"  ! guest {aid}: bad JSON", file=sys.stderr)
+            continue
+        n = 0
+        for r in results:
+            title = clean_text(r.get("trackName"), 300)
+            url = r.get("trackViewUrl") or r.get("episodeUrl")
+            show = (r.get("collectionName") or "").strip()
+            desc = r.get("description") or r.get("shortDescription") or ""
+            if not title or not url or not show or not pat.search(f"{title} {desc}"):
+                continue
+            if NOT_AN_APPEARANCE.search(f"{title} {show}"):
+                continue
+            pub = parse_date(r.get("releaseDate"), today)
+            if pub < since:
+                continue
+            out.append(podcast_record(f"pod:guest:{aid}", show, title, url, pub,
+                                      desc, people))
+            n += 1
+        print(f"  guest {name}: {n} in window", file=sys.stderr)
+    return out
+
+
 # ---------------- main ----------------
 
 def load_store():
@@ -517,6 +675,8 @@ def main():
                     help="print top unsummarized articles as JSON and exit")
     ap.add_argument("--limit", type=int, default=20,
                     help="max articles listed by --pending")
+    ap.add_argument("--guests", type=int, default=8,
+                    help="researchers searched as podcast guests this run (0 = off)")
     args = ap.parse_args()
 
     store, titles = load_store()
@@ -530,8 +690,16 @@ def main():
     today = date.today().isoformat()
     since = (date.today() - timedelta(days=args.days)).isoformat()
 
+    people = load_people()
+    guest_since = min(since, (date.today() - timedelta(days=GUEST_WINDOW_DAYS)).isoformat())
     candidates = []
-    for name, fn in [("firecrawl", collect_firecrawl), ("rss", collect_rss)]:
+    for name, fn in [
+        ("firecrawl", collect_firecrawl),
+        ("rss", collect_rss),
+        ("podcast feeds", lambda s, t: collect_podcast_feeds(s, t, people)),
+        ("podcast guests",
+         lambda s, t: collect_podcast_guests(guest_since, t, people, args.guests)),
+    ]:
         got = fn(since, today)
         print(f"{name}: {len(got)} candidates")
         candidates.extend(got)

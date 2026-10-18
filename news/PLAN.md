@@ -170,3 +170,30 @@ python3 news/scripts/digest.py             # digest + news/README.md
   only in passing and slipped the gate (Niall Ferguson's Time Machine), and
   signatory publications with no posts. To add one, append to
   `NEWSLETTER_FEEDS` after checking its archive is on topic.
+
+## Podcasts (2026-10-18)
+
+Podcast episodes live in the same store as articles (`kind: "podcast"`, plus
+`show` and `people`), go through the same relevance gate and summary step,
+and appear on `/news/` with a Podcast label and filter. No API key is needed.
+
+- **Curated shows** (`collect.py: PODCAST_FEEDS`): VoxTalks Economics,
+  EconTalk, Odd Lots, Planet Money, Capitalisn't, Exponential View, Hard Fork,
+  Dwarkesh Podcast. Feeds were found through Apple's directory. Every episode
+  still has to pass the AI × impact gate, so off-topic episodes are dropped.
+  Some shows give every episode the show homepage as `<link>`; the collector
+  then keys the episode on its audio enclosure URL instead.
+- **Guest search**: Apple's keyless iTunes Search API
+  (`entity=podcastEpisode`) is queried by the full name of each profiled
+  researcher (`network/data/people.jsonl`), `--guests` names per run
+  (default 8, rotating by date so all profiles are covered within a week),
+  with a 30-day lookback and a 4 s pause per call (Apple's informal limit is
+  ~20 calls/minute). A hit counts only when the full name appears in the
+  episode title or description — surname search alone returned unrelated
+  shows ("Korinek" matched a food-photography podcast).
+- **`people`**: profiled researchers named in full in an episode's text, for
+  curated and guest episodes alike. It feeds the "Heard on" list on
+  `/people/<id>/` pages (newest 5, with the denominator).
+- Not used: Podcast Index (free but needs a key + secret; a possible upgrade
+  for person search), Listen Notes (paid beyond a small free tier), Spotify
+  (OAuth, nothing RSS doesn't give).

@@ -23,6 +23,7 @@ import io
 import json
 import re
 import shutil
+from collections import defaultdict
 from datetime import date
 from pathlib import Path
 
@@ -1061,7 +1062,8 @@ def build_news(articles):
         slim.append({
             "t": a.get("title") or "",
             "u": a.get("url") or "",
-            "o": a.get("outlet") or "",
+            "o": a.get("show") or a.get("outlet") or "",
+            "k": "podcast" if a.get("kind") == "podcast" else "article",
             "d": a.get("date") or "",
             "r": a.get("region") or "global",
             "tp": a.get("topic") or "Other",
@@ -1071,15 +1073,18 @@ def build_news(articles):
         })
     body = f"""
 <h1>AI economy &amp; society news</h1>
-<p class="sub">Daily-collected US and EU news coverage of AI's impact on jobs,
-the economy, and regulation — aggregated from geo-targeted news search and
-curated feeds, filtered for relevance and tagged by topic and region.
+<p class="sub">Daily-collected US and EU news coverage and podcast episodes on
+AI's impact on jobs, the economy, and regulation — aggregated from geo-targeted
+news search, curated feeds and shows, and podcast appearances by the
+researchers profiled here, filtered for relevance and tagged by topic and
+region.
 Recent digests: {digest_links or '<span class="muted">none yet</span>'}</p>
 
 <div class="controls">
   <input type="search" id="q" placeholder="Search title, outlet, summary…">
   <select id="topic"><option value="">All topics</option></select>
   <select id="region"><option value="">All regions</option></select>
+  <select id="kind"><option value="">Articles &amp; podcasts</option></select>
   <select id="sort">
     <option value="newest">Sort: newest</option>
     <option value="score">Sort: relevance score</option>
@@ -1093,6 +1098,7 @@ Recent digests: {digest_links or '<span class="muted">none yet</span>'}</p>
 <script>
 var DATA = JSON.parse(document.getElementById('data').textContent);
 var RLABEL = {{us: 'US', eu: 'EU', global: 'Global'}};
+var KLABEL = {{article: 'Articles', podcast: 'Podcasts'}};
 var PAGE = 50, shown = PAGE, filtered = DATA;
 var $ = function (id) {{ return document.getElementById(id); }};
 function esc(s) {{ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }}
@@ -1107,14 +1113,16 @@ function fillSelect(id, key, label) {{
     sel.appendChild(o);
   }});
 }}
-fillSelect('topic', 'tp'); fillSelect('region', 'r', RLABEL);
+fillSelect('topic', 'tp'); fillSelect('region', 'r', RLABEL); fillSelect('kind', 'k', KLABEL);
 
 function apply() {{
   var q = $('q').value.trim().toLowerCase(),
-      tp = $('topic').value, rg = $('region').value, sort = $('sort').value;
+      tp = $('topic').value, rg = $('region').value, kd = $('kind').value,
+      sort = $('sort').value;
   filtered = DATA.filter(function (r) {{
     if (tp && r.tp !== tp) return false;
     if (rg && r.r !== rg) return false;
+    if (kd && r.k !== kd) return false;
     if (q) {{
       var hay = (r.t + ' ' + r.o + ' ' + r.sum + ' ' + r.ds).toLowerCase();
       if (hay.indexOf(q) === -1) return false;
@@ -1141,7 +1149,8 @@ function render() {{
     return '<div class="paper">' +
       '<div class="t">' + (r.u ? '<a href="' + esc(r.u) + '">' + esc(r.t) + '</a>' : esc(r.t)) + '</div>' +
       '<div class="meta">' + esc(r.o) + (r.d ? ' · ' + esc(r.d) : '') + '</div>' +
-      '<div class="meta"><span class="badge">' + esc(RLABEL[r.r] || r.r) + '</span> ' +
+      '<div class="meta">' + (r.k === 'podcast' ? '<span class="badge">Podcast</span> ' : '') +
+      '<span class="badge">' + esc(RLABEL[r.r] || r.r) + '</span> ' +
       '<span class="badge gray">' + esc(r.tp) + '</span></div>' + note + '</div>';
   }}).join('');
   $('list').innerHTML = htmlOut;
@@ -1150,7 +1159,7 @@ function render() {{
   $('more').hidden = shown >= filtered.length;
 }}
 
-['q', 'topic', 'region', 'sort'].forEach(function (id) {{
+['q', 'topic', 'region', 'kind', 'sort'].forEach(function (id) {{
   $(id).addEventListener('input', apply);
 }});
 $('more').addEventListener('click', function () {{ shown += PAGE; render(); }});
@@ -2551,8 +2560,13 @@ evidence, which is neither agreement nor neutrality.</p>
             encoding="utf-8")
 
 
-def build_people(people, graph, stance_latest, papers, papers_by_key, sigs):
+def build_people(people, graph, stance_latest, papers, papers_by_key, sigs, news=()):
     d = OUT / "people"
+    heard_on = defaultdict(list)  # author_id -> published podcast episodes naming them
+    for a in news:
+        if a.get("kind") == "podcast":
+            for aid in a.get("people") or []:
+                heard_on[aid].append(a)
     d.mkdir(parents=True, exist_ok=True)
     nodes = {n["id"]: n for n in (graph or {}).get("nodes", [])}
     n_nodes = (graph or {}).get("stats", {}).get("nodes", len(nodes))
@@ -2621,6 +2635,17 @@ def build_people(people, graph, stance_latest, papers, papers_by_key, sigs):
             meta.append(f'{node["cites"]:,} citations across them')
         meta_html = f'<p class="small muted">{" · ".join(meta)}</p>' if meta else ""
 
+        eps = sorted(heard_on.get(aid, []), key=lambda a: a.get("date") or "", reverse=True)
+        heard_html = ""
+        if eps:
+            items = "".join(
+                f'<li><a href="{esc(a.get("url") or "")}">{esc(a.get("title") or "")}</a> '
+                f'<span class="muted">{esc(a.get("show") or "")} · {esc(a.get("date") or "")}</span></li>'
+                for a in eps[:5])
+            heard_html = (f'<h2>Heard on</h2><p class="small muted">Podcast episodes that name '
+                          f'{esc(p.get("name") or aid)} in their title or description '
+                          f'({min(len(eps), 5)} of {len(eps)} shown).</p><ul class="small">{items}</ul>')
+
         body = f"""
 <h1>{esc(p.get("name") or aid)}</h1>
 <p class="sub">{esc(p.get("role_line") or node.get("inst") or "")} {"".join(badges)}</p>
@@ -2632,6 +2657,7 @@ def build_people(people, graph, stance_latest, papers, papers_by_key, sigs):
 <h2>Documented positions</h2>
 {"".join(stances_html)}
 {works_html}
+{heard_html}
 <p><a href="../../network/">See them on the author network →</a> · <a href="../">← All profiles</a> ·
 <span class="small muted">Something wrong? <a
 href="https://github.com/bob-rietveld/wemustactnow/issues">Request a correction</a>.</span></p>
@@ -2896,7 +2922,7 @@ def main():
            "papers_by_key": papers_by_key, "people": people}
     build_start(paths, ctx)
     build_resources(resources)
-    build_people(people, graph, stance_latest, papers, papers_by_key, sigs)
+    build_people(people, graph, stance_latest, papers, papers_by_key, sigs, news)
     build_debate(claim_notes, stance_latest, graph, papers, papers_by_key, evidence_rows, slugs)
     build_paper_pages(papers, slugs, paper_explainers, project_refs)
     briefing_names = build_briefings()

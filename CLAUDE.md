@@ -26,9 +26,10 @@ itself, opinionated only about curation. Six subsystems:
    (including its implementation notes).
 4. **News feed** (`news/`) — collects US and EU news coverage of AI's impact
    on jobs, the economy, and regulation via the Firecrawl news search API
-   (optional key) and keyless RSS feeds, tags each article with a topic and
-   region, and produces a daily digest and the `/news/` page. See
-   `news/PLAN.md`.
+   (optional key) and keyless RSS feeds, plus podcast episodes (curated show
+   feeds and an Apple iTunes guest search for the profiled researchers,
+   stored with `kind: "podcast"`), tags each item with a topic and region,
+   and produces a daily digest and the `/news/` page. See `news/PLAN.md`.
 5. **Editorial layer** (`content/`) — the field-guide content: glossary,
    explainers, persona learning paths, per-claim debate notes, and an external
    resource directory, all AI-written via the pending/merge pattern,
@@ -133,7 +134,7 @@ permanent backlog is by design.
 News:
 
 ```bash
-python3 news/scripts/collect.py            # Firecrawl search + RSS → articles.jsonl
+python3 news/scripts/collect.py            # Firecrawl search + RSS + podcasts → articles.jsonl
 python3 news/scripts/collect.py --pending  # top unsummarized articles (JSON)
 # → write 1-2 sentence summaries (may correct topic/region), then:
 python3 news/scripts/merge_summaries.py <summaries.json>

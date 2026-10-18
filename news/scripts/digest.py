@@ -37,7 +37,9 @@ def load():
 
 def fmt_entry(rec):
     lines = [f"#### [{rec['title']}]({rec['url']})"]
-    meta = [f"**[{REGION_LABEL[rec['region']]}]**", rec["outlet"]]
+    meta = [f"**[{REGION_LABEL[rec['region']]}]**", rec.get("show") or rec["outlet"]]
+    if rec.get("kind") == "podcast":
+        meta.insert(0, "🎙 podcast")
     if rec.get("date"):
         meta.append(rec["date"])
     lines.append(" · ".join(meta))
