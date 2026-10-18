@@ -5,16 +5,18 @@ Stdlib only — no dependencies. Reads the data stores (signatures, papers,
 news, network graph, editorial content) and emits a static field-guide site:
 
   _site/
-    index.html            landing page (persona entries + debate at a glance)
-    start/                per-persona learning paths
-    learn/                explainers + glossary
+    index.html            landing page: the five debate claims + what's new
     debate/               one page per debate claim + state of the debate
-    people/               thought-leader profiles
-    briefing/             weekly briefings
-    letter/               the open letter, annotated
-    about/                methods, AI-labeling and editorial rules
-    dashboard/ signatures/ research/ network/ news/ digests/  data views
+    research/             evidence library (+ research/p/<slug>/ paper pages)
+    paper/                the living paper (rendered by Quarto in CI)
+    news/                 curated news feed
+    people/               researcher profiles, linked from the debate pages
+    about/                the letter, methods, AI-labeling and editorial rules
     data/                 raw database downloads (jsonl/json/csv) + docs
+
+Sections cut in the simplification pass (start/, learn/, resources/,
+briefing/, digests/, letter/, dashboard/, signatures/, network/) get a
+redirect stub so old links still land somewhere useful.
 """
 import csv
 import hashlib
@@ -225,6 +227,10 @@ h2 { font-size: 18px; margin: 32px 0 10px; }
   font-variant-numeric: tabular-nums; }
 .tile .ctx { font-size: 12.5px; color: var(--ink-2); margin-top: 4px; }
 
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 0 32px; }
+ul.latest { list-style: none; padding: 0; margin: 0; }
+ul.latest li { padding: 8px 0; border-bottom: 1px solid var(--border); }
 .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
   gap: 12px; margin: 16px 0; }
 .card { display: block; background: var(--surface-1); border: 1px solid var(--border);
@@ -351,15 +357,10 @@ THEME_JS = """
 """
 
 NAV_ITEMS = [
-    ("Home", "index.html", ""),
-    ("Start here", "start/", "start"),
-    ("Learn", "learn/", "learn"),
     ("The debate", "debate/", "debate"),
-    ("People", "people/", "people"),
-    ("Evidence", "research/", "research"),
-    ("Briefing", "briefing/", "briefing"),
-    ("The letter", "letter/", "letter"),
-    ("Data", "data/", "data"),
+    ("Research", "research/", "research"),
+    ("News", "news/", "news"),
+    ("About", "about/", "about"),
 ]
 
 
@@ -466,141 +467,6 @@ def md_to_html(text):
 
 
 # ------------------------------------------------------------- sections ---
-
-def build_dashboard():
-    src = (ROOT / "report" / "index.html").read_text(encoding="utf-8")
-    marker = '<div class="viz-root">'
-    injected = (
-        f"<title>Signature dashboard · AI &amp; the Economy</title>\n"
-        f'<link rel="icon" href="{FAVICON}">\n'
-        f"<style>{BASE_CSS}</style>\n"
-        f"<script>{THEME_JS}</script>\n"
-        + nav_html("letter", "..")
-        + "\n"
-        + marker
-    )
-    if marker in src:
-        out = src.replace(marker, injected, 1)
-    else:  # fallback: prepend nav
-        out = injected + src
-    d = OUT / "dashboard"
-    d.mkdir(parents=True, exist_ok=True)
-    (d / "index.html").write_text(out, encoding="utf-8")
-
-
-def build_signatures(sigs):
-    slim = [
-        {
-            "n": s["name"],
-            "a": s.get("affiliation") or "",
-            "c": s.get("category") or "Unknown",
-            "co": s.get("country") or "Unknown",
-            "s": s.get("source") or "",
-            "f": s.get("first_seen") or "",
-            "x": bool(s.get("active", True)),
-        }
-        for s in sigs
-    ]
-    body = f"""
-<h1>Signature database</h1>
-<p class="sub">Every signature tracked from wemustactnow.ai, with AI-classified
-affiliation category and country. Signatures that disappear from the site are
-kept and marked inactive. Raw files on the <a href="../data/">data page</a>.</p>
-
-<div class="controls">
-  <input type="search" id="q" placeholder="Search name or affiliation…">
-  <select id="cat"><option value="">All categories</option></select>
-  <select id="country"><option value="">All countries</option></select>
-  <select id="source"><option value="">All sources</option>
-    <option value="featured">Featured</option><option value="public">Public list</option></select>
-  <select id="sort">
-    <option value="name">Sort: name</option>
-    <option value="newest">Sort: newest</option>
-    <option value="country">Sort: country</option>
-    <option value="category">Sort: category</option>
-  </select>
-  <label class="chk"><input type="checkbox" id="activeonly" checked> active only</label>
-</div>
-<p class="count-line" id="count"></p>
-<div class="table-scroll">
-<table class="db">
-  <thead><tr><th>Name</th><th>Affiliation</th><th>Category</th><th>Country</th>
-  <th>Source</th><th>First seen</th></tr></thead>
-  <tbody id="rows"></tbody>
-</table>
-</div>
-<button class="btn" id="more" hidden>Show more</button>
-
-<script id="data" type="application/json">{embed_json(slim)}</script>
-<script>
-var DATA = JSON.parse(document.getElementById('data').textContent);
-var PAGE = 200, shown = PAGE, filtered = DATA;
-var $ = function (id) {{ return document.getElementById(id); }};
-function esc(s) {{ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }}
-
-function fillSelect(id, key) {{
-  var counts = {{}};
-  DATA.forEach(function (r) {{ counts[r[key]] = (counts[r[key]] || 0) + 1; }});
-  var sel = $(id);
-  Object.keys(counts).sort().forEach(function (v) {{
-    var o = document.createElement('option');
-    o.value = v; o.textContent = v + ' (' + counts[v] + ')';
-    sel.appendChild(o);
-  }});
-}}
-fillSelect('cat', 'c'); fillSelect('country', 'co');
-
-function apply() {{
-  var q = $('q').value.trim().toLowerCase(),
-      cat = $('cat').value, co = $('country').value, src = $('source').value,
-      act = $('activeonly').checked, sort = $('sort').value;
-  filtered = DATA.filter(function (r) {{
-    if (act && !r.x) return false;
-    if (cat && r.c !== cat) return false;
-    if (co && r.co !== co) return false;
-    if (src && r.s !== src) return false;
-    if (q && (r.n + ' ' + r.a).toLowerCase().indexOf(q) === -1) return false;
-    return true;
-  }});
-  var cmp = {{
-    name: function (a, b) {{ return a.n.localeCompare(b.n); }},
-    newest: function (a, b) {{ return b.f.localeCompare(a.f) || a.n.localeCompare(b.n); }},
-    country: function (a, b) {{ return a.co.localeCompare(b.co) || a.n.localeCompare(b.n); }},
-    category: function (a, b) {{ return a.c.localeCompare(b.c) || a.n.localeCompare(b.n); }}
-  }}[sort];
-  filtered.sort(cmp);
-  shown = PAGE;
-  render();
-}}
-
-function render() {{
-  var rows = filtered.slice(0, shown).map(function (r) {{
-    return '<tr><td class="nowrap"><strong>' + esc(r.n) + '</strong>' +
-      (r.x ? '' : ' <span class="badge gray">inactive</span>') + '</td>' +
-      '<td>' + esc(r.a) + '</td>' +
-      '<td class="nowrap"><span class="badge">' + esc(r.c) + '</span></td>' +
-      '<td class="nowrap">' + esc(r.co) + '</td>' +
-      '<td class="nowrap muted">' + esc(r.s) + '</td>' +
-      '<td class="nowrap muted">' + esc(r.f) + '</td></tr>';
-  }}).join('');
-  $('rows').innerHTML = rows;
-  $('count').textContent = Math.min(shown, filtered.length) + ' shown of ' +
-    filtered.length + ' matching (' + DATA.length + ' total)';
-  $('more').hidden = shown >= filtered.length;
-}}
-
-['q', 'cat', 'country', 'source', 'sort', 'activeonly'].forEach(function (id) {{
-  $(id).addEventListener('input', apply);
-}});
-$('more').addEventListener('click', function () {{ shown += PAGE; render(); }});
-apply();
-</script>
-"""
-    d = OUT / "signatures"
-    d.mkdir(parents=True, exist_ok=True)
-    (d / "index.html").write_text(
-        page("Signatures · AI & the Economy", "letter", body), encoding="utf-8"
-    )
 
 
 def build_research(papers, slugs):
@@ -1020,52 +886,9 @@ not the whole literature.</p>"""
             encoding="utf-8")
 
 
-def build_digests():
-    src_dir = ROOT / "research" / "digests"
-    d = OUT / "digests"
-    d.mkdir(parents=True, exist_ok=True)
-    digests = sorted(src_dir.glob("*.md"), reverse=True)
-    links = []
-    for md_file in digests:
-        name = md_file.stem  # e.g. 2026-07-16
-        content = md_to_html(md_file.read_text(encoding="utf-8"))
-        body = f'<div class="md">{content}</div>\n<p><a href="./">← All digests</a></p>'
-        (d / f"{name}.html").write_text(
-            page(f"Digest {name} · AI & the Economy", "briefing", body), encoding="utf-8"
-        )
-        links.append(f'<li><a href="{name}.html">{name}</a></li>')
-    body = f"""
-<h1>Daily research digests</h1>
-<p class="sub">Each day the pipeline collects new papers and an AI agent
-summarizes the most relevant ones into a digest.</p>
-<ul>{''.join(links) or '<li class="muted">No digests yet.</li>'}</ul>
-"""
-    (d / "index.html").write_text(
-        page("Digests · AI & the Economy", "briefing", body), encoding="utf-8"
-    )
-    return [p.stem for p in digests]
-
-
 def build_news(articles):
     d = OUT / "news"
     d.mkdir(parents=True, exist_ok=True)
-
-    # per-day digest pages (news digests live under /news/, separate from the
-    # research digests at /digests/)
-    dig_dir = d / "digests"
-    dig_dir.mkdir(parents=True, exist_ok=True)
-    digests = sorted((ROOT / "news" / "digests").glob("*.md"), reverse=True)
-    for md_file in digests:
-        content = md_to_html(md_file.read_text(encoding="utf-8"))
-        body = f'<div class="md">{content}</div>\n<p><a href="../">← News database</a></p>'
-        (dig_dir / f"{md_file.stem}.html").write_text(
-            page(f"News digest {md_file.stem} · AI & the Economy", "briefing", body, root="../.."),
-            encoding="utf-8",
-        )
-    digest_links = "".join(
-        f'<a class="badge" href="digests/{p.stem}.html">{p.stem}</a> '
-        for p in digests[:7]
-    )
 
     slim = []
     for a in articles:
@@ -1084,8 +907,7 @@ def build_news(articles):
 <h1>AI economy &amp; society news</h1>
 <p class="sub">Daily-collected US and EU news coverage of AI's impact on jobs,
 the economy, and regulation — aggregated from geo-targeted news search and
-curated feeds, filtered for relevance and tagged by topic and region.
-Recent digests: {digest_links or '<span class="muted">none yet</span>'}</p>
+curated feeds, filtered for relevance and tagged by topic and region.</p>
 
 <div class="controls">
   <input type="search" id="q" placeholder="Search title, outlet, summary…">
@@ -1169,611 +991,7 @@ apply();
 </script>
 """
     (d / "index.html").write_text(
-        page("News · AI & the Economy", "briefing", body), encoding="utf-8"
-    )
-    return [p.stem for p in digests]
-
-
-NETWORK_CSS = """
-.net-root { position: relative;
-  --agree:#1c5cab; --disagree:#b3261e; --unknown:#a5a49d; }
-@media (prefers-color-scheme: dark) {
-  :root:where(:not([data-theme="light"])) .net-root {
-    --agree:#4a90e8; --disagree:#e05a58; --unknown:#6b6a64; }
-}
-:root[data-theme="dark"] .net-root {
-  --agree:#4a90e8; --disagree:#e05a58; --unknown:#6b6a64; }
-.net-claim-row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin:14px 0 4px; }
-.net-claim-row .lead { font-size:15px; color:var(--ink-2); }
-.net-claim-row select { font:inherit; font-size:14.5px; font-weight:600; color:var(--ink-1);
-  background:var(--surface-1); border:1px solid var(--grid); border-radius:8px; padding:6px 10px;
-  max-width:100%; min-width:0; }
-.net-claimtext { font-size:14px; color:var(--ink-2); margin:2px 0 10px; }
-.net-claimtext .known { color:var(--ink-3); }
-.net-legend { display:flex; gap:16px; flex-wrap:wrap; font-size:12.5px; color:var(--ink-2);
-  margin:8px 0 10px; align-items:center; }
-.net-legend .it { display:inline-flex; align-items:center; gap:6px; }
-.net-legend .dot { width:11px; height:11px; border-radius:50%; display:inline-block; }
-.net-legend .line { width:20px; height:0; border-top:2.5px solid; display:inline-block; }
-.net-stage { position:relative; background:var(--surface-1); border:1px solid var(--border);
-  border-radius:10px; overflow:hidden; height:min(72vh,620px); }
-.net-stage canvas { display:block; width:100%; height:100%; cursor:grab; touch-action:pan-y; }
-.net-tip { position:absolute; pointer-events:none; background:var(--surface-1);
-  border:1px solid var(--grid); border-radius:8px; padding:7px 10px; font-size:12.5px;
-  max-width:240px; box-shadow:0 2px 10px rgba(0,0,0,.12); display:none; z-index:3; }
-.net-tip .n { font-weight:650; }
-.net-tip .m { color:var(--ink-2); }
-.net-card { position:absolute; top:10px; right:10px; width:310px; max-width:calc(100% - 20px);
-  max-height:calc(100% - 20px); overflow:auto; background:var(--surface-1);
-  border:1px solid var(--grid); border-radius:10px; padding:12px 14px;
-  box-shadow:0 4px 18px rgba(0,0,0,.15); font-size:13px; z-index:2; display:none; }
-.net-card .x { float:right; cursor:pointer; border:0; background:none; color:var(--ink-3);
-  font-size:16px; padding:0 2px; }
-.net-card h3 { margin:0 0 2px; font-size:15.5px; }
-.net-card .meta { color:var(--ink-2); font-size:12.5px; margin-bottom:8px; }
-.net-card .st { margin:7px 0; padding-top:7px; border-top:1px solid var(--grid); }
-.net-card .st .dot { width:10px; height:10px; border-radius:50%; display:inline-block;
-  margin-right:5px; vertical-align:-1px; }
-.net-card .st .cl { font-weight:600; }
-.net-card .st .ph { color:var(--ink-2); }
-.net-card .st .why { color:var(--ink-2); margin:3px 0 0; font-size:12.5px; }
-.net-card .st .ev { margin:2px 0 0; font-size:12px; }
-.net-card .co a { white-space:nowrap; }
-@media (max-width:720px) {
-  .net-card { position:static; width:auto; max-height:260px; margin-top:8px;
-    box-shadow:none; display:none; }
-  .net-stage { height:min(60vh,480px); }
-}
-.net-stories { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr));
-  gap:10px; margin:12px 0; }
-.net-story { text-align:left; font:inherit; cursor:pointer; background:var(--surface-1);
-  border:1px solid var(--border); border-radius:10px; padding:11px 13px; color:var(--ink-1); }
-.net-story:hover { border-color:var(--accent); }
-.net-story .t { font-weight:650; font-size:13.5px; margin-bottom:3px; }
-.net-story .d { font-size:12.5px; color:var(--ink-2); }
-.net-note { font-size:12.5px; color:var(--ink-3); margin:10px 0 0; }
-"""
-
-
-def build_network_page(graph):
-    """Interactive co-authorship map with the agreement/disagreement overlay.
-
-    Self-contained: graph.json is embedded, the force layout is ~100 lines of
-    vanilla canvas JS. Stance colors are the validated blue/red diverging
-    pair; 'mixed' renders as a half/half split circle so no third hue is
-    needed, and unknown stays deliberately gray.
-    """
-    js = r"""
-var G = JSON.parse(document.getElementById('graph').textContent);
-var CLAIMS = G.claims;
-var SHORT = {productivity:'Productivity boost', jobs:'Job losses',
-  inequality:'Inequality', regulation:'Regulate now', pace:'Fast arrival'};
-var PHRASE = {agree:'agrees', lean_agree:'leans agree', mixed:"it's complicated",
-  lean_disagree:'leans disagree', disagree:'disagrees', unknown:'no documented position'};
-var $ = function (id) { return document.getElementById(id); };
-function esc(s) { return String(s == null ? '' : s)
-  .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
-
-var byId = {};
-G.nodes.forEach(function (n) { byId[n.id] = n; });
-G.links.forEach(function (l) { l.na = byId[l.a]; l.nb = byId[l.b]; });
-var degree = {};
-G.links.forEach(function (l) {
-  degree[l.a] = (degree[l.a] || 0) + 1; degree[l.b] = (degree[l.b] || 0) + 1;
-});
-
-var claim = 'productivity', sigOnly = false, showIso = false;
-var selected = null, hovered = null;
-var vis = [], visLinks = [];
-
-function side(n) {
-  var s = n.stances[claim];
-  if (!s || s.stance === 'unknown') return null;
-  if (s.stance === 'mixed') return 0;
-  return (s.stance === 'agree' || s.stance === 'lean_agree') ? 1 : -1;
-}
-function polarity(l) {
-  var a = side(l.na), b = side(l.nb);
-  if (a === null || b === null || a === 0 || b === 0) return 0;
-  return a === b ? 1 : -1;
-}
-function radius(n) { return 3.5 + Math.min(10, 2 * Math.sqrt(n.works)); }
-
-function refreshVisible() {
-  vis = G.nodes.filter(function (n) {
-    if (sigOnly && !n.sig) return false;
-    if (!showIso && !degree[n.id]) return false;
-    return true;
-  });
-  var inVis = {};
-  vis.forEach(function (n) { inVis[n.id] = true; });
-  visLinks = G.links.filter(function (l) { return inVis[l.a] && inVis[l.b]; });
-}
-
-/* ---- deterministic layout ---- */
-var seed = 42;
-function rnd() { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }
-G.nodes.forEach(function (n, i) {
-  var a = rnd() * 6.2832, r = 120 + 260 * Math.sqrt(rnd());
-  n.x = Math.cos(a) * r; n.y = Math.sin(a) * r; n.vx = 0; n.vy = 0;
-});
-var alpha = 1;
-function tick() {
-  var i, j, n, m, dx, dy, d2, d, f;
-  for (i = 0; i < vis.length; i++) {
-    n = vis[i];
-    for (j = i + 1; j < vis.length; j++) {
-      m = vis[j];
-      dx = n.x - m.x; dy = n.y - m.y; d2 = dx * dx + dy * dy;
-      if (d2 < 64) { dx = dx || rnd() - 0.5; dy = dy || rnd() - 0.5; d2 = 64; }
-      if (d2 > 62500) continue;               // repulsion cutoff at 250px
-      f = 950 * alpha / d2;
-      n.vx += dx * f; n.vy += dy * f; m.vx -= dx * f; m.vy -= dy * f;
-    }
-  }
-  for (i = 0; i < visLinks.length; i++) {
-    var l = visLinks[i];
-    dx = l.nb.x - l.na.x; dy = l.nb.y - l.na.y;
-    d = Math.sqrt(dx * dx + dy * dy) || 1;
-    f = (d - 46) * 0.05 * alpha * Math.min(1.6, 0.7 + 0.3 * l.w) / d;
-    l.na.vx += dx * f; l.na.vy += dy * f; l.nb.vx -= dx * f; l.nb.vy -= dy * f;
-  }
-  for (i = 0; i < vis.length; i++) {
-    n = vis[i];
-    n.vx -= n.x * 0.012 * alpha; n.vy -= n.y * 0.012 * alpha;   // gravity
-    var sp = Math.sqrt(n.vx * n.vx + n.vy * n.vy);
-    if (sp > 18) { n.vx *= 18 / sp; n.vy *= 18 / sp; }   // speed cap
-    if (n !== dragNode) { n.x += n.vx; n.y += n.vy; }
-    n.vx *= 0.6; n.vy *= 0.6;
-  }
-  alpha *= 0.994;
-}
-
-/* ---- rendering ---- */
-var stage = $('stage'), canvas = $('cv'), ctx = canvas.getContext('2d');
-var view = { x: 0, y: 0, k: 1 };
-var colors = {};
-function readColors() {
-  var cs = getComputedStyle($('netroot'));
-  colors = {
-    agree: cs.getPropertyValue('--agree').trim(),
-    disagree: cs.getPropertyValue('--disagree').trim(),
-    unknown: cs.getPropertyValue('--unknown').trim(),
-    ink1: cs.getPropertyValue('--ink-1').trim(),
-    ink3: cs.getPropertyValue('--ink-3').trim(),
-    surface: cs.getPropertyValue('--surface-1').trim()
-  };
-}
-function resize() {
-  var r = stage.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
-  canvas.width = r.width * dpr; canvas.height = r.height * dpr;
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-}
-function toScreen(n) {
-  var r = stage.getBoundingClientRect();
-  return { x: r.width / 2 + (n.x + view.x) * view.k,
-           y: r.height / 2 + (n.y + view.y) * view.k };
-}
-function toWorld(px, py) {
-  var r = stage.getBoundingClientRect();
-  return { x: (px - r.width / 2) / view.k - view.x,
-           y: (py - r.height / 2) / view.k - view.y };
-}
-var userAdjusted = false;
-function fitView() {
-  if (!vis.length) return;
-  var minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9;
-  vis.forEach(function (n) {
-    if (n.x < minX) minX = n.x; if (n.x > maxX) maxX = n.x;
-    if (n.y < minY) minY = n.y; if (n.y > maxY) maxY = n.y;
-  });
-  var r = stage.getBoundingClientRect();
-  view.k = Math.max(0.05, Math.min(1.6,
-    Math.min(r.width / (maxX - minX + 140), r.height / (maxY - minY + 140))));
-  view.x = -(minX + maxX) / 2; view.y = -(minY + maxY) / 2;
-}
-function nodeFill(n) {
-  var s = side(n);
-  if (s === 1) return colors.agree;
-  if (s === -1) return colors.disagree;
-  return colors.unknown;
-}
-function render() {
-  var r = stage.getBoundingClientRect();
-  ctx.clearRect(0, 0, r.width, r.height);
-  var neigh = null;
-  if (selected) {
-    neigh = {};
-    visLinks.forEach(function (l) {
-      if (l.a === selected.id) neigh[l.b] = 1;
-      if (l.b === selected.id) neigh[l.a] = 1;
-    });
-  }
-  visLinks.forEach(function (l) {
-    var p = polarity(l);
-    var touch = selected && (l.a === selected.id || l.b === selected.id);
-    ctx.globalAlpha = selected ? (touch ? 0.9 : 0.06)
-                               : (p === 0 ? 0.16 : 0.5);
-    ctx.strokeStyle = p === 1 ? colors.agree : p === -1 ? colors.disagree : colors.ink3;
-    ctx.lineWidth = Math.min(4.5, 0.7 + 0.85 * Math.log2(1 + l.w)) * view.k;
-    var a = toScreen(l.na), b = toScreen(l.nb);
-    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
-  });
-  vis.forEach(function (n) {
-    var p = toScreen(n), rad = radius(n) * view.k, s = side(n);
-    ctx.globalAlpha = selected && n !== selected && !neigh[n.id] ? 0.18 : 1;
-    if (s === 0) {   // mixed: half agree / half disagree
-      ctx.fillStyle = colors.agree;
-      ctx.beginPath(); ctx.arc(p.x, p.y, rad, Math.PI / 2, 3 * Math.PI / 2); ctx.fill();
-      ctx.fillStyle = colors.disagree;
-      ctx.beginPath(); ctx.arc(p.x, p.y, rad, -Math.PI / 2, Math.PI / 2); ctx.fill();
-    } else {
-      ctx.fillStyle = nodeFill(n);
-      ctx.beginPath(); ctx.arc(p.x, p.y, rad, 0, 6.2832); ctx.fill();
-    }
-    if (n.sig) {     // signatory ring
-      ctx.strokeStyle = colors.surface; ctx.lineWidth = 1.6 * view.k;
-      ctx.beginPath(); ctx.arc(p.x, p.y, Math.max(1, rad - 1.6 * view.k), 0, 6.2832);
-      ctx.stroke();
-    }
-    if (n === hovered || n === selected) {
-      ctx.strokeStyle = colors.ink1; ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.arc(p.x, p.y, rad + 2, 0, 6.2832); ctx.stroke();
-    }
-  });
-  // labels: hubs, hover, selection + its neighbours
-  ctx.font = '11px system-ui, sans-serif';
-  ctx.textBaseline = 'middle'; ctx.globalAlpha = 1;
-  vis.forEach(function (n) {
-    var show = n === hovered || n === selected || (neigh && neigh[n.id]) ||
-               (!selected && (degree[n.id] || 0) >= labelMin && view.k > 0.55);
-    if (!show) return;
-    var p = toScreen(n);
-    ctx.strokeStyle = colors.surface; ctx.lineWidth = 3;
-    ctx.fillStyle = colors.ink1;
-    var lx = p.x + radius(n) * view.k + 4;
-    ctx.strokeText(n.name, lx, p.y); ctx.fillText(n.name, lx, p.y);
-  });
-}
-var labelMin = 8;
-
-/* ---- interaction ---- */
-var dragNode = null, panning = false, moved = false, last = null, pointerOn = false;
-function pick(px, py) {
-  var w = toWorld(px, py), best = null, bd = 1e9;
-  vis.forEach(function (n) {
-    var dx = n.x - w.x, dy = n.y - w.y, d = Math.sqrt(dx * dx + dy * dy);
-    if (d < radius(n) + 5 && d < bd) { best = n; bd = d; }
-  });
-  return best;
-}
-function pos(e) {
-  var r = canvas.getBoundingClientRect();
-  var t = e.touches ? e.touches[0] : e;
-  return { x: t.clientX - r.left, y: t.clientY - r.top };
-}
-function down(e) {
-  var p = pos(e); last = p; moved = false; pointerOn = true;
-  dragNode = pick(p.x, p.y);
-  panning = !dragNode;
-  // Only claim the touch gesture when dragging a node — otherwise let the
-  // browser vertical-scroll the page over the canvas (touch-action: pan-y).
-  if (e.touches && dragNode) e.preventDefault();
-}
-function move(e) {
-  var p = pos(e);
-  if (dragNode) {
-    var w = toWorld(p.x, p.y);
-    dragNode.x = w.x; dragNode.y = w.y;
-    alpha = Math.max(alpha, 0.25); kick();
-    moved = true;
-  } else if (panning && last) {
-    view.x += (p.x - last.x) / view.k; view.y += (p.y - last.y) / view.k;
-    moved = moved || Math.abs(p.x - last.x) + Math.abs(p.y - last.y) > 3;
-    render();
-  } else {
-    var h = pick(p.x, p.y);
-    if (h !== hovered) { hovered = h; render(); }
-    tip(h, p);
-  }
-  last = p;
-  if (e.touches && dragNode) e.preventDefault();
-}
-function up(e) {
-  if (!pointerOn) return;   // gesture didn't start on the canvas
-  if (!moved) {
-    var p = last || pos(e);
-    var n = pick(p.x, p.y);
-    select(n === selected ? null : n);
-  } else if (panning || dragNode) { userAdjusted = true; }
-  dragNode = null; panning = false; last = null; pointerOn = false;
-}
-canvas.addEventListener('mousedown', down);
-canvas.addEventListener('mousemove', move);
-window.addEventListener('mouseup', up);
-canvas.addEventListener('touchstart', down, { passive: false });
-canvas.addEventListener('touchmove', move, { passive: false });
-canvas.addEventListener('touchend', up);
-canvas.addEventListener('touchcancel', function () {
-  // browser took over the gesture (page scroll) — reset without selecting
-  dragNode = null; panning = false; last = null; pointerOn = false; moved = false;
-});
-canvas.addEventListener('wheel', function (e) {
-  e.preventDefault();
-  var f = Math.exp(-e.deltaY * 0.0015);
-  view.k = Math.max(0.25, Math.min(4, view.k * f));
-  userAdjusted = true;
-  render();
-}, { passive: false });
-
-function tip(n, p) {
-  var el = $('tip');
-  if (!n) { el.style.display = 'none'; return; }
-  var s = n.stances[claim];
-  el.innerHTML = '<div class="n">' + esc(n.name) + '</div>' +
-    (n.inst ? '<div class="m">' + esc(n.inst) + '</div>' : '') +
-    '<div class="m">' + (s ? esc(SHORT[claim]) + ': ' + PHRASE[s.stance]
-                           : 'position not yet reviewed') + '</div>';
-  el.style.display = 'block';
-  var r = stage.getBoundingClientRect();
-  el.style.left = Math.min(p.x + 14, r.width - 250) + 'px';
-  el.style.top = (p.y + 14) + 'px';
-}
-
-function evidenceHtml(ev) {
-  if (ev.paper) {
-    var t = ev.paper.title, u = ev.paper.url, y = ev.paper.date;
-    return u ? '<a href="' + esc(u) + '">' + esc(t) + '</a>' + (y ? ' (' + esc(y) + ')' : '')
-             : esc(t);
-  }
-  if (ev.quote) return '“' + esc(ev.quote) + '”' +
-    (ev.url ? ' — <a href="' + esc(ev.url) + '">source</a>' : '');
-  return '';
-}
-function select(n) {
-  selected = n;
-  var card = $('card');
-  if (!n) { card.style.display = 'none'; render(); return; }
-  var coas = visLinks
-    .filter(function (l) { return l.a === n.id || l.b === n.id; })
-    .sort(function (a, b) { return b.w - a.w; });
-  var coHtml = coas.slice(0, 8).map(function (l) {
-    var o = l.a === n.id ? l.nb : l.na;
-    return '<a href="#" data-id="' + esc(o.id) + '">' + esc(o.name) + '</a>' +
-      ' <span class="muted">(' + l.w + ')</span>';
-  }).join(', ');
-  var stHtml = Object.keys(CLAIMS).map(function (c) {
-    var s = n.stances[c];
-    if (!s) return '';
-    var dotColor = s.stance === 'mixed'
-      ? 'background:linear-gradient(90deg,var(--agree) 50%,var(--disagree) 50%)'
-      : 'background:' + (s.stance === 'unknown' ? 'var(--unknown)'
-        : (s.stance === 'agree' || s.stance === 'lean_agree')
-          ? 'var(--agree)' : 'var(--disagree)');
-    var ev = (s.evidence || []).map(evidenceHtml).filter(Boolean).join(' · ');
-    return '<div class="st"><span class="dot" style="' + dotColor + '"></span>' +
-      '<span class="cl">' + esc(SHORT[c]) + ':</span> <span class="ph">' +
-      PHRASE[s.stance] + (s.stance === 'unknown' ? '' :
-        ' <span class="muted">(' + esc(s.confidence) + ' confidence)</span>') + '</span>' +
-      (s.rationale ? '<div class="why">' + esc(s.rationale) + '</div>' : '') +
-      (ev ? '<div class="ev">Evidence: ' + ev + '</div>' : '') + '</div>';
-  }).join('');
-  card.innerHTML = '<button class="x" aria-label="Close">×</button>' +
-    '<h3>' + esc(n.name) + '</h3>' +
-    '<div class="meta">' + esc(n.inst || '') +
-    (n.sig ? ' · <span class="badge">signed the letter</span>' : '') +
-    (n.sector && n.sector !== 'Unknown' ? ' · ' + esc(n.sector) : '') +
-    (n.country && n.country !== 'Unknown' ? ' · ' + esc(n.country) : '') + '</div>' +
-    '<div class="meta">' + n.works + ' papers here · ' +
-    n.cites.toLocaleString() + ' citations · ' + coas.length +
-    ' collaborators on this map' +
-    (n.more ? ' (+' + n.more + ' others not shown)' : '') + '</div>' +
-    (stHtml || '<div class="st muted">Positions not yet reviewed for this researcher.</div>') +
-    (coHtml ? '<div class="st co"><strong>Writes with:</strong> ' + coHtml + '</div>' : '');
-  card.style.display = 'block';
-  card.querySelector('.x').onclick = function () { select(null); };
-  card.querySelectorAll('a[data-id]').forEach(function (a) {
-    a.onclick = function (e) { e.preventDefault(); focusNode(byId[a.dataset.id]); };
-  });
-  render();
-}
-function focusNode(n) {
-  if (!n) return;
-  userAdjusted = true;
-  view.x = -n.x; view.y = -n.y; view.k = Math.max(view.k, 1.1);
-  select(n);
-}
-
-/* ---- claim switching, stories, table, counters ---- */
-function knownCount() {
-  var k = 0;
-  vis.forEach(function (n) { if (side(n) !== null) k++; });
-  return k;
-}
-function updateClaim() {
-  $('claimtext').innerHTML = '“' + esc(CLAIMS[claim]) + '” ' +
-    '<span class="known">— positions documented for ' + knownCount() +
-    ' of ' + vis.length + ' researchers shown so far.</span>';
-  stories(); table(); render();
-}
-function stories() {
-  var disB = null, agrB = null, hub = null;
-  visLinks.forEach(function (l) {
-    var p = polarity(l);
-    if (p === -1 && (!disB || l.w > disB.w)) disB = l;
-    if (p === 1 && (!agrB || l.w > agrB.w)) agrB = l;
-  });
-  vis.forEach(function (n) {
-    if (!hub || (degree[n.id] || 0) > (degree[hub.id] || 0)) hub = n;
-  });
-  var out = [];
-  if (disB) out.push({
-    t: '⚡ Collaborators who disagree',
-    d: disB.na.name + ' and ' + disB.nb.name + ' wrote ' + disB.w +
-       ' paper' + (disB.w > 1 ? 's' : '') +
-       ' together — but land on opposite sides of “' + SHORT[claim] + '”.',
-    n: disB.na
-  });
-  if (agrB) out.push({
-    t: '🤝 Allies in print and in view',
-    d: agrB.na.name + ' and ' + agrB.nb.name + ' collaborate (' + agrB.w +
-       ' papers) and agree on “' + SHORT[claim] + '”.',
-    n: agrB.na
-  });
-  if (hub) out.push({
-    t: '🔗 The connector',
-    d: hub.name + ' links ' + (degree[hub.id] || 0) +
-       ' researchers on this map — click to see the web.',
-    n: hub
-  });
-  $('stories').innerHTML = out.map(function (s, i) {
-    return '<button class="net-story" data-i="' + i + '"><div class="t">' + esc(s.t) +
-      '</div><div class="d">' + esc(s.d) + '</div></button>';
-  }).join('');
-  $('stories').querySelectorAll('.net-story').forEach(function (b, i) {
-    b.onclick = function () { focusNode(out[i].n); };
-  });
-}
-function table() {
-  var rows = vis.slice().sort(function (a, b) {
-    return (degree[b.id] || 0) - (degree[a.id] || 0);
-  }).map(function (n) {
-    var s = n.stances[claim];
-    return '<tr><td class="nowrap"><strong>' + esc(n.name) + '</strong>' +
-      (n.sig ? ' <span class="badge">signed</span>' : '') + '</td>' +
-      '<td>' + esc(n.inst || '') + '</td>' +
-      '<td class="nowrap">' + (s ? PHRASE[s.stance] : '<span class="muted">not reviewed</span>') + '</td>' +
-      '<td class="nowrap">' + (degree[n.id] || 0) + '</td></tr>';
-  }).join('');
-  $('trows').innerHTML = rows;
-}
-
-/* ---- search + controls ---- */
-$('claim').addEventListener('input', function () { claim = this.value; updateClaim(); });
-$('q').addEventListener('input', function () {
-  var q = this.value.trim().toLowerCase();
-  if (q.length < 2) return;
-  var n = vis.find(function (n) { return n.name.toLowerCase().indexOf(q) !== -1; });
-  if (n) focusNode(n);
-});
-$('sigonly').addEventListener('input', function () {
-  sigOnly = this.checked; refreshVisible(); alpha = Math.max(alpha, 0.4);
-  kick(); updateClaim();
-});
-$('showiso').addEventListener('input', function () {
-  showIso = this.checked; refreshVisible(); alpha = Math.max(alpha, 0.4);
-  kick(); updateClaim();
-});
-
-/* ---- run ---- */
-var running = false;
-function kick() {
-  if (running) return;
-  running = true;
-  (function loop() {
-    if (alpha > 0.012) {
-      tick();
-      if (!userAdjusted) fitView();
-      render();
-      requestAnimationFrame(loop);
-    } else { running = false; if (!userAdjusted) fitView(); render(); }
-  })();
-}
-new MutationObserver(function () { readColors(); render(); })
-  .observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-if (window.matchMedia) matchMedia('(prefers-color-scheme: dark)')
-  .addEventListener('change', function () { readColors(); render(); });
-window.addEventListener('resize', function () { resize(); render(); });
-
-refreshVisible(); readColors(); resize();
-$('isolabel').textContent = 'show ' + (G.nodes.length - Object.keys(degree).length) +
-  ' researchers without co-authorships here';
-for (var i = 0; i < 120; i++) tick();   // pre-settle before first paint
-fitView(); updateClaim(); kick();
-"""
-    claim_opts = "".join(
-        f'<option value="{esc(cid)}"{" selected" if cid == "productivity" else ""}>'
-        f'{esc(label)}</option>'
-        for cid, label in {
-            "productivity": "AI boosting productivity",
-            "jobs": "AI destroying more jobs than it creates",
-            "inequality": "AI increasing inequality",
-            "regulation": "the need to regulate AI now",
-            "pace": "how fast the impact will arrive",
-        }.items()
-    )
-    stats = graph["stats"]
-    body = f"""
-<h1>The author network</h1>
-<p class="sub">Who works with whom among the researchers behind
-<a href="https://wemustactnow.ai">wemustactnow.ai</a> — and where they agree or
-disagree. Every dot is a researcher; a line means they have written papers
-together. Pick a question, and the colors show each person's documented
-position on it. Built from {stats['nodes']} researchers and
-{stats['edges']} co-authorships; method &amp; caveats below.</p>
-
-<div id="netroot" class="net-root">
-<div class="net-claim-row">
-  <span class="lead">What do these researchers think about…</span>
-  <select id="claim">{claim_opts}</select>
-</div>
-<p class="net-claimtext" id="claimtext"></p>
-
-<div id="stories" class="net-stories"></div>
-
-<div class="net-legend">
-  <span class="it"><span class="dot" style="background:var(--agree)"></span> agrees</span>
-  <span class="it"><span class="dot" style="background:linear-gradient(90deg,var(--agree) 50%,var(--disagree) 50%)"></span> it's complicated</span>
-  <span class="it"><span class="dot" style="background:var(--disagree)"></span> disagrees</span>
-  <span class="it"><span class="dot" style="background:var(--unknown)"></span> no documented position</span>
-  <span class="it"><span class="line" style="border-color:var(--agree)"></span> they agree with each other</span>
-  <span class="it"><span class="line" style="border-color:var(--disagree)"></span> they disagree</span>
-  <span class="it">thicker line = more papers together</span>
-</div>
-
-<div class="controls">
-  <input type="search" id="q" placeholder="Find a researcher…">
-  <label class="chk"><input type="checkbox" id="sigonly"> signatories only</label>
-  <label class="chk"><input type="checkbox" id="showiso"> <span id="isolabel"></span></label>
-</div>
-
-<div class="net-stage" id="stage">
-  <canvas id="cv"></canvas>
-  <div class="net-tip" id="tip"></div>
-  <div class="net-card" id="card"></div>
-</div>
-
-<p class="net-note">Drag to pan, scroll to zoom, click a researcher for their
-positions with sources. Positions are <strong>documented stances on the
-stated question</strong>, classified by an AI agent from each researcher's
-papers and public statements, always with cited evidence — never a claim
-about personal relationships. Gray means we haven't found (or haven't yet
-reviewed) evidence — absence of a color is not neutrality. Agreement lines
-compare two researchers' positions on the question you selected.
-Co-authorships come from OpenAlex and the
-<a href="../research/">research database</a>; data files on the
-<a href="../data/">data page</a> · updated {esc(graph["generated"])}.</p>
-
-<details style="margin-top:14px"><summary class="muted small">View as a table</summary>
-<div class="table-scroll" style="margin-top:8px">
-<table class="db">
-<thead><tr><th>Researcher</th><th>Affiliation</th><th>Position (selected question)</th>
-<th>Collaborators</th></tr></thead>
-<tbody id="trows"></tbody>
-</table>
-</div>
-</details>
-</div>
-
-<script id="graph" type="application/json">{embed_json(graph)}</script>
-<script>{js}</script>
-"""
-    d = OUT / "network"
-    d.mkdir(parents=True, exist_ok=True)
-    (d / "index.html").write_text(
-        page("Author network · AI & the Economy", "people", body)
-        .replace("<style>", "<style>" + NETWORK_CSS, 1),
-        encoding="utf-8",
+        page("News · AI & the Economy", "news", body), encoding="utf-8"
     )
 
 
@@ -1922,30 +1140,12 @@ STANCE_LABELS = {
     "lean_disagree": "leans disagree", "disagree": "disagrees", "unknown": "unknown",
 }
 
-PERSONAS = [
-    ("layperson", "Just curious", "A plain-language route through what the fuss is about — about an hour, no jargon."),
-    ("policymaker", "Policymaker or analyst", "Straight to the claims, the evidence behind each, and the policy toolkit."),
-    ("academic", "Researcher", "Skip the scaffolding: the living paper, the coded evidence table, the raw corpus."),
-    ("journalist", "Journalist", "Who to quote, what they have actually documented, and the numbers worth citing."),
-    ("educator", "Student or teacher", "A structured route with self-check questions along the way."),
-]
 
 STRAND_LABELS = {
     "theory-foundational": "Theory",
     "micro-experimental": "Lab & field experiments",
     "micro-observational": "Firm & worker data",
     "macro-projection": "Macro projections",
-}
-
-LEVELS = [("intro", "Start with these"), ("intermediate", "Going deeper"), ("advanced", "Advanced")]
-
-PAGE_LABELS = {
-    "paper": "The living paper", "research": "Evidence database",
-    "network": "The author network", "signatures": "Signature database",
-    "dashboard": "Signature dashboard", "news": "News feed",
-    "digests": "Daily digests", "data": "Data downloads",
-    "learn/glossary": "Glossary", "letter": "The open letter",
-    "debate": "The debate", "people": "People", "briefing": "Weekly briefing",
 }
 
 
@@ -1963,11 +1163,18 @@ def latest_by(records, *keys):
     return out
 
 
+CUT_SECTIONS = ("start", "learn", "resources", "briefing", "digests", "letter",
+                "dashboard", "signatures", "network")
+
+
 def root_links(html_text, root):
     """Editorial markdown writes internal links site-root-relative
-    (e.g. debate/jobs/ or learn/glossary/#term); resolve them for the
-    rendering page's depth. External, anchor, and already-relative links
-    pass through untouched."""
+    (e.g. debate/jobs/ or people/<id>/); resolve them for the rendering
+    page's depth. Links into sections the site no longer has are unwrapped
+    to plain text. External, anchor, and already-relative links pass
+    through untouched."""
+    html_text = re.sub(
+        r'<a href="(?:%s)(?:/[^"]*)?">(.*?)</a>' % "|".join(CUT_SECTIONS), r"\1", html_text)
     def fix(m):
         url = m.group(1)
         if url.startswith(("http://", "https://", "#", "mailto:", "../", "./", "/", "data:")):
@@ -2025,7 +1232,7 @@ def load_evidence_rows():
         return list(csv.DictReader(f))
 
 
-def build_project_refs(claim_notes, stance_latest, evidence_rows, explainers, graph):
+def build_project_refs(claim_notes, stance_latest, evidence_rows, graph):
     """Reverse index {paper_key: [(label, site-root-relative href)]} of every
     place this guide cites a paper — shown on its overview page."""
     refs = {}
@@ -2049,9 +1256,6 @@ def build_project_refs(claim_notes, stance_latest, evidence_rows, explainers, gr
             name = (nodes.get(aid) or {}).get("name") or aid
             add(r.get("evidence"), f"Evidence for {name}'s position on "
                 f"“{CLAIM_QUESTIONS[c]}”", f"debate/{c}/")
-    for e in explainers.values():
-        add(e.get("sources"), f"Explainer: {e.get('title') or e.get('id')}",
-            f"learn/{e.get('slug') or ''}/")
     for row in evidence_rows:
         pk = (row.get("paper_key") or "").strip()
         if pk:
@@ -2079,71 +1283,39 @@ def _floats(rows, field):
     return out
 
 
-def build_letter(sigs):
-    d = OUT / "letter"
-    d.mkdir(parents=True, exist_ok=True)
-    md_path = ROOT / "content" / "letter.md"
-    if md_path.exists():
-        content = md_to_html(md_path.read_text(encoding="utf-8"))
-    else:
-        content = '<p class="muted">Letter text not collected yet.</p>'
-    active = [s for s in sigs if s.get("active", True)]
-    countries = {s.get("country") for s in active if s.get("country") and s.get("country") != "Unknown"}
-    featured = sum(1 for s in active if s.get("source") == "featured")
-    body = f"""
-<div class="md">{content}</div>
-
-<h2>Who signed</h2>
-<div class="tiles">
-  <div class="tile"><div class="label">Signatures</div><div class="value">{len(active):,}</div>
-    <div class="ctx">currently on the letter</div></div>
-  <div class="tile"><div class="label">Countries</div><div class="value">{len(countries)}</div>
-    <div class="ctx">of affiliation, where classified</div></div>
-  <div class="tile"><div class="label">Featured</div><div class="value">{featured}</div>
-    <div class="ctx">signatories highlighted by the letter itself</div></div>
-</div>
-<div class="cards">
-  <a class="card" href="../signatures/"><div class="t">✍️ Browse every signature</div>
-    <div class="d">Search and filter all tracked signatories by name, affiliation,
-    category, and country.</div></a>
-  <a class="card" href="../dashboard/"><div class="t">📊 Signature dashboard</div>
-    <div class="d">Charts: category and country breakdowns, world map,
-    representation analysis.</div></a>
-</div>
-"""
-    (d / "index.html").write_text(
-        page("The letter · AI & the Economy", "letter", body), encoding="utf-8")
-
-
-def build_about():
+def build_about(sigs):
     d = OUT / "about"
     d.mkdir(parents=True, exist_ok=True)
-    body = """
+    md_path = ROOT / "content" / "letter.md"
+    letter = (md_to_html(md_path.read_text(encoding="utf-8")) if md_path.exists()
+              else '<p class="muted">Letter text not collected yet.</p>')
+    letter = re.sub(r"<h1>.*?</h1>", "", letter, count=1)
+    active = [x for x in sigs if x.get("active", True)]
+    countries = {x.get("country") for x in active if x.get("country") and x.get("country") != "Unknown"}
+    body = f"""
 <h1>About this site</h1>
-<p class="sub">An unofficial field guide to the debate about AI's economic impact,
-grown out of tracking the <a href="https://wemustactnow.ai">wemustactnow.ai</a> open letter.
-Not affiliated with the letter's organizers.</p>
+<p class="sub">A neutral guide to the evidence on AI's economic impact, grown out of
+tracking the <a href="https://wemustactnow.ai">wemustactnow.ai</a> open letter. Not
+affiliated with the letter's organizers. It takes no position on whether any claim is right.</p>
 
-<h2>What this is</h2>
-<p>The site is neutral on the debate itself and opinionated only about curation:
-it maps who the researchers are, what they have publicly documented, what the
-evidence says, and where to go next. It takes no position on whether any claim
-is right.</p>
+<h2>The letter</h2>
+<p class="small muted">{len(active):,} signatures from {len(countries)} countries, tracked
+daily. Its signatories' universities and names seed the research collection.</p>
+<div class="md">{letter}</div>
 
 <h2>Where the data comes from</h2>
-<p class="small">Signatures are scraped daily from wemustactnow.ai (removed names are kept,
-marked inactive). Papers are collected daily from OpenAlex, arXiv, and NBER, seeded from the
-signatories' institutions and names. News comes from geo-targeted news search and public RSS
-feeds. The co-authorship network is built from the seed authors' OpenAlex back-catalogs. All
-raw stores are downloadable on the <a href="../data/">data page</a>.</p>
+<p class="small">Papers are collected daily from OpenAlex, arXiv, NBER, and the AI labs'
+own economic research; news from geo-targeted news search and public RSS feeds. Each paper
+and article is evaluated before it is published here, so the site shows a curated subset
+of what is collected. Researcher positions are coded from the co-authorship network around
+the letter's signatories. Every database is downloadable on the
+<a href="../data/">data page</a>.</p>
 
 <h2>How the AI is used — and labeled</h2>
-<p class="small">Collection scripts never call AI models. Instead, a scheduled AI agent
-(a Claude session) runs the pipeline: it classifies signatures, summarizes papers and news,
-codes researcher stances, and writes the editorial layer — explainers, the glossary, learning
-paths, claim notes, profiles, per-paper structured explainers (the question / approach /
-findings breakdowns on paper overview pages), and weekly briefings. Everything it writes
-passes a validating merge script before it can appear here, and is marked with an
+<p class="small">Collection scripts never call AI models. A scheduled AI agent (a Claude
+session) runs the pipeline: it summarizes papers and news, codes researcher positions, and
+writes the claim notes, profiles, and per-paper explainers. Everything it writes passes a
+validating merge script before it can appear here, and is marked with an
 <span class="ai-chip">AI-written</span> chip.</p>
 
 <h2>Editorial rules</h2>
@@ -2155,8 +1327,6 @@ signature alone, and never a judgment about them as a person.</li>
 <li><strong>Unknown by default.</strong> Absence of a coded position means we found no documented
 evidence — it is not neutrality, and it is not agreement. Every stance display shows its
 denominator.</li>
-<li><strong>Fixed taxonomies.</strong> Claims, stance values, sectors, themes, and topics are
-frozen so daily updates stay comparable over time.</li>
 <li><strong>Append-only.</strong> Records are never silently rewritten; revisions append a new
 dated record, so every change is in the <a
 href="https://github.com/bob-rietveld/wemustactnow">public git history</a>.</li>
@@ -2168,230 +1338,7 @@ href="https://github.com/bob-rietveld/wemustactnow">public git history</a>.</li>
 are applied as new dated records, and the history stays auditable.</p>
 """
     (d / "index.html").write_text(
-        page("About · AI & the Economy", "", body), encoding="utf-8")
-
-
-def build_learn(explainers, glossary, papers_by_key):
-    d = OUT / "learn"
-    d.mkdir(parents=True, exist_ok=True)
-    exps = sorted(explainers.values(), key=lambda e: e.get("title") or "")
-    terms = sorted(glossary.values(), key=lambda g: (g.get("term") or "").lower())
-
-    # index
-    sections = []
-    for level, label in LEVELS:
-        cards = []
-        for e in exps:
-            if e.get("level") != level:
-                continue
-            mins = e.get("reading_min") or 5
-            cards.append(
-                f'<a class="card" href="{esc(e["slug"])}/"><div class="t">{esc(e["title"])}</div>'
-                f'<div class="d">{esc(e.get("summary") or "")}</div>'
-                f'<div class="d muted">{mins} min read</div></a>')
-        if cards:
-            sections.append(f'<h2>{esc(label)}</h2><div class="cards">{"".join(cards)}</div>')
-    glossary_card = (
-        f'<h2>Glossary</h2><div class="cards"><a class="card" href="glossary/">'
-        f'<div class="t">📖 Glossary</div><div class="d">{len(terms)} terms, from plain-language '
-        'basics to the technical vocabulary the papers use.</div></a></div>' if terms else "")
-    empty = ('<p class="muted">Explainers are being written by the daily pipeline — '
-             'check back soon.</p>' if not exps else "")
-    body = f"""
-<h1>Learn</h1>
-<p class="sub">Short, plain-language explainers of the ideas behind the debate — each one
-evidence-cited and {ai_chip()}. Start at the top; each level assumes the one before it.</p>
-{empty}{"".join(sections)}{glossary_card}
-"""
-    (d / "index.html").write_text(page("Learn · AI & the Economy", "learn", body), encoding="utf-8")
-
-    # explainer pages
-    for e in exps:
-        ed = d / e["slug"]
-        ed.mkdir(parents=True, exist_ok=True)
-        mins = e.get("reading_min") or 5
-        srcs = render_sources(e.get("sources"), papers_by_key)
-        body = f"""
-<h1>{esc(e["title"])} {ai_chip("../..")}</h1>
-<p class="sub">{esc(e.get("summary") or "")} · {mins} min read</p>
-<div class="md">{emd(e.get("body_md"), "../..")}</div>
-{srcs}
-<p><a href="../">← All explainers</a></p>
-"""
-        (ed / "index.html").write_text(
-            page(f'{e["title"]} · AI & the Economy', "learn", body, root="../.."), encoding="utf-8")
-
-    # glossary
-    if terms:
-        gd = d / "glossary"
-        gd.mkdir(parents=True, exist_ok=True)
-        sections = []
-        for level, label in LEVELS:
-            entries = []
-            for g in terms:
-                if g.get("level") != level:
-                    continue
-                long_def = g.get("long_def_md") or ""
-                more = (f'<details class="small"><summary>more</summary>'
-                        f'<div class="md">{root_links(md_to_html(long_def), "../..")}</div></details>' if long_def else "")
-                entries.append(
-                    f'<h4 id="{esc(g["id"])}">{esc(g["term"])}</h4>'
-                    f'<p class="small">{esc(g.get("short_def") or "")}</p>{more}')
-            if entries:
-                sections.append(f"<h2>{esc(label)}</h2>{''.join(entries)}")
-        body = f"""
-<h1>Glossary {ai_chip("../..")}</h1>
-<p class="sub">The vocabulary of the debate, in plain language first. Link to any term
-directly with its anchor (e.g. <code>#productivity</code>).</p>
-{"".join(sections)}
-<p><a href="../">← Learn</a></p>
-"""
-        (gd / "index.html").write_text(
-            page("Glossary · AI & the Economy", "learn", body, root="../.."), encoding="utf-8")
-
-
-def _step_target(step, ctx):
-    """Resolve a path step to (href, label) from the depth-2 path page."""
-    kind, ref = step.get("kind"), str(step.get("ref") or "")
-    root = "../.."
-    if kind == "explainer":
-        e = ctx["explainers"].get(ref)
-        return (f"{root}/learn/{e['slug']}/", e["title"]) if e else (None, ref)
-    if kind == "glossary":
-        g = ctx["glossary"].get(ref)
-        return (f"{root}/learn/glossary/#{ref}", g["term"] if g else ref)
-    if kind == "claim":
-        return (f"{root}/debate/{ref}/", CLAIM_QUESTIONS.get(ref, ref))
-    if kind == "paper":
-        p = ctx["papers_by_key"].get(ref)
-        if p:
-            return (p.get("url") or f"{root}/research/", p.get("title") or ref)
-        return (None, ref)
-    if kind == "profile":
-        person = ctx["people"].get(ref)
-        return (f"{root}/people/{ref}/", person["name"]) if person else (f"{root}/network/", ref)
-    if kind == "page":
-        key = ref.strip("/")
-        return (f"{root}/{ref.lstrip('/')}", PAGE_LABELS.get(key, key or "page"))
-    if kind == "external":
-        return (ref, step.get("title") or ref)
-    return (None, ref)
-
-
-def build_start(paths, ctx):
-    d = OUT / "start"
-    d.mkdir(parents=True, exist_ok=True)
-    by_persona = {}
-    lists = []
-    for p in paths.values():
-        if p.get("persona") == "list":
-            lists.append(p)
-        else:
-            by_persona[p.get("persona")] = p
-
-    persona_cards = []
-    for pid, label, blurb in PERSONAS:
-        target = f"{pid}/" if pid in by_persona else None
-        if target:
-            persona_cards.append(
-                f'<a class="card" href="{target}"><div class="t">{esc(label)}</div>'
-                f'<div class="d">{esc(blurb)}</div></a>')
-        else:
-            persona_cards.append(
-                f'<div class="card"><div class="t">{esc(label)}</div>'
-                f'<div class="d">{esc(blurb)}</div>'
-                '<div class="d muted">Path coming soon.</div></div>')
-    list_cards = "".join(
-        f'<a class="card" href="{esc(p["id"])}/"><div class="t">📚 {esc(p["title"])}</div>'
-        f'<div class="d">{esc((p.get("intro_md") or "").split(chr(10))[0][:160])}</div></a>'
-        for p in lists)
-    lists_html = f'<h2>Reading lists</h2><div class="cards">{list_cards}</div>' if list_cards else ""
-    body = f"""
-<h1>Start here</h1>
-<p class="sub">Pick the route that matches you — each is a short, ordered path through this
-site and the primary sources, with honest time estimates. Curation is {ai_chip()}.</p>
-<div class="cards">{"".join(persona_cards)}</div>
-{lists_html}
-"""
-    (d / "index.html").write_text(page("Start here · AI & the Economy", "start", body), encoding="utf-8")
-
-    def write_path_page(slug, p):
-        pd = d / slug
-        pd.mkdir(parents=True, exist_ok=True)
-        steps_html = []
-        for i, st in enumerate(p.get("steps") or [], 1):
-            href, label = _step_target(st, ctx)
-            title = (f'<a href="{esc(href)}">{esc(label)}</a>' if href
-                     else f'{esc(label)} <span class="muted">(coming soon)</span>')
-            mins = st.get("minutes")
-            mins_html = f'<div class="min">~{mins} min</div>' if mins else ""
-            why = st.get("why_md") or ""
-            steps_html.append(
-                f'<div class="path-step"><div class="n">{i}</div><div>'
-                f'<div class="t">{title}</div>'
-                f'<div class="why">{einline(why, "../..")}</div>{mins_html}</div></div>')
-        checks = ""
-        qs = p.get("check_questions") or []
-        if qs:
-            items = "".join(
-                f'<details><summary>{esc(q.get("q") or "")}</summary>'
-                f'<p class="small">{einline(q.get("a"), "../..")}</p></details>' for q in qs)
-            checks = f'<h2>Check yourself</h2>{items}'
-        total = sum(st.get("minutes") or 0 for st in p.get("steps") or [])
-        total_html = f' · about {total} minutes in total' if total else ""
-        body = f"""
-<h1>{esc(p.get("title") or slug)} {ai_chip("../..")}</h1>
-<div class="sub md">{emd(p.get("intro_md"), "../..")}</div>
-<p class="small muted">{len(p.get("steps") or [])} steps{total_html}.</p>
-{"".join(steps_html)}
-{checks}
-<p><a href="../">← All paths</a> · <a href="../../resources/">Where to go next →</a></p>
-"""
-        (pd / "index.html").write_text(
-            page(f'{p.get("title") or slug} · AI & the Economy', "start", body, root="../.."),
-            encoding="utf-8")
-
-    for pid, p in by_persona.items():
-        if pid:
-            write_path_page(pid, p)
-    for p in lists:
-        write_path_page(p["id"], p)
-
-
-def build_resources(resources):
-    d = OUT / "resources"
-    d.mkdir(parents=True, exist_ok=True)
-    kinds = ["report", "book", "course", "podcast", "newsletter", "dataset", "organization"]
-    kind_labels = {
-        "report": "Reports & series", "book": "Books & essays", "course": "Courses",
-        "podcast": "Podcasts", "newsletter": "Newsletters", "dataset": "Datasets",
-        "organization": "Organizations",
-    }
-    entries = sorted(resources.values(), key=lambda r: (r.get("title") or "").lower())
-    sections = []
-    for kind in kinds:
-        cards = []
-        for r in entries:
-            if r.get("kind") != kind:
-                continue
-            org = f' · {esc(r["org"])}' if r.get("org") else ""
-            cards.append(
-                f'<a class="card" href="{esc(r.get("url") or "")}">'
-                f'<div class="t">{esc(r.get("title") or "")}</div>'
-                f'<div class="d">{einline(r.get("note_md"), "..")}</div>'
-                f'<div class="d muted">{esc(r.get("level") or "")}{org}</div></a>')
-        if cards:
-            sections.append(f'<h2>{kind_labels[kind]}</h2><div class="cards">{"".join(cards)}</div>')
-    empty = ('<p class="muted">The resource directory is being curated — check back soon.</p>'
-             if not entries else "")
-    body = f"""
-<h1>Where to go next</h1>
-<p class="sub">Hand-picked external starting points — the durable reports, books, courses, and
-organizations worth your time once you outgrow this site. Curation is {ai_chip()}.</p>
-{empty}{"".join(sections)}
-"""
-    (d / "index.html").write_text(
-        page("Resources · AI & the Economy", "start", body), encoding="utf-8")
+        page("About · AI & the Economy", "about", body), encoding="utf-8")
 
 
 def build_debate(claim_notes, stance_latest, graph, papers, papers_by_key, evidence_rows, slugs):
@@ -2438,8 +1385,8 @@ where — always with citations, never inferred. Claim summaries are {ai_chip()}
 <thead><tr><th>Claim</th><th>Documented positions</th><th>Coded</th></tr></thead>
 <tbody>{"".join(rows)}</tbody></table></div>
 <p class="small muted">"Coded" counts researchers whose <em>published, documented</em> position an
-AI agent has classified, with cited evidence, out of the {n_nodes} researchers mapped in
-<a href="../network/">the author network</a>. Uncoded means no documented evidence has been
+AI agent has classified, with cited evidence, out of the {n_nodes} researchers in the
+co-authorship network around the letter's signatories. Uncoded means no documented evidence has been
 reviewed yet — not agreement, and not neutrality. Positions are append-only and dated, so this
 table will show movement over time.</p>
 """
@@ -2535,11 +1482,12 @@ table will show movement over time.</p>
                 node = nodes.get(aid) or {}
                 name = node.get("name") or aid
                 person_dir = OUT / "people" / aid
-                link = f"../../people/{aid}/" if person_dir.exists() else "../../network/"
+                name_html = (f'<a href="../../people/{aid}/"><strong>{esc(name)}</strong></a>'
+                             if person_dir.exists() else f"<strong>{esc(name)}</strong>")
                 ev = render_sources(r.get("evidence"), papers_by_key, heading="Evidence")
                 who.append(
                     f'<div class="paper"><span class="stance-badge {s}">{STANCE_LABELS[s]}</span> '
-                    f'<a href="{link}"><strong>{esc(name)}</strong></a>'
+                    f'{name_html}'
                     f'<span class="muted small"> · {esc(node.get("inst") or "")}</span>'
                     f'<p class="small" style="margin:6px 0 4px">{esc(r.get("rationale") or "")}</p>{ev}</div>')
         who_html = "".join(who) or '<p class="muted">No positions coded for this claim yet.</p>'
@@ -2554,8 +1502,7 @@ table will show movement over time.</p>
 {coded} of {n_nodes} mapped researchers so far. Everyone else is <em>unknown</em>: no reviewed
 evidence, which is neither agreement nor neutrality.</p>
 {who_html}
-<p><a href="../../network/">See this claim on the author network →</a> ·
-<a href="../">← All claims</a></p>
+<p><a href="../">← All claims</a></p>
 """
         (cd / "index.html").write_text(
             page(f"{CLAIM_QUESTIONS[c]} · AI & the Economy", "debate", body, root="../.."),
@@ -2643,12 +1590,12 @@ def build_people(people, graph, stance_latest, papers, papers_by_key, sigs):
 <h2>Documented positions</h2>
 {"".join(stances_html)}
 {works_html}
-<p><a href="../../network/">See them on the author network →</a> · <a href="../">← All profiles</a> ·
+<p><a href="../">← All profiles</a> ·
 <span class="small muted">Something wrong? <a
 href="https://github.com/bob-rietveld/wemustactnow/issues">Request a correction</a>.</span></p>
 """
         (pd / "index.html").write_text(
-            page(f'{p.get("name") or aid} · AI & the Economy', "people", body, root="../.."),
+            page(f'{p.get("name") or aid} · AI & the Economy', "debate", body, root="../.."),
             encoding="utf-8")
 
     # index
@@ -2667,60 +1614,16 @@ href="https://github.com/bob-rietveld/wemustactnow/issues">Request a correction<
              f'<thead><tr><th>Name</th><th>Role</th><th>Signatory</th><th>Positions coded</th></tr></thead>'
              f'<tbody>{"".join(rows)}</tbody></table></div>' if rows else
              '<p class="muted">Profiles are being written by the weekly pipeline — check back soon. '
-             'Meanwhile, the full cast is on <a href="../network/">the author network</a>.</p>')
+             '</p>')
     body = f"""
 <h1>People</h1>
 <p class="sub">Profiles of the researchers behind the debate — who they are, what they have
 documented, and where they stand on the five claims. {len(profiled)} of {n_nodes} mapped
 researchers profiled so far; profiles are {ai_chip()}, built from cited sources only.</p>
 {table}
-<div class="cards" style="margin-top:20px">
-  <a class="card" href="../network/"><div class="t">🕸️ The author network</div>
-    <div class="d">All {n_nodes} researchers: who works with whom, and who agrees or disagrees,
-    claim by claim.</div></a>
-  <a class="card" href="../signatures/"><div class="t">✍️ Every signatory</div>
-    <div class="d">The full signature database behind the seed set.</div></a>
-</div>
 """
     (d / "index.html").write_text(
-        page("People · AI & the Economy", "people", body), encoding="utf-8")
-
-
-def build_briefings():
-    src_dir = ROOT / "briefing" / "briefings"
-    d = OUT / "briefing"
-    d.mkdir(parents=True, exist_ok=True)
-    briefs = sorted(src_dir.glob("*.md"), reverse=True) if src_dir.exists() else []
-    for md_file in briefs:
-        content = md_to_html(md_file.read_text(encoding="utf-8"))
-        body = f'<div class="md">{content}</div>\n<p><a href="./">← All briefings</a></p>'
-        (d / f"{md_file.stem}.html").write_text(
-            page(f"Briefing {md_file.stem} · AI & the Economy", "briefing", body), encoding="utf-8")
-    latest_html = ""
-    if briefs:
-        latest_html = (f'<div class="md">{md_to_html(briefs[0].read_text(encoding="utf-8"))}</div>')
-        archive = "".join(f'<a class="badge" href="{p.stem}.html">{p.stem}</a> ' for p in briefs[1:13])
-        if archive:
-            latest_html += f'<h2>Earlier briefings</h2><p>{archive}</p>'
-    else:
-        latest_html = '<p class="muted">The first weekly briefing is on its way.</p>'
-    body = f"""
-<h1>Weekly briefing</h1>
-<p class="sub">One readable update a week: what changed in the research, the news, and the
-debate — so you can stay current without following the daily feeds. The narrative is
-{ai_chip()} from that week's collected data.</p>
-{latest_html}
-<h2>Want the daily firehose?</h2>
-<div class="cards">
-  <a class="card" href="../digests/"><div class="t">📰 Daily research digests</div>
-    <div class="d">Every day's new papers, summarized.</div></a>
-  <a class="card" href="../news/"><div class="t">🗞️ News feed</div>
-    <div class="d">US &amp; EU coverage of AI, jobs, and regulation, tagged daily.</div></a>
-</div>
-"""
-    (d / "index.html").write_text(
-        page("Briefing · AI & the Economy", "briefing", body), encoding="utf-8")
-    return [p.stem for p in briefs]
+        page("People · AI & the Economy", "debate", body), encoding="utf-8")
 
 
 def build_paper_placeholder():
@@ -2743,118 +1646,96 @@ site</a>, or the source at
         page("Living paper · AI & the Economy", "research", body), encoding="utf-8")
 
 
-def build_index(sigs, papers, digest_names, graph, news,
-                claim_notes, stance_latest, briefing_names, n_profiles, built_personas):
-    active = [s for s in sigs if s.get("active", True)]
-    countries = {s.get("country") for s in active if s.get("country") and s.get("country") != "Unknown"}
-    latest_digest = digest_names[0] if digest_names else None
-    latest_brief = briefing_names[0] if briefing_names else None
+def _latest_list(items, href_of, meta_of, n=5):
+    rows = []
+    for it in items[:n]:
+        url = href_of(it)
+        t = esc(it.get("title") or "")
+        t = f'<a href="{esc(url)}">{t}</a>' if url else t
+        rows.append(f'<li>{t}<br><span class="small muted">{esc(meta_of(it))}</span></li>')
+    return f'<ul class="latest">{"".join(rows)}</ul>' if rows else '<p class="muted">Nothing yet.</p>'
+
+
+def build_index(papers, news, graph, claim_notes, stance_latest, slugs):
     n_nodes = (graph or {}).get("stats", {}).get("nodes", 0)
     claim_texts = (graph or {}).get("claims", {})
-    last_paper = max(((p.get("collected") or p.get("date") or "")[:10] for p in papers), default="")
-
-    persona_cards = "".join(
-        f'<a class="card" href="start/{pid}/"><div class="t">{esc(label)}</div>'
-        f'<div class="d">{esc(blurb)}</div></a>'
-        if pid in built_personas else
-        f'<a class="card" href="start/"><div class="t">{esc(label)}</div>'
-        f'<div class="d">{esc(blurb)}</div></a>'
-        for pid, label, blurb in PERSONAS)
 
     claim_cards = []
     for c in CLAIMS_ORDER:
         note = claim_notes.get(c)
-        blurb = (einline(note.get("summary_md"), ".") if note
-                 else esc(claim_texts.get(c, "")))
+        # the card shows the note's first answer sentence, not the whole note
+        sentences = re.split(r"(?<=[.?!])\s+", (note or {}).get("summary_md") or "")
+        lead = next((x for x in sentences if not x.endswith("?")), "")
+        blurb = einline(lead, ".") if lead else esc(claim_texts.get(c, ""))
         coded = sum(1 for (aid, cl), r in stance_latest.items()
                     if cl == c and r.get("stance") in STANCE_ORDER)
-        meta = (f'<div class="d muted">{coded} of {n_nodes} positions coded</div>'
+        meta = (f'<div class="d muted">{coded} documented positions</div>'
                 if n_nodes else "")
         claim_cards.append(
             f'<a class="card" href="debate/{c}/"><div class="t">{esc(CLAIM_QUESTIONS[c])}</div>'
             f'<div class="d">{blurb}</div>{meta}</a>')
 
-    week_cards = []
-    if latest_brief:
-        week_cards.append(
-            f'<a class="card" href="briefing/"><div class="t">🗓️ Weekly briefing — {latest_brief}</div>'
-            '<div class="d">What changed this week in the research, the news, and the debate — '
-            'one readable update.</div></a>')
-    if latest_digest:
-        week_cards.append(
-            f'<a class="card" href="digests/{latest_digest}.html">'
-            f'<div class="t">📰 Latest research digest — {latest_digest}</div>'
-            '<div class="d">AI-written summaries of the most relevant new papers, published daily.</div></a>')
-    if news:
-        week_cards.append(
-            '<a class="card" href="news/"><div class="t">🗞️ News feed</div>'
-            '<div class="d">Daily US &amp; EU news on AI\'s impact on jobs, the economy, '
-            'and regulation.</div></a>')
-    week_html = (f'<h2>Staying current</h2><div class="cards">{"".join(week_cards)}</div>'
-                 if week_cards else "")
+    def newest(rows):
+        return sorted(rows, key=lambda r: (r.get("collected") or r.get("date") or "")[:10],
+                      reverse=True)
 
-    network_card = (
-        '<a class="card" href="network/">'
-        '<div class="t">🕸️ Author network</div>'
-        '<div class="d">An interactive map of who works with whom — and who agrees or '
-        'disagrees, claim by claim.</div></a>'
-        if graph else ""
-    )
+    def paper_href(p):
+        slug = slugs.get(p.get("key"))
+        return f"research/p/{slug}/" if slug else p.get("url")
+
+    latest_papers = _latest_list(
+        newest(papers), paper_href,
+        lambda p: " · ".join(x for x in (p.get("venue") or p.get("source") or "",
+                                          (p.get("date") or "")[:4]) if x))
+    latest_news = _latest_list(
+        newest(news), lambda a: a.get("url"),
+        lambda a: " · ".join(x for x in (a.get("outlet") or "", (a.get("date") or "")[:10]) if x))
+
     body = f"""
 <h1>What is AI actually doing to the economy?</h1>
-<p class="sub">Researchers genuinely disagree — about productivity, jobs, inequality, regulation,
-and how fast any of it arrives. This site is a field guide to that debate: the evidence, the
-people behind it, and where they part ways. It grew out of tracking the
-<a href="https://wemustactnow.ai">wemustactnow.ai</a> open letter and its
-{len(active):,} signatories.</p>
+<p class="sub">Researchers disagree about productivity, jobs, inequality, regulation, and how
+fast any of it arrives. This site tracks the evidence on each question — curated research and
+news, updated daily — and shows where the experts part ways.</p>
 
-<h2>I am…</h2>
-<div class="cards">{persona_cards}</div>
-
-<h2>The debate at a glance</h2>
+<h2>Five open questions</h2>
 <div class="cards">{"".join(claim_cards)}</div>
-{week_html}
 
-<h2>Under the hood</h2>
-<div class="tiles">
-  <div class="tile"><div class="label">Signatures</div>
-    <div class="value">{len(active):,}</div>
-    <div class="ctx">from {len(countries)} countries — <a href="letter/">the letter</a></div></div>
-  <div class="tile"><div class="label">Research papers</div>
-    <div class="value">{len(papers):,}</div>
-    <div class="ctx">tracked, updated {last_paper}</div></div>
-  <div class="tile"><div class="label">Researchers mapped</div>
-    <div class="value">{n_nodes}</div>
-    <div class="ctx">{n_profiles} profiled so far</div></div>
-</div>
-<div class="cards">
-  {network_card}
-  <a class="card" href="paper/">
-    <div class="t">📄 Living paper</div>
-    <div class="d">A weekly-updated meta-overview of the AI-productivity evidence:
-    coded studies, micro vs. macro tiers, regenerated stats and figures.</div></a>
-  <a class="card" href="dashboard/">
-    <div class="t">📊 Signature dashboard</div>
-    <div class="d">Charts: category and country breakdowns, world map,
-    representation analysis.</div></a>
-  <a class="card" href="data/">
-    <div class="t">⬇️ Data downloads</div>
-    <div class="d">Every database behind this site (JSONL, JSON, CSV) — fetch directly, no key needed.</div></a>
+<div class="cols">
+  <div><h2>New research</h2>{latest_papers}
+    <p class="small"><a href="research/">All {len(papers):,} papers →</a> ·
+    <a href="paper/">the living paper</a></p></div>
+  <div><h2>In the news</h2>{latest_news}
+    <p class="small"><a href="news/">All news →</a></p></div>
 </div>
 
-<h2>How it works</h2>
-<p class="small">A scheduled AI agent (a Claude session) runs the pipeline daily: it scrapes the
-letter's signatories, collects new papers from OpenAlex, arXiv, and NBER, gathers news, and
-writes the editorial layer — summaries, explainers, profiles, stance codings, and briefings.
-Everything editorial is evidence-cited, validated before merge, and labeled
-<span class="ai-chip">AI-written</span>; see <a href="about/">about &amp; methods</a>. This site is
-rebuilt and redeployed on every push. Everything — code, data, and history — lives in
-<a href="https://github.com/bob-rietveld/wemustactnow">the repository</a>.</p>
+<p class="small muted">Collected and evaluated daily by an automated pipeline; summaries and
+claim notes are <a href="about/">AI-written and evidence-cited</a>.</p>
 """
     (OUT / "index.html").write_text(
-        page("AI & the Economy — a field guide", "", body, root="."),
+        page("AI & the Economy", "", body, root="."),
         encoding="utf-8",
     )
+
+
+# Old section URLs → where that content lives now, so inbound links keep working.
+REDIRECTS = {
+    "start": "", "learn": "debate/", "resources": "", "briefing": "",
+    "digests": "research/", "letter": "about/", "dashboard": "about/",
+    "signatures": "about/", "network": "debate/",
+}
+
+
+def build_redirects():
+    for old, new in REDIRECTS.items():
+        d = OUT / old
+        d.mkdir(parents=True, exist_ok=True)
+        target = f"../{new}"
+        (d / "index.html").write_text(
+            f'<!doctype html><meta charset="utf-8"><title>Moved</title>'
+            f'<meta http-equiv="refresh" content="0; url={target}">'
+            f'<link rel="canonical" href="{target}">'
+            f'<p>This page has moved: <a href="{target}">continue</a>.</p>',
+            encoding="utf-8")
 
 
 def main():
@@ -2878,11 +1759,7 @@ def main():
     papers_by_key.update({p.get("key"): p for p in papers if p.get("key")})
 
     cdata = ROOT / "content" / "data"
-    glossary = latest_by(load_optional_jsonl(cdata / "glossary.jsonl"), "id")
-    explainers = latest_by(load_optional_jsonl(cdata / "explainers.jsonl"), "id")
-    paths = latest_by(load_optional_jsonl(cdata / "paths.jsonl"), "id")
     claim_notes = latest_by(load_optional_jsonl(cdata / "claim_notes.jsonl"), "claim")
-    resources = latest_by(load_optional_jsonl(cdata / "resources.jsonl"), "id")
     people = latest_by(load_optional_jsonl(ROOT / "network" / "data" / "people.jsonl"), "author_id")
     stance_latest = latest_by(
         load_optional_jsonl(ROOT / "network" / "data" / "stances.jsonl"), "author_id", "claim")
@@ -2892,35 +1769,19 @@ def main():
     slugs = paper_slugs(papers)  # from the full store, so URLs never move
     published = assess.published_keys(papers)
     papers = [p for p in papers if p.get("key") in published]
-    project_refs = build_project_refs(claim_notes, stance_latest, evidence_rows,
-                                      explainers, graph)
+    project_refs = build_project_refs(claim_notes, stance_latest, evidence_rows, graph)
 
-    build_dashboard()
-    build_signatures(sigs)
     build_research(papers, slugs)
-    if graph:
-        build_network_page(graph)
-    digest_names = build_digests()
     if news:
         build_news(news)
-
-    build_letter(sigs)
-    build_about()
-    build_learn(explainers, glossary, papers_by_key)
-    ctx = {"explainers": explainers, "glossary": glossary,
-           "papers_by_key": papers_by_key, "people": people}
-    build_start(paths, ctx)
-    build_resources(resources)
+    build_about(sigs)
     build_people(people, graph, stance_latest, papers, papers_by_key, sigs)
     build_debate(claim_notes, stance_latest, graph, papers, papers_by_key, evidence_rows, slugs)
     build_paper_pages(papers, slugs, paper_explainers, project_refs)
-    briefing_names = build_briefings()
     build_paper_placeholder()
-
     build_data(sigs, papers, graph, news)
-    built_personas = {p.get("persona") for p in paths.values() if p.get("persona") != "list"}
-    build_index(sigs, papers, digest_names, graph, news,
-                claim_notes, stance_latest, briefing_names, len(people), built_personas)
+    build_index(papers, news, graph, claim_notes, stance_latest, slugs)
+    build_redirects()
 
     n_files = sum(1 for _ in OUT.rglob("*") if _.is_file())
     total = sum(f.stat().st_size for f in OUT.rglob("*") if f.is_file())
@@ -2931,8 +1792,7 @@ def main():
     print(f"built _site/ — {n_files} files, {total / 1024 / 1024:.1f} MB "
           f"({len(sigs)} signatures, {len(papers)} papers "
           f"({len(paper_explainers)} with explainers), {len(news)} news articles, "
-          f"{len(digest_names)} digests, {len(explainers)} explainers, {len(glossary)} terms, "
-          f"{len(people)} profiles, {len(briefing_names)} briefings)")
+          f"{len(people)} profiles)")
 
 
 if __name__ == "__main__":

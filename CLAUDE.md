@@ -34,8 +34,8 @@ itself, opinionated only about curation. Six subsystems:
    explainers, persona learning paths, per-claim debate notes, and an external
    resource directory, all AI-written via the pending/merge pattern,
    evidence-cited, and labeled on the site. Also `content/letter.md` (the
-   letter's verbatim text + labeled summary). Feeds `/learn/`, `/start/`,
-   `/debate/`, `/resources/`, `/letter/`. See `content/PLAN.md`.
+   letter's verbatim text + labeled summary). Claim notes feed `/debate/`; the letter
+   feeds `/about/`. See `content/PLAN.md`.
    Researcher profiles live in `network/data/people.jsonl`
    (`pending_bios.py` / `merge_bios.py`, documented-facts-only) and feed
    `/people/`.
@@ -46,6 +46,16 @@ itself, opinionated only about curation. Six subsystems:
 
 Everything is rebuilt into `_site/` by `site/build.py` and deployed by
 GitHub Actions Pages on every push to `main`.
+
+**The public site is deliberately small** (simplified 2026-10-18): home,
+`/debate/` (five claims, with `/people/` profiles linked from them),
+`/research/` (+ paper pages and the living paper at `/paper/`), `/news/`,
+`/about/` (which carries the letter), and `/data/` downloads. Glossary,
+explainers, learning paths, resources, briefings, daily digests, the
+network map, and the signature dashboard are no longer rendered; their
+pipelines and stores still exist, and the old URLs redirect
+(`site/build.py: REDIRECTS`). Don't add a new top-level section without the
+owner asking for it.
 
 ## Hard conventions (do not break)
 
@@ -254,7 +264,7 @@ design, so a staleness alarm would only be noise. The same holds for
 | `network/data/people.jsonl` | researcher profiles: role, bio, links, sources (append-only, feeds `/people/`) |
 | `network/graph.json` | exported graph consumed by the `/network/` page (generated) |
 | `content/PLAN.md` | editorial layer plan (schemas, enums, editorial rules, quotas) |
-| `content/letter.md` | the letter's verbatim text + labeled AI summary (feeds `/letter/`) |
+| `content/letter.md` | the letter's verbatim text + labeled AI summary (feeds `/about/`) |
 | `content/data/` | editorial stores: glossary, explainers, paths, claim_notes, resources (append-only) |
 | `briefing/PLAN.md` | weekly briefing plan (assembly, lede merge, caps) |
 | `briefing/briefings/` | one markdown briefing per ISO week (generated + merged lede) |
