@@ -64,7 +64,7 @@ def fetch_author_works(name):
         url = (
             f"https://api.openalex.org/works?filter={flt}"
             f"&sort={sort}&per-page={per_page}&select={SELECT}"
-            f"&mailto=bob.rietveld@gmail.com"
+            + collect.openalex_auth()
         )
         data = collect.fetch(url, tries=6)
         if data:

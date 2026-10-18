@@ -277,7 +277,10 @@ design, so a staleness alarm would only be noise. The same holds for
   each run with a hardcoded fallback. `FIRECRAWL_API_KEY` (optional) enables
   a fetch fallback there and the primary news search in
   `news/scripts/collect.py` (without it the news collector runs RSS-only).
-- OpenAlex needs no API key but its author-entity endpoint is mid-migration
+- OpenAlex works without a key, but keyless calls from cloud sessions often
+  get HTTP 429; set `OPENALEX_API_KEY` in the environment and
+  `research/scripts/collect.py` / `backfill_openalex.py` send it as
+  `api_key` (redacted in error output). Its author-entity endpoint is mid-migration
   (returns empty records); match seed authors by name against work
   authorships instead (see `research/PLAN.md`).
 - Classification/stance outputs must pass the merge scripts' validation —

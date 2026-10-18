@@ -39,6 +39,7 @@ import hashlib
 import html
 import json
 import math
+import os
 import re
 import sys
 import time
@@ -56,6 +57,16 @@ SEEDS = ROOT / "research" / "seeds.json"
 SEEDS_EXTRA = ROOT / "research" / "seeds_extra.json"
 STORE = ROOT / "research" / "data" / "papers.jsonl"
 UA = {"User-Agent": "wemustactnow-research/1.0 (mailto:bob.rietveld@gmail.com)"}
+# Optional: an OpenAlex API key lifts the keyless rate limit (keyless runs
+# from shared cloud IPs often get HTTP 429). Read from the environment only.
+OPENALEX_API_KEY = os.environ.get("OPENALEX_API_KEY", "").strip()
+
+
+def openalex_auth():
+    """Query-string suffix for OpenAlex requests ('' when no key is set)."""
+    if OPENALEX_API_KEY:
+        return "&api_key=" + urllib.parse.quote(OPENALEX_API_KEY)
+    return "&mailto=bob.rietveld@gmail.com"
 
 AI_TERMS = [
     "artificial intelligence", " ai ", "generative ai", "genai",
@@ -135,7 +146,8 @@ def fetch(url, tries=4, as_json=True):
             if i < tries - 1 and code in (429, 500, 502, 503, None):
                 time.sleep(3 * (i + 1))
                 continue
-            print(f"  ! fetch failed ({e}): {url[:120]}", file=sys.stderr)
+            shown = re.sub(r"api_key=[^&]*", "api_key=***", url)
+            print(f"  ! fetch failed ({e}): {shown[:120]}", file=sys.stderr)
             return None
 
 
@@ -250,6 +262,7 @@ def collect_openalex(since, until):
                 f"from_publication_date:{since},to_publication_date:{until}"
             )
             + "&per-page=50&sort=relevance_score:desc"
+            + openalex_auth()
         )
         data = fetch(url)
         if not data:
