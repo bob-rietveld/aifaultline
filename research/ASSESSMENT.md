@@ -2,20 +2,20 @@
 
 _Generated 2026-10-18 by `research/scripts/assess.py` — do not edit by hand._
 
-383 papers assessed; 5 carry an AI appraisal (`research/data/paper_appraisals.jsonl`), the rest are rule-based.
+444 papers assessed; 5 carry an AI appraisal (`research/data/paper_appraisals.jsonl`), the rest are rule-based.
 See the model description in `research/PLAN.md` (Decision models).
 
-**Publish gate:** 259 papers published to the site and digests, 124 held back (low priority, or no abstract to assess). Held papers stay in the store and are re-evaluated every run.
+**Publish gate:** 295 papers published to the site and digests, 149 held back (low priority, or no abstract to assess). Held papers stay in the store and are re-evaluated every run.
 
 ## Decisions
 
 | Decision | Papers | Meaning |
 |---|---:|---|
 | Core evidence | 22 | Strong design and directly useful for the debate — lead with it. |
-| Supporting evidence | 72 | Sound enough and relevant — use alongside core studies. |
-| Use with caution | 62 | Relevant to the debate, but the design carries limited weight — cite with its caveats. |
-| Background | 101 | Solid but only loosely tied to the debate — context, not evidence for a claim. |
-| Low priority | 108 | Weak fit and limited design weight — kept in the collection, not surfaced. |
+| Supporting evidence | 83 | Sound enough and relevant — use alongside core studies. |
+| Use with caution | 81 | Relevant to the debate, but the design carries limited weight — cite with its caveats. |
+| Background | 107 | Solid but only loosely tied to the debate — context, not evidence for a claim. |
+| Low priority | 133 | Weak fit and limited design weight — kept in the collection, not surfaced. |
 | Needs review | 18 | No abstract in the store — the model has too little to assess. |
 
 ## Calibration against the core benchmark
@@ -45,18 +45,18 @@ See the model description in `research/PLAN.md` (Decision models).
 
 | Design | Papers |
 |---|---:|
-| Randomized controlled trial | 10 |
-| Quasi-experiment (DiD, IV, RDD, natural experiment) | 10 |
-| Experiment (randomization not stated) | 29 |
-| Meta-analysis / systematic review | 7 |
-| Observational study (panel or large-sample data) | 39 |
-| Simulation, projection or exposure model | 63 |
-| Survey / cross-sectional | 17 |
+| Randomized controlled trial | 11 |
+| Quasi-experiment (DiD, IV, RDD, natural experiment) | 13 |
+| Experiment (randomization not stated) | 32 |
+| Meta-analysis / systematic review | 8 |
+| Observational study (panel or large-sample data) | 40 |
+| Simulation, projection or exposure model | 72 |
+| Survey / cross-sectional | 19 |
 | Qualitative / case study | 21 |
 | Theory / formal model | 24 |
 | Narrative review | 10 |
 | Dataset, index or tool | 1 |
-| Commentary / policy discussion | 152 |
+| Commentary / policy discussion | 193 |
 
 ## Held back (top 25 by usefulness)
 
@@ -85,8 +85,8 @@ See the model description in `research/PLAN.md` (Decision models).
 | [Doom Researching: A Conceptual Framework for Repetitive AI-Assisted Information Seeking, Cognitive Offloading, and the Illusion of Knowing](https://arxiv.org/abs/2607.02723v1) | Commentary / policy discussion | 34 | 40 | rules |
 | [Towards an Agent-First Web: Redesigning the Web for AI Agents](https://arxiv.org/abs/2606.19116v1) | Commentary / policy discussion | 34 | 40 | rules |
 | [Writing Code vs. Shipping Code: Productivity Effects Across Generations of AI Coding Tools](https://www.nber.org/papers/w35275) | Commentary / policy discussion | 44 | 40 | rules |
-| [Conceptual Frameworks for Institutional Policy Development on Generative AI](https://doi.org/10.4018/979-8-2600-0116-5.ch003) | Simulation, projection or exposure model | 37 | 38 | rules |
-| [Mapping the economics of water misinformation in the generative AI–driven era](https://doi.org/10.1201/9781003626558-12) | Survey / cross-sectional | 29 | 38 | rules |
+| [How workers are unlocking new ways of working](https://openai.com/index/unlocking-new-ways-of-working) | Commentary / policy discussion | 34 | 40 | rules |
+| [OpenAI joins PORTS-Pike project](https://openai.com/index/openai-joins-ports-pike-project) | Commentary / policy discussion | 34 | 40 | rules |
 
 ## Core evidence (top 22)
 
@@ -123,24 +123,24 @@ See the model description in `research/PLAN.md` (Decision models).
 | [Artificial Intelligence in the Construction Industry in India: Opportunities, Challenges Future Prospects](https://doi.org/10.51583/ijltemas.2026.150600046) | Commentary / policy discussion | 42 | 82 | rules |
 | [The Last Generation to Learn a Trade: How Artificial Intelligence Is Reshaping the Labor Market at a Speed History Has Never Seen, and Why the Transition Will Spare Almost Nobody](https://doi.org/10.5281/zenodo.20394043) | Commentary / policy discussion | 30 | 82 | rules |
 | [The Privilege of Exposure: Caste and Generative AI in India's Graduate Labour Market](https://arxiv.org/abs/2606.13314v2) | Survey / cross-sectional | 43 | 76 | rules |
+| [India Country Brief: Anthropic Economic Index](https://www.anthropic.com/research/india-brief-economic-index) | Commentary / policy discussion | 34 | 76 | rules |
 | [Dream machine -- the next creative economy](https://doi.org/10.48550/arxiv.2606.26114) | Commentary / policy discussion | 30 | 76 | rules |
 | [Global Impacts of Artificial General Intelligence and Artificial Superintelligence](https://doi.org/10.20944/preprints202607.0329.v1) | Narrative review | 40 | 72 | rules |
 | [The Positive and Negative Impacts on Employment in the Context of Artificial Intelligence](https://doi.org/10.54254/2753-7048/2026.34013) | Theory / formal model | 39 | 72 | rules |
+| [Anthropic Economic Index report: Cadences](https://www.anthropic.com/research/economic-index-june-2026-report) | Survey / cross-sectional | 43 | 70 | rules |
 | [Guest editorial: Digital age wisdom in Chinese management: applications and challenges of digital transformation and artificial intelligence](https://doi.org/10.1108/cms-05-2026-0533) | Commentary / policy discussion | 39 | 70 | rules |
+| [Because 8 ≈ e², Anthropic's researcher uplift is plausibly >2x](https://metr.org/notes/2026-07-08-anthropic-researcher-uplift/) | Commentary / policy discussion | 34 | 70 | rules |
+| [The Nvidia-sized hole in US GDP statistics](https://epoch.ai/publications/the-nvidia-sized-hole-in-us-gdp-statistics) | Commentary / policy discussion | 34 | 70 | rules |
 | [Taxing Artificial Intelligence](https://arxiv.org/abs/2607.02144v1) | Survey / cross-sectional | 43 | 68 | rules |
 | [Peer Review Report For: Estimation of Firm Labour Productivity and Sales Growth from Artificial Intelligence in Sub-Saharan African Countries [version 1; peer review: 1 approved with reservations]](https://doi.org/10.5256/f1000research.198472.r488903) | Observational study (panel or large-sample data) | 41 | 68 | rules |
 | [ARTIFICIAL INTELLIGENCE, INEQUALITIES OF KNOWLEDGE AND RESOURCES, AND SOCIO-ECONOMIC SECURITY: GLOBAL EVIDENCE WITH IMPLICATIONS FOR INDIA'S LABOR AND IT WORKFORCE](https://doi.org/10.5281/zenodo.20339287) | Simulation, projection or exposure model | 40 | 68 | rules |
 | [SUSTAINABLE DEVELOPMENT OF AGRO-INDUSTRIAL COMPLEX INCONDITIONS OF PERSONNEL SHORTAGE](https://doi.org/10.31588/2073-0462-2026-21-1-163-172) | Commentary / policy discussion | 39 | 68 | rules |
 | [Chaining Tasks, Redefining Work: A Theory of AI Automation](https://arxiv.org/abs/2606.15960v1) | Commentary / policy discussion | 34 | 68 | rules |
 | [STEP: Career-Path Recommendation via Temporal and Educational Trajectory Modeling](https://arxiv.org/abs/2607.11722v2) | Commentary / policy discussion | 34 | 68 | rules |
+| [Task Substitution and Uplift](https://metr.org/blog/2026-05-08-task-substitution-and-uplift/) | Commentary / policy discussion | 34 | 68 | rules |
+| [Economic Index report: Economic primitives](https://www.anthropic.com/research/anthropic-economic-index-january-2026-report) | Commentary / policy discussion | 34 | 68 | rules |
+| [Anthropic Economic Index report: Learning curves](https://www.anthropic.com/research/economic-index-march-2026-report) | Commentary / policy discussion | 34 | 68 | rules |
+| [Economic Index: New building blocks for AI use](https://www.anthropic.com/research/economic-index-primitives) | Commentary / policy discussion | 34 | 68 | rules |
 | [THE EFFECT OF ARTIFICIAL INTELLIGENCE ON LABOR MARKETS AND EMPLOYMENT](https://doi.org/10.5281/zenodo.20822719) | Commentary / policy discussion | 30 | 68 | rules |
 | [ARTIFICIAL INTELLIGENCE AND LABOR MARKET TRANSFORMATION IN DEVELOPING COUNTRIES](https://doi.org/10.5281/zenodo.20476468) | Commentary / policy discussion | 30 | 68 | rules |
 | [Artificial Intelligence, Digital Transformation, and Sustainable Economic Growth: A Multidisciplinary Analysis of Business, Commerce, and Financial Systems](https://doi.org/10.5281/zenodo.20443060) | Commentary / policy discussion | 30 | 68 | rules |
-| [The Future of Rural Employment in the Age of Artificial Intelligence: Opportunities and Challenges](https://doi.org/10.5281/zenodo.20068256) | Commentary / policy discussion | 30 | 68 | rules |
-| [Human-in-the-Loop Automation and the Demand Externality: A Generalized Response to The AI Layoff Trap](https://doi.org/10.5281/zenodo.20633148) | Commentary / policy discussion | 30 | 68 | rules |
-| [AI for the informal majority: Designing minimum algorithmic capability infrastructure for Mexico's microenterprise economy](https://doi.org/10.5281/zenodo.21080288) | Commentary / policy discussion | 30 | 68 | rules |
-| [Artificial Intelligence Framework in Labor Market](https://doi.org/10.4018/979-8-3693-5638-8.ch063) | Commentary / policy discussion | 22 | 68 | rules |
-| [The Political Economy of Artificial Intelligence](https://doi.org/10.4018/979-8-3693-5638-8.ch062) | Commentary / policy discussion | 22 | 68 | rules |
-| [Mathematical Modeling of the Impact of Artificial Intelligence on the Labor Market and Demographics](https://doi.org/10.5281/zenodo.20433889) | Theory / formal model | 42 | 66 | rules |
-| [Creative destruction in economic growth](https://doi.org/10.1111/sjoe.70037) | Commentary / policy discussion | 42 | 66 | rules |
-| [Culture and Economic Sociology](https://doi.org/10.1093/9780197852729.003.0150) | Theory / formal model | 34 | 64 | rules |

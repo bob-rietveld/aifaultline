@@ -16,7 +16,8 @@ itself, opinionated only about curation. Six subsystems:
    letter's signatories daily, classifies each one's sector and country with
    an AI agent, and regenerates an aggregate report/dashboard.
 2. **Research database** (`research/`) — collects academic papers on AI ×
-   economy/productivity/policy from OpenAlex, arXiv, and NBER, scores them
+   economy/productivity/policy from OpenAlex, arXiv, NBER, and the AI labs'
+   own economic research (OpenAI, Anthropic, METR, Epoch AI…), scores them
    against seed authors/institutions derived from the signatories, and
    produces a daily digest. See `research/PLAN.md`.
 3. **Author network** (`network/`) — a co-authorship graph of the signatory

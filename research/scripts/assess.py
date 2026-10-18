@@ -119,6 +119,12 @@ INSTITUTIONAL_RE = re.compile(
 INSTITUTIONAL_STRENGTH = (0.85, "research institution or official body "
                           "(institutional review, not journal peer review)")
 
+# AI labs' own research teams (OpenAI, Anthropic, METR, Epoch AI…): often
+# rich proprietary data, but unreviewed, and the lab has a stake in the
+# answer — weighted like a preprint, above a consultancy report.
+LAB_STRENGTH = (0.5, "AI lab's own research (not peer reviewed; the lab has a "
+                "commercial interest in the findings)")
+
 # A projection whose inputs are anchored in measured estimates (task-level
 # gains, exposure, adoption) or an explicit calibrated model carries more
 # weight than a free-standing scenario.
@@ -261,7 +267,7 @@ def venue_type(source, venue):
         return "working-paper"
     if source == "arxiv":
         return "preprint"
-    if source == "manual":
+    if source in ("manual", "lab"):
         return "industry-report"
     if not v:
         return "unknown"
@@ -454,6 +460,8 @@ def validity(p, ctx, text, design, d_basis, d_reason):
     if vt != "journal" and INSTITUTIONAL_RE.search(
             " ".join(filter(None, [p.get("venue"), p.get("url"), p.get("source")]))):
         r, why = INSTITUTIONAL_STRENGTH
+    if p.get("source") == "lab":
+        r, why = LAB_STRENGTH
     crits.append(_crit("outlet", r, VALIDITY_WEIGHTS["outlet"], why))
 
     # sample & data

@@ -114,7 +114,7 @@ def venue_type(source, venue):
         vt = "working-paper"
     elif source == "arxiv":
         vt = "preprint"
-    elif source == "manual":
+    elif source in ("manual", "lab"):
         vt = "industry-report"
     elif not v:
         vt = "unknown"
@@ -928,7 +928,7 @@ not the whole literature.</p>"""
                 cites_html = (f'<p class="small muted">{cited} citation'
                               f'{"" if cited == 1 else "s"} recorded by OpenAlex — too few '
                               f'{year} papers in this collection for a fair comparison.</p>')
-        elif p.get("source") in ("arxiv", "nber"):
+        elif p.get("source") in ("arxiv", "nber", "lab"):
             cites_html = ('<p class="small muted">Citation counts come from OpenAlex; '
                           'none are recorded for this source — absence of a count is '
                           'not absence of citations.</p>')

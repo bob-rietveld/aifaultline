@@ -28,6 +28,7 @@ Evaluated from this environment (all free, no API keys):
 | **OpenAlex** | ✅ primary | Broadest scholarly index (succeeds Microsoft Academic). Works search with title/abstract queries, date filters, authorships incl. institutions, abstracts (inverted index), citation counts. No key needed. *Caveat: the author-entity endpoint currently returns empty/zero-work records (mid-migration), so we match seed authors by name against work authorships instead of by author ID.* |
 | **arXiv API** | ✅ primary | Freshest preprints. Queries over `econ.GN`, `q-fin.EC`, `cs.CY` + keyword searches. Atom XML, generous limits. |
 | **NBER working papers** | ✅ primary | Where many seed economists publish first. Undocumented but stable JSON listing API; filtered locally by keywords. |
+| **AI labs' economic research** | ✅ added | OpenAI, Google DeepMind, Microsoft Research (RSS), METR (RSS, full text), Epoch AI (Atom) and Anthropic (no feed: sitemap pages whose slug points at economics). `collect_labs` keeps only items naming an economic outcome (`LAB_ECON_RE`) and skips customer stories, product news and corporate announcements (`CORPORATE_RE`); records have source `lab`. They are judged by the same decision models, with a lab outlet tier (0.5: unreviewed, and the lab has a commercial interest in the findings), so policy blueprints and promotional posts are held and data-backed reports are published. Backfill: `collect.py --days 1100 --sources labs`. |
 | **Crossref** | ⏸ not used | Reachable, but OpenAlex already ingests Crossref; adds mostly noise. |
 | **Semantic Scholar** | ⏸ optional | Rate-limited (429) without an API key from this environment. Worth adding (TLDR summaries, citation graph) if a free key is obtained: https://www.semanticscholar.org/product/api |
 | **SSRN / RePEc** | ⏸ future | No clean public API. RePEc has FTP/data dumps; SSRN would need scraping. Revisit if working-paper coverage feels thin. |
@@ -158,7 +159,7 @@ so missing metadata never counts against a paper.
 | Validity (weight) | Rule layer | Appraisal layer |
 |---|---|---|
 | Study design / identification (40) | design inferred from the abstract (or the evidence table / explainer), rated on a Maryland-SMS-style ladder: RCT 1.0 · quasi-experiment 0.85 · meta-analysis 0.8 · experiment 0.75 · observational 0.55 · theory 0.45 · projection 0.4 · survey 0.35 · qualitative 0.3 · commentary 0.2 | design + identification rating (averaged with the ladder) |
-| Outlet (20) | journal 1.0 · conference 0.75 · working paper 0.7 · preprint / book 0.5 · industry report 0.35 · unknown 0.3 | — |
+| Outlet (20) | journal 1.0 · research institution / official body 0.85 · conference 0.75 · working paper 0.7 · preprint / book / AI lab research 0.5 · industry report 0.35 · unknown 0.3 | — |
 | Sample & data (15) | stated N, admin/census data, convenience samples | rating |
 | Transparency (10) | preregistration / replication material, else open access | rating |
 | Scrutiny (10) | OpenAlex citations per year, log-scaled (n/a for arXiv/NBER) | — |
