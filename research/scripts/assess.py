@@ -58,6 +58,7 @@ APPRAISALS = ROOT / "research" / "data" / "paper_appraisals.jsonl"
 EXPLAINERS = ROOT / "research" / "data" / "paper_explainers.jsonl"
 EVIDENCE_TABLE = ROOT / "research" / "paper" / "evidence_table.csv"
 REPORT = ROOT / "research" / "ASSESSMENT.md"
+REFERENCES = ROOT / "research" / "references"
 
 # ------------------------------------------------------------ frozen enums --
 
@@ -107,6 +108,26 @@ OUTLET_STRENGTH = {
     "registry": (0.3, "trial registration (a plan, not results)"),
     "unknown": (0.3, "venue not recorded"),
 }
+
+# Research institutions and official bodies: their working papers and
+# reports are not journal peer-reviewed but go through institutional review
+# (calibrated against the benchmark set in research/references/).
+INSTITUTIONAL_RE = re.compile(
+    r"\b(imf|oecd|bis\b|ecb|european central bank|federal reserve|central bank|"
+    r"banque de france|bank of england|world bank|nber|brookings|"
+    r"penn wharton|budget model|cbo|congressional budget)\b", re.I)
+INSTITUTIONAL_STRENGTH = (0.85, "research institution or official body "
+                          "(institutional review, not journal peer review)")
+
+# A projection whose inputs are anchored in measured estimates (task-level
+# gains, exposure, adoption) or an explicit calibrated model carries more
+# weight than a free-standing scenario.
+ANCHORED_RE = re.compile(
+    r"task-based|existing (empirical )?estimates|empirical literature|"
+    r"calibrat|growth accounting|integrated assessment|"
+    r"(based on|using) (studies|estimates|evidence)|"
+    r"total factor productivity|\btfp\b", re.I)
+ANCHORED_PROJECTION = 0.65
 
 RATING = {"high": 1.0, "medium": 0.6, "low": 0.25}   # "unclear" → n/a
 
@@ -161,6 +182,10 @@ DESIGN_RULES = [  # first match wins
     ("review", r"literature review|we review|this review|review of (the )?"
                r"(literature|evidence|research)|survey of the literature"),
     ("simulation-or-projection", r"simulat|projection|scenario|calibrat|"
+                                 r"we (predict|project|forecast)|"
+                                 r"(will|would|should|likely to) (boost|raise|increase|add)|"
+                                 r"gains .{0,40}likely to be|over the next (decade|ten years)|"
+                                 r"by 20[3-9]\d|(medium|long)[- ]term productivity gains|"
                                  r"general equilibrium|forecast|exposure (index|score|measure)|"
                                  r"exposure to (ai|generative|large language)|"
                                  r"could (raise|boost|increase|add|have)|"
@@ -217,7 +242,8 @@ ECON_OUTCOME_RE = re.compile(
     r"economic growth|growth|macroeconom\w*|(total factor |labou?r )?productivity|"
     r"inequality|workers?|occupations?|jobs?|firms?|hiring|layoffs?|displacement|"
     r"welfare|tax(es|ation)?|investment|prices?|inflation|economy|economic|"
-    r"skill premium|demand for (labou?r|skills?)|output|profits?)\b", re.I)
+    r"skill premium|demand for (labou?r|skills?)|output|profits?|tfp|"
+    r"growth rates?)\b", re.I)
 QUANT_RE = re.compile(r"\d+(?:\.\d+)?\s*(%|percent|percentage points?|pp\b|"
                       r"standard deviations?|\bsd\b|basis points)|"
                       r"elasticit|\$\s?\d|\d+(?:\.\d+)?\s*(times|x)\s|"
@@ -317,6 +343,31 @@ def evidence_rows():
         return list(csv.DictReader(f))
 
 
+def _norm_title(t):
+    return re.sub(r"[^a-z0-9]+", " ", (t or "").lower()).strip()
+
+
+def benchmark_keys():
+    """Store keys of the hand-picked benchmark papers — reference lists in
+    research/references/ marked {"benchmark": "core"}. They calibrate the
+    model and are always decided core (see assess_paper)."""
+    want_dois, want_titles = set(), set()
+    for path in sorted(REFERENCES.glob("*.json")):
+        spec = json.loads(path.read_text(encoding="utf-8"))
+        if spec.get("benchmark") != "core":
+            continue
+        for ref in spec.get("references", []):
+            if ref.get("doi"):
+                want_dois.add(ref["doi"].lower())
+            want_titles.add(_norm_title(ref.get("title")))
+    keys = set()
+    for p in _jsonl(PAPERS):
+        if (p.get("doi") or "").lower() in want_dois or \
+                _norm_title(p.get("title")) in want_titles:
+            keys.add(p["key"])
+    return keys
+
+
 def load_context():
     """Everything assess_paper needs besides the paper itself."""
     latest = lambda path: {r.get("key"): r for r in _jsonl(path)}  # noqa: E731
@@ -327,6 +378,7 @@ def load_context():
                           for r in evidence_rows()
                           if (r.get("paper_key") or "").strip()},
         "cited": project_cited_keys(),
+        "benchmarks": benchmark_keys(),
         "today": date.today(),
     }
 
@@ -381,6 +433,11 @@ def validity(p, ctx, text, design, d_basis, d_reason):
     # identification
     strength = DESIGN_STRENGTH[design]
     ident_reason = f"{DESIGN_LABELS[design]} — {d_reason}"
+    if design == "simulation-or-projection":
+        m = ANCHORED_RE.search(text)
+        if m:
+            strength = ANCHORED_PROJECTION
+            ident_reason += f"; anchored in measured estimates (“{m.group(0)}”)"
     if design in NON_EMPIRICAL and design != "simulation-or-projection":
         ident_reason += "; rates causal identification, not the soundness of its argument"
     basis = "appraisal" if d_basis == "appraisal" else "rules"
@@ -394,6 +451,9 @@ def validity(p, ctx, text, design, d_basis, d_reason):
     # outlet
     vt = venue_type(p.get("source"), p.get("venue"))
     r, why = OUTLET_STRENGTH[vt]
+    if vt != "journal" and INSTITUTIONAL_RE.search(
+            " ".join(filter(None, [p.get("venue"), p.get("url"), p.get("source")]))):
+        r, why = INSTITUTIONAL_STRENGTH
     crits.append(_crit("outlet", r, VALIDITY_WEIGHTS["outlet"], why))
 
     # sample & data
@@ -565,6 +625,10 @@ def assess_paper(p, ctx):
         decision = "needs-review"
     else:
         decision = DECISIONS[(v_tier, u_tier)]
+    model_decision = decision
+    benchmark = p["key"] in ctx["benchmarks"]
+    if benchmark:
+        decision = "core"   # hand-picked core: the model is calibrated to it
     return {
         "key": p["key"],
         "design": design,
@@ -572,7 +636,8 @@ def assess_paper(p, ctx):
                      "red_flags": flags},
         "usefulness": {"score": u_score, "tier": u_tier, "criteria": u_crits},
         "decision": decision,
-        "basis": "rules+appraisal" if ap else "rules",
+        "basis": ("rules+appraisal" if ap else "rules") + ("+benchmark" if benchmark else ""),
+        "model_decision": model_decision,
         "appraisal_note": (ap or {}).get("rationale"),
     }
 
@@ -629,7 +694,7 @@ def write_report(papers, assessments, published):
     rows = list(assessments.values())
     dec = Counter(a["decision"] for a in rows)
     des = Counter(a["design"] for a in rows)
-    appraised = sum(1 for a in rows if a["basis"] != "rules")
+    appraised = sum(1 for a in rows if "appraisal" in a["basis"])
     today = date.today().isoformat()
 
     def line(a):
@@ -661,6 +726,23 @@ def write_report(papers, assessments, published):
     for d in DECISION_ORDER:
         label, meaning = DECISION_LABELS[d]
         out.append(f"| {label} | {dec.get(d, 0)} | {meaning} |")
+    bench = sorted((a for a in rows if "benchmark" in a["basis"]),
+                   key=lambda a: -a["validity"]["score"])
+    if bench:
+        hit = sum(1 for a in bench if a["model_decision"] == "core")
+        out += ["", "## Calibration against the core benchmark", "",
+                f"{len(bench)} hand-picked core papers (`research/references/*.json` "
+                f"marked `\"benchmark\": \"core\"`) are always decided core. "
+                f"The model reaches core on its own for **{hit} of {len(bench)}**; "
+                "the rest show where the rubric and the benchmark disagree.", "",
+                "| Paper | Design | Validity | Usefulness | Model decision |",
+                "|---|---|---:|---:|---|"]
+        for a in bench:
+            p = by_key[a["key"]]
+            title = (p.get("title") or a["key"]).replace("|", "/")
+            out.append(f"| {title} | {DESIGN_LABELS[a['design']]} | "
+                       f"{a['validity']['score']} | {a['usefulness']['score']} | "
+                       f"{a['model_decision']} |")
     out += ["", "## Study designs", "", "| Design | Papers |", "|---|---:|"]
     for d in DESIGNS:
         if des.get(d):
@@ -692,8 +774,21 @@ def main():
                     help="print papers lacking an appraisal as JSON and exit")
     ap.add_argument("--limit", type=int, default=5,
                     help="max papers for --pending-appraisals (default 5)")
+    ap.add_argument("--calibrate", action="store_true",
+                    help="print how the model scores the core benchmark papers")
     args = ap.parse_args()
 
+    if args.calibrate:
+        papers = load_papers()
+        by_key = {p["key"]: p for p in papers}
+        bench = [a for a in assess_all(papers).values() if "benchmark" in a["basis"]]
+        for a in sorted(bench, key=lambda a: -a["validity"]["score"]):
+            print(f"{a['model_decision']:>13}  V{a['validity']['score']:>3} "
+                  f"U{a['usefulness']['score']:>3}  {a['design']:<24} "
+                  f"{(by_key[a['key']].get('title') or '')[:60]}")
+        hit = sum(1 for a in bench if a["model_decision"] == "core")
+        print(f"model reaches core for {hit} of {len(bench)} benchmark papers")
+        return
     if args.pending_appraisals:
         print(json.dumps(pending_appraisals(args.limit), ensure_ascii=False, indent=1))
         return

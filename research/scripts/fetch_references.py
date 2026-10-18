@@ -117,8 +117,10 @@ def manual_record(ref):
         "title": ref["title"],
         "authors": [{"name": n, "institutions": []}
                     for n in ref.get("authors", [ref.get("first_author", "?")])],
-        "abstract": None,
-        "date": f"{ref['year']}-01-01" if ref.get("year") else None,
+        # a manual record may carry the source's own summary words, so it can
+        # be summarized and appraised like any abstract-bearing paper
+        "abstract": ref.get("abstract"),
+        "date": ref.get("date") or (f"{ref['year']}-01-01" if ref.get("year") else None),
         "venue": ref.get("venue_hint"),
         "url": ref.get("url")
         or (f"https://arxiv.org/abs/{ref['arxiv']}" if ref.get("arxiv") else None)

@@ -2,21 +2,44 @@
 
 _Generated 2026-10-18 by `research/scripts/assess.py` — do not edit by hand._
 
-370 papers assessed; 5 carry an AI appraisal (`research/data/paper_appraisals.jsonl`), the rest are rule-based.
+383 papers assessed; 5 carry an AI appraisal (`research/data/paper_appraisals.jsonl`), the rest are rule-based.
 See the model description in `research/PLAN.md` (Decision models).
 
-**Publish gate:** 245 papers published to the site and digests, 125 held back (low priority, or no abstract to assess). Held papers stay in the store and are re-evaluated every run.
+**Publish gate:** 259 papers published to the site and digests, 124 held back (low priority, or no abstract to assess). Held papers stay in the store and are re-evaluated every run.
 
 ## Decisions
 
 | Decision | Papers | Meaning |
 |---|---:|---|
-| Core evidence | 5 | Strong design and directly useful for the debate — lead with it. |
+| Core evidence | 22 | Strong design and directly useful for the debate — lead with it. |
 | Supporting evidence | 72 | Sound enough and relevant — use alongside core studies. |
-| Use with caution | 64 | Relevant to the debate, but the design carries limited weight — cite with its caveats. |
-| Background | 100 | Solid but only loosely tied to the debate — context, not evidence for a claim. |
-| Low priority | 109 | Weak fit and limited design weight — kept in the collection, not surfaced. |
-| Needs review | 20 | No abstract in the store — the model has too little to assess. |
+| Use with caution | 62 | Relevant to the debate, but the design carries limited weight — cite with its caveats. |
+| Background | 101 | Solid but only loosely tied to the debate — context, not evidence for a claim. |
+| Low priority | 108 | Weak fit and limited design weight — kept in the collection, not surfaced. |
+| Needs review | 18 | No abstract in the store — the model has too little to assess. |
+
+## Calibration against the core benchmark
+
+16 hand-picked core papers (`research/references/*.json` marked `"benchmark": "core"`) are always decided core. The model reaches core on its own for **3 of 16**; the rest show where the rubric and the benchmark disagree.
+
+| Paper | Design | Validity | Usefulness | Model decision |
+|---|---|---:|---:|---|
+| The simple macroeconomics of AI | Simulation, projection or exposure model | 75 | 98 | core |
+| Miracle or Myth? Assessing the macroeconomic productivity gains from Artificial Intelligence | Simulation, projection or exposure model | 73 | 80 | core |
+| Macroeconomic productivity gains from Artificial Intelligence in G7 economies | Simulation, projection or exposure model | 70 | 82 | core |
+| AI and Growth: Where Do We Stand? | Simulation, projection or exposure model | 66 | 88 | supporting |
+| The Past, Present and Future of European Productivity | Simulation, projection or exposure model | 66 | 52 | supporting |
+| GATE: An Integrated Assessment Model for AI Automation | Simulation, projection or exposure model | 65 | 56 | supporting |
+| Machines of Mind: The Case for an AI-Powered Productivity Boom | Simulation, projection or exposure model | 52 | 75 | supporting |
+| AI and Productivity in Europe | Simulation, projection or exposure model | 52 | 38 | background |
+| The Projected Impact of Generative AI on Future Productivity Growth | Simulation, projection or exposure model | 52 | 70 | supporting |
+| The impact of artificial intelligence on output and inflation | Commentary / policy discussion | 44 | 40 | needs-review |
+| Scenarios for the Transition to AGI | Simulation, projection or exposure model | 41 | 68 | caution |
+| The economic impact of AI | Simulation, projection or exposure model | 38 | 32 | low-priority |
+| Why I think AI take-off is relatively slow | Simulation, projection or exposure model | 38 | 42 | low-priority |
+| The Potentially Large Effects of Artificial Intelligence on Economic Growth | Commentary / policy discussion | 26 | 49 | needs-review |
+| The Economic Potential of Generative AI: The Next Productivity Frontier | Commentary / policy discussion | 26 | 45 | needs-review |
+| Jack Clark on AI's Uneven Impact (Ep. 242) | Commentary / policy discussion | 26 | 34 | low-priority |
 
 ## Study designs
 
@@ -27,13 +50,13 @@ See the model description in `research/PLAN.md` (Decision models).
 | Experiment (randomization not stated) | 29 |
 | Meta-analysis / systematic review | 7 |
 | Observational study (panel or large-sample data) | 39 |
-| Simulation, projection or exposure model | 51 |
+| Simulation, projection or exposure model | 63 |
 | Survey / cross-sectional | 17 |
 | Qualitative / case study | 21 |
 | Theory / formal model | 24 |
 | Narrative review | 10 |
 | Dataset, index or tool | 1 |
-| Commentary / policy discussion | 151 |
+| Commentary / policy discussion | 152 |
 
 ## Held back (top 25 by usefulness)
 
@@ -61,25 +84,41 @@ See the model description in `research/PLAN.md` (Decision models).
 | [Hyper-S Civilization and the Loss of Life AI Optimization, Generative Resonance, and the Collapse of Living Formation](https://doi.org/10.5281/zenodo.20697735) | Commentary / policy discussion | 30 | 40 | rules |
 | [Doom Researching: A Conceptual Framework for Repetitive AI-Assisted Information Seeking, Cognitive Offloading, and the Illusion of Knowing](https://arxiv.org/abs/2607.02723v1) | Commentary / policy discussion | 34 | 40 | rules |
 | [Towards an Agent-First Web: Redesigning the Web for AI Agents](https://arxiv.org/abs/2606.19116v1) | Commentary / policy discussion | 34 | 40 | rules |
-| [Writing Code vs. Shipping Code: Productivity Effects Across Generations of AI Coding Tools](https://www.nber.org/papers/w35275) | Commentary / policy discussion | 40 | 40 | rules |
+| [Writing Code vs. Shipping Code: Productivity Effects Across Generations of AI Coding Tools](https://www.nber.org/papers/w35275) | Commentary / policy discussion | 44 | 40 | rules |
 | [Conceptual Frameworks for Institutional Policy Development on Generative AI](https://doi.org/10.4018/979-8-2600-0116-5.ch003) | Simulation, projection or exposure model | 37 | 38 | rules |
 | [Mapping the economics of water misinformation in the generative AI–driven era](https://doi.org/10.1201/9781003626558-12) | Survey / cross-sectional | 29 | 38 | rules |
 
-## Core evidence (top 5)
+## Core evidence (top 22)
 
 | Paper | Design | Validity | Usefulness | Basis |
 |---|---|---:|---:|---|
+| [The simple macroeconomics of AI](https://doi.org/10.1093/epolic/eiae042) | Simulation, projection or exposure model | 75 | 98 | rules+appraisal+benchmark |
 | [Experimental evidence on the productivity effects of generative artificial intelligence](https://doi.org/10.1126/science.adh2586) | Randomized controlled trial | 97 | 97 | rules |
 | [The Productivity J-Curve: How Intangibles Complement General Purpose Technologies](https://doi.org/10.1257/mac.20180386) | Theory / formal model | 75 | 95 | rules+appraisal |
+| [AI and Growth: Where Do We Stand?](https://www.frbsf.org/wp-content/uploads/AI-and-Growth-Aghion-Bunel.pdf) | Simulation, projection or exposure model | 66 | 88 | rules+benchmark |
 | [The Shift to Agentic AI: Evidence from Codex](https://arxiv.org/abs/2606.26959v1) | Quasi-experiment (DiD, IV, RDD, natural experiment) | 71 | 84 | rules |
 | [THE ASYMMETRIC IMPACT OF GENERATIVE ARTIFICIAL INTELLIGENCE ON THE RETURNS TO COGNITIVE LABOR: A QUASI-EXPERIMENTAL STUDY OF HIGH-SKILLED FREELANCE MARKETS](https://doi.org/10.34218/ijeco_03_01_003) | Quasi-experiment (DiD, IV, RDD, natural experiment) | 75 | 82 | rules |
+| [Macroeconomic productivity gains from Artificial Intelligence in G7 economies](https://doi.org/10.1787/a5319ab5-en) | Simulation, projection or exposure model | 70 | 82 | rules+benchmark |
+| [Miracle or Myth? Assessing the macroeconomic productivity gains from Artificial Intelligence](https://doi.org/10.1787/b524a072-en) | Simulation, projection or exposure model | 73 | 80 | rules+benchmark |
+| [Machines of Mind: The Case for an AI-Powered Productivity Boom](https://www.brookings.edu/articles/machines-of-mind-the-case-for-an-ai-powered-productivity-boom/) | Simulation, projection or exposure model | 52 | 75 | rules+benchmark |
+| [The Impact of Artificial Intelligence as a General-Purpose Technology on Economic Growth and Structural Transformation: An Innovation Ecosystem Perspective](https://doi.org/10.3390/economies14070239) | Meta-analysis / systematic review | 72 | 72 | rules |
 | [Artificial Intelligence and Economic Development: A Systematic Review of Patterns and Pathways](https://doi.org/10.1007/s13132-026-03385-w) | Meta-analysis / systematic review | 72 | 72 | rules |
+| [The Projected Impact of Generative AI on Future Productivity Growth](https://budgetmodel.wharton.upenn.edu/p/2025-09-08-the-projected-impact-of-generative-ai-on-future-productivity-growth/) | Simulation, projection or exposure model | 52 | 70 | rules+benchmark |
+| [Scenarios for the Transition to AGI](http://arxiv.org/abs/2403.12107) | Simulation, projection or exposure model | 41 | 68 | rules+benchmark |
+| [GATE: An Integrated Assessment Model for AI Automation](http://arxiv.org/pdf/2503.04941) | Simulation, projection or exposure model | 65 | 56 | rules+benchmark |
+| [The Past, Present and Future of European Productivity](https://www.ecb.europa.eu/pub/pdf/sintra/ecb.forumcentbankpub2024_Bergeaud_paper.en.pdf) | Simulation, projection or exposure model | 66 | 52 | rules+benchmark |
+| [The Potentially Large Effects of Artificial Intelligence on Economic Growth](https://www.gspublishing.com/content/research/en/reports/2023/03/27/d64e052b-0f6e-45d7-967b-d7be35fabd16.html) | Commentary / policy discussion | 26 | 49 | rules+benchmark |
+| [The Economic Potential of Generative AI: The Next Productivity Frontier](https://www.mckinsey.com/capabilities/mckinsey-digital/our-insights/the-economic-potential-of-generative-ai-the-next-productivity-frontier) | Commentary / policy discussion | 26 | 45 | rules+benchmark |
+| [Why I think AI take-off is relatively slow](https://marginalrevolution.com/marginalrevolution/2025/02/why-i-think-ai-take-off-is-relatively-slow.html) | Simulation, projection or exposure model | 38 | 42 | rules+benchmark |
+| [The impact of artificial intelligence on output and inflation](https://doi.org/10.1016/j.econmod.2026.107858) | Commentary / policy discussion | 44 | 40 | rules+benchmark |
+| [AI and Productivity in Europe](https://www.imf.org/en/publications/wp/issues/2025/04/04/ai-and-productivity-in-europe-565924) | Simulation, projection or exposure model | 52 | 38 | rules+benchmark |
+| [Jack Clark on AI's Uneven Impact (Ep. 242)](https://conversationswithtyler.com/episodes/jack-clark/) | Commentary / policy discussion | 26 | 34 | rules+benchmark |
+| [The economic impact of AI](https://marginalrevolution.com/marginalrevolution/2023/08/the-economic-impact-of-ai.html) | Simulation, projection or exposure model | 38 | 32 | rules+benchmark |
 
 ## Use with caution (top 25)
 
 | Paper | Design | Validity | Usefulness | Basis |
 |---|---|---:|---:|---|
-| [The Jagged Global Economy: Frontier AI Unevenly Exposes National Economies](https://arxiv.org/abs/2607.05404) | Simulation, projection or exposure model | 40 | 90 | rules |
 | [Israel's Economy Beyond the Startup Hype](https://myweirdprompts.com/episode/israel-economy-sector-breakdown) | Commentary / policy discussion | 42 | 82 | rules |
 | [Artificial Intelligence in the Construction Industry in India: Opportunities, Challenges Future Prospects](https://doi.org/10.51583/ijltemas.2026.150600046) | Commentary / policy discussion | 42 | 82 | rules |
 | [The Last Generation to Learn a Trade: How Artificial Intelligence Is Reshaping the Labor Market at a Speed History Has Never Seen, and Why the Transition Will Spare Almost Nobody](https://doi.org/10.5281/zenodo.20394043) | Commentary / policy discussion | 30 | 82 | rules |
@@ -92,7 +131,6 @@ See the model description in `research/PLAN.md` (Decision models).
 | [Peer Review Report For: Estimation of Firm Labour Productivity and Sales Growth from Artificial Intelligence in Sub-Saharan African Countries [version 1; peer review: 1 approved with reservations]](https://doi.org/10.5256/f1000research.198472.r488903) | Observational study (panel or large-sample data) | 41 | 68 | rules |
 | [ARTIFICIAL INTELLIGENCE, INEQUALITIES OF KNOWLEDGE AND RESOURCES, AND SOCIO-ECONOMIC SECURITY: GLOBAL EVIDENCE WITH IMPLICATIONS FOR INDIA'S LABOR AND IT WORKFORCE](https://doi.org/10.5281/zenodo.20339287) | Simulation, projection or exposure model | 40 | 68 | rules |
 | [SUSTAINABLE DEVELOPMENT OF AGRO-INDUSTRIAL COMPLEX INCONDITIONS OF PERSONNEL SHORTAGE](https://doi.org/10.31588/2073-0462-2026-21-1-163-172) | Commentary / policy discussion | 39 | 68 | rules |
-| [Artificial Intelligence at the crossroads: Productivity J-curve and carbon trade-offs in the global economy](https://doi.org/10.31235/osf.io/tmjxw_v1) | Simulation, projection or exposure model | 35 | 68 | rules |
 | [Chaining Tasks, Redefining Work: A Theory of AI Automation](https://arxiv.org/abs/2606.15960v1) | Commentary / policy discussion | 34 | 68 | rules |
 | [STEP: Career-Path Recommendation via Temporal and Educational Trajectory Modeling](https://arxiv.org/abs/2607.11722v2) | Commentary / policy discussion | 34 | 68 | rules |
 | [THE EFFECT OF ARTIFICIAL INTELLIGENCE ON LABOR MARKETS AND EMPLOYMENT](https://doi.org/10.5281/zenodo.20822719) | Commentary / policy discussion | 30 | 68 | rules |
@@ -104,3 +142,5 @@ See the model description in `research/PLAN.md` (Decision models).
 | [Artificial Intelligence Framework in Labor Market](https://doi.org/10.4018/979-8-3693-5638-8.ch063) | Commentary / policy discussion | 22 | 68 | rules |
 | [The Political Economy of Artificial Intelligence](https://doi.org/10.4018/979-8-3693-5638-8.ch062) | Commentary / policy discussion | 22 | 68 | rules |
 | [Mathematical Modeling of the Impact of Artificial Intelligence on the Labor Market and Demographics](https://doi.org/10.5281/zenodo.20433889) | Theory / formal model | 42 | 66 | rules |
+| [Creative destruction in economic growth](https://doi.org/10.1111/sjoe.70037) | Commentary / policy discussion | 42 | 66 | rules |
+| [Culture and Economic Sociology](https://doi.org/10.1093/9780197852729.003.0150) | Theory / formal model | 34 | 64 | rules |

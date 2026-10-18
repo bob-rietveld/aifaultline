@@ -197,6 +197,18 @@ guide-cited papers) appear on the site and in the daily digest. Low-priority
 and needs-review papers are held — kept in the store, re-evaluated each run,
 released if a later appraisal lifts them. The site never shows the scores.
 
+**Core benchmark & calibration.** `references/*.json` files marked
+`"benchmark": "core"` (currently `ai_growth_forecasts.json`, the owner's
+core set of 16 macro AI-growth forecasts, 2023-2025) are always decided
+**core**; the model's own decision is kept as `model_decision` and
+`assess.py --calibrate` prints the model-vs-benchmark table (also in
+`ASSESSMENT.md`). Calibration added an institutional-outlet tier (central
+banks, IMF/OECD/BIS, NBER, Brookings, Penn Wharton: 0.85) and an "anchored
+projection" design strength (0.65) for task-based / growth-accounting /
+integrated-assessment forecasts built on existing estimates. Without the
+override the model reaches core for 3 of 16: the blog posts and interview in
+the set are weak on validity by design, and three records have no abstract.
+
 These are curation aids, not verdicts on authors or findings. Weights,
 ladders, tier cuts and the matrix are frozen like the other taxonomies;
 change them deliberately in one commit and note it here.

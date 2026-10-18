@@ -79,7 +79,8 @@ GitHub Actions Pages on every push to `main`.
   characterization/hype deny-list and plain-text-only fields) are frozen the
   same way, as are the paper decision models
   (`research/scripts/assess.py`: DESIGNS, criterion weights, tier cuts,
-  decision matrix) and the appraisal enums
+  decision matrix, plus the always-core benchmark set in
+  `research/references/*.json` marked `"benchmark": "core"`) and the appraisal enums
   (`research/scripts/merge_appraisals.py`: ratings, RED_FLAGS). Stances
   additionally require cited evidence (paper keys or quote+URL) — a
   documented-positions-only rule, never sentiment about persons. That rule
