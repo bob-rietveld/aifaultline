@@ -178,7 +178,9 @@ python3 news/scripts/digest.py             # digest + news/README.md
 source class — institutional, established news, business/trade press,
 unclassified, viral/promotional (30), reference to data or a study (20), and
 tone (15). Articles scoring ≥ 50 publish; sensational framing or a product
-press release holds an article whatever its score. Only published articles
+press release holds an article whatever its score. A negated alarm
+("No AI jobs apocalypse (yet)", "the case against AI doom") and the
+technical term p(doom) don't count as sensational framing. Only published articles
 reach `/news/` and the daily digest; held ones stay in the append-only store
 and are re-evaluated every run. `news/ASSESSMENT.md` lists what was held and
 why. Outlet lists, weights and the cut are frozen — change them deliberately.

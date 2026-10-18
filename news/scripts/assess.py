@@ -76,8 +76,9 @@ EVIDENCE_RE = re.compile(
     r"\b(survey|study|report|data|research|analysis|statistics|index|"
     r"findings|estimate[sd]?)\b", re.I)
 SENSATIONAL_RE = re.compile(
-    r"takeover|apocalyp|doom|terrif|shocking|nightmare|wipe (out|away)|"
+    r"takeover|apocalyp|(?<![p(-])doom|terrif|shocking|nightmare|wipe (out|away)|"
     r"(no|almost no|zero) jobs|will survive|end of work|destroy (all|every)", re.I)
+NEGATION_RE = re.compile(r"\b(no|not|isn'?t|without|myth of|against)\b[^.]*$", re.I)
 PROMO_RE = re.compile(
     r"\b(introduces|launches|unveils|debuts|rolls out)\b.{0,60}"
     r"\b(platform|product|tool|solution|simulator|suite|agent)\b", re.I)
@@ -139,7 +140,12 @@ def assess_article(a):
                        f"refers to “{m.group(0)}”" if m
                        else "no data, study or figure mentioned"))
 
-    s, p = SENSATIONAL_RE.search(text), PROMO_RE.search(text)
+    # a negated alarm ("No AI jobs apocalypse (yet)") is the opposite of
+    # sensational framing, so a negation just before the match lifts the veto
+    s = next((m for m in SENSATIONAL_RE.finditer(text)
+              if not NEGATION_RE.search(text[max(0, m.start() - 25):m.start()])),
+             None)
+    p = PROMO_RE.search(text)
     veto = None
     if s:
         veto = f"sensational framing (“{s.group(0)}”)"
