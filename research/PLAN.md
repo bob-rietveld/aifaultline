@@ -149,7 +149,9 @@ for the full protocol.
 `research/scripts/assess.py` scores every paper in the store on two
 transparent, criteria-based scales (0–100) and turns them into one curation
 decision. Each criterion keeps its rating, weight, and a plain-language
-reason, and is shown in full on the paper's `/research/p/<slug>/` page.
+reason (`assess.py --key <key>` prints the full breakdown). The
+assessments are an internal curation aid and are deliberately **not**
+published on the site.
 Criteria that can't be judged are n/a and their weight is renormalized away,
 so missing metadata never counts against a paper.
 

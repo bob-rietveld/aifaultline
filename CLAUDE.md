@@ -233,7 +233,7 @@ design, so a staleness alarm would only be noise. The same holds for
 | `research/data/papers.jsonl` | paper store (key, source, title, authors+institutions, abstract, theme, score, summary, …) |
 | `research/data/paper_explainers.jsonl` | per-paper structured explainers: question/approach/findings/limitations/method_type (append-only, feeds `/research/p/<slug>/`) |
 | `research/data/paper_appraisals.jsonl` | per-paper AI appraisals: design, criterion ratings, red flags, rationale (append-only, refine the decision models) |
-| `research/scripts/assess.py` | paper decision models: validity + usefulness scores and curation decision (rules + appraisals); renders `research/ASSESSMENT.md`, feeds `/research/` and `/research/p/<slug>/` |
+| `research/scripts/assess.py` | paper decision models: validity + usefulness scores and curation decision (rules + appraisals); renders `research/ASSESSMENT.md` (internal curation aid — deliberately not published on the site) |
 | `research/digests/` | one markdown digest per day |
 | `news/PLAN.md` | news feed plan + implementation notes (sources, Firecrawl API facts) |
 | `news/data/articles.jsonl` | news article store (key, source, title, url, outlet, topic, region, score, summary, …) |
