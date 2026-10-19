@@ -18,6 +18,14 @@ services:
       # the public address of the site, with https:// (e.g. https://ai-economics.com)
       - key: SITE_URL
         sync: false
+      # PostHog project API key (phc_…): turns on anonymous activity tracking
+      # (site/build.py: ANALYTICS_JS); leave unset for no tracking
+      - key: POSTHOG_KEY
+        sync: false
+      # PostHog ingestion host; https://eu.i.posthog.com when unset
+      # (use https://us.i.posthog.com for a US-region project)
+      - key: POSTHOG_HOST
+        sync: false
       - key: PYTHON_VERSION
         value: "3.12.7"
     headers:

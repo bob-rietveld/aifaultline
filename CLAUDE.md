@@ -127,8 +127,20 @@ owner asking for it.
   the site (linking `/about/`).
 - **Self-contained HTML.** `report/index.html` and every site page embed all
   CSS/JS/data inline — no CDNs, no external fonts. The only runtime calls are
-  the search box and newsletter form to our own Convex backend, and every
-  page still renders fully without it.
+  the search box and newsletter form to our own Convex backend, and (when
+  `POSTHOG_KEY` is set at build time) anonymous activity events to PostHog's
+  capture API; every page still renders fully without either.
+- **Activity tracking follows the Activity Schema** (added 2026-10-19 at the
+  owner's request). Browser events come from the inline `ANALYTICS_JS` in
+  `site/build.py` (no posthog-js); API, MCP and newsletter events from
+  `convex/analytics.ts`. Every event carries `entity`, `activity`, `ts`,
+  `feature_json`, `link`, `anonymous_customer_id` (+ `activity_occurrence` in
+  the browser); the event name is the activity in past-tense snake_case
+  (`searched`, `clicked_outbound_link`, `called_mcp_tool`), except page views
+  and leaves, which use PostHog's `$pageview`/`$pageleave`. Log new
+  interactions with `window.__track(activity, features)`. Never send emails,
+  form contents other than search words, scores, or person profiles
+  (`$process_person_profile: false`); honor Do Not Track / GPC.
 - **Scores and subscribers stay private.** The Convex mirror receives only
   published records without scores (`sync.ts` rejects any that carry one), and
   no public query, export or MCP tool reads the `subscribers` table. A

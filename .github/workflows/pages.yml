@@ -28,6 +28,9 @@ jobs:
         env:
           # turns on search, the newsletter signup and the agent docs (Convex backend)
           CONVEX_SITE_URL: ${{ vars.CONVEX_SITE_URL }}
+          # anonymous activity tracking (PostHog); unset = none
+          POSTHOG_KEY: ${{ vars.POSTHOG_KEY }}
+          POSTHOG_HOST: ${{ vars.POSTHOG_HOST }}
         run: python3 site/build.py
       - name: Set up Quarto
         uses: quarto-dev/quarto-actions/setup@v2

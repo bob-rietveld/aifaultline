@@ -8,6 +8,7 @@
  * @module
  */
 
+import type * as analytics from "../analytics.js";
 import type * as content from "../content.js";
 import type * as http from "../http.js";
 import type * as mcp from "../mcp.js";
@@ -21,6 +22,7 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  analytics: typeof analytics;
   content: typeof content;
   http: typeof http;
   mcp: typeof mcp;

@@ -63,10 +63,20 @@ region (`<name>.eu-west-1.convex.site`); without it every route returns 404.
 | `NEWSLETTER_FROM` | e.g. `AI & the Economy <briefing@your-domain>`; the domain must be verified in Resend |
 | `RESEND_WEBHOOK_SECRET` | bounce/complaint handling via `/resend-webhook` |
 | `RESEND_TEST_MODE` | set to `false` to mail real addresses (default: Resend test addresses only) |
+| `POSTHOG_KEY` | PostHog project API key (`phc_…`): logs API, MCP and newsletter activity (`analytics.ts`); unset = no tracking |
+| `POSTHOG_HOST` | PostHog ingestion host (default `https://eu.i.posthog.com`; US projects: `https://us.i.posthog.com`) |
+
+Server-side events use the same Activity Schema shape as the site's browser
+events: `requested_api` (endpoint, params, status, result count for search),
+`connected_mcp_client` (client name/version), `called_mcp_tool` (tool,
+arguments), `sent_mcp_request`, `requested_newsletter_signup`,
+`confirmed_newsletter`, `unsubscribed_newsletter`. Callers are identified only
+by a daily-rotating hash of IP and user agent; email addresses are never sent.
 
 GitHub (for `.github/workflows/convex.yml`): secrets `CONVEX_DEPLOY_KEY` and
 `SYNC_SECRET`, repository variable `CONVEX_SITE_URL`. Render: `CONVEX_SITE_URL`
-and `SITE_URL` on the static site (`render.yaml`).
+and `SITE_URL` on the static site (`render.yaml`), plus `POSTHOG_KEY` (and
+`POSTHOG_HOST` for a US project) to turn on browser activity tracking.
 
 ## Sending an issue
 

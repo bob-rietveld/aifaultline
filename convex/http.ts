@@ -13,6 +13,7 @@
 import { httpRouter } from "convex/server";
 import { api, internal } from "./_generated/api";
 import { httpAction } from "./_generated/server";
+import { apiActivity, mcpActivities, track } from "./analytics";
 import { handleMcp, mcpToolNames } from "./mcp";
 import { resend } from "./newsletter";
 
@@ -55,10 +56,18 @@ for (const path of ["/api/", "/mcp", "/newsletter/subscribe"]) {
 
 // ---------------------------------------------------------------- read API
 
+// every public API call is logged as a requested_api activity (analytics.ts)
+const apiAction = (fn: (ctx: any, req: Request) => Promise<Response>) =>
+  httpAction(async (ctx, req) => {
+    const res = await fn(ctx, req);
+    await track(ctx, req, "api_client", [await apiActivity(req, res)]);
+    return res;
+  });
+
 http.route({
   path: "/api/search",
   method: "GET",
-  handler: httpAction(async (ctx, req) => {
+  handler: apiAction(async (ctx, req) => {
     const p = params(req);
     const q = p.get("q") || "";
     if (!q.trim()) return json({ error: "q is required" }, 400);
@@ -74,14 +83,14 @@ http.route({
 http.route({
   path: "/api/papers",
   method: "GET",
-  handler: httpAction(async (ctx, req) =>
+  handler: apiAction(async (ctx, req) =>
     json(await ctx.runQuery(api.content.recentPapers, { limit: num(params(req).get("limit")) }))),
 });
 
 http.route({
   pathPrefix: "/api/papers/",
   method: "GET",
-  handler: httpAction(async (ctx, req) => {
+  handler: apiAction(async (ctx, req) => {
     const r = await ctx.runQuery(api.content.getPaper, { id: tail(req, "/api/papers/") });
     return r ? json(r) : notFound("paper");
   }),
@@ -90,7 +99,7 @@ http.route({
 http.route({
   path: "/api/news",
   method: "GET",
-  handler: httpAction(async (ctx, req) => {
+  handler: apiAction(async (ctx, req) => {
     const p = params(req);
     return json(await ctx.runQuery(api.content.recentNews, {
       limit: num(p.get("limit")), kind: opt(p.get("kind")),
@@ -102,13 +111,13 @@ http.route({
 http.route({
   path: "/api/authors",
   method: "GET",
-  handler: httpAction(async (ctx) => json(await ctx.runQuery(api.content.listAuthors, {}))),
+  handler: apiAction(async (ctx) => json(await ctx.runQuery(api.content.listAuthors, {}))),
 });
 
 http.route({
   pathPrefix: "/api/authors/",
   method: "GET",
-  handler: httpAction(async (ctx, req) => {
+  handler: apiAction(async (ctx, req) => {
     const r = await ctx.runQuery(api.content.getAuthor, { id: tail(req, "/api/authors/") });
     return r ? json(r) : notFound("author");
   }),
@@ -117,13 +126,13 @@ http.route({
 http.route({
   path: "/api/claims",
   method: "GET",
-  handler: httpAction(async (ctx) => json(await ctx.runQuery(api.content.listClaims, {}))),
+  handler: apiAction(async (ctx) => json(await ctx.runQuery(api.content.listClaims, {}))),
 });
 
 http.route({
   pathPrefix: "/api/claims/",
   method: "GET",
-  handler: httpAction(async (ctx, req) => {
+  handler: apiAction(async (ctx, req) => {
     const r = await ctx.runQuery(api.content.getClaim, { id: tail(req, "/api/claims/") });
     return r ? json(r) : notFound("claim");
   }),
@@ -132,7 +141,7 @@ http.route({
 http.route({
   path: "/api/letter",
   method: "GET",
-  handler: httpAction(async (ctx) => {
+  handler: apiAction(async (ctx) => {
     const r = await ctx.runQuery(api.content.getPage, { name: "letter" });
     return r ? json(r) : notFound("letter");
   }),
@@ -141,14 +150,14 @@ http.route({
 http.route({
   path: "/api/status",
   method: "GET",
-  handler: httpAction(async (ctx) =>
+  handler: apiAction(async (ctx) =>
     json(await ctx.runQuery(api.content.status, {}), 200, { "Cache-Control": "no-store" })),
 });
 
 http.route({
   path: "/api/openapi.json",
   method: "GET",
-  handler: httpAction(async () => {
+  handler: apiAction(async () => {
     const base = (process.env.CONVEX_SITE_URL || "").replace(/\/$/, "");
     const get = (summary: string, parameters: any[] = []) => ({
       get: { summary, parameters, responses: { "200": { description: "JSON" } } },
@@ -195,7 +204,12 @@ http.route({
 http.route({
   path: "/mcp",
   method: "POST",
-  handler: httpAction(async (ctx, req) => handleMcp(ctx, req, CORS)),
+  handler: httpAction(async (ctx, req) => {
+    const body = await req.clone().json().catch(() => null);
+    const res = await handleMcp(ctx, req, CORS);
+    await track(ctx, req, "agent", mcpActivities(body));
+    return res;
+  }),
 });
 
 http.route({
@@ -248,6 +262,10 @@ http.route({
           email,
           client: req.headers.get("CF-Connecting-IP") || req.headers.get("X-Forwarded-For")?.split(",")[0].trim() || "unknown",
         });
+    if (!honeypot) {
+      await track(ctx, req, "visitor", [{ activity: "requested_newsletter_signup",
+        features: { ok: r.ok, error: r.ok ? "" : (r as any).error || "", form: wantsHtml ? "html" : "json" } }]);
+    }
     if (wantsHtml) {
       return r.ok
         ? page("Check your inbox", "<p>If that address can receive email, a confirmation link is on its way. The briefing starts once you click it.</p>")
@@ -262,6 +280,7 @@ http.route({
   method: "GET",
   handler: httpAction(async (ctx, req) => {
     const ok = await ctx.runMutation(internal.newsletter.confirm, { token: params(req).get("token") || "" });
+    await track(ctx, req, "subscriber", [{ activity: "confirmed_newsletter", features: { ok }, link: "" }]);
     return ok
       ? page("You're subscribed", "<p>The weekly briefing will arrive in your inbox. Every email has a one-click unsubscribe link.</p>")
       : page("Link not valid", "<p>This confirmation link has expired or was already replaced. Sign up again from the site.</p>", 404);
@@ -286,6 +305,7 @@ http.route({
   // both the button above and RFC 8058 one-click (List-Unsubscribe-Post) land here
   handler: httpAction(async (ctx, req) => {
     const ok = await ctx.runMutation(internal.newsletter.unsubscribe, { token: params(req).get("token") || "" });
+    await track(ctx, req, "subscriber", [{ activity: "unsubscribed_newsletter", features: { ok }, link: "" }]);
     return ok
       ? page("Unsubscribed", "<p>You won't get any more emails from us.</p>")
       : page("Link not valid", "<p>We couldn't find that subscription.</p>", 404);

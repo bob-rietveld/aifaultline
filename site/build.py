@@ -53,6 +53,11 @@ def _url_env(name, default=""):
 # (the one the Convex dashboard shows first) returns 404 for every route
 BACKEND_URL = re.sub(r"\.convex\.cloud$", ".convex.site", _url_env("CONVEX_SITE_URL"))
 
+# PostHog activity tracking (see ANALYTICS_JS): the project API key (phc_…) and
+# its ingestion host. Without a key no tracking code is emitted at all.
+POSTHOG_KEY = os.environ.get("POSTHOG_KEY", "").strip()
+POSTHOG_HOST = _url_env("POSTHOG_HOST", "https://eu.i.posthog.com")
+
 # the publish gates (search → evaluate → publish) live with their pipelines;
 # the site only shows what passes them and never displays the assessments
 sys.path.insert(0, str(ROOT / "research" / "scripts"))
@@ -417,6 +422,170 @@ THEME_JS = """
 })();
 """
 
+# Activity tracking, sent straight to PostHog's capture API by this inline
+# script (no posthog-js, no CDN). Events follow the Activity Schema
+# (activityschema.com): one stream of {entity, activity, ts, feature_json,
+# link, activity_occurrence} per anonymous visitor. The event name is the
+# activity, except viewed_page/left_page, which use PostHog's $pageview and
+# $pageleave so its web analytics dashboards work; every event also carries
+# the `activity` property. Anonymous by design: a random id in localStorage,
+# no cookies, no person profiles, no email or form contents, and nothing at
+# all when the browser sends Do Not Track or Global Privacy Control.
+# Page code can log its own activities with window.__track(activity, features).
+ANALYTICS_JS = r"""
+(function () {
+  var C = %s, N = navigator;
+  window.__track = function () {};
+  if (N.doNotTrack === '1' || window.doNotTrack === '1' || N.globalPrivacyControl) return;
+  var LS = null; try { LS = window.localStorage; } catch (e) {}
+  function get(k) { try { return LS && LS.getItem(k); } catch (e) { return null; } }
+  function put(k, v) { try { LS && LS.setItem(k, v); } catch (e) {} }
+  function rid() {
+    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
+      var r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16); });
+  }
+  var aid = get('aie_aid') || rid(); put('aie_aid', aid);
+  var now = Date.now(), sid = get('aie_sid');
+  if (!sid || now - (+get('aie_seen') || 0) > 30 * 60 * 1000) { sid = rid(); put('aie_sid', sid); }
+  var counts = {}; try { counts = JSON.parse(get('aie_n') || '{}') || {}; } catch (e) {}
+  var queue = [], timer = null;
+  var RENAME = {viewed_page: '$pageview', left_page: '$pageleave'};
+  // activities that usually unload the page: sent at once, as a beacon
+  var LEAVING = {clicked_link: 1, clicked_search_result: 1, clicked_outbound_link: 1,
+    downloaded_file: 1, submitted_site_search: 1, submitted_form: 1};
+  function cut(s, n) { s = String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n) : s; }
+  // text/plain keeps these simple CORS requests (no preflight), and lets the
+  // final flush go out as a beacon that survives the page unloading
+  function flush(final) {
+    clearTimeout(timer); timer = null;
+    if (!queue.length) return;
+    var url = C.host + '/batch/', body = JSON.stringify({api_key: C.key, batch: queue}); queue = [];
+    try {
+      if (final && N.sendBeacon && N.sendBeacon(url, new Blob([body], {type: 'text/plain'}))) return;
+      fetch(url, {method: 'POST', keepalive: true, body: body,
+        headers: {'Content-Type': 'text/plain'}}).catch(function () {});
+    } catch (e) {}
+  }
+  function track(activity, features, link) {
+    features = features || {};
+    var ts = new Date().toISOString(), ref = document.referrer, refHost = '';
+    try { refHost = ref ? new URL(ref).host : ''; } catch (e) {}
+    counts[activity] = (counts[activity] || 0) + 1; put('aie_n', JSON.stringify(counts));
+    put('aie_seen', String(Date.now()));
+    var p = {
+      entity: 'visitor', activity: activity, ts: ts, anonymous_customer_id: aid,
+      feature_json: features, link: link || location.href,
+      activity_occurrence: counts[activity],
+      section: document.body ? document.body.getAttribute('data-section') || '' : '',
+      page_title: document.title,
+      $session_id: sid, $current_url: location.href, $host: location.host,
+      $pathname: location.pathname, $referrer: ref || '$direct',
+      $referring_domain: refHost || '$direct',
+      $screen_width: screen.width, $screen_height: screen.height,
+      $viewport_width: innerWidth, $viewport_height: innerHeight,
+      $lib: 'activity-schema-web', $process_person_profile: false
+    };
+    for (var k in features) if (!(k in p)) p[k] = features[k];
+    queue.push({event: RENAME[activity] || activity, distinct_id: aid, timestamp: ts, properties: p});
+    if (LEAVING[activity] || queue.length >= 20) flush(true);
+    else if (!timer) timer = setTimeout(flush, 1500);
+  }
+  window.__track = track;
+
+  // ---- page lifecycle: viewed_page, left_page (engaged time, scroll depth)
+  var shown = Date.now(), engaged = 0, depth = 0, left = false;
+  function scrolled() {
+    var h = document.documentElement, max = h.scrollHeight - innerHeight;
+    depth = Math.max(depth, max > 0 ? Math.round(100 * scrollY / max) : 100);
+  }
+  addEventListener('scroll', scrolled, {passive: true});
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'hidden') { engaged += Date.now() - shown; flush(true); }
+    else shown = Date.now();
+  });
+  addEventListener('pagehide', function () {
+    if (left) return; left = true;
+    if (document.visibilityState !== 'hidden') engaged += Date.now() - shown;
+    scrolled();
+    track('left_page', {engaged_seconds: Math.round(engaged / 1000), max_scroll_pct: depth});
+    flush(true);
+  });
+  addEventListener('pageshow', function (e) { if (e.persisted) { left = false; shown = Date.now(); track('viewed_page', {restored: true}); } });
+  // the script runs in <head>; wait for <body> so data-section is readable
+  if (document.body) track('viewed_page', {});
+  else document.addEventListener('DOMContentLoaded', function () { track('viewed_page', {}); });
+
+  // ---- everything people do: links, downloads, buttons, filters, forms, copies
+  var FILE = /\.(csv|jsonl?|zip|pdf|bib|ris|xlsx?|txt|md)(\?|#|$)/i;
+  function area(el) {
+    return el.closest('nav') ? 'nav' : el.closest('footer') ? 'footer' : el.closest('#results') ? 'search_results' : 'content';
+  }
+  document.addEventListener('click', function (e) {
+    var t = e.target && e.target.closest ? e.target : null; if (!t) return;
+    var a = t.closest('a[href]');
+    if (a) {
+      var u; try { u = new URL(a.getAttribute('href'), location.href); } catch (x) { return; }
+      var f = {text: cut(a.textContent || a.getAttribute('aria-label'), 120), area: area(a)};
+      if (a.closest('#results')) {
+        var li = a.closest('li'), k = li && li.querySelector('.kind');
+        f.position = li ? [].indexOf.call(li.parentNode.children, li) + 1 : null;
+        f.result_type = k ? cut(k.textContent, 30) : '';
+        f.query = cut((document.querySelector('#sf input[name=q]') || {}).value, 200);
+        return track('clicked_search_result', f, u.href);
+      }
+      if (u.protocol === 'mailto:') return track('clicked_email_link', {area: f.area}, '');
+      if (a.hasAttribute('download') || FILE.test(u.pathname)) {
+        f.file = u.pathname.split('/').pop(); return track('downloaded_file', f, u.href);
+      }
+      if (u.host !== location.host) { f.domain = u.host; return track('clicked_outbound_link', f, u.href); }
+      if (u.pathname === location.pathname && u.hash) { f.anchor = u.hash; return track('clicked_anchor', f, u.href); }
+      f.target_path = u.pathname; return track('clicked_link', f, u.href);
+    }
+    var b = t.closest('button, [role=button], summary');
+    if (b) {
+      if (b.type === 'submit' && b.form) return;   // logged as submitted_form
+      var lbl = cut(b.getAttribute('aria-label') || b.getAttribute('title') || b.textContent, 80);
+      if (b.classList.contains('theme-btn'))   // after the button's own handler has switched it
+        return setTimeout(function () {
+          track('toggled_theme', {theme: document.documentElement.dataset.theme || ''}); }, 0);
+      if (b.tagName === 'SUMMARY')
+        return track('toggled_details', {label: lbl, open: !b.parentNode.open});
+      return track('clicked_button', {label: lbl, id: b.id || '', area: area(b)});
+    }
+  }, true);
+  document.addEventListener('change', function (e) {
+    var el = e.target; if (!el || !el.name && !el.id) return;
+    if (el.type === 'email' || el.type === 'password' || el.type === 'hidden' || el.type === 'text' || el.type === 'search') return;
+    track('changed_filter', {field: el.name || el.id, value: cut(el.value, 100),
+      checked: el.type === 'checkbox' || el.type === 'radio' ? el.checked : null});
+  }, true);
+  var typing = null;
+  document.addEventListener('input', function (e) {
+    var el = e.target;
+    if (!el || (el.type !== 'search' && el.type !== 'text') || el.closest('#sf, .nav-search, .signup')) return;
+    clearTimeout(typing);
+    typing = setTimeout(function () {
+      if (el.value.trim()) track('filtered_list', {field: el.name || el.id || '', query: cut(el.value, 200)});
+    }, 1200);
+  }, true);
+  document.addEventListener('submit', function (e) {
+    var f = e.target;
+    if (f.closest('.signup')) return track('requested_newsletter_signup', {});
+    if (f.classList.contains('nav-search'))
+      return track('submitted_site_search', {query: cut(f.q && f.q.value, 200)});
+    if (f.id === 'sf') return;   // the search page logs `searched` with its results
+    track('submitted_form', {form: f.id || f.className || '', action: cut(f.getAttribute('action'), 200)});
+  }, true);
+  document.addEventListener('copy', function () {
+    var s = String(getSelection() || '');
+    if (s) track('copied_text', {chars: s.length});
+  });
+  addEventListener('beforeprint', function () { track('printed_page', {}); });
+})();
+"""
+
+
 NAV_ITEMS = [
     ("The debate", "debate/", "debate"),
     ("Research", "research/", "research"),
@@ -485,6 +654,26 @@ function __subscribe(f){{
 </section>"""
 
 
+def analytics_html():
+    if not POSTHOG_KEY:
+        return ""
+    cfg = embed_json({"key": POSTHOG_KEY, "host": POSTHOG_HOST})
+    return f"\n<script>{ANALYTICS_JS % cfg}</script>"
+
+
+def analytics_about_html():
+    if not POSTHOG_KEY:
+        return ""
+    return """
+<h2 id="analytics">Usage statistics</h2>
+<p class="small">To learn which pages and sources people use, the site logs anonymous
+activity (pages viewed, links and buttons clicked, searches, downloads) with
+<a href="https://posthog.com">PostHog</a>. There are no cookies and no profiles: your browser
+gets a random id, and nothing you type into a form is recorded except search words. If your
+browser sends Do Not Track or Global Privacy Control, nothing is logged at all.</p>
+"""
+
+
 def page(title, active, body, root=".."):
     return f"""<!doctype html>
 <html lang="en">
@@ -493,8 +682,8 @@ def page(title, active, body, root=".."):
 <title>{esc(title)}</title>
 <link rel="icon" href="{FAVICON}">
 <style>{BASE_CSS}</style>
-<script>{THEME_JS}</script>
-<body>
+<script>{THEME_JS}</script>{analytics_html()}
+<body data-section="{esc(active or '')}">
 {nav_html(active, root)}
 <div class="wrap">
 {body}
@@ -1470,6 +1659,7 @@ href="https://github.com/bob-rietveld/wemustactnow">public git history</a>.</li>
 </ul>
 
 {agents_about_html()}
+{analytics_about_html()}
 <h2>Corrections</h2>
 <p class="small">If something about you or your work is wrong, please
 <a href="https://github.com/bob-rietveld/wemustactnow/issues">open an issue</a> — corrections
@@ -2055,6 +2245,7 @@ function netLine(n) {
 function select(n) {
   selected = n;
   var card = $('card');
+  if (n && window.__track) __track('selected_map_node', {node_id: n.id, node_label: n.label || n.name || ''});
   if (!n) { card.style.display = 'none'; render(); return; }
   var coas = visLinks
     .filter(function (l) { return l.a === n.id || l.b === n.id; })
@@ -2196,6 +2387,7 @@ function highlight(ids) {
 var activeCluster = null;
 function showCluster(id) {
   activeCluster = activeCluster === id ? null : id;
+  if (window.__track) __track('selected_map_cluster', {cluster: id, active: activeCluster !== null});
   pathEdges = null; $('pathout').innerHTML = '';
   if (colorBy !== 'cluster') setColorBy('cluster');
   select(null);
@@ -2272,6 +2464,7 @@ function runPath() {
   var a = findNode($('pfrom').value), b = findNode($('pto').value), out = $('pathout');
   if (!a || !b) { out.innerHTML = '<p class="muted small">Pick two researchers from the list.</p>'; return; }
   if (a === b) { out.innerHTML = '<p class="muted small">That is the same person.</p>'; return; }
+  if (window.__track) __track('traced_map_path', {from_id: a.id, to_id: b.id});
   var chain = shortestPath(a, b);
   if (!chain) {
     out.innerHTML = '<p class="small">' + esc(a.name) + ' and ' + esc(b.name) +
@@ -2974,6 +3167,7 @@ SEARCH_JS = r"""
     .then(function(d){
       if (my !== seq) return;
       var rs = d.results || [];
+      window.__track && __track('searched', {query: q, types: t.join(','), result_count: rs.length});
       st.textContent = rs.length ? rs.length + (rs.length === 30 ? '+' : '') + ' results'
         : 'No results. Try fewer or different words.';
       out.innerHTML = rs.map(function(r){
