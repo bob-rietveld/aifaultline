@@ -249,37 +249,61 @@ h2 { font-size: 22px; letter-spacing: -0.01em; margin: 48px 0 16px; }
 .site-nav { border-bottom: 1px solid var(--grid); background: var(--page);
   position: sticky; top: 0; z-index: 10; }
 .site-nav .row { max-width: 960px; margin: 0 auto; padding: 0 20px; min-height: 72px;
-  display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
+  display: flex; align-items: center; gap: 24px; }
 .site-nav .brand { font-weight: 600; color: var(--ink-1); font-size: 16px;
   text-decoration: none; white-space: nowrap; }
-.site-nav .items { display: contents; }
+.site-nav .items { display: flex; align-items: stretch; align-self: stretch; gap: 24px;
+  flex: 1 1 auto; min-width: 0; }
 .site-nav a.item { display: flex; align-items: center; align-self: stretch;
   color: var(--ink-1); font-size: 14px; text-decoration: none; white-space: nowrap; }
 .site-nav a.item:hover { color: var(--accent); }
 .site-nav a.item.on { color: var(--accent); box-shadow: inset 0 -2px 0 var(--accent); }
+/* Authors carries a submenu (People, Network): a ruled box under the item. */
+.site-nav .has-sub { position: relative; display: flex; align-self: stretch; }
+.site-nav .has-sub > a.item::after { content: ""; width: 6px; height: 6px; margin: -3px 0 0 6px;
+  border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
+.site-nav .subnav { display: none; position: absolute; top: 100%; left: -12px; min-width: 160px;
+  background: var(--page); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 4px 0; z-index: 11; }
+.site-nav .has-sub:hover .subnav, .site-nav .has-sub:focus-within .subnav { display: block; }
+.site-nav .subnav a { display: block; padding: 8px 12px; font-size: 14px; color: var(--ink-1);
+  text-decoration: none; white-space: nowrap; }
+.site-nav .subnav a:hover { color: var(--accent); background: var(--band); }
+.site-nav .subnav a.on { color: var(--accent); }
+.site-nav .nav-search { margin-left: auto; display: flex; align-items: center; min-width: 0; }
 .site-nav .theme-btn, .site-nav .nav-toggle { font: inherit; font-size: 14px; cursor: pointer;
   border: 1px solid var(--border-ghost); background: transparent; color: var(--accent);
-  border-radius: var(--radius); height: 36px; padding: 0 12px; white-space: nowrap; }
+  border-radius: var(--radius); height: 36px; padding: 0 12px; white-space: nowrap;
+  flex: none; }
+.site-nav .theme-btn { width: 36px; padding: 0; display: inline-flex;
+  align-items: center; justify-content: center; }
+.site-nav .theme-btn svg { width: 18px; height: 18px; display: block; }
 .site-nav .theme-btn:hover, .site-nav .nav-toggle:hover { border-color: var(--accent); }
-.site-nav .nav-search { margin-left: auto; }
 .site-nav .nav-toggle { display: none; }
-.theme-btn .to-light { display: none; }
-:root[data-theme="dark"] .theme-btn .to-dark { display: none; }
-:root[data-theme="dark"] .theme-btn .to-light { display: inline; }
+.site-nav .theme-btn .to-light { display: none; }
+:root[data-theme="dark"] .site-nav .theme-btn .to-dark { display: none; }
+:root[data-theme="dark"] .site-nav .theme-btn .to-light { display: block; }
 @media (prefers-color-scheme: dark) {
-  :root:where(:not([data-theme="light"])) .theme-btn .to-dark { display: none; }
-  :root:where(:not([data-theme="light"])) .theme-btn .to-light { display: inline; }
+  :root:where(:not([data-theme="light"])) .site-nav .theme-btn .to-dark { display: none; }
+  :root:where(:not([data-theme="light"])) .site-nav .theme-btn .to-light { display: block; }
 }
-@media (max-width: 980px) {
-  .site-nav .row { gap: 12px; padding: 12px 20px; min-height: 64px; }
+@media (max-width: 1080px) {
+  .site-nav .row { gap: 12px; padding: 12px 20px; min-height: 64px; flex-wrap: wrap; }
   .site-nav .nav-toggle { display: inline-block; margin-left: auto; }
-  .site-nav .items { display: none; order: 10; flex: 1 0 100%;
+  .site-nav .items { display: none; order: 10; flex: 1 0 100%; align-self: auto;
     flex-direction: column; gap: 2px; margin-top: 4px; padding: 8px 0 4px;
     border-top: 1px solid var(--grid); }
   .site-nav.open .items { display: flex; }
   .site-nav .items a.item { padding: 10px 8px; font-size: 16px; border-radius: var(--radius); }
   .site-nav .items a.item.on { box-shadow: inset 2px 0 0 var(--accent); background: var(--accent-soft); }
-  .site-nav .nav-search { margin-left: 0; }
+  .site-nav .has-sub { flex-direction: column; }
+  .site-nav .has-sub > a.item::after { display: none; }
+  .site-nav .subnav, .site-nav .has-sub:hover .subnav { display: block; position: static; border: 0;
+    padding: 0 0 0 16px; background: transparent; min-width: 0; }
+  .site-nav .subnav a { padding: 8px; font-size: 15px; color: var(--ink-2); }
+  .site-nav .subnav a:hover { background: transparent; }
+  .site-nav .nav-search { margin: 8px 0 0; }
+  .site-nav .nav-search input { width: 100%; }
 }
 input[type=search], input[type=email], input[type=text]:not(.hp), input:not([type]), select {
   font: inherit; font-size: 14px; color: var(--ink-1); background: var(--surface-1);
@@ -287,7 +311,7 @@ input[type=search], input[type=email], input[type=text]:not(.hp), input:not([typ
   height: var(--control-h); padding: 0 12px; }
 select { padding: 0 8px; }
 input[type=checkbox] { accent-color: var(--accent); width: 18px; height: 18px; margin: 0; }
-.nav-search input { width: 15em; height: 36px; }
+.nav-search input { width: 14em; max-width: 100%; height: 36px; }
 input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 0;
   border-color: var(--accent); }
 @media (max-width: 980px) {
@@ -655,20 +679,49 @@ NAV_ITEMS = [
     ("About", "about/", "about"),
 ]
 
+# Submenus, keyed by their parent's key. An active value of "parent/child"
+# marks both the parent item and the child link.
+NAV_SUB = {
+    "authors": [("People", "authors/", "people"),
+                ("Network", "authors/network/", "network")],
+}
+
+THEME_ICONS = (
+    # Moon: shown in light mode (switches to dark).
+    '<svg class="to-dark" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
+    'stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+    '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>'
+    # Sun: shown in dark mode (switches to light).
+    '<svg class="to-light" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
+    'stroke-width="1.5" stroke-linecap="round" aria-hidden="true">'
+    '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2'
+    'M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg>'
+)
+
 
 def nav_html(active, root):
+    top, _, child = (active or "").partition("/")
     items = []
     for label, href, key in NAV_ITEMS:
-        cls = "item on" if key == active else "item"
-        items.append(f'<a class="{cls}" href="{root}/{href}">{label}</a>')
+        cls = "item on" if key == top else "item"
+        cur = ' aria-current="page"' if key == top and not child else ""
+        link = f'<a class="{cls}" href="{root}/{href}"{cur}>{label}</a>'
+        sub = NAV_SUB.get(key)
+        if sub:
+            subs = "".join(
+                f'<a href="{root}/{h}"'
+                + (' class="on" aria-current="page"' if key == top and k == child else "")
+                + f">{l}</a>" for l, h, k in sub)
+            link = f'<div class="has-sub">{link}<div class="subnav">{subs}</div></div>'
+        items.append(link)
     return (
         '<nav class="site-nav"><div class="row">'
         f'<a class="brand" href="{root}/index.html" title="AI &amp; the Economy — a field guide">✊ AI &amp; the Economy</a>'
         f'<div class="items" id="site-menu">{"".join(items)}{search_form_html(root)}</div>'
-        '<button class="nav-toggle" aria-expanded="false" aria-controls="site-menu" aria-label="Menu" '
+        '<button class="nav-toggle" aria-expanded="false" aria-controls="site-menu" '
         'onclick="__toggleNav(this)">Menu</button>'
-        '<button class="theme-btn" onclick="__toggleTheme()" title="Toggle light/dark" '
-        'aria-label="Toggle dark mode"><span class="to-dark">Dark</span><span class="to-light">Light</span></button>'
+        '<button class="theme-btn" onclick="__toggleTheme()" title="Switch light/dark" '
+        f'aria-label="Switch between light and dark mode">{THEME_ICONS}</button>'
         '<noscript><style>.site-nav .items{display:flex!important}'
         '.site-nav .nav-toggle{display:none!important}</style></noscript>'
         "</div></nav>"
@@ -679,7 +732,7 @@ def search_form_html(root):
     if not BACKEND_URL:
         return ""
     return (f'<form class="nav-search" role="search" action="{root}/search/">'
-            '<input type="search" name="q" placeholder="Search papers, news, authors" '
+            '<input type="search" name="q" placeholder="Search the guide" '
             'aria-label="Search the guide" autocomplete="off"></form>')
 
 
@@ -3082,7 +3135,7 @@ have a full profile so far; profiles are {ai_chip()}, built from cited sources o
 <script>{AUTHORS_JS}</script>
 """
     (d / "index.html").write_text(
-        page("Authors · AI & the Economy", "authors", body)
+        page("Authors · AI & the Economy", "authors/people", body)
         .replace("<style>", "<style>" + AUTHORS_CSS, 1),
         encoding="utf-8")
     if graph:
@@ -3306,7 +3359,7 @@ page</a> · updated {esc(graph["generated"])}.</p>
     d = OUT / "authors" / "network"
     d.mkdir(parents=True, exist_ok=True)
     (d / "index.html").write_text(
-        page("Author network · AI & the Economy", "authors", body, root="../..")
+        page("Author network · AI & the Economy", "authors/network", body, root="../..")
         .replace("<style>", "<style>" + NETWORK_CSS + AUTHORS_CSS, 1),
         encoding="utf-8")
 
