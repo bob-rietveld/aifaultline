@@ -651,6 +651,7 @@ NAV_ITEMS = [
     ("Research", "research/", "research"),
     ("Authors", "authors/", "authors"),
     ("News", "news/", "news"),
+    ("Sources", "sources/", "sources"),
     ("About", "about/", "about"),
 ]
 
@@ -1365,6 +1366,185 @@ apply();
     (d / "index.html").write_text(
         page("News · AI & the Economy", "news", body), encoding="utf-8"
     )
+
+
+# Display names for publishers whose raw outlet/venue strings are domains,
+# lowercase, or long-winded. Keys are casefolded raw strings (or prefixes,
+# see source_name); anything not listed is title-cased if all-lowercase.
+SOURCE_ALIASES = {
+    "theguardian.com": "The Guardian", "theverge.com": "The Verge",
+    "techcrunch.com": "TechCrunch", "politico.eu": "Politico Europe",
+    "bloomberg.com": "Bloomberg", "euronews.com": "Euronews", "pymnts.com": "PYMNTS",
+    "aol.com": "AOL", "investing.com": "Investing.com", "asktraders.com": "AskTraders",
+    "blackengineer.com": "Black Engineer", "eu.36kr.com": "36Kr Europe",
+    "farms.com": "Farms.com", "thecurrentga.org": "The Current (Georgia)",
+    "cnbc": "CNBC", "cnbc tv18": "CNBC-TV18", "cnn": "CNN", "cio": "CIO", "iapp": "IAPP",
+    "wpec": "WPEC", "ktnv las vegas": "KTNV Las Vegas", "hr news": "HR News",
+    "it pro": "IT Pro", "ms now": "MS NOW", "ein presswire": "EIN Presswire",
+    "ppc land": "PPC Land", "cfo dive": "CFO Dive", "fbc news": "FBC News",
+    "ct mirror": "CT Mirror", "odi: think change": "ODI", "chinadailyhk": "China Daily",
+    "china daily global edition": "China Daily", "chosunbiz": "ChosunBiz",
+    "dailynewsegypt": "Daily News Egypt", "koreatechdesk": "KoreaTechDesk",
+    "fedscoop": "FedScoop", "siliconindia": "SiliconIndia", "opentools": "OpenTools",
+    "informationweek": "InformationWeek", "indexbox": "IndexBox", "tradingview": "TradingView",
+    "stocktwits": "Stocktwits", "lawsites": "LawSites", "mediapost": "MediaPost",
+    "abc news & headlines – australian broadcasting corporation": "ABC News (Australia)",
+    "the world economic forum": "World Economic Forum", "time magazine": "TIME",
+    "u.s. news - money": "U.S. News & World Report",
+    "the journal news | lohud.com": "The Journal News",
+    "federal reserve bank of st. louis": "Federal Reserve Bank of St. Louis",
+    "odd lots": "Odd Lots",
+    # research venues
+    "arxiv (cornell university)": "arXiv", "nber working papers": "NBER",
+    "national bureau of economic research": "NBER",
+    "ssrn electronic journal": "SSRN", "oecd artificial intelligence papers": "OECD",
+    "working paper (federal reserve bank of san francisco conference)":
+        "Federal Reserve Bank of San Francisco",
+    "goldman sachs global economics analyst": "Goldman Sachs",
+}
+# Venue prefixes that name the publisher (the rest is the series or issue).
+SOURCE_PREFIXES = {"imf ": "IMF", "ecb ": "European Central Bank",
+                   "zenodo": "Zenodo", "doaj": "DOAJ"}
+SMALL_WORDS = {"a", "an", "and", "of", "the", "for", "in", "on", "to", "at", "&"}
+
+
+def source_name(raw, venue=False):
+    """Normalise an outlet/venue/lab string to one display name, so
+    'anthropic' (news) and 'Anthropic' (lab paper) land under one source."""
+    raw = re.sub(r"\s+", " ", (raw or "").strip())
+    if not raw:
+        return ""
+    key = raw.casefold().removeprefix("www.")
+    if key in SOURCE_ALIASES:
+        return SOURCE_ALIASES[key]
+    if venue:
+        for pre, name in SOURCE_PREFIXES.items():
+            if key.startswith(pre):
+                return name
+        # "Marginal Revolution (blog)" → "Marginal Revolution"
+        raw = re.sub(r"\s*\([^)]*\)\s*$", "", raw) or raw
+    if raw == raw.lower() and re.search(r"[a-z]", raw):
+        words = raw.split(" ")
+        raw = " ".join(w if (i and w in SMALL_WORDS) else w[:1].upper() + w[1:]
+                       for i, w in enumerate(words))
+    return raw
+
+
+def paper_source(p):
+    if p.get("lab"):
+        return source_name(p["lab"])
+    src = p.get("source")
+    if src == "arxiv":
+        return "arXiv"
+    if src == "nber":
+        return "NBER"
+    return source_name(p.get("venue"), venue=True) or "Venue not recorded"
+
+
+def build_sources(papers, news, slugs):
+    """/sources/: every published paper and news item grouped by publisher."""
+    d = OUT / "sources"
+    d.mkdir(parents=True, exist_ok=True)
+    groups = defaultdict(list)
+    names = {}
+    labs = {source_name(p["lab"]).casefold() for p in papers if p.get("lab")}
+
+    def add(name, item):
+        k = name.casefold()
+        names.setdefault(k, name)
+        groups[k].append(item)
+
+    for p in papers:
+        slug = slugs.get(p.get("key"))
+        authors = [a.get("name", "") for a in (p.get("authors") or [])]
+        by = ", ".join(authors[:3]) + (" et al." if len(authors) > 3 else "")
+        add(paper_source(p), {
+            "t": p.get("title") or "", "d": str(p.get("date") or ""),
+            "u": f"../research/p/{slug}/" if slug else (p.get("url") or ""),
+            "kind": "Research", "by": by})
+    for a in news:
+        add(source_name(a.get("show") or a.get("outlet")) or "Outlet not recorded", {
+            "t": a.get("title") or "", "d": str(a.get("date") or ""),
+            "u": a.get("url") or "",
+            "kind": "Podcast" if a.get("kind") == "podcast" else "News", "by": ""})
+
+    def sort_key(k):  # AI labs first, then biggest first; unrecorded venues last
+        return (k not in labs, names[k].endswith("not recorded"), -len(groups[k]),
+                names[k].casefold())
+
+    order = sorted(groups, key=sort_key)
+    PREVIEW = 8
+    blocks = []
+    for k in order:
+        items = sorted(groups[k], key=lambda r: r["d"], reverse=True)
+        kinds = sorted({r["kind"] for r in items})
+        rows = []
+        for r in items:
+            title = (f'<a href="{esc(r["u"])}">{esc(r["t"])}</a>' if r["u"] else esc(r["t"]))
+            meta = " · ".join(x for x in (r["kind"], r["by"], r["d"][:10]) if x)
+            rows.append(f'<div class="paper"><div class="t">{title}</div>'
+                        f'<div class="meta">{esc(meta)}</div></div>')
+        more = ""
+        if len(rows) > PREVIEW:
+            more = (f'<details class="src-more"><summary>Show {len(rows) - PREVIEW} more</summary>'
+                    f'{"".join(rows[PREVIEW:])}</details>')
+        if not blocks or (k not in labs and order[order.index(k) - 1] in labs):
+            label = "AI labs and institutes" if k in labs else "Research series, journals and news outlets"
+            blocks.append(f'<p class="src-group">{label}</p>')
+        sid = re.sub(r"[^a-z0-9]+", "-", k).strip("-") or "source"
+        n = len(items)
+        blocks.append(
+            f'<section class="src" id="{esc(sid)}" data-name="{esc(names[k].casefold())}" '
+            f'data-kinds="{esc(" ".join(kinds))}">'
+            f'<h2>{esc(names[k])} <span class="muted small">{n} item{"s" if n != 1 else ""}'
+            f' · {esc(", ".join(kinds))}</span></h2>'
+            f'{"".join(rows[:PREVIEW])}{more}</section>')
+
+    body = f"""
+<h1>Sources</h1>
+<p class="sub">Every paper and news item on this site, grouped by who published it:
+AI labs, research series, journals, news outlets, newsletters and podcasts.
+Research links go to the paper's overview page; news links go to the original.</p>
+<style>
+.src {{ margin: 48px 0 0; }}
+.src-group {{ margin: 64px 0 -24px; font-size: 14px; color: var(--ink-2);
+  text-transform: uppercase; letter-spacing: .06em; }}
+.src h2 {{ font-size: 22px; margin: 0 0 12px; }}
+.src h2 .small {{ font-weight: 400; margin-left: 8px; }}
+.src-more summary {{ font-size: 14px; color: var(--accent); cursor: pointer; padding: 12px 0; }}
+</style>
+<div class="controls">
+  <input type="search" id="q" placeholder="Find a source…" aria-label="Find a source">
+  <select id="kind" aria-label="Kind">
+    <option value="">Research and news</option>
+    <option value="Research">Research</option>
+    <option value="News">News</option>
+    <option value="Podcast">Podcasts</option>
+  </select>
+</div>
+<p class="count-line" id="count">{len(order)} sources · {len(papers)} papers · {len(news)} news items</p>
+<div id="sources">{"".join(blocks)}</div>
+<script>
+(function () {{
+  var q = document.getElementById('q'), kind = document.getElementById('kind'),
+      count = document.getElementById('count'), base = count.textContent,
+      secs = [].slice.call(document.querySelectorAll('.src'));
+  function apply() {{
+    var t = q.value.trim().toLowerCase(), k = kind.value, n = 0;
+    secs.forEach(function (s) {{
+      var ok = (!t || s.dataset.name.indexOf(t) !== -1) &&
+               (!k || s.dataset.kinds.split(' ').indexOf(k) !== -1);
+      s.hidden = !ok; if (ok) n++;
+    }});
+    [].forEach.call(document.querySelectorAll('.src-group'), function (g) {{ g.hidden = !!(t || k); }});
+    count.textContent = (t || k) ? n + ' of ' + secs.length + ' sources match' : base;
+  }}
+  q.addEventListener('input', apply); kind.addEventListener('input', apply);
+}})();
+</script>
+"""
+    (d / "index.html").write_text(
+        page("Sources · AI & the Economy", "sources", body), encoding="utf-8")
 
 
 def build_data(sigs, papers, graph, news):
@@ -3353,6 +3533,7 @@ def build_llms():
 - [Research]({site}/research/): the curated paper library, one overview page per paper
 - [Authors]({site}/authors/): researcher profiles and the co-authorship network
 - [News]({site}/news/): curated news and podcast episodes
+- [Sources]({site}/sources/): every research and news item grouped by who published it
 - [About]({site}/about/): the letter, methods and AI-labeling rules
 - [Data]({site}/data/): full database downloads
 """, encoding="utf-8")
@@ -3398,6 +3579,7 @@ def main():
     build_research(papers, slugs)
     if news:
         build_news(news)
+    build_sources(papers, news, slugs)
     build_about(sigs)
     build_authors(people, graph, stance_latest, papers, papers_by_key, news)
     build_debate(claim_notes, stance_latest, graph, papers, papers_by_key, evidence_rows, slugs)

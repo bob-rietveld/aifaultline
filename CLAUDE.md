@@ -70,7 +70,7 @@ it the build is unchanged.
 at `/paper/`), `/authors/` (added 2026-10-18 at the owner's request: a
 searchable directory of every researcher on the co-authorship map, a
 Network sub-tab at `/authors/network/` with the map and network statistics,
-and profiles at `/authors/<id>/`, linked from the debate pages), `/news/`, `/about/` (which carries the letter), and `/data/`
+and profiles at `/authors/<id>/`, linked from the debate pages), `/news/`, `/sources/` (added 2026-10-19 at the owner's request: every published paper and news item grouped by publisher, AI labs first; names normalised in `site/build.py: SOURCE_ALIASES`), `/about/` (which carries the letter), and `/data/`
 downloads, plus `/search/` (added 2026-10-19 at the owner's request, served by
 the Convex backend). Glossary, explainers, learning paths, resources, briefings,
 daily digests, and the signature dashboard are no longer rendered; their
