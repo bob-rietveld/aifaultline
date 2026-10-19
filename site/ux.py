@@ -61,7 +61,7 @@ def overview(root='.'):
     rows=[]
     for c in CLAIMS:
         lead={'productivity':'Task-level gains are real. Whether they scale across the economy is disputed.', 'jobs':'Displacement and creation both matter. The net balance remains contested.', 'inequality':'Many documented views expect widening gaps without policy intervention.', 'regulation':'Most documented positions favor action; the instruments and timing differ.', 'pace':'The timing of economy-wide transformation remains unsettled.'}[c['id']]
-        rows.append(f'<a class="ux-question" href="{root}/{c["path"]}"><span class="ux-topic">{html.escape(c["id"].title())}</span><span><strong>{html.escape(c["title"])}</strong><span class="ux-answer">{html.escape(lead)}</span></span><span class="ux-explore">Explore →</span></a>')
+        rows.append(f'<a class="ux-question" href="{root}/{c["path"]}"><span class="ux-topic">{html.escape(c["id"].title())}</span><span><strong>{html.escape(c["title"])}</strong><span class="ux-answer">{html.escape(lead)}</span></span><span class="ux-explore">Explore</span></a>')
     return '<div class="ux-questions">'+''.join(rows)+'</div>'
 
 def charts(root='.',claim=None):

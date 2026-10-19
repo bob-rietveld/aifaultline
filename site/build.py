@@ -2625,7 +2625,7 @@ function select(n) {
     n.cites.toLocaleString() + ' citations · ' + coas.length +
     ' collaborators on this map' +
     (n.more ? ' (+' + n.more + ' others not shown)' : '') + '</div>' +
-    '<button class="ux-author-link" data-author="' + esc(n.id) + '">Read researcher overview →</button>' +
+    '<button class="ux-author-link" data-author="' + esc(n.id) + '">Read researcher overview</button>' +
     netLine(n) +
     (stHtml || '<div class="st muted">Positions not yet reviewed for this researcher.</div>') +
     (coHtml ? '<div class="st co"><strong>Writes with:</strong> ' + coHtml + '</div>' : '') +

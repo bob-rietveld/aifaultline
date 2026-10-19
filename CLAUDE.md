@@ -352,6 +352,10 @@ design, so a staleness alarm would only be noise. The same holds for
   `stance_bar()`/`.stance-badge` (leaning = outlined, unknown = dashed). All
   tokens live at the top of `BASE_CSS` in `site/build.py`; keep new text
   colours WCAG AA.
+  The shared search/reading-panel/chart layer (`site/ux.py`, `ux.js`,
+  `ux.css`, PR #19; see `site/UX.md`) uses the same tokens: the 48px hero
+  heading is the one display size, labels are 12px uppercase Slate, charts
+  are ruled sections, secondary actions are ghost buttons.
 - The `hallmark` design skill (anti-AI-slop guidance for building, auditing,
   and redesigning pages) is vendored at `.agents/skills/hallmark/` and loads
   automatically as a project skill. Use it when designing or reworking site

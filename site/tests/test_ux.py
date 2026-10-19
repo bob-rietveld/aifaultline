@@ -92,7 +92,7 @@ class SiteTests(unittest.TestCase):
         text=(ROOT/'_site/authors/network/index.html').read_text()
         self.assertIn('.net-stage canvas',text)
         self.assertIn('net-viewport',text)
-        self.assertIn('.net-viewport .net-card{position:static',text)
+        self.assertRegex(text,r'\.net-viewport \.net-card\s*\{\s*position:\s*static')
         self.assertIn('.au-grid',text)
 
 if __name__=='__main__':unittest.main()

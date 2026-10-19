@@ -1,8 +1,163 @@
-/* Shared UX: preserves the site's existing color and typography tokens. */
-html{scroll-behavior:smooth}.wrap{max-width:1120px}main{min-width:0}h1,h2,h3{overflow-wrap:anywhere}a,button,input,select,summary{outline-offset:4px}:focus-visible{outline:3px solid var(--accent)}.ux-skip{position:fixed;top:-100px;left:12px;z-index:1000;padding:12px;background:var(--page)}.ux-skip:focus{top:8px}.ux-hero{padding:30px 0 36px;max-width:880px}.ux-hero h1{font-size:44px;line-height:1.2;margin:12px 0 20px}.ux-hero .sub{max-width:74ch}.ux-eyebrow{display:block;text-transform:uppercase;font-size:11px;letter-spacing:1.5px;color:var(--accent);font-weight:600;margin-bottom:12px}.ux-search label{display:block;font-size:14px;font-weight:600;margin:24px 0 10px}.ux-search-field{display:flex;gap:8px;max-width:800px}.ux-search-field input{flex:1;min-width:0;width:100%;height:52px!important;font-size:16px}.ux-search button,.ux-primary{display:inline-block;background:var(--accent);color:var(--on-accent);border:0;border-radius:4px;padding:12px 22px;cursor:pointer;font:inherit}.ux-suggestions{display:flex;gap:12px;align-items:center;font-size:13px;margin:16px 0;color:var(--ink-2)}.ux-suggestions button,.ux-filter,.ux-more,.ux-close,.ux-back{background:var(--surface-1);border:1px solid var(--border-control);border-radius:4px;color:var(--accent);font:inherit;font-size:13px;padding:8px 12px;cursor:pointer;min-height:40px}.ux-questions{border-top:1px solid var(--grid)}.ux-question{display:grid;grid-template-columns:150px minmax(0,1fr) auto;gap:24px;align-items:center;padding:22px 0;border-bottom:1px solid var(--grid);text-decoration:none;color:var(--ink-1)}.ux-question:hover strong{text-decoration:underline}.ux-topic{text-transform:uppercase;font-size:11px;letter-spacing:1px;color:var(--ink-2)}.ux-question strong{font-size:20px;font-weight:500}.ux-answer{display:block;font-size:14px;color:var(--ink-2);margin-top:5px}.ux-explore{color:var(--accent);font-size:14px;white-space:nowrap}.ux-chart{margin:36px 0;padding:24px;border:1px solid var(--border);border-radius:4px}.ux-chart h2{margin:6px 0 16px}.ux-chart-row{display:grid;grid-template-columns:115px minmax(0,1fr) 62px;align-items:center;gap:12px;font-size:13px;margin:16px 0}.ux-chart-track{display:flex;height:25px;position:relative;background:var(--band)}.ux-chart-track>span{display:block;min-width:1px}.ux-agree{background:var(--agree)}.ux-mixed{background:var(--mixed)}.ux-disagree{background:var(--disagree)}.ux-estimate,.ux-range{background:var(--accent)}.ux-range{position:absolute;top:4px;height:17px}.ux-study{margin:24px 0}.ux-study .ux-chart-track{margin:8px 0}.ux-study strong{font-size:14px;font-weight:500}.ux-jumps{display:flex;gap:18px;flex-wrap:wrap;padding:14px 0;border-block:1px solid var(--grid);margin:24px 0;font-size:14px}.ux-jumps a{white-space:nowrap}h2[id],section[id]{scroll-margin-top:24px}.ux-workspace{display:grid;grid-template-columns:190px minmax(0,1fr);gap:35px;margin:32px 0}.ux-workspace nav{display:flex;flex-direction:column;gap:8px}.ux-workspace button{border:0;border-left:3px solid transparent;background:none;text-align:left;color:var(--ink-2);padding:15px;font:inherit;cursor:pointer}.ux-workspace button[aria-pressed=true]{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}.ux-panel{position:fixed;inset:0 0 0 auto;margin:0;width:min(640px,90vw);height:100dvh;max-width:none;max-height:none;padding:0;border:0;border-left:1px solid var(--border);background:var(--page);color:var(--ink-1);overflow:auto;overscroll-behavior:contain}.ux-panel::backdrop{background:var(--ink-1);opacity:.22}.ux-toolbar{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--page);border-bottom:1px solid var(--border);padding:14px 24px}.ux-toolbar span{font-size:12px;color:var(--ink-2)}.ux-panel-content{padding:28px 32px}.ux-panel-content h2{font-size:28px;line-height:1.3;margin:0 0 18px}.ux-panel-content section{padding:20px 0;border-bottom:1px solid var(--border)}.ux-panel-content p{line-height:1.75}.ux-panel-content h3{font-size:18px}.ux-panel-content a{overflow-wrap:anywhere}.ux-panel-footer{padding:16px 32px;border-top:1px solid var(--border);font-size:12px;color:var(--ink-2)}.ux-preview-note{padding:14px;background:var(--band);font-size:13px}.ux-preview-source,.ux-author-link{display:block;padding:10px 0;border:0;background:none;color:var(--accent);text-align:left;font:inherit;font-size:14px;cursor:pointer}.ux-preview-trigger{font-size:12px;margin-left:10px;white-space:nowrap}.ux-result{display:block;padding:18px 0;border:0;border-top:1px solid var(--grid);width:100%;text-align:left;background:none;color:var(--ink-1);font:inherit;cursor:pointer;text-decoration:none}.ux-result strong{display:block;font-weight:500;font-size:18px}.ux-result small,.ux-result p{color:var(--ink-2);font-size:13px}.ux-result p{margin:5px 0}.ux-result .ux-action{font-size:13px;color:var(--accent)}#ux-results{padding:24px;background:var(--band);margin-bottom:32px;border:1px solid var(--border);border-radius:4px}.ux-filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}.ux-filter[aria-pressed=true]{background:var(--accent-soft);border-color:var(--accent)}.ux-results-head{display:flex;justify-content:space-between;gap:16px;align-items:center}.ux-results-head h2{margin:0 0 14px}.ux-clear{border:0;background:none;color:var(--accent);font:inherit;cursor:pointer}.ux-details{margin:22px 0}.ux-details>summary{color:var(--accent);padding:10px 0;cursor:pointer}.ux-reading{max-width:78ch}.controls select{min-width:0}.site-nav .subnav a{white-space:nowrap}
-@media(max-width:720px){.ux-hero{padding:20px 0}.ux-hero h1{font-size:34px}.ux-question{grid-template-columns:minmax(0,1fr) auto;gap:12px}.ux-topic{grid-column:1/-1}.ux-question strong{font-size:19px}.ux-chart{padding:16px}.ux-chart-row{grid-template-columns:80px minmax(0,1fr) 54px;gap:6px;font-size:11px}.ux-panel{width:100%;border:0}.ux-panel-content{padding:24px}.ux-toolbar{padding:12px 20px}.ux-workspace{grid-template-columns:1fr;gap:16px}.ux-workspace nav{flex-direction:row;flex-wrap:wrap}.ux-workspace button{padding:10px}.ux-search button{padding:12px 16px}#ux-results{padding:16px}.ux-results-head{align-items:flex-start}.ux-results-head h2{font-size:22px}.net-viewport .net-card{position:static;width:auto;max-width:none;max-height:none;margin:8px 0 0}.ux-explore{font-size:12px}}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+/* Shared reading interface (search, reading panel, evidence charts), styled
+   with the design-system tokens from BASE_CSS: six type sizes (12/14/16/22/
+   32/48), one Indigo accent for actions, 4px radius, Frost hairlines, no
+   shadows. Charts and lists are ruled sections; boxes only for destinations. */
+html { scroll-behavior: smooth; }
+main { min-width: 0; }
+h1, h2, h3 { overflow-wrap: anywhere; }
+h2[id], section[id] { scroll-margin-top: 88px; }
+.ux-skip { position: fixed; top: -100px; left: 12px; z-index: 1000; padding: 12px;
+  background: var(--page); }
+.ux-skip:focus { top: 8px; }
 
-.tags .badge{max-width:100%;white-space:normal;overflow-wrap:anywhere}.quarto-title-meta{display:flex;gap:30px;color:var(--ink-2);font-size:14px}.quarto-title-meta-heading{font-size:12px}.table-scroll{max-width:100%;overflow-x:auto}main img{max-width:100%;height:auto}main pre{max-width:100%;overflow:auto}.ux-panel-content .stance-badge{white-space:normal}.ux-jumps{row-gap:10px}.ux-workspace article h2{margin-top:12px}.ux-reading{max-width:72ch}
+/* Labels: 12px uppercase, Slate. Accent stays reserved for actions. */
+.ux-eyebrow, .ux-topic { display: block; text-transform: uppercase; font-size: 12px;
+  letter-spacing: .05em; color: var(--ink-3); font-weight: 600; margin-bottom: 8px; }
 
-.net-viewport{position:relative}
+/* Hero: the one 48px heading on the site. */
+.ux-hero { padding: 32px 0 24px; max-width: 760px; }
+.ux-hero h1 { font-size: 48px; font-weight: 300; letter-spacing: -0.025em; line-height: 1.05;
+  margin: 8px 0 16px; }
+.ux-hero .sub { max-width: var(--measure); }
+.ux-search label { display: block; font-size: 14px; font-weight: 600; margin: 24px 0 8px; }
+.ux-search-field { display: flex; gap: 8px; max-width: 760px; }
+.ux-search-field input { flex: 1; min-width: 0; width: 100%; height: 48px !important; font-size: 16px; }
+.ux-search button, .ux-primary { display: inline-flex; align-items: center; height: 48px;
+  background: var(--accent); color: var(--on-accent); border: 1px solid transparent;
+  border-radius: var(--radius); padding: 0 20px; cursor: pointer; font: inherit; font-size: 14px;
+  text-decoration: none; }
+.ux-primary { height: var(--control-h); padding: 0 16px; }
+.ux-search button:hover, .ux-primary:hover { background: var(--accent-hover); color: var(--on-accent); }
+.ux-suggestions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; font-size: 14px;
+  margin: 16px 0; color: var(--ink-2); }
+.ux-search-help { font-size: 14px; color: var(--ink-2); max-width: var(--measure); }
+
+/* Secondary actions: ghost buttons. */
+.ux-suggestions button, .ux-filter, .ux-more, .ux-close, .ux-back {
+  background: transparent; border: 1px solid var(--border-ghost); border-radius: var(--radius);
+  color: var(--accent); font: inherit; font-size: 14px; height: var(--control-h);
+  padding: 0 16px; cursor: pointer; white-space: nowrap; }
+.ux-suggestions button { height: 32px; padding: 0 12px; border-radius: var(--pill); }
+.ux-suggestions button:hover, .ux-filter:hover, .ux-more:hover, .ux-close:hover,
+.ux-back:hover { border-color: var(--accent); }
+.ux-filter[aria-pressed=true] { background: var(--accent-soft); border-color: var(--accent); }
+.ux-clear { border: 0; background: none; color: var(--accent); font: inherit; font-size: 14px;
+  cursor: pointer; text-decoration: underline; text-decoration-color: var(--border-ghost);
+  text-underline-offset: 3px; }
+
+/* Question rows: ruled rows, the title is the destination. */
+.ux-questions { border-top: 1px solid var(--grid); }
+.ux-question { display: grid; grid-template-columns: 140px minmax(0, 1fr) auto; gap: 24px;
+  align-items: center; padding: 16px 0; border-bottom: 1px solid var(--grid);
+  text-decoration: none; color: var(--ink-1); }
+.ux-question .ux-topic { margin: 0; }
+.ux-question strong { font-size: 16px; font-weight: 600; line-height: 1.15; }
+.ux-question:hover strong { color: var(--accent); }
+.ux-answer { display: block; font-size: 14px; color: var(--ink-2); margin-top: 4px; }
+.ux-explore { color: var(--accent); font-size: 14px; white-space: nowrap; }
+
+/* Evidence charts: a ruled section, not a box. */
+.ux-chart { margin: 48px 0; padding: 16px 0 0; border-top: 1px solid var(--grid); }
+.ux-chart h2 { margin: 4px 0 16px; }
+.ux-chart p, .ux-chart .ux-details { font-size: 14px; color: var(--ink-2); max-width: var(--measure); }
+.ux-chart-row { display: grid; grid-template-columns: 120px minmax(0, 1fr) 64px; align-items: center;
+  gap: 12px; font-size: 14px; margin: 12px 0; font-variant-numeric: tabular-nums; }
+.ux-chart-row > :last-child { text-align: right; color: var(--ink-2); }
+.ux-chart-track { display: flex; gap: 2px; height: 12px; position: relative; background: var(--band); }
+.ux-chart-track > span { display: block; min-width: 1px; border-radius: 1px; }
+.ux-agree { background: var(--agree); }
+.ux-mixed { background: var(--mixed); }
+.ux-disagree { background: var(--disagree); }
+.ux-estimate, .ux-range { background: var(--accent); }
+.ux-range { position: absolute; top: 2px; height: 8px; }
+.ux-study { margin: 24px 0; }
+.ux-study .ux-chart-track { margin: 8px 0; }
+.ux-study strong { font-size: 14px; font-weight: 600; color: var(--ink-1); }
+
+/* In-page jump links and the debate workspace (vertical tabs). */
+.ux-jumps { display: flex; column-gap: 24px; row-gap: 8px; flex-wrap: wrap; padding: 12px 0;
+  border-block: 1px solid var(--grid); margin: 24px 0; font-size: 14px; }
+.ux-jumps a { white-space: nowrap; }
+.ux-workspace { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 32px; margin: 32px 0; }
+.ux-workspace nav { display: flex; flex-direction: column; gap: 0; border-left: 1px solid var(--grid); }
+.ux-workspace button { border: 0; background: none; text-align: left; color: var(--ink-2);
+  padding: 10px 16px; font: inherit; font-size: 14px; cursor: pointer; margin-left: -1px;
+  box-shadow: inset 2px 0 0 transparent; }
+.ux-workspace button:hover { color: var(--accent); }
+.ux-workspace button[aria-pressed=true] { color: var(--accent); box-shadow: inset 2px 0 0 var(--accent); }
+.ux-workspace article h2 { margin-top: 8px; }
+
+/* Reading panel: a side sheet; the backdrop dims, no shadow. */
+.ux-panel { position: fixed; inset: 0 0 0 auto; margin: 0; width: min(640px, 92vw); height: 100dvh;
+  max-width: none; max-height: none; padding: 0; border: 0; border-left: 1px solid var(--border-control);
+  background: var(--page); color: var(--ink-1); overflow: auto; overscroll-behavior: contain; }
+.ux-panel::backdrop { background: #061b31; opacity: .32; }
+.ux-toolbar { position: sticky; top: 0; z-index: 2; display: flex; align-items: center;
+  justify-content: space-between; gap: 12px; background: var(--page);
+  border-bottom: 1px solid var(--grid); padding: 12px 24px; }
+.ux-toolbar span { font-size: 14px; color: var(--ink-2); }
+.ux-panel-content { padding: 24px 32px; }
+.ux-panel-content h2 { font-size: 22px; font-weight: 300; letter-spacing: -0.01em; line-height: 1.2;
+  margin: 0 0 12px; }
+.ux-panel-content h3 { font-size: 16px; font-weight: 600; }
+.ux-panel-content section { padding: 16px 0; border-bottom: 1px solid var(--grid); }
+.ux-panel-content p { max-width: var(--measure); }
+.ux-panel-content a { overflow-wrap: anywhere; }
+.ux-panel-content .stance-badge { white-space: normal; }
+.ux-panel-footer { padding: 16px 32px; font-size: 14px; color: var(--ink-2); }
+.ux-preview-note { padding: 16px; background: var(--band); border: 1px solid var(--border);
+  border-radius: var(--radius); font-size: 14px; color: var(--ink-2); }
+.ux-preview-source, .ux-author-link { display: block; padding: 8px 0; border: 0; background: none;
+  color: var(--accent); text-align: left; font: inherit; font-size: 14px; cursor: pointer; }
+.ux-preview-trigger { font-size: 14px; margin-left: 8px; white-space: nowrap; }
+
+/* Search results: a Mist band holding ruled rows. */
+#ux-results { padding: 24px; background: var(--band); margin-bottom: 32px;
+  border: 1px solid var(--border); border-radius: var(--radius); }
+.ux-results-head { display: flex; justify-content: space-between; gap: 16px; align-items: center; }
+.ux-results-head h2 { margin: 0 0 16px; }
+.ux-filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.ux-result { display: block; padding: 16px 0; border: 0; border-top: 1px solid var(--grid);
+  width: 100%; text-align: left; background: none; color: var(--ink-1); font: inherit;
+  cursor: pointer; text-decoration: none; }
+.ux-result strong { display: block; font-weight: 600; font-size: 16px; line-height: 1.3; }
+.ux-result:hover strong { color: var(--accent); }
+.ux-result small, .ux-result p { color: var(--ink-2); font-size: 14px; }
+.ux-result small:first-child { color: var(--ink-3); font-size: 12px; text-transform: uppercase;
+  letter-spacing: .05em; }
+.ux-result p { margin: 4px 0; }
+.ux-result .ux-action { font-size: 14px; color: var(--accent); }
+.ux-details { margin: 24px 0; }
+.ux-details > summary { color: var(--accent); padding: 8px 0; }
+.ux-reading { max-width: var(--measure); }
+
+.controls select { min-width: 0; }
+.site-nav .subnav a { white-space: nowrap; }
+.tags .badge { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+.quarto-title-meta { display: flex; gap: 32px; color: var(--ink-2); font-size: 14px; }
+.quarto-title-meta-heading { font-size: 12px; }
+.table-scroll { max-width: 100%; overflow-x: auto; }
+main img { max-width: 100%; height: auto; }
+main pre { max-width: 100%; overflow: auto; }
+.net-viewport { position: relative; }
+
+@media (max-width: 720px) {
+  .ux-hero { padding: 8px 0 16px; }
+  .ux-hero h1 { font-size: 32px; letter-spacing: -0.02em; }
+  .ux-question { grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; }
+  .ux-topic { grid-column: 1 / -1; }
+  .ux-chart-row { grid-template-columns: 88px minmax(0, 1fr) 56px; gap: 8px; font-size: 12px; }
+  .ux-panel { width: 100%; border: 0; }
+  .ux-panel-content { padding: 24px 20px; }
+  .ux-toolbar { padding: 12px 20px; }
+  .ux-workspace { grid-template-columns: 1fr; gap: 16px; }
+  .ux-workspace nav { flex-direction: row; flex-wrap: wrap; border-left: 0;
+    border-bottom: 1px solid var(--grid); }
+  .ux-workspace button { margin: 0 0 -1px; padding: 10px 12px; box-shadow: inset 0 -2px 0 transparent; }
+  .ux-workspace button[aria-pressed=true] { box-shadow: inset 0 -2px 0 var(--accent); }
+  .ux-search button { padding: 0 16px; }
+  #ux-results { padding: 16px; }
+  .ux-results-head { align-items: flex-start; }
+  .net-viewport .net-card { position: static; width: auto; max-width: none; max-height: none; margin: 8px 0 0; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }

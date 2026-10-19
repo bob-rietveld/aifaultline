@@ -1,6 +1,6 @@
 # Shared reading interface
 
-The production generator preserves the existing palette, system typography and public routes. `ux.py` builds an explicitly whitelisted public collection after publication gates, source-backed charts, and homepage sections. `ux.js` provides local homepage search, native dialog reading panels, debate selection, persistent directory filters, and accessible control labels. `ux.css` defines the shared responsive layout.
+The production generator keeps the public routes and follows the site's design system (tokens in `BASE_CSS`; see the design-system note in `CLAUDE.md`): `ux.css` uses only those tokens and the six type sizes, ghost buttons for secondary actions, ruled sections for charts and lists, and no arrows or shadows. `ux.py` builds an explicitly whitelisted public collection after publication gates, source-backed charts, and homepage sections. `ux.js` provides local homepage search, native dialog reading panels, debate selection, persistent directory filters, and accessible control labels. `ux.css` defines the shared responsive layout.
 
 The compressed inline collection contains published papers/news and documented researcher positions; it excludes internal assessment scores. Native `DecompressionStream` support is required for enhanced local search and previews. Regular page links and configured backend search remain available without these enhancements. Payload compression keeps full abstracts available without a third-party client dependency.
 

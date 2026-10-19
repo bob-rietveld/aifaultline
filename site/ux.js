@@ -18,7 +18,7 @@ const index=new Map(),byId=new Map();
 records.forEach(r=>{byId.set(r.kind+':'+r.id,r);if(r.path)index.set(path(r),r);if(r.url&&safe(r.url))index.set(safe(r.url),r)});
 const dialog=document.createElement('dialog');dialog.className='ux-panel';dialog.setAttribute('aria-labelledby','ux-panel-title');document.body.append(dialog);
 let stack=[],opener=null,oldOverflow='';
-function sourceButton(s){const u=safe(s.url);return u?'<button class="ux-preview-source" data-source="'+esc(u)+'" data-title="'+esc(s.title)+'">'+esc(s.title)+'<br><small>Read source details →</small></button>':''}
+function sourceButton(s){const u=safe(s.url);return u?'<button class="ux-preview-source" data-source="'+esc(u)+'" data-title="'+esc(s.title)+'">'+esc(s.title)+'<br><small>Read source details</small></button>':''}
 function renderPanel(){
  const r=stack[stack.length-1], labels={agree:'Agrees',lean_agree:'Leans toward agreement',mixed:'Mixed',lean_disagree:'Leans toward disagreement',disagree:'Disagrees',unknown:'Not documented'};
  let content='<div class="ux-eyebrow">'+esc(r.kind==='author'?'Researcher':r.kind==='paper'?'Paper overview':'Source overview')+'</div><h2 id="ux-panel-title" tabindex="-1">'+esc(r.title)+'</h2><p class="small muted">'+esc([r.by,r.date,r.venue].filter(Boolean).join(' · '))+'</p>';
@@ -27,7 +27,7 @@ function renderPanel(){
   const ex=r.explainer||{};Object.entries({question:'The question',approach:'How it was studied',findings:'What it finds',limitations:'Limitations'}).forEach(([k,label])=>{if(ex[k])content+='<section><h3>'+label+'</h3><p>'+esc(ex[k])+'</p></section>'});
   if(!r.summary&&!ex.findings)content+='<p class="ux-preview-note">A summary is not available for this record. Read the abstract or original source for its findings.</p>';
   if(r.abstract)content+='<details><summary>Read abstract</summary><p>'+esc(r.abstract)+'</p></details>';
-  if(r.authors&&r.authors.length)content+='<section><h3>Authors in this guide</h3>'+r.authors.map(id=>{const a=byId.get('author:'+id);return a?'<button class="ux-author-link" data-author="'+esc(id)+'">'+esc(a.title)+' →</button>':''}).join('')+'</section>';
+  if(r.authors&&r.authors.length)content+='<section><h3>Authors in this guide</h3>'+r.authors.map(id=>{const a=byId.get('author:'+id);return a?'<button class="ux-author-link" data-author="'+esc(id)+'">'+esc(a.title)+'</button>':''}).join('')+'</section>';
  }
  if(r.kind==='author'){
   content+='<p class="ux-preview-note">'+(r.positions||[]).filter(s=>s.value!=='unknown').length+' of 5 claims have a documented position. Missing evidence is not agreement or neutrality.</p>';
@@ -35,8 +35,8 @@ function renderPanel(){
   if(r.sources&&r.sources.length)content+='<section><h3>Profile sources</h3>'+r.sources.map(sourceButton).join('')+'</section>';
  }
  if(r.partial)content+='<p class="ux-preview-note">This work is cited in the guide. A detailed summary is not available in the current collection.</p>';
- if(r.url&&safe(r.url))content+='<p><a class="ux-primary" href="'+esc(safe(r.url))+'" target="_blank" rel="noopener" data-no-preview>Read original source ↗</a></p>';
- if(r.path)content+='<p><a href="'+esc(path(r))+'" data-no-preview>Open full '+(r.kind==='author'?'profile or network view':'overview')+' →</a></p>';
+ if(r.url&&safe(r.url))content+='<p><a class="ux-primary" href="'+esc(safe(r.url))+'" target="_blank" rel="noopener" data-no-preview>Read original source</a></p>';
+ if(r.path)content+='<p><a href="'+esc(path(r))+'" data-no-preview>Open full '+(r.kind==='author'?'profile or network view':'overview')+'</a></p>';
  dialog.innerHTML='<div class="ux-toolbar">'+(stack.length>1?'<button class="ux-back" type="button">← Back</button>':'<span>Reading alongside your page</span>')+'<button class="ux-close" type="button">Close ×</button></div><div class="ux-panel-content">'+content+'</div><div class="ux-panel-footer">Close to return to your place on the page.</div>';
  dialog.scrollTop=0;dialog.querySelector('h2').focus({preventScroll:true});
 }
@@ -74,7 +74,7 @@ if(form){
  const hay=records.map(r=>norm([r.title,r.by,r.summary,r.abstract,r.theme,(r.positions||[]).map(s=>s.value!=='unknown'?s.question:'').join(' ')].join(' ')));
  function render(){query=input.value.trim();resultBox.hidden=!query;if(!query){resultBox.replaceChildren();return}
  const terms=norm(query).split(/\s+/),all=query.length<2?[]:records.filter((r,i)=>terms.every(t=>hay[i].includes(t))),rows=all.filter(r=>kind==='all'||r.kind===kind);
- resultBox.innerHTML='<div class="ux-results-head"><h2 id="ux-results-title" tabindex="-1">'+(query.length<2?'Enter at least two characters':'Results for “'+esc(query)+'”')+'</h2><button class="ux-clear">Clear search</button></div><div class="ux-filters">'+Object.entries(kinds).map(([key,label])=>'<button class="ux-filter" data-kind="'+key+'" aria-pressed="'+(key===kind)+'">'+label+' '+(key==='all'?all.length:all.filter(r=>r.kind===key).length)+'</button>').join('')+'</div><p class="small muted" role="status">'+rows.length+' results'+(rows.length>limit?' · '+limit+' shown':'')+'. Papers and researchers open alongside this page.</p>'+rows.slice(0,limit).map(r=>'<a class="ux-result" href="'+esc(path(r))+'"><small>'+esc(kinds[r.kind])+'</small><strong>'+esc(r.title)+'</strong><p>'+esc(r.by||r.theme||'')+'</p><span class="ux-action">'+(['paper','author'].includes(r.kind)?'Quick read →':'Read more →')+'</span></a>').join('')+(!rows.length&&query.length>=2?'<p>No matches. Try a broader topic or an author’s surname.</p>':'')+(rows.length>limit?'<button class="ux-more">Show more results</button>':'');
+ resultBox.innerHTML='<div class="ux-results-head"><h2 id="ux-results-title" tabindex="-1">'+(query.length<2?'Enter at least two characters':'Results for “'+esc(query)+'”')+'</h2><button class="ux-clear">Clear search</button></div><div class="ux-filters">'+Object.entries(kinds).map(([key,label])=>'<button class="ux-filter" data-kind="'+key+'" aria-pressed="'+(key===kind)+'">'+label+' '+(key==='all'?all.length:all.filter(r=>r.kind===key).length)+'</button>').join('')+'</div><p class="small muted" role="status">'+rows.length+' results'+(rows.length>limit?' · '+limit+' shown':'')+'. Papers and researchers open alongside this page.</p>'+rows.slice(0,limit).map(r=>'<a class="ux-result" href="'+esc(path(r))+'"><small>'+esc(kinds[r.kind])+'</small><strong>'+esc(r.title)+'</strong><p>'+esc(r.by||r.theme||'')+'</p><span class="ux-action">'+(['paper','author'].includes(r.kind)?'Quick read':'Read more')+'</span></a>').join('')+(!rows.length&&query.length>=2?'<p>No matches. Try a broader topic or an author’s surname.</p>':'')+(rows.length>limit?'<button class="ux-more">Show more results</button>':'');
  }
  function update(){kind='all';limit=8;render();const u=new URL(location.href);if(input.value)u.searchParams.set('q',input.value);else u.searchParams.delete('q');history.replaceState(null,'',u)}
  input.addEventListener('input',update);
@@ -85,5 +85,5 @@ if(form){
  window.addEventListener('popstate',()=>{input.value=new URLSearchParams(location.search).get('q')||'';render()});
 }
 const workspace=document.getElementById('ux-workspace');
-if(workspace){const claims=records.filter(r=>r.kind==='claim');function choose(id){const c=claims.find(r=>r.id===id)||claims[0];workspace.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.claim===c.id)));const pane=workspace.querySelector('article');pane.innerHTML='<div class="ux-eyebrow">'+esc(c.id)+'</div><h2>'+esc(c.title)+'</h2><p>'+esc(c.summary)+'</p><p class="small muted">AI-written summary. Sources are linked in the full debate.</p><p><a class="ux-primary" href="'+esc(path(c))+'">Explore this debate →</a></p>';const u=new URL(location.href);u.searchParams.set('claim',c.id);history.replaceState(null,'',u)}workspace.addEventListener('click',e=>{const b=e.target.closest('[data-claim]');if(b){choose(b.dataset.claim);track('selected_debate',{claim:b.dataset.claim})}});choose(new URLSearchParams(location.search).get('claim')||claims[0].id)}
+if(workspace){const claims=records.filter(r=>r.kind==='claim');function choose(id){const c=claims.find(r=>r.id===id)||claims[0];workspace.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.claim===c.id)));const pane=workspace.querySelector('article');pane.innerHTML='<div class="ux-eyebrow">'+esc(c.id)+'</div><h2>'+esc(c.title)+'</h2><p>'+esc(c.summary)+'</p><p class="small muted">AI-written summary. Sources are linked in the full debate.</p><p><a class="ux-primary" href="'+esc(path(c))+'">Explore this debate</a></p>';const u=new URL(location.href);u.searchParams.set('claim',c.id);history.replaceState(null,'',u)}workspace.addEventListener('click',e=>{const b=e.target.closest('[data-claim]');if(b){choose(b.dataset.claim);track('selected_debate',{claim:b.dataset.claim})}});choose(new URLSearchParams(location.search).get('claim')||claims[0].id)}
 })();
