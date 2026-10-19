@@ -93,17 +93,30 @@ def article_records(news):
     return out
 
 
-def stance_out(r):
+def cite(items, refs):
+    """Add the title and link the site prints next to each cited paper key
+    (render_sources in site/build.py), so API readers need no second lookup.
+    `published` says whether /api/papers/<paper_key> has the full record."""
+    out = []
+    for s in items or []:
+        p = refs.get(s.get("paper_key")) if isinstance(s, dict) else None
+        if p:
+            s = {**s, "title": p["title"], "url": p["url"], "published": p["published"]}
+        out.append(s)
+    return out
+
+
+def stance_out(r, refs):
     return {"claim": r.get("claim"), "stance": r.get("stance"), "confidence": r.get("confidence"),
-            "rationale": r.get("rationale"), "evidence": r.get("evidence") or [],
+            "rationale": r.get("rationale"), "evidence": cite(r.get("evidence"), refs),
             "classified": r.get("classified")}
 
 
-def people_records(people, stance_latest):
+def people_records(people, stance_latest, refs):
     by_author = {}
     for (aid, _claim), r in stance_latest.items():
         if r.get("stance") in build.STANCE_ORDER:
-            by_author.setdefault(aid, []).append(stance_out(r))
+            by_author.setdefault(aid, []).append(stance_out(r, refs))
     out = []
     for aid, p in people.items():
         if not aid:
@@ -113,6 +126,7 @@ def people_records(people, stance_latest):
         data = {k: p.get(k) for k in ("role_line", "bio_md", "links", "notable_works",
                                       "sources", "updated")}
         data["stances"] = stances
+        data["sources"] = cite(data["sources"], refs)
         out.append({
             "personId": aid, "name": p.get("name") or aid, "data": data,
             "searchText": text(p.get("name"), p.get("role_line"), p.get("bio_md"),
@@ -122,7 +136,7 @@ def people_records(people, stance_latest):
     return out
 
 
-def claim_records(claim_notes, stance_latest, graph):
+def claim_records(claim_notes, stance_latest, graph, refs):
     nodes = {n["id"]: n for n in (graph or {}).get("nodes", [])}
     n_nodes = (graph or {}).get("stats", {}).get("nodes", len(nodes))
     out = []
@@ -134,7 +148,7 @@ def claim_records(claim_notes, stance_latest, graph):
                 continue
             counts[r["stance"]] += 1
             coded.append({"id": aid, "name": nodes.get(aid, {}).get("name") or aid,
-                          **stance_out(r)})
+                          **stance_out(r, refs)})
         coded.sort(key=lambda c: (build.STANCE_ORDER.index(c["stance"]), c["name"]))
         note = claim_notes.get(claim) or {}
         note_out = {k: note.get(k) for k in ("summary_md", "agree_md", "disagree_md",
@@ -180,11 +194,16 @@ def collect():
     explainers = build.latest_by(build.load_optional_jsonl(
         ROOT / "research" / "data" / "paper_explainers.jsonl"), "key")
     slugs = build.paper_slugs(papers)  # from the full store, like the site, so URLs match
+    published = build.assess.published_keys(papers)
+    # cited keys resolve from both stores, like the site's papers_by_key
+    works = build.load_optional_jsonl(ROOT / "network" / "data" / "works.jsonl")
+    refs = {p["key"]: {"title": p.get("title") or p["key"], "url": p.get("url") or "",
+                       "published": p["key"] in published} for p in works + papers if p.get("key")}
     return {
         "papers": paper_records(papers, slugs, explainers),
         "articles": article_records(news),
-        "people": people_records(people, stance_latest),
-        "claims": claim_records(claim_notes, stance_latest, graph),
+        "people": people_records(people, stance_latest, refs),
+        "claims": claim_records(claim_notes, stance_latest, graph, refs),
         "pages": page_records(),
     }
 

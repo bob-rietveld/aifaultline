@@ -1,8 +1,6 @@
-"""Regression checks for generated pages, public payloads and Quarto integration.
+"""Regression checks for generated pages, the API-backed UX shell and Quarto integration.
 Run after `python3 site/build.py`: python3 -m unittest discover -s site/tests -v
 """
-import base64
-import gzip
 import importlib.util
 import json
 import re
@@ -27,8 +25,6 @@ class SiteTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.home=(ROOT/'_site/index.html').read_text()
-        encoded=re.search(r'<script id="ux-data"[^>]*>(.*?)</script>',cls.home,re.S)[1]
-        cls.records=json.loads(gzip.decompress(base64.b64decode(encoded)))
     def test_every_content_page_gets_shared_shell(self):
         pages=list((ROOT/'_site').rglob('*.html'));count=0
         for p in pages:
@@ -42,31 +38,14 @@ class SiteTests(unittest.TestCase):
                 self.assertIn('Skip to content',text)
                 self.assertIn('aria-label="Search the guide"',text)
         self.assertGreater(count,350)
-    def test_no_private_fields_in_preview_or_search_payload(self):
-        denied={'score','scores','decision','appraisal','subscribers','email'}
-        def check(value):
-            if isinstance(value,dict):
-                self.assertFalse(denied.intersection(value))
-                for v in value.values():check(v)
-            elif isinstance(value,list):
-                for v in value:check(v)
-        check(self.records)
+    def test_pages_carry_no_content_payload(self):
+        # search and previews read the Convex API; pages hold only the config tag
+        tag=re.search(r'<script id="ux-data"[^>]*>(.*?)</script>',self.home,re.S)
+        self.assertEqual(tag[1],'')
+        self.assertIn('data-api="',tag[0])
         for route in ("research", "news"):
             self.assertNotIn('"sc":',(ROOT/"_site"/route/"index.html").read_text())
-    def test_paper_payload_matches_published_pages(self):
-        papers=[r for r in self.records if r['kind']=='paper']
-        self.assertEqual(len(papers),len(list((ROOT/'_site/research/p').glob('*/index.html'))))
-        for r in papers:self.assertTrue((ROOT/'_site'/r['path']/'index.html').exists())
-    def test_claim_denominators_and_unknown_exclusion(self):
-        authors=[r for r in self.records if r['kind']=='author']
-        for c in [r for r in self.records if r['kind']=='claim']:
-            counts=dict.fromkeys(('agree','mixed','disagree'),0)
-            for a in authors:
-                s=next(s for s in a['positions'] if s['claim']==c['id'])
-                key=s['value'].removeprefix('lean_')
-                if key in counts:counts[key]+=1
-            self.assertEqual(counts,c['counts'])
-            self.assertLessEqual(sum(counts.values()),len(authors))
+        self.assertLess(len(self.home.encode()),200_000)
     def test_local_links_on_all_generated_pages_resolve(self):
         missing=[]
         for page in (ROOT/'_site').rglob('*.html'):

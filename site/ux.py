@@ -1,6 +1,8 @@
-"""Shared self-contained UX; payloads whitelist published fields only."""
-import base64
-import gzip
+"""Shared UX layer: search, reading panel and charts.
+
+The page carries no content payload: ux.js reads the published records from
+the Convex API (`API`, the backend URL) at runtime. RECORDS stays build-side,
+for author links and the charts."""
 import html
 import json
 import re
@@ -11,10 +13,10 @@ RECORDS = []
 CLAIMS = []
 EVIDENCE = []
 TOTAL = 0
-PAYLOAD = ""
+API = ""
 
-def configure(papers, news, graph, people, stances, notes, explainers, slugs, refs, evidence, questions):
-    global RECORDS, CLAIMS, EVIDENCE, TOTAL, PAYLOAD
+def configure(papers, news, graph, people, stances, notes, explainers, slugs, refs, evidence, questions, api=""):
+    global RECORDS, CLAIMS, EVIDENCE, TOTAL, API
     records = []
     nodes = (graph or {}).get('nodes', [])
     TOTAL = len(nodes)
@@ -47,11 +49,10 @@ def configure(papers, news, graph, people, stances, notes, explainers, slugs, re
         CLAIMS.append(row);records.append(row)
     for n in news:
         records.append({'kind':'news','id':n['key'],'title':n.get('title') or '', 'url':n.get('url') or '', 'summary':n.get('summary') or '', 'by':n.get('outlet') or '', 'date':n.get('date') or ''})
-    RECORDS=records;EVIDENCE=evidence
-    PAYLOAD=base64.b64encode(gzip.compress(json.dumps(records,ensure_ascii=False,separators=(',',':')).encode(),mtime=0)).decode()
+    RECORDS=records;EVIDENCE=evidence;API=api
 
 def scripts(root):
-    return '<script id="ux-data" type="application/octet-stream" data-root="'+html.escape(root,quote=True)+'">'+PAYLOAD+'</script><script id="ux-script">'+(HERE/'ux.js').read_text()+'</script>'
+    return '<script id="ux-data" type="application/json" data-root="'+html.escape(root,quote=True)+'" data-api="'+html.escape(API,quote=True)+'"></script><script id="ux-script">'+(HERE/'ux.js').read_text()+'</script>'
 
 def search_html(hero=False):
     intro=('<div class="ux-eyebrow">A guide to AI &amp; the economy</div><h1>Understand what AI is changing.<br>Follow the evidence.</h1><p class="sub">A research guide to AI’s impact on jobs, productivity and inequality. Explore the studies, understand researchers’ perspectives, and see where the evidence is still unsettled.</p>') if hero else ''

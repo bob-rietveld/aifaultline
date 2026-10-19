@@ -22,6 +22,11 @@ Python pipelines still collect, enrich and run the publish gates. Convex holds
 a mirror of the *published* records only. Decision-model scores never leave
 the repo: `convex_sync.py` drops them and `sync.ts` refuses any record that
 carries one. Records that leave the publish set are unpublished, never deleted.
+Cited `paper_key`s in profiles, stances and claims carry the `title` and `url`
+the site prints, plus `published` (whether `/api/papers/<key>` has the record).
+
+The site's search box, reading panels and debate workspace (`site/ux.js`) read
+this API at runtime; the pages themselves carry no content payload.
 
 Later phases (collectors as Convex crons, decision models in Convex, Convex as
 the source of truth) are in the plan and not built yet.
