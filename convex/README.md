@@ -47,7 +47,11 @@ the source of truth) are in the plan and not built yet.
 | `GET /newsletter/overview` | `SYNC_SECRET` | subscriber counts and recent issues (no addresses) |
 
 Add the MCP server to Claude (or any MCP client) by URL:
-`https://<deployment>.convex.site/mcp`.
+`https://scintillating-mole-733.eu-west-1.convex.site/mcp` (production).
+
+Deployments (team ramp-up, project ai-economy, region eu-west-1): production
+`scintillating-mole-733`, dev `sleek-ladybug-409`. The site URLs include the
+region (`<name>.eu-west-1.convex.site`); without it every route returns 404.
 
 ## Environment variables (Convex deployment)
 
