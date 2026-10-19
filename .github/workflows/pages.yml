@@ -25,6 +25,9 @@ jobs:
         with:
           python-version: "3.12"
       - name: Build static site
+        env:
+          # turns on search, the newsletter signup and the agent docs (Convex backend)
+          CONVEX_SITE_URL: ${{ vars.CONVEX_SITE_URL }}
         run: python3 site/build.py
       - name: Set up Quarto
         uses: quarto-dev/quarto-actions/setup@v2

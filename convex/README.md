@@ -1,0 +1,92 @@
+# Convex backend
+
+Search, the agent API, the MCP server and the newsletter for the field guide.
+Plan and decisions: `/mnt/project-files/convex/backend-plan.md` in the project
+(phases 0, 2, 5a and 5b are what this folder implements).
+
+## How it fits
+
+```
+daily routine ──push──▶ main ──▶ GitHub Actions: convex.yml
+   (Python pipelines,            ├─ npx convex deploy          (functions + schema)
+    JSONL stores in git)         └─ scripts/convex_sync.py     (published content → Convex)
+                                 Render / Pages: site/build.py with CONVEX_SITE_URL
+Convex
+  tables     papers, articles, people, claims, pages   (mirror of what the site shows)
+             subscribers, issues, deliveries            (newsletter, private)
+  http.ts    /api/*  /mcp  /newsletter/*  /sync/*  /resend-webhook
+```
+
+**Phase 1 (now):** the JSONL stores in git remain the source of truth, and the
+Python pipelines still collect, enrich and run the publish gates. Convex holds
+a mirror of the *published* records only. Decision-model scores never leave
+the repo: `convex_sync.py` drops them and `sync.ts` refuses any record that
+carries one. Records that leave the publish set are unpublished, never deleted.
+
+Later phases (collectors as Convex crons, decision models in Convex, Convex as
+the source of truth) are in the plan and not built yet.
+
+## Routes
+
+| Route | Who | What |
+|---|---|---|
+| `GET /api/search?q=&type=&limit=` | public | full-text search over papers, news/podcasts, authors, claims |
+| `GET /api/papers`, `/api/papers/<key-or-slug>` | public | recent papers, one paper with explainer |
+| `GET /api/news?kind=&topic=&region=` | public | recent news and podcast episodes |
+| `GET /api/authors`, `/api/authors/<id>` | public | profiles with documented positions |
+| `GET /api/claims`, `/api/claims/<id>` | public | the five claims, claim notes, stance counts with denominator |
+| `GET /api/letter`, `/api/status`, `/api/openapi.json` | public | letter, last sync, API description |
+| `POST /mcp` | public | MCP server (streamable HTTP, stateless, read-only tools) |
+| `POST /newsletter/subscribe` | public | signup form (JSON or form post; rate limited, honeypot) |
+| `GET /newsletter/confirm?token=` | public | double opt-in confirmation |
+| `GET`/`POST /newsletter/unsubscribe?token=` | public | button page / one-click unsubscribe (RFC 8058) |
+| `POST /resend-webhook` | Resend | delivery, bounce and complaint events |
+| `POST /sync/start`, `/sync/upsert`, `/sync/finish` | `SYNC_SECRET` | the mirror |
+| `POST /newsletter/issues` | `SYNC_SECRET` | store/overwrite a draft issue |
+| `POST /newsletter/issues/send` | `SYNC_SECRET` | **approve and send** an issue |
+| `GET /newsletter/overview` | `SYNC_SECRET` | subscriber counts and recent issues (no addresses) |
+
+Add the MCP server to Claude (or any MCP client) by URL:
+`https://<deployment>.convex.site/mcp`.
+
+## Environment variables (Convex deployment)
+
+| Variable | Needed for |
+|---|---|
+| `SYNC_SECRET` | the `/sync/*` and newsletter admin routes (long random string) |
+| `SITE_URL` | absolute links in API results and emails (default: the GitHub Pages URL) |
+| `RESEND_API_KEY` | sending email |
+| `NEWSLETTER_FROM` | e.g. `AI & the Economy <briefing@your-domain>`; the domain must be verified in Resend |
+| `RESEND_WEBHOOK_SECRET` | bounce/complaint handling via `/resend-webhook` |
+| `RESEND_TEST_MODE` | set to `false` to mail real addresses (default: Resend test addresses only) |
+
+GitHub (for `.github/workflows/convex.yml`): secrets `CONVEX_DEPLOY_KEY` and
+`SYNC_SECRET`, repository variable `CONVEX_SITE_URL`. Render: `CONVEX_SITE_URL`
+and `SITE_URL` on the static site (`render.yaml`).
+
+## Sending an issue
+
+`convex.yml` drafts the current ISO week's issue every Sunday
+(`scripts/newsletter_issue.py`). Nothing is sent until someone approves it:
+
+```bash
+curl -X POST "$CONVEX_SITE_URL/newsletter/issues/send" \
+  -H "Authorization: Bearer $SYNC_SECRET" -H 'Content-Type: application/json' \
+  -d '{"week":"2026-W43"}'
+```
+
+Preview a draft locally first with
+`python3 scripts/newsletter_issue.py --week 2026-W43 --out /tmp/issue`.
+Sending is per subscriber and idempotent; re-approving a sent issue does nothing.
+
+## Develop and test locally
+
+```bash
+npm ci
+CONVEX_AGENT_MODE=anonymous npx convex dev          # local backend on 127.0.0.1:3210/3211
+npx convex env set SYNC_SECRET localtest
+CONVEX_SITE_URL=http://127.0.0.1:3211 SYNC_SECRET=localtest python3 scripts/convex_sync.py
+CONVEX_SITE_URL=http://127.0.0.1:3211 python3 site/build.py   # site with search + signup
+```
+
+`npx convex dev --once` also typechecks; run it before pushing changes here.

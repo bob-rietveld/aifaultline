@@ -1,0 +1,115 @@
+// Ingest side of the mirror. Only reachable through POST /sync/* in http.ts,
+// which checks the SYNC_SECRET bearer token; these functions are internal.
+import { v } from "convex/values";
+import { internalMutation } from "./_generated/server";
+
+const TABLES = ["papers", "articles", "people", "claims", "pages"] as const;
+type Table = (typeof TABLES)[number];
+export const vTable = v.union(...TABLES.map((t) => v.literal(t)));
+
+// the field each table is keyed on, and the extra indexed fields it carries
+const KEY: Record<Table, string> = {
+  papers: "key",
+  articles: "key",
+  people: "personId",
+  claims: "claim",
+  pages: "name",
+};
+const INDEX_NAME: Record<Table, string> = {
+  papers: "by_key",
+  articles: "by_key",
+  people: "by_personId",
+  claims: "by_claim",
+  pages: "by_name",
+};
+const FIELDS: Record<Table, Record<string, "string" | "number" | "optString" | "optNumber">> = {
+  papers: { key: "string", slug: "string", title: "string", year: "optNumber", theme: "optString" },
+  articles: {
+    key: "string", title: "string", kind: "string",
+    topic: "optString", region: "optString", date: "optString",
+  },
+  people: { personId: "string", name: "string" },
+  claims: { claim: "string", title: "string" },
+  pages: { name: "string" },
+};
+
+function clean(table: Table, rec: any) {
+  const out: Record<string, unknown> = {};
+  for (const [field, kind] of Object.entries(FIELDS[table])) {
+    const value = rec[field];
+    if (value === undefined || value === null || value === "") {
+      if (kind === "string" || kind === "number") {
+        throw new Error(`${table}: record missing ${field}`);
+      }
+      continue;
+    }
+    const want = kind.endsWith("umber") ? "number" : "string";
+    if (typeof value !== want) throw new Error(`${table}.${field} must be a ${want}`);
+    out[field] = value;
+  }
+  if (typeof rec.searchText !== "string") throw new Error(`${table}: missing searchText`);
+  if (rec.data === undefined) throw new Error(`${table}: missing data`);
+  // belt and braces: the sync script never sends scores, and this refuses them
+  if (JSON.stringify(rec.data).match(/"(score|validity|usefulness|decision|tier)"\s*:/)) {
+    throw new Error(`${table}: record ${rec[KEY[table]]} carries an internal score field`);
+  }
+  out.searchText = rec.searchText.slice(0, 30000);
+  out.data = rec.data;
+  return out;
+}
+
+export const startRun = internalMutation({
+  args: { runId: v.string(), commit: v.optional(v.string()) },
+  handler: async (ctx, { runId, commit }) => {
+    const existing = await ctx.db
+      .query("syncRuns").withIndex("by_runId", (q) => q.eq("runId", runId)).unique();
+    if (!existing) await ctx.db.insert("syncRuns", { runId, commit, startedAt: Date.now() });
+  },
+});
+
+export const upsert = internalMutation({
+  args: { table: vTable, runId: v.string(), records: v.array(v.any()) },
+  handler: async (ctx, { table, runId, records }) => {
+    let inserted = 0;
+    let updated = 0;
+    for (const rec of records) {
+      const doc: Record<string, unknown> = { ...clean(table, rec), published: true, syncRun: runId };
+      const key = doc[KEY[table]] as string;
+      const existing = await (ctx.db.query(table) as any)
+        .withIndex(INDEX_NAME[table], (q: any) => q.eq(KEY[table], key))
+        .unique();
+      if (existing) {
+        await ctx.db.replace(existing._id, doc as any);
+        updated++;
+      } else {
+        await ctx.db.insert(table, doc as any);
+        inserted++;
+      }
+    }
+    return { inserted, updated };
+  },
+});
+
+// Records not sent in this run left the publish set: keep them, unpublish them.
+export const finishTable = internalMutation({
+  args: { table: vTable, runId: v.string() },
+  handler: async (ctx, { table, runId }) => {
+    let unpublished = 0;
+    for await (const doc of ctx.db.query(table)) {
+      if (doc.syncRun !== runId && doc.published) {
+        await ctx.db.patch(doc._id, { published: false });
+        unpublished++;
+      }
+    }
+    return { unpublished };
+  },
+});
+
+export const finishRun = internalMutation({
+  args: { runId: v.string(), counts: v.any() },
+  handler: async (ctx, { runId, counts }) => {
+    const run = await ctx.db
+      .query("syncRuns").withIndex("by_runId", (q) => q.eq("runId", runId)).unique();
+    if (run) await ctx.db.patch(run._id, { finishedAt: Date.now(), counts });
+  },
+});

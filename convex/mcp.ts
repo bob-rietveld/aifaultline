@@ -1,0 +1,199 @@
+// A read-only MCP server over the published content, served at POST /mcp
+// (streamable HTTP transport, stateless, JSON responses only). The tools wrap
+// the same public queries as /api, so agents see exactly what the site shows.
+import { api } from "./_generated/api";
+import type { ActionCtx } from "./_generated/server";
+
+const PROTOCOL_VERSIONS = ["2025-06-18", "2025-03-26", "2024-11-05"];
+
+const INSTRUCTIONS =
+  "AI & the Economy is a neutral, evidence-cited field guide to the debate on AI's " +
+  "economic impact around the wemustactnow.ai open letter. It is neutral on the debate " +
+  "itself and opinionated only about curation: every paper, news item and profile here " +
+  "passed an editorial publish gate. Summaries, explainers, claim notes and researcher " +
+  "bios are AI-written and labeled as such; researcher positions are documented " +
+  "positions with citations, never characterizations. When you quote this content, keep " +
+  "the source links and say it is AI-written where the record's `labels` say so, and " +
+  "report stance counts together with their denominator.";
+
+const str = (description: string) => ({ type: "string", description });
+const int = (description: string) => ({ type: "integer", description, minimum: 1, maximum: 50 });
+
+const TOOLS = [
+  {
+    name: "search",
+    description:
+      "Full-text search across the field guide's published papers, news and podcast " +
+      "episodes, researcher profiles and the five debate claims. Returns short results with " +
+      "a type, id, title, url and snippet; fetch details with get_paper, get_author or get_claim.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        query: str("Words to search for, e.g. 'generative AI productivity call centers'"),
+        types: {
+          type: "array",
+          items: { type: "string", enum: ["paper", "news", "author", "claim"] },
+          description: "Restrict to these result types (default: all)",
+        },
+        limit: int("Maximum results (default 10)"),
+      },
+      required: ["query"],
+    },
+  },
+  {
+    name: "get_paper",
+    description:
+      "One research paper by id (its key from search) or site slug: bibliographic data, " +
+      "abstract, AI-written summary and structured explainer when available.",
+    inputSchema: { type: "object", properties: { id: str("Paper key or slug") }, required: ["id"] },
+  },
+  {
+    name: "get_author",
+    description:
+      "One researcher profile: role, documented-facts-only bio with sources, links, notable " +
+      "works, and their documented positions on the debate claims with evidence.",
+    inputSchema: { type: "object", properties: { id: str("Author id, e.g. 'daron-acemoglu'") }, required: ["id"] },
+  },
+  {
+    name: "list_claims",
+    description:
+      "The five fixed debate claims (productivity, jobs, inequality, regulation, pace) with " +
+      "how many coded researchers agree, are mixed or disagree.",
+    inputSchema: { type: "object", properties: {} },
+  },
+  {
+    name: "get_claim",
+    description:
+      "One debate claim: its statement, the state-of-the-debate note (summary, the case for, " +
+      "the case against, open questions, sources) and the coded researchers' positions.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        id: { type: "string", enum: ["productivity", "jobs", "inequality", "regulation", "pace"] },
+      },
+      required: ["id"],
+    },
+  },
+  {
+    name: "list_recent_news",
+    description: "The most recent published news articles and podcast episodes, newest first.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        kind: { type: "string", enum: ["article", "podcast"] },
+        topic: str("Optional news topic filter"),
+        region: str("Optional region filter, e.g. 'US' or 'EU'"),
+        limit: int("Maximum items (default 10)"),
+      },
+    },
+  },
+  {
+    name: "get_letter",
+    description: "The wemustactnow.ai open letter: verbatim text and a labeled AI summary.",
+    inputSchema: { type: "object", properties: {} },
+  },
+];
+
+async function callTool(ctx: ActionCtx, name: string, a: any): Promise<unknown> {
+  const limit = typeof a?.limit === "number" ? a.limit : 10;
+  switch (name) {
+    case "search":
+      if (typeof a?.query !== "string" || !a.query.trim()) throw new ToolError("query is required");
+      return await ctx.runQuery(api.content.search, { q: a.query, types: a.types, limit });
+    case "get_paper":
+      return await found(ctx.runQuery(api.content.getPaper, { id: String(a?.id ?? "") }), "paper");
+    case "get_author":
+      return await found(ctx.runQuery(api.content.getAuthor, { id: String(a?.id ?? "") }), "author");
+    case "list_claims":
+      return await ctx.runQuery(api.content.listClaims, {});
+    case "get_claim":
+      return await found(ctx.runQuery(api.content.getClaim, { id: String(a?.id ?? "") }), "claim");
+    case "list_recent_news":
+      return await ctx.runQuery(api.content.recentNews, {
+        limit, kind: a?.kind, topic: a?.topic, region: a?.region,
+      });
+    case "get_letter":
+      return await found(ctx.runQuery(api.content.getPage, { name: "letter" }), "letter");
+    default:
+      throw new RpcError(-32602, `Unknown tool: ${name}`);
+  }
+}
+
+class ToolError extends Error {}
+class RpcError extends Error {
+  constructor(public code: number, message: string) {
+    super(message);
+  }
+}
+
+async function found<T>(p: Promise<T | null>, what: string): Promise<T> {
+  const r = await p;
+  if (r === null) throw new ToolError(`No published ${what} with that id`);
+  return r;
+}
+
+async function handleOne(ctx: ActionCtx, msg: any): Promise<object | null> {
+  const id = msg?.id;
+  const isNotification = id === undefined || id === null;
+  const ok = (result: unknown) => ({ jsonrpc: "2.0", id, result });
+  const fail = (code: number, message: string) => ({ jsonrpc: "2.0", id: id ?? null, error: { code, message } });
+  if (msg?.jsonrpc !== "2.0" || typeof msg?.method !== "string") {
+    return fail(-32600, "Invalid request");
+  }
+  try {
+    switch (msg.method) {
+      case "initialize": {
+        const asked = msg.params?.protocolVersion;
+        return ok({
+          protocolVersion: PROTOCOL_VERSIONS.includes(asked) ? asked : PROTOCOL_VERSIONS[0],
+          capabilities: { tools: { listChanged: false } },
+          serverInfo: { name: "ai-economy-field-guide", title: "AI & the Economy field guide", version: "1.0.0" },
+          instructions: INSTRUCTIONS,
+        });
+      }
+      case "ping":
+        return isNotification ? null : ok({});
+      case "tools/list":
+        return ok({ tools: TOOLS });
+      case "tools/call": {
+        const name = msg.params?.name;
+        try {
+          const result = await callTool(ctx, name, msg.params?.arguments ?? {});
+          return ok({
+            content: [{ type: "text", text: JSON.stringify(result, null, 1) }],
+            structuredContent: Array.isArray(result) ? { items: result } : result,
+            isError: false,
+          });
+        } catch (e) {
+          if (e instanceof ToolError) {
+            return ok({ content: [{ type: "text", text: e.message }], isError: true });
+          }
+          throw e;
+        }
+      }
+      default:
+        if (isNotification) return null; // notifications/initialized, cancelled, …
+        return fail(-32601, `Method not found: ${msg.method}`);
+    }
+  } catch (e) {
+    if (e instanceof RpcError) return fail(e.code, e.message);
+    console.error("mcp error", e);
+    return fail(-32603, "Internal error");
+  }
+}
+
+export async function handleMcp(ctx: ActionCtx, request: Request, cors: Record<string, string>) {
+  let body: any;
+  try {
+    body = await request.json();
+  } catch {
+    return Response.json({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "Parse error" } },
+      { status: 400, headers: cors });
+  }
+  const msgs = Array.isArray(body) ? body : [body];
+  const replies = (await Promise.all(msgs.map((m) => handleOne(ctx, m)))).filter(Boolean);
+  if (!replies.length) return new Response(null, { status: 202, headers: cors });
+  return Response.json(Array.isArray(body) ? replies : replies[0], { headers: cors });
+}
+
+export const mcpToolNames = TOOLS.map((t) => t.name);

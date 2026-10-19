@@ -7,7 +7,9 @@ makes GitHub notify the repo owner — so a silently dead pipeline surfaces
 as a red run instead of quietly stale data.
 """
 import json
+import os
 import sys
+import urllib.request
 from datetime import date, datetime, timezone
 from pathlib import Path
 
@@ -16,6 +18,7 @@ PAPER_MAX_AGE_DAYS = 9  # weekly living-paper run: tolerates one slipped Monday
 NETWORK_MAX_AGE_DAYS = 9  # network graph is rebuilt weekly
 NEWS_MAX_AGE_DAYS = 3  # daily, but lenient while the news pipeline beds in
 CLAIM_NOTES_MAX_AGE_DAYS = 16  # claim notes are refreshed roughly biweekly
+CONVEX_MAX_AGE_DAYS = 2  # the Convex mirror syncs on every push to main
 
 ROOT = Path(__file__).resolve().parent.parent
 TODAY = datetime.now(timezone.utc).date()
@@ -90,7 +93,29 @@ def last_claim_notes_update():
     return parse(newest) if newest else None
 
 
+def check_convex():
+    """--convex: the Convex mirror (search, API, MCP) must have synced recently.
+    Skips with a notice until CONVEX_SITE_URL is configured."""
+    base = os.environ.get("CONVEX_SITE_URL", "").strip().rstrip("/")
+    if not base:
+        print("SKIP: Convex mirror not configured (CONVEX_SITE_URL unset)")
+        return
+    try:
+        with urllib.request.urlopen(base + "/api/status", timeout=30) as r:
+            last = json.loads(r.read()).get("last_sync")
+    except Exception as e:  # unreachable backend is a failure, not a skip
+        sys.exit(f"Convex mirror check FAILED: {base}/api/status unreachable ({e})")
+    if not last:
+        sys.exit("Convex mirror check FAILED: no completed sync recorded")
+    age = (TODAY - parse(last[:10])).days
+    print(f"{'OK' if age <= CONVEX_MAX_AGE_DAYS else 'STALE'}: Convex mirror last synced {last} ({age} day(s) ago)")
+    if age > CONVEX_MAX_AGE_DAYS:
+        sys.exit(f"Convex mirror check FAILED: last sync {age} days old (max {CONVEX_MAX_AGE_DAYS})")
+
+
 def main():
+    if "--convex" in sys.argv[1:]:
+        return check_convex()
     failures = []
     # (name, last-update date, max age, required): required checks fail when
     # the store has no dated records; optional ones only warn while the

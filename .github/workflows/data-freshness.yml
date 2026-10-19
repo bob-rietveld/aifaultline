@@ -24,3 +24,7 @@ jobs:
         run: python3 site/check_freshness.py
       - name: Check the network statistics (deterministic, connected clusters)
         run: python3 network/scripts/graph_stats.py --check
+      - name: Check the Convex mirror was synced recently
+        env:
+          CONVEX_SITE_URL: ${{ vars.CONVEX_SITE_URL }}
+        run: python3 site/check_freshness.py --convex

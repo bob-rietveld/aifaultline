@@ -25,6 +25,7 @@ import hashlib
 import html
 import io
 import json
+import os
 import re
 import shutil
 from collections import defaultdict
@@ -34,6 +35,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "_site"
+
+# The Convex backend (convex/) serves search, the agent API, the MCP server and
+# the newsletter. Its HTTP actions URL (https://<deployment>.convex.site) is set
+# at build time; without it the site builds exactly as before, minus those features.
+BACKEND_URL = os.environ.get("CONVEX_SITE_URL", "").strip().rstrip("/")
 
 # the publish gates (search → evaluate → publish) live with their pipelines;
 # the site only shows what passes them and never displays the assessments
@@ -228,6 +234,37 @@ h2 { font-size: 18px; margin: 32px 0 10px; }
 @media (max-width: 480px) {
   .site-nav .bt { display: none; }
 }
+.nav-search input, .signup input[type=email], .search-page input[type=search] {
+  font: inherit; font-size: 14px; color: var(--ink-1); background: var(--page);
+  border: 1px solid var(--border); border-radius: 6px; padding: 4px 10px; }
+.nav-search input { width: 15em; }
+.nav-search input:focus, .signup input:focus, .search-page input:focus {
+  outline: 2px solid var(--accent-soft); border-color: var(--accent); }
+@media (max-width: 980px) {
+  .nav-search { padding: 6px 8px; }
+  .nav-search input { width: 100%; font-size: 15px; padding: 8px 10px; }
+}
+.signup { margin: 36px 0 8px; padding: 16px 18px; background: var(--surface-1);
+  border: 1px solid var(--border); border-radius: 8px; }
+.signup h2 { margin-top: 0; }
+.signup form { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.signup input[type=email] { flex: 1 1 16em; max-width: 24em; padding: 7px 10px; }
+.signup button, .search-page button { font: inherit; font-size: 14px; cursor: pointer;
+  border: 1px solid var(--accent); background: var(--accent); color: #fff;
+  border-radius: 6px; padding: 7px 14px; }
+.signup button:disabled { opacity: .6; cursor: default; }
+.signup .msg { color: var(--ink-2); flex-basis: 100%; }
+.signup .hp { position: absolute; left: -9999px; width: 1px; height: 1px; }
+.search-page form { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0 18px; }
+.search-page form .filters { flex-basis: 100%; margin: 4px 0 0; }
+.search-page input[type=search] { flex: 1; font-size: 16px; padding: 8px 12px; }
+.search-page .filters { display: flex; gap: 14px; flex-wrap: wrap; }
+.search-page .filters label { font-size: 13px; color: var(--ink-2); cursor: pointer; }
+.search-page ol { list-style: none; padding: 0; margin: 0; }
+.search-page li { padding: 10px 0; border-bottom: 1px solid var(--border); }
+.search-page .kind { font-size: 12px; color: var(--ink-3); text-transform: uppercase;
+  letter-spacing: .04em; margin-right: 6px; }
+.search-page .snip { color: var(--ink-2); font-size: 14px; margin-top: 2px; }
 
 .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   gap: 10px; margin: 18px 0; }
@@ -385,7 +422,7 @@ def nav_html(active, root):
     return (
         '<nav class="site-nav"><div class="row">'
         f'<a class="brand" href="{root}/index.html" title="AI &amp; the Economy — a field guide">✊ AI &amp; the Economy</a>'
-        f'<div class="items" id="site-menu">{"".join(items)}</div>'
+        f'<div class="items" id="site-menu">{"".join(items)}{search_form_html(root)}</div>'
         '<button class="nav-toggle" aria-expanded="false" aria-controls="site-menu" aria-label="Menu" '
         'onclick="__toggleNav(this)"><span aria-hidden="true">☰</span><span class="bt"> menu</span></button>'
         '<button class="theme-btn" onclick="__toggleTheme()" title="Toggle light/dark" '
@@ -394,6 +431,46 @@ def nav_html(active, root):
         '.site-nav .nav-toggle{display:none!important}</style></noscript>'
         "</div></nav>"
     )
+
+
+def search_form_html(root):
+    if not BACKEND_URL:
+        return ""
+    return (f'<form class="nav-search" role="search" action="{root}/search/">'
+            '<input type="search" name="q" placeholder="Search papers, news, authors" '
+            'aria-label="Search the guide" autocomplete="off"></form>')
+
+
+def signup_html(heading="Get the weekly briefing"):
+    """Newsletter signup (double opt-in, handled by the Convex backend).
+    Works without JS as a plain form post; with JS it answers inline."""
+    if not BACKEND_URL:
+        return ""
+    return f"""<section class="signup">
+<h2>{esc(heading)}</h2>
+<p class="small">One email a week: the new research, news and coded positions, with a short
+AI-written overview. Confirm by email; unsubscribe in one click.</p>
+<form method="post" action="{BACKEND_URL}/newsletter/subscribe" onsubmit="return __subscribe(this)">
+<input type="email" name="email" required placeholder="you@example.org" aria-label="Email address">
+<input type="text" name="website" tabindex="-1" autocomplete="off" class="hp" aria-hidden="true">
+<button type="submit">Subscribe</button>
+<span class="msg small" role="status"></span>
+</form>
+<script>
+function __subscribe(f){{
+  var m=f.querySelector('.msg'),b=f.querySelector('button');b.disabled=true;m.textContent='Sending…';
+  fetch(f.action,{{method:'POST',headers:{{'Content-Type':'application/json'}},
+    body:JSON.stringify({{email:f.email.value,website:f.website.value}})}})
+  .then(function(r){{return r.json()}}).then(function(r){{
+    m.textContent=r.ok?'Check your inbox for a confirmation link.':
+      (r.error==='rate_limited'?'Too many attempts; try again later.':'Please enter a valid email address.');
+    if(r.ok)f.email.value='';
+  }}).catch(function(){{m.textContent='Something went wrong; try again later.'}})
+  .finally(function(){{b.disabled=false}});
+  return false;
+}}
+</script>
+</section>"""
 
 
 def page(title, active, body, root=".."):
@@ -1308,6 +1385,27 @@ def _floats(rows, field):
     return out
 
 
+def agents_about_html():
+    if not BACKEND_URL:
+        return ""
+    return f"""
+<h2 id="for-ai-agents-and-developers">For AI agents and developers</h2>
+<p class="small">Everything published here can be read programmatically, with the same
+labels and sources as the pages: a read-only JSON API (<a href="{BACKEND_URL}/api/openapi.json">OpenAPI
+description</a>; for example <code>{BACKEND_URL}/api/search?q=productivity</code>) and an MCP
+server at <code>{BACKEND_URL}/mcp</code> that any MCP client (Claude, for one) can add by URL. No
+key needed. Scores used to curate the collection are not exposed. A plain-text overview for
+agents is at <a href="../llms.txt">llms.txt</a>.</p>
+
+<h2>Newsletter and privacy</h2>
+<p class="small">The weekly briefing is sent with <a href="https://resend.com">Resend</a>. We
+store only your email address, its confirmation status and dates, use it for nothing but the
+briefing, and never share or publish it. Every email has a one-click unsubscribe link, and
+unsubscribing stops all mail at once.</p>
+{signup_html("Subscribe")}
+"""
+
+
 def build_about(sigs):
     d = OUT / "about"
     d.mkdir(parents=True, exist_ok=True)
@@ -1359,6 +1457,7 @@ dated record, so every change is in the <a
 href="https://github.com/bob-rietveld/wemustactnow">public git history</a>.</li>
 </ul>
 
+{agents_about_html()}
 <h2>Corrections</h2>
 <p class="small">If something about you or your work is wrong, please
 <a href="https://github.com/bob-rietveld/wemustactnow/issues">open an issue</a> — corrections
@@ -2811,6 +2910,7 @@ news, updated daily — and shows where the experts part ways.</p>
 
 <p class="small muted">Collected and evaluated daily by an automated pipeline; summaries and
 claim notes are <a href="about/">AI-written and evidence-cited</a>.</p>
+{signup_html()}
 """
     (OUT / "index.html").write_text(
         page("AI & the Economy", "", body, root="."),
@@ -2837,6 +2937,118 @@ def build_redirects():
             f'<link rel="canonical" href="{target}">'
             f'<p>This page has moved: <a href="{target}">continue</a>.</p>',
             encoding="utf-8")
+
+
+SEARCH_JS = r"""
+(function(){
+  var API = %s, f = document.getElementById('sf'), out = document.getElementById('results'),
+      st = document.getElementById('st'), seq = 0;
+  var KIND = {paper: 'Research', news: 'News', author: 'Author', claim: 'Debate'};
+  function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function local(url){
+    try { var u = new URL(url), i = u.pathname.search(/\/(research|authors|debate)\//);
+      return i >= 0 ? '..' + u.pathname.slice(i) : url; } catch (e) { return url; }
+  }
+  function types(){ return [].slice.call(f.querySelectorAll('input[name=t]:checked'))
+    .map(function(x){ return x.value; }); }
+  function run(push){
+    var q = f.q.value.trim(), t = types(), my = ++seq;
+    var qs = new URLSearchParams({q: q}); if (t.length < 4) qs.set('type', t.join(','));
+    if (push) history.replaceState(null, '', '?' + qs.toString());
+    if (!q) { out.innerHTML = ''; st.textContent = ''; return; }
+    st.textContent = 'Searching…';
+    fetch(API + '/api/search?' + qs.toString() + '&limit=30').then(function(r){ return r.json(); })
+    .then(function(d){
+      if (my !== seq) return;
+      var rs = d.results || [];
+      st.textContent = rs.length ? rs.length + (rs.length === 30 ? '+' : '') + ' results'
+        : 'No results. Try fewer or different words.';
+      out.innerHTML = rs.map(function(r){
+        var meta = [r.year, r.outlet, r.date].filter(Boolean).map(esc).join(' · ');
+        var label = r.type === 'news' && r.kind === 'podcast' ? 'Podcast' : KIND[r.type];
+        return '<li><span class="kind">' + esc(label) + '</span><a href="' + esc(local(r.url)) + '">'
+          + esc(r.title) + '</a>' + (meta ? ' <span class="small muted">' + meta + '</span>' : '')
+          + (r.snippet ? '<div class="snip">' + esc(r.snippet) + '</div>' : '') + '</li>';
+      }).join('');
+    }).catch(function(){ if (my === seq) st.textContent = 'Search is unavailable right now.'; });
+  }
+  var p = new URLSearchParams(location.search), t0 = p.get('type');
+  f.q.value = p.get('q') || '';
+  if (t0) f.querySelectorAll('input[name=t]').forEach(function(x){
+    x.checked = t0.split(',').indexOf(x.value) >= 0; });
+  f.addEventListener('submit', function(e){ e.preventDefault(); run(true); });
+  f.querySelectorAll('input[name=t]').forEach(function(x){
+    x.addEventListener('change', function(){ run(true); }); });
+  var timer; f.q.addEventListener('input', function(){ clearTimeout(timer);
+    timer = setTimeout(function(){ run(true); }, 250); });
+  run(false); f.q.focus();
+})();
+"""
+
+
+def build_search():
+    """/search/: one box over papers, news, authors and the debate, answered
+    live by the Convex backend's full-text index (published content only)."""
+    if not BACKEND_URL:
+        return
+    d = OUT / "search"
+    d.mkdir(parents=True, exist_ok=True)
+    boxes = "".join(
+        f'<label><input type="checkbox" name="t" value="{v}" checked> {lbl}</label>'
+        for v, lbl in (("paper", "Research"), ("news", "News &amp; podcasts"),
+                       ("author", "Authors"), ("claim", "Debate")))
+    body = f"""<div class="search-page">
+<h1>Search</h1>
+<p class="sub">Every published paper, news item, podcast episode, researcher profile and debate
+claim on the site.</p>
+<form id="sf" role="search" action="./">
+<input type="search" name="q" aria-label="Search" placeholder="e.g. productivity call centers">
+<button type="submit">Search</button>
+<div class="filters">{boxes}</div>
+</form>
+<p class="small muted" id="st" role="status"></p>
+<ol id="results"></ol>
+<noscript><p>Search needs JavaScript. Browse <a href="../research/">research</a>,
+<a href="../news/">news</a> and <a href="../authors/">authors</a> instead.</p></noscript>
+<p class="small muted">Agents can use the same search through the
+<a href="../about/#for-ai-agents-and-developers">API and MCP server</a>.</p>
+</div>
+<script>{SEARCH_JS % json.dumps(BACKEND_URL)}</script>"""
+    (d / "index.html").write_text(page("Search · AI & the Economy", "search", body),
+                                  encoding="utf-8")
+
+
+def build_llms():
+    """/llms.txt: a plain-text map of the site and its agent interfaces."""
+    if not BACKEND_URL:
+        return
+    site = os.environ.get("SITE_URL", "https://bob-rietveld.github.io/wemustactnow").rstrip("/")
+    (OUT / "llms.txt").write_text(f"""# AI & the Economy: a field guide
+
+> A neutral, evidence-cited learning resource about the debate on AI's economic impact,
+> around the wemustactnow.ai open letter. Neutral on the debate itself, opinionated only
+> about curation. Summaries, explainers, claim notes and researcher bios are AI-written
+> and labeled; researcher positions are documented positions with citations. When you
+> quote this content, keep its source links, say where it is AI-written, and report
+> stance counts with their denominator.
+
+## Agent interfaces (read-only, no key)
+
+- MCP server (streamable HTTP): {BACKEND_URL}/mcp
+  tools: search, get_paper, get_author, list_claims, get_claim, list_recent_news, get_letter
+- JSON API: {BACKEND_URL}/api/openapi.json
+- Search: {BACKEND_URL}/api/search?q=<words>&type=paper,news,author,claim
+
+## Pages
+
+- [The debate]({site}/debate/): five claims (productivity, jobs, inequality, regulation, pace)
+- [Research]({site}/research/): the curated paper library, one overview page per paper
+- [Authors]({site}/authors/): researcher profiles and the co-authorship network
+- [News]({site}/news/): curated news and podcast episodes
+- [About]({site}/about/): the letter, methods and AI-labeling rules
+- [Data]({site}/data/): full database downloads
+""", encoding="utf-8")
 
 
 def main():
@@ -2886,6 +3098,8 @@ def main():
     build_paper_placeholder()
     build_data(sigs, papers, graph, news)
     build_index(papers, news, graph, claim_notes, stance_latest, slugs)
+    build_search()
+    build_llms()
     build_redirects()
 
     n_files = sum(1 for _ in OUT.rglob("*") if _.is_file())

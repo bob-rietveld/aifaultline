@@ -1,0 +1,28 @@
+# Render Blueprint: the public site as a Render static site (replaces GitHub
+# Pages once the domain moves; see convex/README.md). Render builds on every
+# push to main, so the daily data commits redeploy it exactly as Pages does now.
+services:
+  - type: web
+    runtime: static
+    name: wemustactnow
+    repo: https://github.com/bob-rietveld/wemustactnow
+    branch: main
+    buildCommand: bash site/render_build.sh
+    staticPublishPath: _site
+    pullRequestPreviewsEnabled: true
+    envVars:
+      # https://<deployment>.convex.site — turns on search, newsletter signup, agent docs
+      - key: CONVEX_SITE_URL
+        sync: false
+      # the public address of the site once the custom domain is attached
+      - key: SITE_URL
+        sync: false
+      - key: PYTHON_VERSION
+        value: "3.12.7"
+    headers:
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /llms.txt
+        name: Content-Type
+        value: text/plain; charset=utf-8

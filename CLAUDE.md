@@ -50,8 +50,20 @@ itself, opinionated only about curation. Six subsystems:
    narrative lede is written by the session and merged with validation.
    Feeds `/briefing/`. See `briefing/PLAN.md`.
 
+7. **Convex backend** (`convex/`) — search, a read-only JSON API, an MCP
+   server for agents, and the weekly newsletter (Resend component, double
+   opt-in, sent only after explicit approval). Phase 1 of the move to Convex
+   (2026-10-19, Bob's request; plan in the project's `convex/backend-plan.md`):
+   the JSONL stores stay the source of truth, and `scripts/convex_sync.py`
+   mirrors the *published* records (never scores) into Convex after every push
+   to `main` (`.github/workflows/convex.yml`). See `convex/README.md`.
+
 Everything is rebuilt into `_site/` by `site/build.py` and deployed by
-GitHub Actions Pages on every push to `main`.
+GitHub Actions Pages on every push to `main` (a Render static site,
+`render.yaml`, is set up to take over hosting once the domain moves). With
+`CONVEX_SITE_URL` set at build time the site also gets the header search box,
+`/search/`, the newsletter signup (home, `/about/`) and `/llms.txt`; without
+it the build is unchanged.
 
 **The public site is deliberately small** (simplified 2026-10-18): home,
 `/debate/` (five claims), `/research/` (+ paper pages and the living paper
@@ -59,7 +71,8 @@ at `/paper/`), `/authors/` (added 2026-10-18 at the owner's request: a
 searchable directory of every researcher on the co-authorship map, a
 Network sub-tab at `/authors/network/` with the map and network statistics,
 and profiles at `/authors/<id>/`, linked from the debate pages), `/news/`, `/about/` (which carries the letter), and `/data/`
-downloads. Glossary, explainers, learning paths, resources, briefings,
+downloads, plus `/search/` (added 2026-10-19 at the owner's request, served by
+the Convex backend). Glossary, explainers, learning paths, resources, briefings,
 daily digests, and the signature dashboard are no longer rendered; their
 pipelines and stores still exist, and the old URLs redirect
 (`site/build.py: REDIRECTS`). Don't add a new top-level section without the
@@ -69,7 +82,10 @@ owner asking for it.
 
 - **Stdlib-only Python.** No pip installs anywhere — scrapers, builders, and
   reports all run on bare `python3`. Vendored data (e.g.
-  `scripts/assets/world_paths.json`) is fine; dependencies are not.
+  `scripts/assets/world_paths.json`) is fine; dependencies are not. The one
+  exception to "no dependencies" is the Convex backend: TypeScript in
+  `convex/` with its npm packages in `package.json` (amended 2026-10-19 with
+  the Convex move). Nothing in Python may depend on Node.
 - **Append-only stores.** `data/signatures.jsonl`,
   `research/data/papers.jsonl`, `research/data/paper_explainers.jsonl`,
   `research/data/paper_appraisals.jsonl`,
@@ -110,7 +126,13 @@ owner asking for it.
   their denominator, and every editorial artifact is labeled AI-written on
   the site (linking `/about/`).
 - **Self-contained HTML.** `report/index.html` and every site page embed all
-  CSS/JS/data inline — no CDNs, no external fonts. Follow the existing CSS
+  CSS/JS/data inline — no CDNs, no external fonts. The only runtime calls are
+  the search box and newsletter form to our own Convex backend, and every
+  page still renders fully without it.
+- **Scores and subscribers stay private.** The Convex mirror receives only
+  published records without scores (`sync.ts` rejects any that carry one), and
+  no public query, export or MCP tool reads the `subscribers` table. A
+  newsletter issue is never sent without an explicit approve call. Follow the existing CSS
   custom-property palette (incl. dark-mode variables) for new pages.
 - **AI-in-the-loop via `--pending` / merge.** Scripts never call LLM APIs.
   Instead a script emits pending items as JSON, the scheduled Claude session
@@ -235,12 +257,18 @@ Site (CI does this on push; locally for preview):
 python3 site/build.py     # → _site/ ; open _site/index.html
 ```
 
+Convex (automatic, `.github/workflows/convex.yml`): every push to `main`
+deploys `convex/` and runs `python3 scripts/convex_sync.py`; Sundays it drafts
+the week's newsletter issue (`scripts/newsletter_issue.py`). Sending an issue
+needs the owner's go, then `POST /newsletter/issues/send` (see `convex/README.md`).
+
 Commit and push data updates after each run — the container is ephemeral and
 Pages deploys from `main`.
 
 ## Monitoring
 
 `.github/workflows/data-freshness.yml` runs `site/check_freshness.py` daily
+(and `--convex`, which fails if the Convex mirror hasn't synced in 2 days)
 and fails (red badge + owner notification) if `data/history.csv` or
 `research/data/papers.jsonl` is > 2 days stale, `news/data/articles.jsonl`
 is > 3 days stale, or `network/graph.json` is
@@ -280,6 +308,10 @@ design, so a staleness alarm would only be noise. The same holds for
 | `briefing/PLAN.md` | weekly briefing plan (assembly, lede merge, caps) |
 | `briefing/briefings/` | one markdown briefing per ISO week (generated + merged lede) |
 | `site/build.py` | static site generator → `_site/` |
+| `convex/` | Convex backend: schema, mirror ingest, search/API (`content.ts`), MCP server (`mcp.ts`), newsletter (`newsletter.ts`), routes (`http.ts`); see `convex/README.md` |
+| `scripts/convex_sync.py` | mirrors the published content into Convex (stdlib; `--dry-run` to inspect) |
+| `scripts/newsletter_issue.py` | assembles the week's newsletter issue and stores it as a Convex draft |
+| `render.yaml`, `site/render_build.sh` | Render static-site hosting (build.py + Quarto) |
 | `.agents/skills/hallmark/` | vendored `hallmark` design skill (installed via `npx skills add nutlope/hallmark`; symlinked from `.claude/skills/hallmark`) |
 | `.claude/hooks/session-start.sh` | SessionStart hook (web sessions): reinstalls the hallmark skill if the vendored copy is missing |
 | `.github/workflows/` | `pages.yml` (deploy), `data-freshness.yml` (dead-man's switch) |

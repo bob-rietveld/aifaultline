@@ -1,0 +1,359 @@
+// HTTP surface of the backend.
+//
+//   public, read-only    GET  /api/search, /api/papers/<id>, /api/papers,
+//                              /api/news, /api/authors[/<id>], /api/claims[/<id>],
+//                              /api/letter, /api/status, /api/openapi.json
+//                        POST /mcp                      (MCP server)
+//   newsletter           POST /newsletter/subscribe     (site signup form)
+//                        GET  /newsletter/confirm, GET+POST /newsletter/unsubscribe
+//                        POST /resend-webhook           (Resend delivery events)
+//   secret (SYNC_SECRET) POST /sync/start, /sync/upsert, /sync/finish
+//                        POST /newsletter/issues, /newsletter/issues/send
+//                        GET  /newsletter/overview
+import { httpRouter } from "convex/server";
+import { api, internal } from "./_generated/api";
+import { httpAction } from "./_generated/server";
+import { handleMcp, mcpToolNames } from "./mcp";
+import { resend } from "./newsletter";
+
+const http = httpRouter();
+
+const CORS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type, Accept, Authorization, Mcp-Session-Id, Mcp-Protocol-Version",
+  "Access-Control-Expose-Headers": "Mcp-Session-Id",
+};
+
+const json = (body: unknown, status = 200, extra: Record<string, string> = {}) =>
+  Response.json(body, {
+    status,
+    headers: { ...CORS, "Cache-Control": "public, max-age=300", ...extra },
+  });
+const notFound = (what: string) => json({ error: `no published ${what} with that id` }, 404);
+
+function authorized(req: Request) {
+  const secret = process.env.SYNC_SECRET;
+  const got = req.headers.get("Authorization") || "";
+  return Boolean(secret) && got === `Bearer ${secret}`;
+}
+
+const params = (req: Request) => new URL(req.url).searchParams;
+const tail = (req: Request, prefix: string) =>
+  decodeURIComponent(new URL(req.url).pathname.slice(prefix.length)).replace(/\/$/, "");
+const num = (s: string | null) => (s && /^\d+$/.test(s) ? Number(s) : undefined);
+const opt = (s: string | null) => (s ? s : undefined);
+
+for (const path of ["/api/", "/mcp", "/newsletter/subscribe"]) {
+  const route = path.endsWith("/") ? { pathPrefix: path } : { path };
+  http.route({
+    ...route,
+    method: "OPTIONS",
+    handler: httpAction(async () => new Response(null, { status: 204, headers: CORS })),
+  } as any);
+}
+
+// ---------------------------------------------------------------- read API
+
+http.route({
+  path: "/api/search",
+  method: "GET",
+  handler: httpAction(async (ctx, req) => {
+    const p = params(req);
+    const q = p.get("q") || "";
+    if (!q.trim()) return json({ error: "q is required" }, 400);
+    const types = p.get("type")?.split(",").filter(Boolean);
+    return json(await ctx.runQuery(api.content.search, {
+      q, types, limit: num(p.get("limit")),
+      theme: opt(p.get("theme")), topic: opt(p.get("topic")),
+      region: opt(p.get("region")), kind: opt(p.get("kind")),
+    }), 200, { "Cache-Control": "public, max-age=60" });
+  }),
+});
+
+http.route({
+  path: "/api/papers",
+  method: "GET",
+  handler: httpAction(async (ctx, req) =>
+    json(await ctx.runQuery(api.content.recentPapers, { limit: num(params(req).get("limit")) }))),
+});
+
+http.route({
+  pathPrefix: "/api/papers/",
+  method: "GET",
+  handler: httpAction(async (ctx, req) => {
+    const r = await ctx.runQuery(api.content.getPaper, { id: tail(req, "/api/papers/") });
+    return r ? json(r) : notFound("paper");
+  }),
+});
+
+http.route({
+  path: "/api/news",
+  method: "GET",
+  handler: httpAction(async (ctx, req) => {
+    const p = params(req);
+    return json(await ctx.runQuery(api.content.recentNews, {
+      limit: num(p.get("limit")), kind: opt(p.get("kind")),
+      topic: opt(p.get("topic")), region: opt(p.get("region")),
+    }));
+  }),
+});
+
+http.route({
+  path: "/api/authors",
+  method: "GET",
+  handler: httpAction(async (ctx) => json(await ctx.runQuery(api.content.listAuthors, {}))),
+});
+
+http.route({
+  pathPrefix: "/api/authors/",
+  method: "GET",
+  handler: httpAction(async (ctx, req) => {
+    const r = await ctx.runQuery(api.content.getAuthor, { id: tail(req, "/api/authors/") });
+    return r ? json(r) : notFound("author");
+  }),
+});
+
+http.route({
+  path: "/api/claims",
+  method: "GET",
+  handler: httpAction(async (ctx) => json(await ctx.runQuery(api.content.listClaims, {}))),
+});
+
+http.route({
+  pathPrefix: "/api/claims/",
+  method: "GET",
+  handler: httpAction(async (ctx, req) => {
+    const r = await ctx.runQuery(api.content.getClaim, { id: tail(req, "/api/claims/") });
+    return r ? json(r) : notFound("claim");
+  }),
+});
+
+http.route({
+  path: "/api/letter",
+  method: "GET",
+  handler: httpAction(async (ctx) => {
+    const r = await ctx.runQuery(api.content.getPage, { name: "letter" });
+    return r ? json(r) : notFound("letter");
+  }),
+});
+
+http.route({
+  path: "/api/status",
+  method: "GET",
+  handler: httpAction(async (ctx) =>
+    json(await ctx.runQuery(api.content.status, {}), 200, { "Cache-Control": "no-store" })),
+});
+
+http.route({
+  path: "/api/openapi.json",
+  method: "GET",
+  handler: httpAction(async () => {
+    const base = (process.env.CONVEX_SITE_URL || "").replace(/\/$/, "");
+    const get = (summary: string, parameters: any[] = []) => ({
+      get: { summary, parameters, responses: { "200": { description: "JSON" } } },
+    });
+    const q = (name: string, description: string, required = false) =>
+      ({ name, in: "query", required, description, schema: { type: "string" } });
+    const pth = (name: string) => ({ name, in: "path", required: true, schema: { type: "string" } });
+    return json({
+      openapi: "3.1.0",
+      info: {
+        title: "AI & the Economy field guide API",
+        version: "1.0.0",
+        description:
+          "Read-only access to the field guide's published content. Summaries, explainers, " +
+          "claim notes and bios are AI-written and labeled; keep source links when quoting. " +
+          `An MCP server with the same content is at ${base}/mcp (tools: ${mcpToolNames.join(", ")}).`,
+      },
+      servers: [{ url: base }],
+      paths: {
+        "/api/search": get("Full-text search over papers, news, authors and claims", [
+          q("q", "search words", true), q("type", "comma list of paper,news,author,claim"),
+          q("limit", "max results (1-50)"), q("theme", "paper theme"), q("topic", "news topic"),
+          q("region", "news region"), q("kind", "article or podcast"),
+        ]),
+        "/api/papers": get("Most recent published papers", [q("limit", "max results")]),
+        "/api/papers/{id}": get("One paper by key or slug", [pth("id")]),
+        "/api/news": get("Most recent news and podcast episodes", [
+          q("limit", "max results"), q("kind", "article or podcast"),
+          q("topic", "topic"), q("region", "region"),
+        ]),
+        "/api/authors": get("All profiled researchers"),
+        "/api/authors/{id}": get("One researcher profile with documented positions", [pth("id")]),
+        "/api/claims": get("The five debate claims with stance counts"),
+        "/api/claims/{id}": get("One claim with its claim note and coded positions", [pth("id")]),
+        "/api/letter": get("The open letter text and labeled summary"),
+        "/api/status": get("When the content was last synced"),
+      },
+    });
+  }),
+});
+
+// ---------------------------------------------------------------- MCP
+
+http.route({
+  path: "/mcp",
+  method: "POST",
+  handler: httpAction(async (ctx, req) => handleMcp(ctx, req, CORS)),
+});
+
+http.route({
+  path: "/mcp",
+  method: "GET",
+  // stateless server: no server-initiated stream
+  handler: httpAction(async () =>
+    new Response("This MCP server speaks streamable HTTP; send JSON-RPC with POST.", {
+      status: 405, headers: { ...CORS, Allow: "POST" },
+    })),
+});
+
+// ---------------------------------------------------------------- newsletter
+
+function page(title: string, body: string, status = 200) {
+  const site = (process.env.SITE_URL || "https://bob-rietveld.github.io/wemustactnow").replace(/\/$/, "");
+  return new Response(
+    `<!doctype html><html lang="en"><meta charset="utf-8">` +
+      `<meta name="viewport" content="width=device-width, initial-scale=1"><title>${title}</title>` +
+      `<style>:root{--bg:#fbfaf7;--fg:#0b0b0b;--muted:#5b5b57;--accent:#2a78d6}` +
+      `@media (prefers-color-scheme:dark){:root{--bg:#111110;--fg:#ededea;--muted:#a3a39e;--accent:#3987e5}}` +
+      `body{background:var(--bg);color:var(--fg);font:16px/1.55 system-ui,sans-serif;max-width:34rem;margin:12vh auto;padding:0 16px}` +
+      `a{color:var(--accent)}p{color:var(--muted)}button{font:inherit;padding:.5rem 1rem;cursor:pointer}</style>` +
+      `<h1>${title}</h1>${body}<p><a href="${site}/">Back to AI &amp; the Economy</a></p></html>`,
+    { status, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } },
+  );
+}
+
+http.route({
+  path: "/newsletter/subscribe",
+  method: "POST",
+  handler: httpAction(async (ctx, req) => {
+    const type = req.headers.get("Content-Type") || "";
+    let email = "";
+    let honeypot = "";
+    if (type.includes("application/json")) {
+      const b = await req.json().catch(() => ({}));
+      email = String(b?.email || "");
+      honeypot = String(b?.website || "");
+    } else {
+      const f = await req.formData().catch(() => null);
+      email = String(f?.get("email") || "");
+      honeypot = String(f?.get("website") || "");
+    }
+    const wantsHtml = !type.includes("application/json");
+    // bots fill the hidden field; tell them it worked and do nothing
+    const r = honeypot
+      ? { ok: true }
+      : await ctx.runMutation(internal.newsletter.subscribe, {
+          email,
+          client: req.headers.get("CF-Connecting-IP") || req.headers.get("X-Forwarded-For")?.split(",")[0].trim() || "unknown",
+        });
+    if (wantsHtml) {
+      return r.ok
+        ? page("Check your inbox", "<p>If that address can receive email, a confirmation link is on its way. The briefing starts once you click it.</p>")
+        : page("That didn't work", `<p>${r.error === "rate_limited" ? "Too many attempts; try again in an hour." : "That doesn't look like an email address."}</p>`, 400);
+    }
+    return Response.json(r, { status: r.ok ? 200 : 400, headers: { ...CORS, "Cache-Control": "no-store" } });
+  }),
+});
+
+http.route({
+  path: "/newsletter/confirm",
+  method: "GET",
+  handler: httpAction(async (ctx, req) => {
+    const ok = await ctx.runMutation(internal.newsletter.confirm, { token: params(req).get("token") || "" });
+    return ok
+      ? page("You're subscribed", "<p>The weekly briefing will arrive in your inbox. Every email has a one-click unsubscribe link.</p>")
+      : page("Link not valid", "<p>This confirmation link has expired or was already replaced. Sign up again from the site.</p>", 404);
+  }),
+});
+
+http.route({
+  path: "/newsletter/unsubscribe",
+  method: "GET",
+  // a GET only shows the button: link scanners prefetch URLs and must not unsubscribe anyone
+  handler: httpAction(async (_ctx, req) => {
+    const t = (params(req).get("token") || "").replace(/[^a-f0-9]/g, "");
+    return page("Unsubscribe",
+      `<form method="post" action="?token=${t}"><p>Stop receiving the weekly AI &amp; the Economy briefing?</p>` +
+      `<button type="submit">Unsubscribe</button></form>`);
+  }),
+});
+
+http.route({
+  path: "/newsletter/unsubscribe",
+  method: "POST",
+  // both the button above and RFC 8058 one-click (List-Unsubscribe-Post) land here
+  handler: httpAction(async (ctx, req) => {
+    const ok = await ctx.runMutation(internal.newsletter.unsubscribe, { token: params(req).get("token") || "" });
+    return ok
+      ? page("Unsubscribed", "<p>You won't get any more emails from us.</p>")
+      : page("Link not valid", "<p>We couldn't find that subscription.</p>", 404);
+  }),
+});
+
+http.route({
+  path: "/resend-webhook",
+  method: "POST",
+  handler: httpAction(async (ctx, req) => resend.handleResendEventWebhook(ctx, req)),
+});
+
+// ---------------------------------------------------------------- secret routes
+
+const secretJson = (fn: (ctx: any, body: any) => Promise<unknown>) =>
+  httpAction(async (ctx, req) => {
+    if (!authorized(req)) return Response.json({ error: "unauthorized" }, { status: 401 });
+    const body = await req.json().catch(() => null);
+    if (body === null) return Response.json({ error: "JSON body required" }, { status: 400 });
+    try {
+      return Response.json(await fn(ctx, body) ?? { ok: true });
+    } catch (e: any) {
+      return Response.json({ error: String(e?.data ?? e?.message ?? e) }, { status: 400 });
+    }
+  });
+
+http.route({
+  path: "/sync/start",
+  method: "POST",
+  handler: secretJson((ctx, b) => ctx.runMutation(internal.sync.startRun, { runId: b.runId, commit: b.commit })),
+});
+http.route({
+  path: "/sync/upsert",
+  method: "POST",
+  handler: secretJson((ctx, b) =>
+    ctx.runMutation(internal.sync.upsert, { table: b.table, runId: b.runId, records: b.records })),
+});
+http.route({
+  path: "/sync/finish",
+  method: "POST",
+  handler: secretJson(async (ctx, b) => {
+    const unpublished: Record<string, number> = {};
+    for (const table of b.tables ?? []) {
+      unpublished[table] = (await ctx.runMutation(internal.sync.finishTable, { table, runId: b.runId })).unpublished;
+    }
+    await ctx.runMutation(internal.sync.finishRun, { runId: b.runId, counts: { ...b.counts, unpublished } });
+    return { unpublished };
+  }),
+});
+http.route({
+  path: "/newsletter/issues",
+  method: "POST",
+  handler: secretJson((ctx, b) => ctx.runMutation(internal.newsletter.upsertIssue, {
+    week: b.week, subject: b.subject, html: b.html, text: b.text, webUrl: b.webUrl,
+  })),
+});
+http.route({
+  path: "/newsletter/issues/send",
+  method: "POST",
+  handler: secretJson((ctx, b) => ctx.runMutation(internal.newsletter.approveIssue, { week: b.week })),
+});
+http.route({
+  path: "/newsletter/overview",
+  method: "GET",
+  handler: httpAction(async (ctx, req) => {
+    if (!authorized(req)) return Response.json({ error: "unauthorized" }, { status: 401 });
+    return Response.json(await ctx.runQuery(internal.newsletter.overview, {}));
+  }),
+});
+
+export default http;
