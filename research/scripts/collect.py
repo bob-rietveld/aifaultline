@@ -392,6 +392,7 @@ LAB_FEEDS = [
     ("Epoch AI", "https://epoch.ai/atom.xml", None),
 ]
 ANTHROPIC_SITEMAP = "https://www.anthropic.com/sitemap.xml"
+ANTHROPIC_SECTION_RE = re.compile(r"anthropic\.com/(research|news)/")
 ANTHROPIC_SLUG_RE = re.compile(
     r"/(research|news)/[^<]*(econom|labou?r|jobs?|work|productiv|wage|employ|"
     r"occupation|81k)", re.I)
@@ -506,12 +507,18 @@ def collect_labs(since, until, known_urls=()):
         print(f"  {lab}: {n} economic items in window")
         time.sleep(1)
 
-    # Anthropic publishes no feed: walk the sitemap, open only research/news
-    # pages whose slug points at economics and that are not yet stored.
+    # Anthropic publishes no feed: walk the sitemap and open research/news
+    # pages not yet stored whose slug points at economics or that changed
+    # inside the window (lastmod), so economic posts with neutral slugs
+    # (e.g. /research/expectations-for-the-future) still reach the gate.
     raw = _fetch_text(ANTHROPIC_SITEMAP)
     n = 0
-    for url in re.findall(r"<loc>([^<]+)</loc>", raw or ""):
-        if not ANTHROPIC_SLUG_RE.search(url) or url in known_urls:
+    for entry in re.findall(r"<url>(.*?)</url>", raw or "", re.S):
+        loc = re.search(r"<loc>([^<]+)</loc>", entry)
+        url = loc.group(1).strip() if loc else ""
+        lastmod = (re.search(r"<lastmod>([^<]+)</lastmod>", entry) or [0, ""])[1][:10]
+        if (not ANTHROPIC_SECTION_RE.search(url) or url in known_urls
+                or not (ANTHROPIC_SLUG_RE.search(url) or lastmod >= since)):
             continue
         page = _fetch_text(url)
         if not page:

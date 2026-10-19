@@ -2,18 +2,18 @@
 
 _Generated 2026-10-19 by `research/scripts/assess.py` — do not edit by hand._
 
-460 papers assessed; 15 carry an AI appraisal (`research/data/paper_appraisals.jsonl`), the rest are rule-based.
+462 papers assessed; 15 carry an AI appraisal (`research/data/paper_appraisals.jsonl`), the rest are rule-based.
 See the model description in `research/PLAN.md` (Decision models).
 
-**Publish gate:** 306 papers published to the site and digests, 154 held back (low priority, or no abstract to assess). Held papers stay in the store and are re-evaluated every run.
+**Publish gate:** 308 papers published to the site and digests, 154 held back (low priority, or no abstract to assess). Held papers stay in the store and are re-evaluated every run.
 
 ## Decisions
 
 | Decision | Papers | Meaning |
 |---|---:|---|
 | Core evidence | 23 | Strong design and directly useful for the debate — lead with it. |
-| Supporting evidence | 83 | Sound enough and relevant — use alongside core studies. |
-| Use with caution | 86 | Relevant to the debate, but the design carries limited weight — cite with its caveats. |
+| Supporting evidence | 84 | Sound enough and relevant — use alongside core studies. |
+| Use with caution | 87 | Relevant to the debate, but the design carries limited weight — cite with its caveats. |
 | Background | 112 | Solid but only loosely tied to the debate — context, not evidence for a claim. |
 | Low priority | 138 | Weak fit and limited design weight — kept in the collection, not surfaced. |
 | Needs review | 18 | No abstract in the store — the model has too little to assess. |
@@ -50,8 +50,8 @@ See the model description in `research/PLAN.md` (Decision models).
 | Experiment (randomization not stated) | 31 |
 | Meta-analysis / systematic review | 8 |
 | Observational study (panel or large-sample data) | 43 |
-| Simulation, projection or exposure model | 73 |
-| Survey / cross-sectional | 20 |
+| Simulation, projection or exposure model | 74 |
+| Survey / cross-sectional | 21 |
 | Qualitative / case study | 22 |
 | Theory / formal model | 27 |
 | Narrative review | 10 |
@@ -133,6 +133,7 @@ See the model description in `research/PLAN.md` (Decision models).
 | [Because 8 ≈ e², Anthropic's researcher uplift is plausibly >2x](https://metr.org/notes/2026-07-08-anthropic-researcher-uplift/) | Commentary / policy discussion | 34 | 70 | rules |
 | [The Nvidia-sized hole in US GDP statistics](https://epoch.ai/publications/the-nvidia-sized-hole-in-us-gdp-statistics) | Commentary / policy discussion | 34 | 70 | rules |
 | [Taxing Artificial Intelligence](https://arxiv.org/abs/2607.02144v1) | Survey / cross-sectional | 43 | 68 | rules |
+| [Working at the frontier shapes expectations for the future](https://www.anthropic.com/research/expectations-for-the-future) | Survey / cross-sectional | 43 | 68 | rules |
 | [Peer Review Report For: Estimation of Firm Labour Productivity and Sales Growth from Artificial Intelligence in Sub-Saharan African Countries [version 1; peer review: 1 approved with reservations]](https://doi.org/10.5256/f1000research.198472.r488903) | Observational study (panel or large-sample data) | 41 | 68 | rules |
 | [ARTIFICIAL INTELLIGENCE, INEQUALITIES OF KNOWLEDGE AND RESOURCES, AND SOCIO-ECONOMIC SECURITY: GLOBAL EVIDENCE WITH IMPLICATIONS FOR INDIA'S LABOR AND IT WORKFORCE](https://doi.org/10.5281/zenodo.20339287) | Simulation, projection or exposure model | 40 | 68 | rules |
 | [SUSTAINABLE DEVELOPMENT OF AGRO-INDUSTRIAL COMPLEX INCONDITIONS OF PERSONNEL SHORTAGE](https://doi.org/10.31588/2073-0462-2026-21-1-163-172) | Commentary / policy discussion | 39 | 68 | rules |
@@ -144,4 +145,3 @@ See the model description in `research/PLAN.md` (Decision models).
 | [Economic Index: New building blocks for AI use](https://www.anthropic.com/research/economic-index-primitives) | Commentary / policy discussion | 34 | 68 | rules |
 | [THE EFFECT OF ARTIFICIAL INTELLIGENCE ON LABOR MARKETS AND EMPLOYMENT](https://doi.org/10.5281/zenodo.20822719) | Commentary / policy discussion | 30 | 68 | rules |
 | [ARTIFICIAL INTELLIGENCE AND LABOR MARKET TRANSFORMATION IN DEVELOPING COUNTRIES](https://doi.org/10.5281/zenodo.20476468) | Commentary / policy discussion | 30 | 68 | rules |
-| [Artificial Intelligence, Digital Transformation, and Sustainable Economic Growth: A Multidisciplinary Analysis of Business, Commerce, and Financial Systems](https://doi.org/10.5281/zenodo.20443060) | Commentary / policy discussion | 30 | 68 | rules |
