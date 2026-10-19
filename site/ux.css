@@ -1,7 +1,8 @@
 /* Shared reading interface (search, reading panel, evidence charts), styled
-   with the design-system tokens from BASE_CSS: six type sizes (12/14/16/22/
-   32/48), one Indigo accent for actions, 4px radius, Frost hairlines, no
-   shadows. Charts and lists are ruled sections; boxes only for destinations. */
+   with the design-system tokens from BASE_CSS: the same type sizes (12/14/16/
+   22/32, 48 for the hero only), one Indigo accent for actions, 4px radius,
+   Frost hairlines, no shadows. Charts and lists are ruled sections; boxes only
+   for destinations; nothing is folded away. */
 html { scroll-behavior: smooth; }
 main { min-width: 0; }
 h1, h2, h3 { overflow-wrap: anywhere; }
@@ -33,36 +34,23 @@ h2[id], section[id] { scroll-margin-top: 88px; }
 .ux-search-help { font-size: 14px; color: var(--ink-2); max-width: var(--measure); }
 
 /* Secondary actions: ghost buttons. */
-.ux-suggestions button, .ux-filter, .ux-more, .ux-close, .ux-back {
+.ux-suggestions button, .ux-filter, .ux-close, .ux-back {
   background: transparent; border: 1px solid var(--border-ghost); border-radius: var(--radius);
   color: var(--accent); font: inherit; font-size: 14px; height: var(--control-h);
   padding: 0 16px; cursor: pointer; white-space: nowrap; }
 .ux-suggestions button { height: 32px; padding: 0 12px; border-radius: var(--pill); }
-.ux-suggestions button:hover, .ux-filter:hover, .ux-more:hover, .ux-close:hover,
+.ux-suggestions button:hover, .ux-filter:hover, .ux-close:hover,
 .ux-back:hover { border-color: var(--accent); }
 .ux-filter[aria-pressed=true] { background: var(--accent-soft); border-color: var(--accent); }
 .ux-clear { border: 0; background: none; color: var(--accent); font: inherit; font-size: 14px;
   cursor: pointer; text-decoration: underline; text-decoration-color: var(--border-ghost);
   text-underline-offset: 3px; }
 
-/* Question rows: ruled rows, the title is the destination. */
-.ux-questions { border-top: 1px solid var(--grid); }
-.ux-question { display: grid; grid-template-columns: 140px minmax(0, 1fr) auto; gap: 24px;
-  align-items: center; padding: 16px 0; border-bottom: 1px solid var(--grid);
-  text-decoration: none; color: var(--ink-1); }
-.ux-question .ux-topic { margin: 0; }
-.ux-question strong { font-size: 16px; font-weight: 600; line-height: 1.15; }
-.ux-question:hover strong { color: var(--accent); }
-.ux-answer { display: block; font-size: 14px; color: var(--ink-2); margin-top: 4px; }
-.ux-explore { color: var(--accent); font-size: 14px; white-space: nowrap; }
-
 /* Evidence charts: a ruled section, not a box. */
-.ux-chart { margin: 48px 0; padding: 16px 0 0; border-top: 1px solid var(--grid); }
-.ux-chart h2 { margin: 4px 0 16px; }
-.ux-chart p, .ux-chart .ux-details { font-size: 14px; color: var(--ink-2); max-width: var(--measure); }
-.ux-chart-row { display: grid; grid-template-columns: 120px minmax(0, 1fr) 64px; align-items: center;
-  gap: 12px; font-size: 14px; margin: 12px 0; font-variant-numeric: tabular-nums; }
-.ux-chart-row > :last-child { text-align: right; color: var(--ink-2); }
+.ux-chart { margin: 24px 0 40px; padding: 16px 0 0; border-top: 1px solid var(--grid); }
+.ux-chart h3 { margin: 0 0 4px; }
+.ux-chart p { font-size: 14px; color: var(--ink-2); max-width: var(--measure); margin: 4px 0 0; }
+.ux-chart > p:last-child { margin-top: 16px; }
 .ux-chart-track { display: flex; gap: 2px; height: 12px; position: relative; background: var(--band); }
 .ux-chart-track > span { display: block; min-width: 1px; border-radius: 1px; }
 .ux-agree { background: var(--agree); }
@@ -70,22 +58,14 @@ h2[id], section[id] { scroll-margin-top: 88px; }
 .ux-disagree { background: var(--disagree); }
 .ux-estimate, .ux-range { background: var(--accent); }
 .ux-range { position: absolute; top: 2px; height: 8px; }
-.ux-study { margin: 24px 0; }
-.ux-study .ux-chart-track { margin: 8px 0; }
-.ux-study strong { font-size: 14px; font-weight: 600; color: var(--ink-1); }
+.ux-study { margin: 20px 0; }
+.ux-study .ux-chart-track { margin: 8px 0 0; }
+.ux-study strong { font-weight: 600; color: var(--ink-1); }
 
-/* In-page jump links and the debate workspace (vertical tabs). */
+/* In-page jump links. */
 .ux-jumps { display: flex; column-gap: 24px; row-gap: 8px; flex-wrap: wrap; padding: 12px 0;
   border-block: 1px solid var(--grid); margin: 24px 0; font-size: 14px; }
 .ux-jumps a { white-space: nowrap; }
-.ux-workspace { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 32px; margin: 32px 0; }
-.ux-workspace nav { display: flex; flex-direction: column; gap: 0; border-left: 1px solid var(--grid); }
-.ux-workspace button { border: 0; background: none; text-align: left; color: var(--ink-2);
-  padding: 10px 16px; font: inherit; font-size: 14px; cursor: pointer; margin-left: -1px;
-  box-shadow: inset 2px 0 0 transparent; }
-.ux-workspace button:hover { color: var(--accent); }
-.ux-workspace button[aria-pressed=true] { color: var(--accent); box-shadow: inset 2px 0 0 var(--accent); }
-.ux-workspace article h2 { margin-top: 8px; }
 
 /* Reading panel: a side sheet; the backdrop dims, no shadow. */
 .ux-panel { position: fixed; inset: 0 0 0 auto; margin: 0; width: min(640px, 92vw); height: 100dvh;
@@ -127,8 +107,6 @@ h2[id], section[id] { scroll-margin-top: 88px; }
   letter-spacing: .05em; }
 .ux-result p { margin: 4px 0; }
 .ux-result .ux-action { font-size: 14px; color: var(--accent); }
-.ux-details { margin: 24px 0; }
-.ux-details > summary { color: var(--accent); padding: 8px 0; }
 .ux-reading { max-width: var(--measure); }
 
 .controls select { min-width: 0; }
@@ -144,17 +122,9 @@ main pre { max-width: 100%; overflow: auto; }
 @media (max-width: 720px) {
   .ux-hero { padding: 8px 0 16px; }
   .ux-hero h1 { font-size: 32px; letter-spacing: -0.02em; }
-  .ux-question { grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; }
-  .ux-topic { grid-column: 1 / -1; }
-  .ux-chart-row { grid-template-columns: 88px minmax(0, 1fr) 56px; gap: 8px; font-size: 12px; }
   .ux-panel { width: 100%; border: 0; }
   .ux-panel-content { padding: 24px 20px; }
   .ux-toolbar { padding: 12px 20px; }
-  .ux-workspace { grid-template-columns: 1fr; gap: 16px; }
-  .ux-workspace nav { flex-direction: row; flex-wrap: wrap; border-left: 0;
-    border-bottom: 1px solid var(--grid); }
-  .ux-workspace button { margin: 0 0 -1px; padding: 10px 12px; box-shadow: inset 0 -2px 0 transparent; }
-  .ux-workspace button[aria-pressed=true] { box-shadow: inset 0 -2px 0 var(--accent); }
   .ux-search button { padding: 0 16px; }
   #ux-results { padding: 16px; }
   .ux-results-head { align-items: flex-start; }

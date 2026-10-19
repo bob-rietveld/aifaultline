@@ -64,9 +64,17 @@ class SiteTests(unittest.TestCase):
         self.assertIn('ux-data',result);self.assertNotIn('placeholder',result)
         with self.assertRaises(ValueError):wrap(shell,'<p>Broken render</p>')
     def test_charts_and_search_remain_present(self):
-        for text in ('ux-search','ux-question','Exact claims, counts and coverage','40% less time','29.79% less time','not a pooled average','not confidence intervals'):
+        for text in ('ux-search','claim-row','stance-bar','40% less time','29.8% less time','not a pooled average','not confidence intervals'):
             self.assertIn(text,self.home)
         self.assertTrue((ROOT/'_site/search/index.html').exists())
+    def test_nothing_is_folded_away(self):
+        # content is always visible: no <details> fold-outs, long lists are paged
+        folded=[str(p.relative_to(ROOT/'_site')) for p in (ROOT/'_site').rglob('*.html')
+                if '<details' in p.read_text() and p.parent.name!='paper']
+        self.assertEqual(folded,[])
+        for route in ('research','news'):
+            text=(ROOT/'_site'/route/'index.html').read_text()
+            self.assertIn('id="pager"',text);self.assertNotIn('Show more',text)
     def test_network_mobile_css_is_not_lost(self):
         text=(ROOT/'_site/authors/network/index.html').read_text()
         self.assertIn('.net-stage canvas',text)

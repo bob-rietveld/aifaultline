@@ -58,36 +58,24 @@ def search_html(hero=False):
     intro=('<div class="ux-eyebrow">A guide to AI &amp; the economy</div><h1>Understand what AI is changing.<br>Follow the evidence.</h1><p class="sub">A research guide to AI’s impact on jobs, productivity and inequality. Explore the studies, understand researchers’ perspectives, and see where the evidence is still unsettled.</p>') if hero else ''
     return f'''<section class="ux-hero">{intro}<form class="ux-search" role="search"><label for="ux-query">What would you like to understand?</label><div class="ux-search-field"><input id="ux-query" name="q" type="search" placeholder="Topic, paper or researcher" aria-describedby="ux-search-help" autocomplete="off"><button type="submit">Search</button></div></form><div class="ux-suggestions">Try <button type="button" data-query="jobs">Jobs</button><button type="button" data-query="productivity">Productivity</button><button type="button" data-query="Acemoglu">Acemoglu</button></div><p class="small muted" id="ux-search-help">Search the published papers, news, researchers and five debates in this guide. Summaries are AI-written and link to their sources.</p></section><section id="ux-results" hidden aria-label="Search results"></section><noscript><p>Search needs JavaScript. Browse the collections below instead.</p></noscript>'''
 
-def overview(root='.'):
-    rows=[]
-    for c in CLAIMS:
-        lead={'productivity':'Task-level gains are real. Whether they scale across the economy is disputed.', 'jobs':'Displacement and creation both matter. The net balance remains contested.', 'inequality':'Many documented views expect widening gaps without policy intervention.', 'regulation':'Most documented positions favor action; the instruments and timing differ.', 'pace':'The timing of economy-wide transformation remains unsettled.'}[c['id']]
-        rows.append(f'<a class="ux-question" href="{root}/{c["path"]}"><span class="ux-topic">{html.escape(c["id"].title())}</span><span><strong>{html.escape(c["title"])}</strong><span class="ux-answer">{html.escape(lead)}</span></span><span class="ux-explore">Explore</span></a>')
-    return '<div class="ux-questions">'+''.join(rows)+'</div>'
-
 def charts(root='.',claim=None):
-    esc=html.escape;rows=[c for c in CLAIMS if not claim or c['id']==claim];scale=max((sum(c['counts'].values()) for c in rows),default=1) or 1
-    bars=[];table=[]
-    for c in rows:
-        count=c['counts'];coded=sum(count.values())
-        seg=''.join(f'<span class="ux-{k}" style="width:{v/scale*100:.4f}%" title="{k}: {v}"></span>' for k,v in count.items() if v)
-        bars.append(f'<div class="ux-chart-row"><a href="{root}/{c["path"]}">{esc(c["id"].title())}</a><div class="ux-chart-track" aria-hidden="true">{seg}</div><span>{coded}/{TOTAL}</span></div>')
-        table.append(f'<tr><th scope="row">{esc(c["claim"])}</th><td>{count["agree"]}</td><td>{count["mixed"]}</td><td>{count["disagree"]}</td><td>{coded}/{TOTAL}</td></tr>')
-    out=f'''<figure class="ux-chart"><figcaption><span class="ux-eyebrow">Documented positions</span><h2>Where researchers agree—and differ</h2></figcaption><p class="small">Counts on a common scale. Blue: agree / lean agree · amber: mixed · red: disagree / lean disagree.</p>{''.join(bars)}<p class="small muted">Coverage is shown beside each claim. This curated network is not a representative survey. Missing positions are excluded, not treated as neutral.</p><details><summary>Exact claims, counts and coverage</summary><div class="table-scroll"><table><thead><tr><th>Claim</th><th>Agree</th><th>Mixed</th><th>Disagree</th><th>Coverage</th></tr></thead><tbody>{''.join(table)}</tbody></table></div></details><p class="small"><a href="{root}/data/graph.json">Source: network data</a></p></figure>'''
-    if claim and claim!='productivity':return out
+    """Evidence figures (productivity only): observed task results and model
+    projections. Documented positions are shown by build.stance_bar instead."""
+    esc=html.escape
+    if claim and claim!='productivity':return ''
     bars=[]
     for r in EVIDENCE:
         if r.get('study_id') not in ('noy2023','bono2024a'):continue
         v=float(r['effect_pct'])
-        bars.append(f'<div class="ux-study"><a href="{esc(r["url"],quote=True)}">{esc(r["authors_short"])}, {r["year"]}</a><div class="ux-chart-track"><span class="ux-estimate" style="width:{v/60*100}%"></span></div><strong>{v:g}% less time</strong><p class="small muted">{esc(r["setting"])} · {esc(r["publication_status"])}</p></div>')
-    out+=f'<figure class="ux-chart"><figcaption><span class="ux-eyebrow">Observed task results</span><h2>Less time on selected tasks</h2></figcaption><p>Reported reduction in completion time. Bar scale: 0–60%.</p>{"".join(bars)}<p class="small muted">Two examples, not a pooled average. Tasks, tools and participants differ; these results do not measure whole-economy productivity.</p><a class="small" href="{root}/data/evidence_table.csv">Source: coded evidence table</a></figure>'
+        bars.append(f'<div class="ux-study"><a href="{esc(r["url"],quote=True)}">{esc(r["authors_short"])}, {r["year"]}</a><div class="ux-chart-track"><span class="ux-estimate" style="width:{v/60*100}%"></span></div><p class="small"><strong>{v:.3g}% less time</strong> · {esc(r["setting"])} · {esc(r["publication_status"])}</p></div>')
+    out=f'<figure class="ux-chart"><figcaption><h3>Less time on selected tasks</h3></figcaption><p>Reported reduction in completion time, on a scale of 0 to 60%.</p>{"".join(bars)}<p class="small muted">Two examples, not a pooled average. Tasks, tools and participants differ; these results do not measure whole-economy productivity. <a href="{root}/data/evidence_table.csv">Source: coded evidence table</a></p></figure>'
     forecasts=[]
     for r in EVIDENCE:
         if not r.get('macro_pp_low'):continue
-        low,high=float(r['macro_pp_low']),float(r['macro_pp_high']);value=f'{low:g}' if low==high else f'{low:g}–{high:g}'
-        measure='Total factor productivity, annualized from a ten-year estimate' if r['study_id']=='acemoglu2024' else 'Labor productivity'
-        forecasts.append(f'<div class="ux-study"><a href="{esc(r["url"],quote=True)}">{esc(r["authors_short"])} ({r["year"]})</a><div class="ux-chart-track"><span class="ux-range" style="left:{low/1.5*98}%;width:{max(.5,(high-low)/1.5*98)}%"></span></div><strong>{value} percentage points / year</strong><p class="small muted">{esc(r["setting"])} · {measure}</p></div>')
-    return out+f'<figure class="ux-chart"><figcaption><span class="ux-eyebrow">Model projections</span><h2>Economy-wide forecasts depend on assumptions</h2></figcaption><p>Extra annual productivity growth. Scale: 0–1.5 percentage points.</p>{"".join(forecasts)}<p class="small muted">Three coded estimates, not the full forecast literature. Ranges describe scenarios, not confidence intervals. Geographies and horizons differ; total factor productivity and labor productivity are distinct measures.</p><a class="small" href="{root}/data/evidence_table.csv">Source values and methodology</a></figure>'
+        low,high=float(r['macro_pp_low']),float(r['macro_pp_high']);value=f'{low:g}' if low==high else f'{low:g} to {high:g}'
+        measure='total factor productivity, annualized from a ten-year estimate' if r['study_id']=='acemoglu2024' else 'labor productivity'
+        forecasts.append(f'<div class="ux-study"><a href="{esc(r["url"],quote=True)}">{esc(r["authors_short"])}, {r["year"]}</a><div class="ux-chart-track"><span class="ux-range" style="left:{low/1.5*98}%;width:{max(.5,(high-low)/1.5*98)}%"></span></div><p class="small"><strong>{value} percentage points a year</strong> · {esc(r["setting"])} · {measure}</p></div>')
+    return out+f'<figure class="ux-chart"><figcaption><h3>Economy-wide forecasts depend on assumptions</h3></figcaption><p>Extra annual productivity growth, on a scale of 0 to 1.5 percentage points.</p>{"".join(forecasts)}<p class="small muted">Three coded estimates, not the full forecast literature. Ranges describe scenarios, not confidence intervals. Geographies and horizons differ; total factor productivity and labor productivity are distinct measures. <a href="{root}/data/evidence_table.csv">Source values and methodology</a></p></figure>'
 
 
 def normalize_name(value):

@@ -1,6 +1,6 @@
 (function(){
 'use strict';
-// Search, reading panel and debate workspace read the published content from
+// Search and the reading panel read the published content from
 // the Convex API (data-api); without a backend every link stays a plain link.
 const cfgEl=document.getElementById('ux-data');
 const cfg={root:cfgEl.dataset.root,api:(cfgEl.dataset.api||'').replace(/\/$/,'')};
@@ -54,7 +54,7 @@ function renderPanel(){
  if(r.kind==='paper'&&!r.partial){
   const ex=r.explainer||{};Object.entries({question:'The question',approach:'How it was studied',findings:'What it finds',limitations:'Limitations'}).forEach(([k,label])=>{if(ex[k])content+='<section><h3>'+label+'</h3><p>'+esc(ex[k])+'</p></section>'});
   if(!r.summary&&!ex.findings)content+='<p class="ux-preview-note">A summary is not available for this record. Read the abstract or original source for its findings.</p>';
-  if(r.abstract)content+='<details><summary>Read abstract</summary><p>'+esc(r.abstract)+'</p></details>';
+  if(r.abstract)content+='<section><h3>Abstract</h3><p>'+esc(r.abstract)+'</p></section>';
   if(r.people&&r.people.length)content+='<section><h3>Authors in this guide</h3>'+r.people.map(a=>'<button class="ux-author-link" data-author="'+esc(a.id)+'">'+esc(a.name)+'</button>').join('')+'</section>';
  }
  if(r.kind==='author'){
@@ -119,7 +119,7 @@ if(form&&!cfg.api){
  form.hidden=true;document.querySelector('.ux-suggestions')?.setAttribute('hidden','');
  const helper=document.getElementById('ux-search-help');if(helper)helper.textContent='Search is not available in this build. Browse the collections below.';
 }else if(form){
- let kind='all',limit=8,query='',all=[],timer=0,ticket=0;
+ let kind='all',query='',all=[],timer=0,ticket=0;
  const kinds={all:'All',claim:'Debates',paper:'Papers',author:'Researchers',news:'News'};
  const toRecord=r=>({kind:r.type,id:r.id,title:r.title,href:r.type==='news'?safe(r.url):local(r.url),
   by:r.type==='paper'?(r.authors||[]).join(', '):r.type==='news'?[r.outlet,r.date].filter(Boolean).join(' · '):r.type==='author'?r.role:r.statement,theme:r.theme});
@@ -128,12 +128,12 @@ if(form&&!cfg.api){
   const rows=all.filter(r=>kind==='all'||r.kind===kind),short=query.length<2;
   resultBox.innerHTML='<div class="ux-results-head"><h2 id="ux-results-title" tabindex="-1">'+(short?'Enter at least two characters':'Results for “'+esc(query)+'”')+'</h2><button class="ux-clear">Clear search</button></div>'+
    (short?'':'<div class="ux-filters">'+Object.entries(kinds).map(([key,label])=>'<button class="ux-filter" data-kind="'+key+'" aria-pressed="'+(key===kind)+'">'+label+' '+(key==='all'?all.length:all.filter(r=>r.kind===key).length)+'</button>').join('')+'</div>')+
-   '<p class="small muted" role="status">'+(status||(short?'':rows.length+' results'+(rows.length>limit?' · '+limit+' shown':'')+'. Papers and researchers open alongside this page.'))+'</p>'+
-   rows.slice(0,limit).map(r=>'<a class="ux-result" href="'+esc(r.href)+'"'+(r.kind==='news'?' target="_blank" rel="noopener"':'')+'><small>'+esc(kinds[r.kind])+'</small><strong>'+esc(r.title)+'</strong><p>'+esc(r.by||r.theme||'')+'</p><span class="ux-action">'+(['paper','author'].includes(r.kind)?'Quick read':'Read more')+'</span></a>').join('')+
-   (!status&&!rows.length&&!short?'<p>No matches. Try a broader topic or an author’s surname.</p>':'')+(rows.length>limit?'<button class="ux-more">Show more results</button>':'');
+   '<p class="small muted" role="status">'+(status||(short?'':rows.length+' results. Papers and researchers open alongside this page.'))+'</p>'+
+   rows.map(r=>'<a class="ux-result" href="'+esc(r.href)+'"'+(r.kind==='news'?' target="_blank" rel="noopener"':'')+'><small>'+esc(kinds[r.kind])+'</small><strong>'+esc(r.title)+'</strong><p>'+esc(r.by||r.theme||'')+'</p><span class="ux-action">'+(['paper','author'].includes(r.kind)?'Quick read':'Read more')+'</span></a>').join('')+
+   (!status&&!rows.length&&!short?'<p>No matches. Try a broader topic or an author’s surname.</p>':'');
  }
  async function run(){
-  query=input.value.trim();kind='all';limit=8;all=[];
+  query=input.value.trim();kind='all';all=[];
   if(query.length<2)return render();
   const mine=++ticket;render('Searching…');
   const d=await get('/api/search?q='+encodeURIComponent(query)+'&limit=50');
@@ -144,26 +144,9 @@ if(form&&!cfg.api){
  function update(){clearTimeout(timer);timer=setTimeout(run,250);const u=new URL(location.href);if(input.value)u.searchParams.set('q',input.value);else u.searchParams.delete('q');history.replaceState(null,'',u)}
  input.addEventListener('input',update);
  form.addEventListener('submit',async e=>{e.preventDefault();clearTimeout(timer);await run();resultBox.querySelector('h2')?.focus();track('searched',{query:query.slice(0,200),source:'site_search'})});
- resultBox.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.kind){kind=b.dataset.kind;limit=8;render();resultBox.querySelector('[data-kind="'+kind+'"]').focus()}else if(b.matches('.ux-clear')){input.value='';update();input.focus()}else if(b.matches('.ux-more')){const previous=limit;limit+=8;render();resultBox.querySelectorAll('.ux-result')[previous]?.focus()}});
+ resultBox.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.kind){kind=b.dataset.kind;render();resultBox.querySelector('[data-kind="'+kind+'"]').focus()}else if(b.matches('.ux-clear')){input.value='';update();input.focus()}});
  document.querySelectorAll('[data-query]').forEach(b=>b.addEventListener('click',()=>{input.value=b.dataset.query;update();input.focus()}));
  input.value=new URLSearchParams(location.search).get('q')||'';run();
  window.addEventListener('popstate',()=>{input.value=new URLSearchParams(location.search).get('q')||'';run()});
-}
-// Debate workspace: the chosen claim's note, from the API.
-const workspace=document.getElementById('ux-workspace');
-if(workspace){
- const pane=workspace.querySelector('article'),ids=[...workspace.querySelectorAll('[data-claim]')].map(b=>b.dataset.claim);
- const link=id=>new URL('debate/'+id+'/',base).href;
- let shown=0;
- async function choose(id){
-  if(!ids.includes(id))id=ids[0];
-  workspace.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.claim===id)));
-  const u=new URL(location.href);u.searchParams.set('claim',id);history.replaceState(null,'',u);
-  const mine=++shown,c=await get('/api/claims/'+encodeURIComponent(id));if(mine!==shown)return;
-  const title=c?c.title:workspace.querySelector('[data-claim="'+id+'"]').textContent,summary=c&&c.note?plain(c.note.summary_md):'';
-  pane.innerHTML='<div class="ux-eyebrow">'+esc(id)+'</div><h2>'+esc(title)+'</h2>'+(summary?'<p>'+esc(summary)+'</p><p class="small muted">AI-written summary. Sources are linked in the full debate.</p>':'')+'<p><a class="ux-primary" href="'+esc(link(id))+'">Explore this debate</a></p>';
- }
- workspace.addEventListener('click',e=>{const b=e.target.closest('[data-claim]');if(b){choose(b.dataset.claim);track('selected_debate',{claim:b.dataset.claim})}});
- choose(new URLSearchParams(location.search).get('claim')||ids[0]);
 }
 })();

@@ -351,7 +351,13 @@ design, so a staleness alarm would only be noise. The same holds for
   lists and boxes only for destinations, stance colours only in
   `stance_bar()`/`.stance-badge` (leaning = outlined, unknown = dashed). All
   tokens live at the top of `BASE_CSS` in `site/build.py`; keep new text
-  colours WCAG AA.
+  colours WCAG AA. Tightened 2026-10-19 at the owner's request ("no fold in
+  and outs", fewer font sizes and colours): two text colours (ink and one
+  muted grey), type sizes 12/14/16/22/32 (+48 hero), no `<details>`
+  fold-outs anywhere (a test enforces it), long lists paged with the shared
+  `LIST_JS` pager (`?page=`), list tags as plain text in a kicker line,
+  dates as `fmt_date()` ("16 Oct 2026"), and the five claims shown with
+  `claim_rows()` on both home and `/debate/`.
   The shared search/reading-panel/chart layer (`site/ux.py`, `ux.js`,
   `ux.css`, PR #19; see `site/UX.md`) uses the same tokens: the 48px hero
   heading is the one display size, labels are 12px uppercase Slate, charts
