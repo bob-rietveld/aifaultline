@@ -281,7 +281,7 @@ h2 { font-size: 22px; letter-spacing: -0.01em; margin: 48px 0 16px; }
   .site-nav .items a.item.on { box-shadow: inset 2px 0 0 var(--accent); background: var(--accent-soft); }
   .site-nav .nav-search { margin-left: 0; }
 }
-input[type=search], input[type=email], select {
+input[type=search], input[type=email], input[type=text]:not(.hp), input:not([type]), select {
   font: inherit; font-size: 14px; color: var(--ink-1); background: var(--surface-1);
   border: 1px solid var(--border-control); border-radius: var(--radius);
   height: var(--control-h); padding: 0 12px; }
@@ -1932,81 +1932,84 @@ evidence, which is neither agreement nor neutrality.</p>
 
 NETWORK_CSS = """
 .net-root { position: relative; }
-.net-claim-row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin:14px 0 4px; }
-.net-claim-row .lead { font-size:15px; color:var(--ink-2); }
-.net-claim-row select { font:inherit; font-size:14.5px; font-weight:600; color:var(--ink-1);
-  background:var(--surface-1); border:1px solid var(--border-control); border-radius:var(--radius); height:var(--control-h); padding:0 12px;
-  max-width:100%; min-width:0; }
-.net-claimtext { font-size:14px; color:var(--ink-2); margin:2px 0 10px; }
-.net-claimtext .known { color:var(--ink-3); }
-.net-legend { display:flex; gap:16px; flex-wrap:wrap; font-size:12.5px; color:var(--ink-2);
-  margin:8px 0 10px; align-items:center; }
-.net-legend .it { display:inline-flex; align-items:center; gap:6px; }
-.net-legend .dot { width:11px; height:11px; border-radius:50%; display:inline-block; }
-.net-legend .line { width:20px; height:0; border-top:2.5px solid; display:inline-block; }
-.net-stage { position:relative; background:var(--surface-1); border:1px solid var(--border);
-  border-radius:var(--radius); overflow:hidden; height:min(72vh,620px); }
-.net-stage canvas { display:block; width:100%; height:100%; cursor:grab; touch-action:pan-y; }
-.net-tip { position:absolute; pointer-events:none; background:var(--surface-1);
-  border:1px solid var(--grid); border-radius:var(--radius); padding:7px 10px; font-size:12.5px;
-  max-width:240px;  display:none; z-index:3; }
-.net-tip .n { font-weight:600; }
-.net-tip .m { color:var(--ink-2); }
-.net-card { position:absolute; top:10px; right:10px; width:310px; max-width:calc(100% - 20px);
-  max-height:calc(100% - 20px); overflow:auto; background:var(--surface-1);
-  border:1px solid var(--grid); border-radius:var(--radius); padding:12px 14px;  font-size:13px; z-index:2; display:none; }
-.net-card .x { float:right; cursor:pointer; border:0; background:none; color:var(--ink-3);
-  font-size:16px; padding:0 2px; }
-.net-card h3 { margin:0 0 2px; font-size:15.5px; }
-.net-card .meta { color:var(--ink-2); font-size:12.5px; margin-bottom:8px; }
-.net-card .st { margin:7px 0; padding-top:7px; border-top:1px solid var(--grid); }
-.net-card .st .dot { width:10px; height:10px; border-radius:50%; display:inline-block;
-  margin-right:5px; vertical-align:-1px; }
-.net-card .st .cl { font-weight:600; }
-.net-card .st .ph { color:var(--ink-2); }
-.net-card .st .why { color:var(--ink-2); margin:3px 0 0; font-size:12.5px; }
-.net-card .st .ev { margin:2px 0 0; font-size:12px; }
-.net-card .co a { white-space:nowrap; }
-@media (max-width:720px) {
-  .net-card { position:static; width:auto; max-height:260px; margin-top:8px;
-    box-shadow:none; display:none; }
-  .net-stage { height:min(60vh,480px); }
+.net-root [hidden] { display: none !important; }
+.net-colorby { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; font-size: 14px;
+  color: var(--ink-2); margin: 24px 0 8px; }
+.net-colorby label { display: inline-flex; gap: 8px; align-items: center; cursor: pointer;
+  color: var(--ink-1); min-height: var(--control-h); }
+.net-colorby input { accent-color: var(--accent); width: 18px; height: 18px; margin: 0; }
+.net-claim-row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin: 8px 0 4px; }
+.net-claim-row .lead { font-size: 16px; color: var(--ink-1); }
+.net-claim-row select { max-width: 100%; min-width: 0; }
+.net-claimtext { font-size: 14px; color: var(--ink-2); margin: 8px 0 16px; max-width: var(--measure); }
+.net-claimtext .known { color: var(--ink-3); }
+.net-stories { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
+  gap: 16px; margin: 16px 0 24px; }
+.net-story { display: flex; flex-direction: column; gap: 8px; text-align: left; font: inherit;
+  cursor: pointer; background: var(--surface-1); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 16px; color: var(--ink-1); }
+.net-story:hover { border-color: var(--accent); }
+.net-story:hover .t { color: var(--accent); }
+.net-story .t { font-weight: 600; font-size: 16px; line-height: 1.15; }
+.net-story .d { font-size: 14px; color: var(--ink-2); }
+.net-legend { display: flex; column-gap: 16px; row-gap: 4px; flex-wrap: wrap; font-size: 14px;
+  line-height: 1.5; color: var(--ink-2); margin: 8px 0 16px; align-items: center; }
+.net-legend .it { display: inline-flex; align-items: center; gap: 6px; }
+.net-legend .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.net-legend .line { width: 20px; height: 0; border-top: 2px solid; display: inline-block; }
+.net-stage { position: relative; background: var(--surface-1); border: 1px solid var(--border);
+  border-radius: var(--radius); overflow: hidden; height: min(72vh, 620px); }
+.net-stage canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: pan-y; }
+.net-tip { position: absolute; pointer-events: none; background: var(--surface-1);
+  border: 1px solid var(--border-control); border-radius: var(--radius); padding: 8px 12px;
+  font-size: 14px; max-width: 260px; display: none; z-index: 3; }
+.net-tip .n { font-weight: 600; }
+.net-tip .m { color: var(--ink-2); }
+.net-card { position: absolute; top: 12px; right: 12px; width: 320px; max-width: calc(100% - 24px);
+  max-height: calc(100% - 24px); overflow: auto; background: var(--surface-1);
+  border: 1px solid var(--border-control); border-radius: var(--radius); padding: 16px;
+  font-size: 14px; z-index: 2; display: none; }
+.net-card .x { float: right; cursor: pointer; border: 0; background: none; color: var(--ink-2);
+  font-size: 18px; line-height: 1; padding: 0 2px; }
+.net-card h3 { margin: 0 0 4px; font-size: 16px; }
+.net-card .meta { color: var(--ink-2); font-size: 14px; margin-bottom: 8px; }
+.net-card .st { margin: 8px 0; padding-top: 8px; border-top: 1px solid var(--grid); }
+.net-card .st .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block;
+  margin-right: 6px; vertical-align: -1px; box-sizing: border-box; }
+.net-card .st .cl { font-weight: 600; }
+.net-card .st .ph { color: var(--ink-2); }
+.net-card .st .why { color: var(--ink-2); margin: 4px 0 0; }
+.net-card .st .ev { margin: 4px 0 0; font-size: 12px; }
+.net-card .co a { white-space: nowrap; }
+@media (max-width: 720px) {
+  .net-card { position: static; width: auto; max-height: 280px; margin-top: 8px; display: none; }
+  .net-stage { height: min(60vh, 480px); }
 }
-.net-stories { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr));
-  gap:10px; margin:12px 0; }
-.net-story { text-align:left; font:inherit; cursor:pointer; background:var(--surface-1);
-  border:1px solid var(--border); border-radius:var(--radius); padding:11px 13px; color:var(--ink-1); }
-.net-story:hover { border-color:var(--accent); }
-.net-story .t { font-weight:600; font-size:13.5px; margin-bottom:3px; }
-.net-story .d { font-size:12.5px; color:var(--ink-2); }
-.net-note { font-size:12.5px; color:var(--ink-3); margin:10px 0 0; }
-.net-root [hidden] { display:none !important; }
-.net-root { --cl1:#2a78d6; --cl2:#eb6834; --cl3:#1baf7a; --cl4:#eda100;
-  --cl5:#e87ba4; --cl6:#008300; --cl7:#6250d6; --cl8:#e34948; }
+.net-note { font-size: 14px; color: var(--ink-2); margin: 12px 0 0; }
+/* Cluster colours: categorical only, never stance. */
+.net-root { --cl1:#533afd; --cl2:#e5662b; --cl3:#00a67e; --cl4:#c97f00;
+  --cl5:#d4508f; --cl6:#2f7d32; --cl7:#0aa0c2; --cl8:#7a5af8; }
 @media (prefers-color-scheme: dark) {
-  :root:where(:not([data-theme="light"])) .net-root { --cl1:#3987e5; --cl2:#d95926;
-    --cl3:#199e70; --cl4:#c98500; --cl5:#d55181; --cl6:#008300; --cl7:#9085e9; --cl8:#e66767; }
+  :root:where(:not([data-theme="light"])) .net-root { --cl1:#9a8cff; --cl2:#ff8f5c;
+    --cl3:#3fd1a8; --cl4:#ffb35c; --cl5:#f08cbd; --cl6:#7cc97f; --cl7:#5fd0ea; --cl8:#c2b0ff; }
 }
-:root[data-theme="dark"] .net-root { --cl1:#3987e5; --cl2:#d95926; --cl3:#199e70;
-  --cl4:#c98500; --cl5:#d55181; --cl6:#008300; --cl7:#9085e9; --cl8:#e66767; }
-.net-colorby { display:flex; gap:14px; align-items:center; flex-wrap:wrap; font-size:14px;
-  color:var(--ink-2); margin:14px 0 4px; }
-.net-colorby label { display:inline-flex; gap:5px; align-items:center; cursor:pointer; }
-.net-chip { font:inherit; font-size:12.5px; cursor:pointer; color:var(--ink-2);
-  background:var(--surface-1); border:1px solid var(--grid); border-radius:99px;
-  padding:2px 9px 2px 6px; display:inline-flex; gap:5px; align-items:center; }
-.net-chip.on { border-color:var(--ink-1); color:var(--ink-1); }
-.net-path { font-size:13.5px; margin:6px 0 0; padding-left:20px; }
-.net-path li { margin:3px 0; }
-.net-pathform { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin:8px 0; }
-.net-pathform input { font:inherit; font-size:14px; color:var(--ink-1); background:var(--surface-1);
-  border:1px solid var(--border-control); border-radius:var(--radius); height:var(--control-h); padding:0 12px; flex:1 1 200px; min-width:0; }
-.net-pathform .btn { margin:0; }
-.net-cols { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:18px; }
-.net-rank { font-size:13.5px; padding-left:22px; margin:6px 0; }
-.net-rank li { margin:3px 0; }
-.net-clusters td .dot { width:10px; height:10px; border-radius:50%; display:inline-block;
-  vertical-align:-1px; }
+:root[data-theme="dark"] .net-root { --cl1:#9a8cff; --cl2:#ff8f5c; --cl3:#3fd1a8;
+  --cl4:#ffb35c; --cl5:#f08cbd; --cl6:#7cc97f; --cl7:#5fd0ea; --cl8:#c2b0ff; }
+.net-chip { font: inherit; font-size: 14px; cursor: pointer; color: var(--ink-2);
+  background: transparent; border: 1px solid var(--border); border-radius: var(--pill);
+  height: 28px; padding: 0 10px 0 8px; display: inline-flex; gap: 6px; align-items: center; }
+.net-chip:hover { border-color: var(--accent); }
+.net-chip.on { border-color: var(--accent); color: var(--accent); }
+.net-path { font-size: 14px; margin: 8px 0 0; padding-left: 20px; }
+.net-path li { margin: 4px 0; }
+.net-pathform { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 16px 0; }
+.net-pathform input { flex: 1 1 200px; min-width: 0; }
+.net-pathform .btn { margin: 0; }
+.net-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 32px; }
+.net-rank { font-size: 14px; padding-left: 24px; margin: 8px 0; }
+.net-rank li { margin: 4px 0; }
+.net-clusters td .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block;
+  vertical-align: -1px; }
 """
 
 
@@ -2109,6 +2112,7 @@ function readColors() {
   colors = {
     agree: cs.getPropertyValue('--agree').trim(),
     disagree: cs.getPropertyValue('--disagree').trim(),
+    mixed: cs.getPropertyValue('--mixed').trim(),
     unknown: cs.getPropertyValue('--unknown').trim(),
     ink1: cs.getPropertyValue('--ink-1').trim(),
     ink3: cs.getPropertyValue('--ink-3').trim(),
@@ -2153,7 +2157,12 @@ function nodeFill(n) {
   var s = side(n);
   if (s === 1) return colors.agree;
   if (s === -1) return colors.disagree;
+  if (s === 0) return colors.mixed;
   return colors.unknown;
+}
+function leaning(n) {
+  var s = n.stances[claim];
+  return !!s && (s.stance === 'lean_agree' || s.stance === 'lean_disagree');
 }
 function render() {
   var r = stage.getBoundingClientRect();
@@ -2184,12 +2193,14 @@ function render() {
     var p = toScreen(n), rad = radius(n) * view.k, s = side(n);
     ctx.globalAlpha = selected ? (n !== selected && !neigh[n.id] ? 0.18 : 1)
                                : (matchSet && !matchSet[n.id] ? 0.15 : 1);
-    if (s === 0 && colorBy === 'stance') {   // mixed: half agree / half disagree
-      ctx.fillStyle = colors.agree;
-      ctx.beginPath(); ctx.arc(p.x, p.y, rad, Math.PI / 2, 3 * Math.PI / 2); ctx.fill();
-      ctx.fillStyle = colors.disagree;
-      ctx.beginPath(); ctx.arc(p.x, p.y, rad, -Math.PI / 2, Math.PI / 2); ctx.fill();
+    if (colorBy === 'stance' && leaning(n)) {   // leaning: outlined, like the badges
+      ctx.fillStyle = colors.surface;
+      ctx.beginPath(); ctx.arc(p.x, p.y, rad, 0, 6.2832); ctx.fill();
+      ctx.strokeStyle = nodeFill(n); ctx.lineWidth = Math.max(1.2, 1.8 * view.k);
+      ctx.beginPath(); ctx.arc(p.x, p.y, Math.max(1, rad - ctx.lineWidth / 2), 0, 6.2832);
+      ctx.stroke();
     } else {
+      if (colorBy === 'stance' && s === null) ctx.globalAlpha *= 0.55;   // no position: recede
       ctx.fillStyle = nodeFill(n);
       ctx.beginPath(); ctx.arc(p.x, p.y, rad, 0, 6.2832); ctx.fill();
     }
@@ -2204,7 +2215,7 @@ function render() {
     }
   });
   // labels: hubs, hover, selection + its neighbours
-  ctx.font = '11px system-ui, sans-serif';
+  ctx.font = '12px system-ui, sans-serif';
   ctx.textBaseline = 'middle'; ctx.globalAlpha = 1;
   vis.forEach(function (n) {
     var show = n === hovered || n === selected || (neigh && neigh[n.id]) ||
@@ -2343,11 +2354,11 @@ function select(n) {
   var stHtml = Object.keys(CLAIMS).map(function (c) {
     var s = n.stances[c];
     if (!s) return '';
-    var dotColor = s.stance === 'mixed'
-      ? 'background:linear-gradient(90deg,var(--agree) 50%,var(--disagree) 50%)'
-      : 'background:' + (s.stance === 'unknown' ? 'var(--unknown)'
-        : (s.stance === 'agree' || s.stance === 'lean_agree')
-          ? 'var(--agree)' : 'var(--disagree)');
+    var col = s.stance === 'mixed' ? 'var(--mixed)'
+      : (s.stance === 'agree' || s.stance === 'lean_agree') ? 'var(--agree)' : 'var(--disagree)';
+    var dotColor = s.stance === 'unknown' ? 'border:1px dashed var(--unknown)'
+      : s.stance.indexOf('lean_') === 0 ? 'border:2px solid ' + col
+      : 'background:' + col;
     var ev = (s.evidence || []).map(evidenceHtml).filter(Boolean).join(' · ');
     return '<div class="st"><span class="dot" style="' + dotColor + '"></span>' +
       '<span class="cl">' + esc(SHORT[c]) + ':</span> <span class="ph">' +
@@ -2417,20 +2428,20 @@ function stories() {
   });
   var out = [];
   if (disB) out.push({
-    t: '⚡ Collaborators who disagree',
+    t: 'Collaborators who disagree',
     d: disB.na.name + ' and ' + disB.nb.name + ' wrote ' + disB.w +
        ' paper' + (disB.w > 1 ? 's' : '') +
        ' together — but land on opposite sides of “' + SHORT[claim] + '”.',
     n: disB.na
   });
   if (agrB) out.push({
-    t: '🤝 Allies in print and in view',
+    t: 'Allies in print and in view',
     d: agrB.na.name + ' and ' + agrB.nb.name + ' collaborate (' + agrB.w +
        ' papers) and agree on “' + SHORT[claim] + '”.',
     n: agrB.na
   });
   if (hub) out.push({
-    t: '🔗 The connector',
+    t: 'The connector',
     d: hub.name + ' links ' + (degree[hub.id] || 0) +
        ' researchers on this map — click to see the web.',
     n: hub
@@ -3020,9 +3031,11 @@ position on a question, or by cluster: groups that write mostly with each other.
 
 <div class="net-legend" id="legend-stance">
   <span class="it"><span class="dot" style="background:var(--agree)"></span> agrees</span>
-  <span class="it"><span class="dot" style="background:linear-gradient(90deg,var(--agree) 50%,var(--disagree) 50%)"></span> it's complicated</span>
+  <span class="it"><span class="dot" style="border:2px solid var(--agree)"></span> leans agree</span>
+  <span class="it"><span class="dot" style="background:var(--mixed)"></span> it's complicated</span>
+  <span class="it"><span class="dot" style="border:2px solid var(--disagree)"></span> leans disagree</span>
   <span class="it"><span class="dot" style="background:var(--disagree)"></span> disagrees</span>
-  <span class="it"><span class="dot" style="background:var(--unknown)"></span> no documented position</span>
+  <span class="it"><span class="dot" style="background:var(--unknown);opacity:.55"></span> no documented position</span>
   <span class="it"><span class="line" style="border-color:var(--agree)"></span> they agree with each other</span>
   <span class="it"><span class="line" style="border-color:var(--disagree)"></span> they disagree</span>
   <span class="it">thicker line = more papers together</span>
@@ -3056,7 +3069,7 @@ with a paper for each step. The map's own "Erdős number" counts steps from
   <input id="pfrom" list="names" value="{cname}" aria-label="From researcher">
   <span class="muted">to</span>
   <input id="pto" list="names" placeholder="Pick a researcher…" aria-label="To researcher">
-  <button class="btn" id="pgo">Find the chain</button>
+  <button class="btn primary" id="pgo">Find the chain</button>
   <button class="btn" id="pclear">Clear</button>
 </div>
 <datalist id="names">{names_dl}</datalist>
