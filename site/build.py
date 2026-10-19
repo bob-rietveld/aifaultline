@@ -39,7 +39,19 @@ OUT = ROOT / "_site"
 # The Convex backend (convex/) serves search, the agent API, the MCP server and
 # the newsletter. Its HTTP actions URL (https://<deployment>.convex.site) is set
 # at build time; without it the site builds exactly as before, minus those features.
-BACKEND_URL = os.environ.get("CONVEX_SITE_URL", "").strip().rstrip("/")
+
+
+def _url_env(name, default=""):
+    """An absolute URL from the environment: scheme added when missing, no trailing slash."""
+    url = os.environ.get(name, "").strip().rstrip("/") or default
+    if url and not re.match(r"https?://", url):
+        url = "https://" + url
+    return url
+
+
+# HTTP actions are served from .convex.site only; the .convex.cloud client URL
+# (the one the Convex dashboard shows first) returns 404 for every route
+BACKEND_URL = re.sub(r"\.convex\.cloud$", ".convex.site", _url_env("CONVEX_SITE_URL"))
 
 # the publish gates (search → evaluate → publish) live with their pipelines;
 # the site only shows what passes them and never displays the assessments
@@ -3023,7 +3035,7 @@ def build_llms():
     """/llms.txt: a plain-text map of the site and its agent interfaces."""
     if not BACKEND_URL:
         return
-    site = os.environ.get("SITE_URL", "https://bob-rietveld.github.io/wemustactnow").rstrip("/")
+    site = _url_env("SITE_URL", "https://bob-rietveld.github.io/wemustactnow")
     (OUT / "llms.txt").write_text(f"""# AI & the Economy: a field guide
 
 > A neutral, evidence-cited learning resource about the debate on AI's economic impact,
