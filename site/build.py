@@ -183,226 +183,281 @@ FAVICON = (
     "viewBox='0 0 100 100'><text y='.9em' font-size='90'>✊</text></svg>"
 )
 
-# Same token set as report/index.html so the whole site reads as one system.
 BASE_CSS = """
+/* Design system rev. 3 ("We Must Act Now design system", Claude Design,
+   2026-10-19): Stripe palette and surfaces (white canvas, Midnight Ink, Frost
+   hairlines, one Indigo accent for what can be acted on) with Dieter Rams
+   rules: no shadows, gradients or motion; lists are ruled rows, boxes only for
+   destinations; stance colours only in stance bars and badges, always with a
+   word. Every text colour passes WCAG AA. */
 :root {
   color-scheme: light;
-  --surface-1:#fcfcfb; --page:#f9f9f7;
-  --ink-1:#0b0b0b; --ink-2:#52514e; --ink-3:#898781;
-  --grid:#e1e0d9; --border:rgba(11,11,11,0.10);
-  --accent:#2a78d6; --accent-soft:rgba(42,120,214,0.16);
+  --page:#ffffff; --surface-1:#ffffff; --band:#f8fafd;
+  --ink-1:#061b31; --ink-2:#50617a; --ink-3:#64748d;
+  --grid:#e5edf5; --border:#e5edf5; --border-control:#8792a2; --border-ghost:#b9b9f9;
+  --accent:#533afd; --accent-hover:#4330e0; --accent-soft:#e8e9ff; --on-accent:#ffffff;
+  --agree:#0570de; --mixed:#c97f00; --disagree:#df1b41; --unknown:#64748d;
+  --on-stance:#ffffff; --on-mixed:#061b31;
+  --radius:4px; --pill:99px; --control-h:40px; --measure:68ch;
 }
 @media (prefers-color-scheme: dark) {
   :root:where(:not([data-theme="light"])) {
     color-scheme: dark;
-    --surface-1:#1a1a19; --page:#0d0d0d;
-    --ink-1:#ffffff; --ink-2:#c3c2b7; --ink-3:#898781;
-    --grid:#2c2c2a; --border:rgba(255,255,255,0.10);
-    --accent:#3987e5; --accent-soft:rgba(57,135,229,0.22);
+    --page:#061b31; --surface-1:#0b2440; --band:#0b2440;
+    --ink-1:#ffffff; --ink-2:#c4d0dc; --ink-3:#a3b3c4;
+    --grid:#1d3a5c; --border:#1d3a5c; --border-control:#6b7c93; --border-ghost:#4b4fa8;
+    --accent:#9a8cff; --accent-hover:#b3a8ff; --accent-soft:rgba(154,140,255,0.18); --on-accent:#061b31;
+    --agree:#7ab8ff; --mixed:#ffb35c; --disagree:#ff8a9a; --unknown:#a3b3c4;
+    --on-stance:#061b31; --on-mixed:#061b31;
   }
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --surface-1:#1a1a19; --page:#0d0d0d;
-  --ink-1:#ffffff; --ink-2:#c3c2b7; --ink-3:#898781;
-  --grid:#2c2c2a; --border:rgba(255,255,255,0.10);
-  --accent:#3987e5; --accent-soft:rgba(57,135,229,0.22);
+  --page:#061b31; --surface-1:#0b2440; --band:#0b2440;
+  --ink-1:#ffffff; --ink-2:#c4d0dc; --ink-3:#a3b3c4;
+  --grid:#1d3a5c; --border:#1d3a5c; --border-control:#6b7c93; --border-ghost:#4b4fa8;
+  --accent:#9a8cff; --accent-hover:#b3a8ff; --accent-soft:rgba(154,140,255,0.18); --on-accent:#061b31;
+  --agree:#7ab8ff; --mixed:#ffb35c; --disagree:#ff8a9a; --unknown:#a3b3c4;
+  --on-stance:#061b31; --on-mixed:#061b31;
 }
 * { box-sizing: border-box; }
 body {
   margin: 0; background: var(--page); color: var(--ink-1);
   font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-  font-size: 15px; line-height: 1.55;
+  font-size: 16px; line-height: 1.6; font-feature-settings: "tnum" on;
+  -webkit-font-smoothing: antialiased;
 }
-.wrap { max-width: 960px; margin: 0 auto; padding: 0 16px; }
-a { color: var(--accent); text-decoration: none; }
-a:hover { text-decoration: underline; }
+.wrap { max-width: 960px; margin: 0 auto; padding: 0 20px; }
+a { color: var(--accent); text-decoration: underline; text-decoration-thickness: 1px;
+  text-underline-offset: 3px; text-decoration-color: var(--border-ghost); }
+a:hover { text-decoration-color: currentColor; }
 a, code { overflow-wrap: anywhere; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+summary { cursor: pointer; }
+p { text-wrap: pretty; }
 .md, .paper, .card .d, table.db td { overflow-wrap: break-word; }
-h1 { font-size: 24px; margin: 28px 0 6px; }
-h2 { font-size: 18px; margin: 32px 0 10px; }
-.sub { color: var(--ink-2); margin: 0 0 20px; font-size: 14px; }
+h1, h2 { line-height: 1.15; font-weight: 300; text-wrap: balance; }
+h3 { line-height: 1.15; font-weight: 600; }
+h1 { font-size: 32px; letter-spacing: -0.02em; margin: 48px 0 12px; max-width: 24em; }
+h2 { font-size: 22px; letter-spacing: -0.01em; margin: 48px 0 16px; }
+.back { font-size: 14px; margin: 48px 0 -36px; }
+.sub { color: var(--ink-2); margin: 0 0 32px; font-size: 16px; max-width: var(--measure); }
+.md p, .md li { max-width: var(--measure); }
 .muted { color: var(--ink-3); }
-.small { font-size: 13px; }
+.small { font-size: 14px; }
 
-.site-nav { border-bottom: 1px solid var(--border); background: var(--surface-1); }
-.site-nav .row { max-width: 960px; margin: 0 auto; padding: 10px 16px;
-  display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.site-nav .brand { font-weight: 650; color: var(--ink-1); font-size: 15px; }
-.site-nav a.item { color: var(--ink-2); font-size: 14px; padding: 2px 0; }
-.site-nav a.item:hover { color: var(--ink-1); text-decoration: none; }
-.site-nav a.item.on { color: var(--ink-1); font-weight: 600;
-  box-shadow: inset 0 -2px 0 var(--accent); }
-.site-nav .theme-btn { margin-left: auto; cursor: pointer; border: 1px solid var(--border);
-  background: transparent; color: var(--ink-2); border-radius: 6px;
-  padding: 3px 9px; font-size: 13px; font-family: inherit; }
-.site-nav .theme-btn:hover { color: var(--ink-1); }
-.site-nav .nav-toggle { display: none; cursor: pointer; border: 1px solid var(--border);
-  background: transparent; color: var(--ink-2); border-radius: 6px;
-  padding: 3px 9px; font-size: 13px; font-family: inherit; }
-.site-nav .nav-toggle:hover { color: var(--ink-1); }
+.site-nav { border-bottom: 1px solid var(--grid); background: var(--page);
+  position: sticky; top: 0; z-index: 10; }
+.site-nav .row { max-width: 960px; margin: 0 auto; padding: 0 20px; min-height: 72px;
+  display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
+.site-nav .brand { font-weight: 600; color: var(--ink-1); font-size: 16px;
+  text-decoration: none; white-space: nowrap; }
 .site-nav .items { display: contents; }
+.site-nav a.item { display: flex; align-items: center; align-self: stretch;
+  color: var(--ink-1); font-size: 14px; text-decoration: none; white-space: nowrap; }
+.site-nav a.item:hover { color: var(--accent); }
+.site-nav a.item.on { color: var(--accent); box-shadow: inset 0 -2px 0 var(--accent); }
+.site-nav .theme-btn, .site-nav .nav-toggle { font: inherit; font-size: 14px; cursor: pointer;
+  border: 1px solid var(--border-ghost); background: transparent; color: var(--accent);
+  border-radius: var(--radius); height: 36px; padding: 0 12px; white-space: nowrap; }
+.site-nav .theme-btn:hover, .site-nav .nav-toggle:hover { border-color: var(--accent); }
+.site-nav .nav-search { margin-left: auto; }
+.site-nav .nav-toggle { display: none; }
+.theme-btn .to-light { display: none; }
+:root[data-theme="dark"] .theme-btn .to-dark { display: none; }
+:root[data-theme="dark"] .theme-btn .to-light { display: inline; }
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) .theme-btn .to-dark { display: none; }
+  :root:where(:not([data-theme="light"])) .theme-btn .to-light { display: inline; }
+}
 @media (max-width: 980px) {
+  .site-nav .row { gap: 12px; padding: 12px 20px; min-height: 64px; }
   .site-nav .nav-toggle { display: inline-block; margin-left: auto; }
-  .site-nav .theme-btn { margin-left: 0; }
   .site-nav .items { display: none; order: 10; flex: 1 0 100%;
-    flex-direction: column; gap: 2px; margin-top: 8px; padding: 6px 0 4px;
-    border-top: 1px solid var(--border); }
+    flex-direction: column; gap: 2px; margin-top: 4px; padding: 8px 0 4px;
+    border-top: 1px solid var(--grid); }
   .site-nav.open .items { display: flex; }
-  .site-nav .items a.item { padding: 9px 8px; font-size: 15px; border-radius: 6px; }
-  .site-nav .items a.item.on { box-shadow: none; background: var(--accent-soft);
-    border-left: 3px solid var(--accent); }
+  .site-nav .items a.item { padding: 10px 8px; font-size: 16px; border-radius: var(--radius); }
+  .site-nav .items a.item.on { box-shadow: inset 2px 0 0 var(--accent); background: var(--accent-soft); }
+  .site-nav .nav-search { margin-left: 0; }
 }
-@media (max-width: 480px) {
-  .site-nav .bt { display: none; }
-}
-.nav-search input, .signup input[type=email], .search-page input[type=search] {
-  font: inherit; font-size: 14px; color: var(--ink-1); background: var(--page);
-  border: 1px solid var(--border); border-radius: 6px; padding: 4px 10px; }
-.nav-search input { width: 15em; }
-.nav-search input:focus, .signup input:focus, .search-page input:focus {
-  outline: 2px solid var(--accent-soft); border-color: var(--accent); }
+input[type=search], input[type=email], select {
+  font: inherit; font-size: 14px; color: var(--ink-1); background: var(--surface-1);
+  border: 1px solid var(--border-control); border-radius: var(--radius);
+  height: var(--control-h); padding: 0 12px; }
+select { padding: 0 8px; }
+input[type=checkbox] { accent-color: var(--accent); width: 18px; height: 18px; margin: 0; }
+.nav-search input { width: 15em; height: 36px; }
+input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 0;
+  border-color: var(--accent); }
 @media (max-width: 980px) {
   .nav-search { padding: 6px 8px; }
-  .nav-search input { width: 100%; font-size: 15px; padding: 8px 10px; }
+  .nav-search input { width: 100%; font-size: 16px; height: var(--control-h); }
 }
-.signup { margin: 36px 0 8px; padding: 16px 18px; background: var(--surface-1);
-  border: 1px solid var(--border); border-radius: 8px; }
-.signup h2 { margin-top: 0; }
+.signup { margin: 64px 0 0; padding: 24px; background: var(--band);
+  border: 1px solid var(--border); border-radius: var(--radius); }
+.signup h2 { margin: 0 0 8px; }
+.signup p { color: var(--ink-2); margin: 0 0 16px; max-width: var(--measure); }
 .signup form { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-.signup input[type=email] { flex: 1 1 16em; max-width: 24em; padding: 7px 10px; }
-.signup button, .search-page button { font: inherit; font-size: 14px; cursor: pointer;
-  border: 1px solid var(--accent); background: var(--accent); color: #fff;
-  border-radius: 6px; padding: 7px 14px; }
-.signup button:disabled { opacity: .6; cursor: default; }
-.signup .msg { color: var(--ink-2); flex-basis: 100%; }
+.signup input[type=email] { flex: 1 1 16em; max-width: 24em; }
+.signup button, .search-page button, .btn.primary { font: inherit; font-size: 14px; font-weight: 400;
+  cursor: pointer; border: 1px solid transparent; background: var(--accent);
+  color: var(--on-accent); border-radius: var(--radius); height: var(--control-h);
+  padding: 0 16px; white-space: nowrap; }
+.signup button:hover, .search-page button:hover, .btn.primary:hover { background: var(--accent-hover); }
+.signup button:disabled, .btn:disabled { opacity: .5; cursor: not-allowed; }
+.signup .msg { color: var(--ink-2); flex-basis: 100%; font-size: 14px; }
 .signup .hp { position: absolute; left: -9999px; width: 1px; height: 1px; }
-.search-page form { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0 18px; }
+.search-page form { display: flex; gap: 8px; flex-wrap: wrap; margin: 24px 0 16px; }
 .search-page form .filters { flex-basis: 100%; margin: 4px 0 0; }
-.search-page input[type=search] { flex: 1; font-size: 16px; padding: 8px 12px; }
-.search-page .filters { display: flex; gap: 14px; flex-wrap: wrap; }
-.search-page .filters label { font-size: 13px; color: var(--ink-2); cursor: pointer; }
-.search-page ol { list-style: none; padding: 0; margin: 0; }
-.search-page li { padding: 10px 0; border-bottom: 1px solid var(--border); }
+.search-page input[type=search] { flex: 1; font-size: 16px; height: 48px; }
+.search-page .filters { display: flex; gap: 16px; flex-wrap: wrap; }
+.search-page .filters label { font-size: 14px; color: var(--ink-1); cursor: pointer;
+  display: inline-flex; align-items: center; gap: 8px; }
+.search-page ol { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--grid); }
+.search-page li { padding: 16px 0; border-bottom: 1px solid var(--grid); }
 .search-page .kind { font-size: 12px; color: var(--ink-3); text-transform: uppercase;
-  letter-spacing: .04em; margin-right: 6px; }
-.search-page .snip { color: var(--ink-2); font-size: 14px; margin-top: 2px; }
+  letter-spacing: .05em; margin-right: 6px; }
+.search-page .snip { color: var(--ink-2); font-size: 14px; margin-top: 4px; max-width: var(--measure); }
 
-.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: 10px; margin: 18px 0; }
-.tile { background: var(--surface-1); border: 1px solid var(--border);
-  border-radius: 10px; padding: 14px 16px; }
-.tile .label { font-size: 12px; color: var(--ink-3); text-transform: uppercase;
-  letter-spacing: 0.04em; margin-bottom: 4px; }
-.tile .value { font-size: 30px; font-weight: 650; line-height: 1.1;
+/* Tile: a big number on a plain rule, no box. */
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 24px; margin: 24px 0; }
+.tile { border-top: 1px solid var(--grid); padding: 12px 0 0; }
+.tile .value { font-size: 48px; font-weight: 300; letter-spacing: -0.025em; line-height: 1.03;
   font-variant-numeric: tabular-nums; }
-.tile .ctx { font-size: 12.5px; color: var(--ink-2); margin-top: 4px; }
+.tile .label { font-size: 14px; color: var(--ink-2); margin-top: 8px; }
+.tile .ctx { font-size: 14px; color: var(--ink-3); }
 
 .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-  gap: 0 32px; }
-ul.latest { list-style: none; padding: 0; margin: 0; }
-ul.latest li { padding: 8px 0; border-bottom: 1px solid var(--border); }
-.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 12px; margin: 16px 0; }
-.card { display: block; background: var(--surface-1); border: 1px solid var(--border);
-  border-radius: 10px; padding: 16px; color: inherit; }
-.card:hover { border-color: var(--accent); text-decoration: none; }
-.card .t { font-weight: 650; margin-bottom: 4px; color: var(--ink-1); }
-.card .d { font-size: 13.5px; color: var(--ink-2); }
+  gap: 0 48px; }
+ul.latest { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--grid); }
+ul.latest li { padding: 12px 0; border-bottom: 1px solid var(--grid); line-height: 1.15; }
+ul.latest li > a { color: var(--ink-1); text-decoration-color: var(--grid); }
+ul.latest li > a:hover { color: var(--accent); text-decoration-color: currentColor; }
+ul.latest .small { display: inline-block; margin-top: 4px; }
+
+/* Card: boxes are kept for destinations only. */
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
+  gap: 16px; margin: 16px 0; }
+.card { display: flex; flex-direction: column; gap: 8px; background: var(--surface-1);
+  border: 1px solid var(--border); border-radius: var(--radius); padding: 24px;
+  color: inherit; text-decoration: none; }
+.card:hover { border-color: var(--accent); }
+.card .t { font-weight: 600; font-size: 16px; line-height: 1.15; color: var(--ink-1);
+  text-wrap: balance; }
+.card:hover .t { color: var(--accent); }
+.card .d { font-size: 14px; color: var(--ink-2); text-wrap: pretty; }
+.card .foot { margin-top: auto; padding-top: 8px; display: grid; gap: 8px; }
+.card .foot .meta { font-size: 14px; color: var(--ink-3); }
 
 .controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center;
-  margin: 16px 0 12px; }
-.controls input[type=search], .controls select {
-  font: inherit; font-size: 14px; color: var(--ink-1);
-  background: var(--surface-1); border: 1px solid var(--grid);
-  border-radius: 8px; padding: 6px 10px; }
+  margin: 24px 0 16px; }
 .controls input[type=search] { flex: 1 1 220px; min-width: 180px; }
-.controls label.chk { font-size: 13.5px; color: var(--ink-2); display: inline-flex;
-  align-items: center; gap: 5px; }
-.count-line { font-size: 13px; color: var(--ink-3); margin: 0 0 10px; }
+.controls label.chk { font-size: 14px; color: var(--ink-1); display: inline-flex;
+  align-items: center; gap: 8px; min-height: var(--control-h); cursor: pointer; }
+.count-line { font-size: 14px; color: var(--ink-2); margin: 0 0 12px; }
 
-table.db { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+table.db { width: 100%; border-collapse: collapse; font-size: 14px; }
 table.db th { text-align: left; font-size: 12px; color: var(--ink-3);
-  text-transform: uppercase; letter-spacing: 0.03em; font-weight: 600;
-  padding: 6px 10px 6px 0; border-bottom: 1px solid var(--grid); white-space: nowrap; }
-table.db td { padding: 6px 10px 6px 0; border-bottom: 1px solid var(--grid);
+  text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600;
+  padding: 8px 16px 8px 0; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+table.db td { padding: 12px 16px 12px 0; border-bottom: 1px solid var(--grid);
   vertical-align: top; }
 table.db td.nowrap { white-space: nowrap; }
 .table-scroll { overflow-x: auto; }
 
-.badge { display: inline-block; font-size: 11.5px; padding: 1px 7px;
-  border-radius: 99px; background: var(--accent-soft); color: var(--ink-1);
-  white-space: nowrap; }
-.badge.gray { background: transparent; border: 1px solid var(--grid); color: var(--ink-2); }
+.badge { display: inline-flex; align-items: center; font-size: 12px; line-height: 20px;
+  padding: 0 8px; border: 1px solid transparent; border-radius: var(--pill);
+  background: var(--accent-soft); color: var(--ink-1); white-space: nowrap; }
+.badge.gray { background: transparent; border-color: var(--border); color: var(--ink-2); }
 
-.btn { font: inherit; font-size: 13.5px; cursor: pointer; color: var(--ink-1);
-  background: var(--surface-1); border: 1px solid var(--grid); border-radius: 8px;
-  padding: 7px 14px; margin: 14px 0; }
+.btn { font: inherit; font-size: 14px; font-weight: 400; cursor: pointer; color: var(--accent);
+  background: transparent; border: 1px solid var(--border-ghost); border-radius: var(--radius);
+  height: var(--control-h); padding: 0 16px; margin: 16px 0; white-space: nowrap; }
 .btn:hover { border-color: var(--accent); }
 
-.paper { background: var(--surface-1); border: 1px solid var(--border);
-  border-radius: 10px; padding: 13px 16px; margin: 0 0 10px; }
-.paper .t { font-weight: 600; font-size: 15px; }
-.paper .meta { font-size: 13px; color: var(--ink-2); margin: 3px 0 6px; }
-.paper details { font-size: 13.5px; color: var(--ink-2); }
-.paper details summary { cursor: pointer; color: var(--ink-3); font-size: 12.5px; }
-.paper details p { margin: 6px 0 0; }
+/* Lists of papers, news and people are ruled rows. */
+.paper { padding: 16px 0; border-bottom: 1px solid var(--grid); margin: 0; }
+.paper:first-child { border-top: 1px solid var(--grid); }
+.paper .t { font-weight: 600; font-size: 16px; line-height: 1.15; max-width: var(--measure); }
+.paper .t a { color: var(--ink-1); text-decoration-color: var(--grid); }
+.paper .t a:hover { color: var(--accent); text-decoration-color: currentColor; }
+.paper .meta { font-size: 14px; color: var(--ink-2); margin: 4px 0 0; max-width: var(--measure); }
+.paper .tags { display: flex; gap: 8px; flex-wrap: wrap; align-items: center;
+  margin-top: 8px; font-size: 14px; }
+.paper details { font-size: 14px; color: var(--ink-2); margin-top: 8px; max-width: var(--measure); }
+.paper details summary { color: var(--ink-2); }
+.paper details p { margin: 8px 0 0; }
 
-.md blockquote { margin: 8px 0 16px; padding: 2px 14px; border-left: 3px solid var(--grid);
-  color: var(--ink-2); font-size: 14px; }
-.md h1 { font-size: 22px; }
-.md h2 { border-bottom: 1px solid var(--grid); padding-bottom: 4px; }
-.md h4 { margin: 20px 0 2px; font-size: 15px; }
-.md p { margin: 6px 0; }
-.md hr { border: 0; border-top: 1px solid var(--grid); margin: 20px 0; }
+.md blockquote { margin: 16px 0; padding: 0 0 0 16px; border-left: 2px solid var(--accent);
+  color: var(--ink-1); font-size: 16px; max-width: var(--measure); }
+.md h1 { font-size: 26px; }
+.md h2 { border-bottom: 1px solid var(--grid); padding-bottom: 8px; }
+.md h4 { margin: 24px 0 4px; font-size: 16px; }
+.md p { margin: 8px 0; }
+.md hr { border: 0; border-top: 1px solid var(--grid); margin: 24px 0; }
 
-footer { margin: 48px 0 32px; padding-top: 14px; border-top: 1px solid var(--grid);
-  font-size: 12.5px; color: var(--ink-3); }
+footer { margin: 96px 0 48px; padding-top: 24px; border-top: 1px solid var(--grid);
+  font-size: 14px; color: var(--ink-2); max-width: var(--measure); }
 
-:root { --agree:#1c5cab; --disagree:#b3261e; --mixed:#8a6d1f; --unknown:#a5a49d; }
-@media (prefers-color-scheme: dark) {
-  :root:where(:not([data-theme="light"])) {
-    --agree:#4a90e8; --disagree:#e05a58; --mixed:#c9a53a; --unknown:#6b6a64; }
-}
-:root[data-theme="dark"] { --agree:#4a90e8; --disagree:#e05a58; --mixed:#c9a53a; --unknown:#6b6a64; }
+.ai-chip { display: inline-flex; align-items: center; font-size: 12px; line-height: 20px;
+  padding: 0 8px; border-radius: var(--pill); border: 1px dashed var(--border-control);
+  color: var(--ink-2); white-space: nowrap; text-decoration: none; vertical-align: baseline; }
+.ai-chip:hover { color: var(--accent); border-color: var(--accent); }
 
-.ai-chip { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 99px;
-  border: 1px dashed var(--grid); color: var(--ink-3); white-space: nowrap;
-  vertical-align: 2px; }
-.ai-chip:hover { color: var(--ink-1); text-decoration: none; border-color: var(--accent); }
+/* Stance: firm = filled, leaning = outlined, unknown = dashed outline so it
+   never reads as a position. Always labelled in words. */
+.stance-badge { display: inline-flex; align-items: center; font-size: 12px; font-weight: 600;
+  line-height: 20px; padding: 0 8px; border: 1px solid transparent; border-radius: var(--pill);
+  white-space: nowrap; font-variant-numeric: tabular-nums; vertical-align: baseline; }
+.stance-badge.agree { background: var(--agree); border-color: var(--agree); color: var(--on-stance); }
+.stance-badge.disagree { background: var(--disagree); border-color: var(--disagree); color: var(--on-stance); }
+.stance-badge.mixed { background: var(--mixed); border-color: var(--mixed); color: var(--on-mixed); }
+.stance-badge.lean_agree { border-color: var(--agree); color: var(--agree); }
+.stance-badge.lean_disagree { border-color: var(--disagree); color: var(--disagree); }
+.stance-badge.unknown { border: 1px dashed var(--unknown); color: var(--ink-2); }
 
-.stance-badge { display: inline-block; font-size: 11.5px; font-weight: 600;
-  padding: 1px 8px; border-radius: 99px; color: #fff; white-space: nowrap; }
-.stance-badge.agree, .stance-badge.lean_agree { background: var(--agree); }
-.stance-badge.disagree, .stance-badge.lean_disagree { background: var(--disagree); }
-.stance-badge.mixed { background: var(--mixed); }
-.stance-badge.unknown { background: var(--unknown); }
+/* StanceBar: split bar + labelled, numbered legend. */
+.stance-bar { display: grid; gap: 8px; min-width: 180px; }
+.stance-bar .bar { display: flex; height: 8px; gap: 2px; }
+.stance-bar .bar span { display: block; border-radius: 1px; }
+.stance-bar .legend { display: flex; column-gap: 12px; flex-wrap: wrap; font-size: 14px;
+  line-height: 1.5; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.stance-bar .legend > span { display: inline-flex; align-items: center; gap: 6px; }
+.stance-bar .legend i { width: 8px; height: 8px; border-radius: 1px; }
+.stance-bar .legend b { color: var(--ink-1); font-weight: 600; }
+.stance-bar .legend .of { color: var(--ink-3); }
+.stance-bar .agree { background: var(--agree); }
+.stance-bar .mixed { background: var(--mixed); }
+.stance-bar .disagree { background: var(--disagree); }
 
-.keyfact { background: var(--surface-1); border: 1px solid var(--border);
-  border-left: 3px solid var(--accent); border-radius: 10px; padding: 12px 16px; }
-.keyfact .num { font-size: 24px; font-weight: 650; font-variant-numeric: tabular-nums; }
-.keyfact .what { font-size: 12.5px; color: var(--ink-2); margin-top: 2px; }
+/* KeyFact: a number on a plain rule. */
 .keyfacts { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 10px; margin: 14px 0; }
+  gap: 24px; margin: 16px 0 24px; }
+.keyfact { border-top: 1px solid var(--grid); padding: 12px 0 0; }
+.keyfact .num { font-size: 32px; font-weight: 300; letter-spacing: -0.02em; line-height: 1.03;
+  font-variant-numeric: tabular-nums; }
+.keyfact .what { font-size: 14px; color: var(--ink-2); margin-top: 4px; text-wrap: pretty; }
 
-.path-step { display: flex; gap: 14px; background: var(--surface-1);
-  border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px;
-  margin: 0 0 10px; }
-.path-step .n { flex: 0 0 auto; width: 28px; height: 28px; border-radius: 50%;
-  background: var(--accent-soft); color: var(--ink-1); font-weight: 650;
-  display: flex; align-items: center; justify-content: center; font-size: 14px; }
-.path-step .t { font-weight: 650; }
-.path-step .why { font-size: 13.5px; color: var(--ink-2); margin-top: 2px; }
-.path-step .min { font-size: 12px; color: var(--ink-3); margin-top: 3px; }
-.path-step details { font-size: 13.5px; color: var(--ink-2); margin-top: 6px; }
-.path-step details summary { cursor: pointer; color: var(--ink-3); font-size: 12.5px; }
+.path-step { display: grid; grid-template-columns: 32px 1fr; gap: 16px; padding: 16px 0;
+  border-bottom: 1px solid var(--grid); margin: 0; }
+.path-step .n { width: 32px; height: 32px; border-radius: var(--radius);
+  border: 1px solid var(--border-ghost); color: var(--accent); font-weight: 400;
+  display: flex; align-items: center; justify-content: center; font-size: 14px;
+  font-variant-numeric: tabular-nums; }
+.path-step > div:last-child { min-width: 0; }
+.path-step .t { font-weight: 600; }
+.path-step .why { font-size: 14px; color: var(--ink-2); margin-top: 4px; max-width: var(--measure); }
+.path-step .min { font-size: 14px; color: var(--ink-3); margin-top: 4px; }
+.path-step details { font-size: 14px; color: var(--ink-2); margin-top: 8px; }
 
-.storyboard .path-step { margin-bottom: 0; }
-.storyboard .connector { width: 2px; height: 14px; margin-left: 29px;
-  background: var(--grid); }
-.venue-note { font-size: 13px; color: var(--ink-2); background: var(--surface-1);
-  border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px;
-  margin: 10px 0; }
+.storyboard .path-step { border-bottom: 0; }
+.storyboard .connector { width: 1px; height: 12px; margin-left: 16px; background: var(--grid); }
+/* Note: a Mist band for asides. */
+.venue-note { font-size: 14px; color: var(--ink-2); background: var(--band);
+  border: 1px solid var(--border); border-radius: var(--radius); padding: 16px;
+  margin: 16px 0; max-width: var(--measure); }
 .svg-chart { display: block; width: 100%; height: auto; margin: 8px 0 2px;
   color: var(--ink-2); }
 """
@@ -610,9 +665,9 @@ def nav_html(active, root):
         f'<a class="brand" href="{root}/index.html" title="AI &amp; the Economy — a field guide">✊ AI &amp; the Economy</a>'
         f'<div class="items" id="site-menu">{"".join(items)}{search_form_html(root)}</div>'
         '<button class="nav-toggle" aria-expanded="false" aria-controls="site-menu" aria-label="Menu" '
-        'onclick="__toggleNav(this)"><span aria-hidden="true">☰</span><span class="bt"> menu</span></button>'
+        'onclick="__toggleNav(this)">Menu</button>'
         '<button class="theme-btn" onclick="__toggleTheme()" title="Toggle light/dark" '
-        'aria-label="Toggle light/dark">◐<span class="bt"> theme</span></button>'
+        'aria-label="Toggle dark mode"><span class="to-dark">Dark</span><span class="to-light">Light</span></button>'
         '<noscript><style>.site-nav .items{display:flex!important}'
         '.site-nav .nav-toggle{display:none!important}</style></noscript>'
         "</div></nav>"
@@ -634,7 +689,7 @@ def signup_html(heading="Get the weekly briefing"):
         return ""
     return f"""<section class="signup">
 <h2>{esc(heading)}</h2>
-<p class="small">One email a week: the new research, news and coded positions, with a short
+<p>One email a week: the new research, news and coded positions, with a short
 AI-written overview. Confirm by email; unsubscribe in one click.</p>
 <form method="post" action="{BACKEND_URL}/newsletter/subscribe" onsubmit="return __subscribe(this)">
 <input type="email" name="email" required placeholder="you@example.org" aria-label="Email address">
@@ -693,10 +748,10 @@ def page(title, active, body, root=".."):
 <div class="wrap">
 {body}
 <footer>An unofficial field guide to the debate around the
-<a href="https://wemustactnow.ai">wemustactnow.ai</a> open letter. Data updated daily by an
-automated pipeline. Editorial content is AI-written, evidence-cited, and labeled —
-see <a href="{root}/about/">about &amp; methods</a> ·
-<a href="https://github.com/bob-rietveld/wemustactnow">source &amp; data on GitHub</a></footer>
+<a href="https://wemustactnow.ai">wemustactnow.ai</a> open letter. Data is updated daily by an
+automated pipeline. Editorial content is AI-written, evidence-cited and labeled.
+<a href="{root}/about/">About and methods</a> ·
+<a href="https://github.com/bob-rietveld/wemustactnow">Source and data on GitHub</a></footer>
 </div>
 </body>
 </html>
@@ -789,19 +844,19 @@ def build_research(papers, slugs):
 <h1>AI &amp; Economy research database</h1>
 <p class="sub">Academic papers on AI's impact on the economy, productivity, and
 policy — collected daily from OpenAlex, arXiv, and NBER, seeded from the
-wemustactnow.ai signatories' universities and authors. ⭐ marks papers with a
-signatory as author. Raw files on the <a href="../data/">data page</a>.</p>
+wemustactnow.ai signatories' universities and authors. Papers with a
+signatory among their authors carry a "signatory author" label. Raw files on the <a href="../data/">data page</a>.</p>
 
 <div class="controls">
   <input type="search" id="q" placeholder="Search title, author, venue, abstract…">
   <select id="theme"><option value="">All themes</option></select>
   <select id="source"><option value="">All sources</option></select>
   <select id="sort">
-    <option value="newest">Sort: newest</option>
-    <option value="cites">Sort: citations</option>
-    <option value="score">Sort: relevance score</option>
+    <option value="newest">Newest first</option>
+    <option value="cites">Most cited</option>
+    <option value="score">Most relevant</option>
   </select>
-  <label class="chk"><input type="checkbox" id="seedonly"> ⭐ signatory authors only</label>
+  <label class="chk"><input type="checkbox" id="seedonly"> Signatory authors only</label>
 </div>
 <p class="count-line" id="count"></p>
 <div id="list"></div>
@@ -859,28 +914,34 @@ function authorsHtml(r) {{
 
 function render() {{
   var htmlOut = filtered.slice(0, shown).map(function (r) {{
-    var star = r.sa.length ? '⭐ ' : '';
-    var inst = r.si.length ? ' · 🏛 ' + esc(r.si.join(', ')) : '';
+    var inst = r.si.length ? ' · ' + esc(r.si.join(', ')) : '';
     var noteText = r.sum || r.ab;
     var note = noteText
-      ? '<details><summary>' + (r.sum ? 'summary' : 'abstract') + '</summary><p>' +
+      ? '<details><summary>' + (r.sum ? 'Summary' : 'Abstract') + '</summary><p>' +
         esc(noteText) + '</p></details>'
       : '';
     return '<div class="paper">' +
-      '<div class="t">' + star + (r.u ? '<a href="' + esc(r.u) + '">' + esc(r.t) + '</a>' : esc(r.t)) + '</div>' +
+      '<div class="t">' + (r.u ? '<a href="' + esc(r.u) + '">' + esc(r.t) + '</a>' : esc(r.t)) + '</div>' +
       '<div class="meta">' + authorsHtml(r) +
       (r.v ? ' · <em>' + esc(r.v) + '</em>' : '') +
       (r.d ? ' · ' + esc(r.d) : '') + inst + '</div>' +
-      '<div class="meta"><span class="badge">' + esc(r.th) + '</span> ' +
+      '<div class="tags"><span class="badge">' + esc(r.th) + '</span>' +
       '<span class="badge gray">' + esc(r.s) + '</span>' +
-      (r.s === 'lab' ? ' <span class="badge gray">not peer reviewed</span>' : '') +
-      (r.c ? ' <span class="muted small">' + r.c + ' citation' + (r.c === 1 ? '' : 's') + '</span>' : '') +
-      (r.k ? ' · <a class="small" href="p/' + r.k + '/">3-minute overview →</a>' : '') +
+      (r.sa.length ? '<span class="badge gray">signatory author</span>' : '') +
+      (r.s === 'lab' ? '<span class="badge gray">not peer reviewed</span>' : '') +
+      (r.c ? '<span class="muted">' + r.c + ' citation' + (r.c === 1 ? '' : 's') + '</span>' : '') +
+      (r.k ? '<a href="p/' + r.k + '/">3-minute overview</a>' : '') +
       '</div>' + note + '</div>';
   }}).join('');
   $('list').innerHTML = htmlOut;
-  $('count').textContent = Math.min(shown, filtered.length) + ' shown of ' +
-    filtered.length + ' matching (' + DATA.length + ' total)';
+  var active = $('q').value.trim() || $('theme').value || $('source').value || $('seedonly').checked;
+  $('count').innerHTML = (filtered.length
+      ? (active ? filtered.length + ' of ' + DATA.length + ' papers match' : DATA.length + ' papers') +
+        (shown < filtered.length ? ' · ' + shown + ' shown' : '')
+      : 'No papers match these filters.') +
+    (active ? ' <a href="#" id="clear">Clear filters</a>' : '');
+  if (active) $('clear').onclick = function (e) {{
+    e.preventDefault(); $('q').value = ''; $('theme').value = ''; $('source').value = ''; $('seedonly').checked = false; apply(); }};
   $('more').hidden = shown >= filtered.length;
 }}
 
@@ -1022,7 +1083,7 @@ def build_paper_pages(papers, slugs, paper_explainers, project_refs):
         authors = []
         for a in (p.get("authors") or [])[:10]:
             name = a.get("name") or ""
-            authors.append(f"⭐ <strong>{esc(name)}</strong>"
+            authors.append(f"<strong>{esc(name)}</strong>"
                            if name.lower() in seed_authors else esc(name))
         more_authors = max(len(p.get("authors") or []) - 10, 0)
         author_line = ", ".join(authors) + (f" +{more_authors} more" if more_authors else "")
@@ -1116,7 +1177,7 @@ not the whole literature.</p>"""
         if p.get("seed_authors") or p.get("seed_institutions"):
             bits = []
             if p.get("seed_authors"):
-                bits.append("⭐ " + esc(", ".join(p["seed_authors"])) +
+                bits.append(esc(", ".join(p["seed_authors"])) +
                             " signed the wemustactnow.ai letter")
             if p.get("seed_institutions"):
                 bits.append("author affiliation matches seed institution"
@@ -1153,10 +1214,11 @@ not the whole literature.</p>"""
             abstract_html = f'<h2>Abstract</h2><p class="small">{esc(p["abstract"])}</p>'
 
         oa = ' · <span class="badge gray">open access</span>' if p.get("open_access") else ""
-        read_link = (f'<p><a href="{esc(url)}"><strong>Read the paper →</strong></a>{oa}</p>'
+        read_link = (f'<p><a href="{esc(url)}"><strong>Read the paper</strong></a>{oa}</p>'
                      if url else "")
 
         body = f"""
+<p class="back"><a href="../../">Research</a></p>
 <h1>{esc(title)}</h1>
 <p class="sub">{author_line}{' · <em>' + esc(p.get("venue")) + '</em>' if p.get("venue") else ''}
 {' · ' + esc(p.get("date")) if p.get("date") else ''}{' · <span class="badge gray">not peer reviewed</span>' if vt == "lab-research" else ''}</p>
@@ -1172,8 +1234,7 @@ not the whole literature.</p>"""
 {summary_html}
 {abstract_html}
 {related_html}
-<p><a href="../../">← Evidence database</a> ·
-<span class="small muted">Overview assembled automatically from collected metadata —
+<p><span class="small muted">Overview assembled automatically from collected metadata —
 <a href="{root}/about/">how this site is built</a>.</span></p>
 """
         pd = OUT / "research" / "p" / slug
@@ -1215,8 +1276,8 @@ region.</p>
   <select id="region"><option value="">All regions</option></select>
   <select id="kind"><option value="">Articles &amp; podcasts</option></select>
   <select id="sort">
-    <option value="newest">Sort: newest</option>
-    <option value="score">Sort: relevance score</option>
+    <option value="newest">Newest first</option>
+    <option value="score">Most relevant</option>
   </select>
 </div>
 <p class="count-line" id="count"></p>
@@ -1272,19 +1333,25 @@ function render() {{
     var noteText = r.sum || r.ds;
     var note = noteText
       ? '<details' + (r.sum ? ' open' : '') + '><summary>' +
-        (r.sum ? 'summary' : 'snippet') + '</summary><p>' +
+        (r.sum ? 'Summary' : 'Snippet') + '</summary><p>' +
         esc(noteText) + '</p></details>'
       : '';
     return '<div class="paper">' +
       '<div class="t">' + (r.u ? '<a href="' + esc(r.u) + '">' + esc(r.t) + '</a>' : esc(r.t)) + '</div>' +
       '<div class="meta">' + esc(r.o) + (r.d ? ' · ' + esc(r.d) : '') + '</div>' +
-      '<div class="meta">' + (r.k === 'podcast' ? '<span class="badge">Podcast</span> ' : '') +
-      '<span class="badge">' + esc(RLABEL[r.r] || r.r) + '</span> ' +
+      '<div class="tags">' + (r.k === 'podcast' ? '<span class="badge">Podcast</span>' : '') +
+      '<span class="badge">' + esc(RLABEL[r.r] || r.r) + '</span>' +
       '<span class="badge gray">' + esc(r.tp) + '</span></div>' + note + '</div>';
   }}).join('');
   $('list').innerHTML = htmlOut;
-  $('count').textContent = Math.min(shown, filtered.length) + ' shown of ' +
-    filtered.length + ' matching (' + DATA.length + ' total)';
+  var active = $('q').value.trim() || $('topic').value || $('region').value || $('kind').value;
+  $('count').innerHTML = (filtered.length
+      ? (active ? filtered.length + ' of ' + DATA.length + ' items match' : DATA.length + ' items') +
+        (shown < filtered.length ? ' · ' + shown + ' shown' : '')
+      : 'No items match these filters.') +
+    (active ? ' <a href="#" id="clear">Clear filters</a>' : '');
+  if (active) $('clear').onclick = function (e) {{
+    e.preventDefault(); $('q').value = ''; $('topic').value = ''; $('region').value = ''; $('kind').value = ''; apply(); }};
   $('more').hidden = shown >= filtered.length;
 }}
 
@@ -1444,6 +1511,28 @@ STANCE_LABELS = {
     "agree": "agrees", "lean_agree": "leans agree", "mixed": "it's complicated",
     "lean_disagree": "leans disagree", "disagree": "disagrees", "unknown": "unknown",
 }
+
+
+def stance_bar(counts, total=None):
+    """Design-system StanceBar: a split bar (agree / it's complicated /
+    disagree, leaning positions folded into their side) with a numbered,
+    labelled legend. `counts` maps stance -> number; `total` adds the
+    "of N" denominator."""
+    agree = counts.get("agree", 0) + counts.get("lean_agree", 0)
+    mixed = counts.get("mixed", 0)
+    disagree = counts.get("disagree", 0) + counts.get("lean_disagree", 0)
+    coded = agree + mixed + disagree
+    if not coded:
+        return '<p class="small muted">No positions coded yet.</p>'
+    segs = [("agree", agree, "agree"), ("mixed", mixed, "it's complicated"),
+            ("disagree", disagree, "disagree")]
+    bar = "".join(f'<span class="{k}" style="flex:{n}"></span>' for k, n, _ in segs if n)
+    legend = "".join(f'<span><i class="{k}"></i><b>{n}</b> {lbl}</span>' for k, n, lbl in segs)
+    if total is not None:
+        legend += f'<span class="of">{coded} of {total} coded</span>'
+    label = f"{agree} agree, {mixed} it's complicated, {disagree} disagree"
+    return (f'<div class="stance-bar"><div class="bar" role="img" aria-label="{label}">{bar}</div>'
+            f'<div class="legend">{legend}</div></div>')
 
 
 STRAND_LABELS = {
@@ -1694,10 +1783,7 @@ def build_debate(claim_notes, stance_latest, graph, papers, papers_by_key, evide
     for c in CLAIMS_ORDER:
         groups = stances_for(c)
         coded = sum(len(v) for v in groups.values())
-        counts = " · ".join(
-            f'<span class="stance-badge {s}">{len(groups[s])}</span> {STANCE_LABELS[s]}'
-            for s in STANCE_ORDER if groups[s])
-        counts = counts or '<span class="muted">no positions coded yet</span>'
+        counts = stance_bar({s: len(v) for s, v in groups.items()})
         note = claim_notes.get(c)
         blurb = einline(note.get("summary_md"), "..") if note else esc(claim_texts.get(c, ""))
         rows.append(
@@ -1705,7 +1791,8 @@ def build_debate(claim_notes, stance_latest, graph, papers, papers_by_key, evide
             f'<td>{counts}</td><td class="nowrap muted">{coded} of {n_nodes}</td></tr>')
         cards.append(
             f'<a class="card" href="{c}/"><div class="t">{esc(CLAIM_QUESTIONS[c])}</div>'
-            f'<div class="d">{blurb}</div></a>')
+            f'<div class="d">{blurb}</div>'
+            f'<div class="foot">{stance_bar({s: len(v) for s, v in groups.items()}, n_nodes)}</div></a>')
     body = f"""
 <h1>The debate</h1>
 <p class="sub">Researchers genuinely disagree about AI's economic impact. This section maps the
@@ -1826,6 +1913,7 @@ table will show movement over time.</p>
         who_html = "".join(who) or '<p class="muted">No positions coded for this claim yet.</p>'
 
         body = f"""
+<p class="back"><a href="../">The debate</a></p>
 <h1>{esc(CLAIM_QUESTIONS[c])}</h1>
 <p class="sub">The claim, as coded: <em>“{esc(claim_texts.get(c, c))}”</em></p>
 {note_html}
@@ -1834,8 +1922,8 @@ table will show movement over time.</p>
 <p class="small muted">Documented positions only, coded with cited evidence by an AI agent —
 {coded} of {n_nodes} mapped researchers so far. Everyone else is <em>unknown</em>: no reviewed
 evidence, which is neither agreement nor neutrality.</p>
-{who_html}
-<p><a href="../">← All claims</a></p>
+{stance_bar({s: len(v) for s, v in groups.items()}, n_nodes)}
+<div style="margin-top:16px">{who_html}</div>
 """
         (cd / "index.html").write_text(
             page(f"{CLAIM_QUESTIONS[c]} · AI & the Economy", "debate", body, root="../.."),
@@ -1843,18 +1931,11 @@ evidence, which is neither agreement nor neutrality.</p>
 
 
 NETWORK_CSS = """
-.net-root { position: relative;
-  --agree:#1c5cab; --disagree:#b3261e; --unknown:#a5a49d; }
-@media (prefers-color-scheme: dark) {
-  :root:where(:not([data-theme="light"])) .net-root {
-    --agree:#4a90e8; --disagree:#e05a58; --unknown:#6b6a64; }
-}
-:root[data-theme="dark"] .net-root {
-  --agree:#4a90e8; --disagree:#e05a58; --unknown:#6b6a64; }
+.net-root { position: relative; }
 .net-claim-row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin:14px 0 4px; }
 .net-claim-row .lead { font-size:15px; color:var(--ink-2); }
 .net-claim-row select { font:inherit; font-size:14.5px; font-weight:600; color:var(--ink-1);
-  background:var(--surface-1); border:1px solid var(--grid); border-radius:8px; padding:6px 10px;
+  background:var(--surface-1); border:1px solid var(--border-control); border-radius:var(--radius); height:var(--control-h); padding:0 12px;
   max-width:100%; min-width:0; }
 .net-claimtext { font-size:14px; color:var(--ink-2); margin:2px 0 10px; }
 .net-claimtext .known { color:var(--ink-3); }
@@ -1864,17 +1945,16 @@ NETWORK_CSS = """
 .net-legend .dot { width:11px; height:11px; border-radius:50%; display:inline-block; }
 .net-legend .line { width:20px; height:0; border-top:2.5px solid; display:inline-block; }
 .net-stage { position:relative; background:var(--surface-1); border:1px solid var(--border);
-  border-radius:10px; overflow:hidden; height:min(72vh,620px); }
+  border-radius:var(--radius); overflow:hidden; height:min(72vh,620px); }
 .net-stage canvas { display:block; width:100%; height:100%; cursor:grab; touch-action:pan-y; }
 .net-tip { position:absolute; pointer-events:none; background:var(--surface-1);
-  border:1px solid var(--grid); border-radius:8px; padding:7px 10px; font-size:12.5px;
-  max-width:240px; box-shadow:0 2px 10px rgba(0,0,0,.12); display:none; z-index:3; }
-.net-tip .n { font-weight:650; }
+  border:1px solid var(--grid); border-radius:var(--radius); padding:7px 10px; font-size:12.5px;
+  max-width:240px;  display:none; z-index:3; }
+.net-tip .n { font-weight:600; }
 .net-tip .m { color:var(--ink-2); }
 .net-card { position:absolute; top:10px; right:10px; width:310px; max-width:calc(100% - 20px);
   max-height:calc(100% - 20px); overflow:auto; background:var(--surface-1);
-  border:1px solid var(--grid); border-radius:10px; padding:12px 14px;
-  box-shadow:0 4px 18px rgba(0,0,0,.15); font-size:13px; z-index:2; display:none; }
+  border:1px solid var(--grid); border-radius:var(--radius); padding:12px 14px;  font-size:13px; z-index:2; display:none; }
 .net-card .x { float:right; cursor:pointer; border:0; background:none; color:var(--ink-3);
   font-size:16px; padding:0 2px; }
 .net-card h3 { margin:0 0 2px; font-size:15.5px; }
@@ -1895,9 +1975,9 @@ NETWORK_CSS = """
 .net-stories { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr));
   gap:10px; margin:12px 0; }
 .net-story { text-align:left; font:inherit; cursor:pointer; background:var(--surface-1);
-  border:1px solid var(--border); border-radius:10px; padding:11px 13px; color:var(--ink-1); }
+  border:1px solid var(--border); border-radius:var(--radius); padding:11px 13px; color:var(--ink-1); }
 .net-story:hover { border-color:var(--accent); }
-.net-story .t { font-weight:650; font-size:13.5px; margin-bottom:3px; }
+.net-story .t { font-weight:600; font-size:13.5px; margin-bottom:3px; }
 .net-story .d { font-size:12.5px; color:var(--ink-2); }
 .net-note { font-size:12.5px; color:var(--ink-3); margin:10px 0 0; }
 .net-root [hidden] { display:none !important; }
@@ -1920,7 +2000,7 @@ NETWORK_CSS = """
 .net-path li { margin:3px 0; }
 .net-pathform { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin:8px 0; }
 .net-pathform input { font:inherit; font-size:14px; color:var(--ink-1); background:var(--surface-1);
-  border:1px solid var(--grid); border-radius:8px; padding:6px 10px; flex:1 1 200px; min-width:0; }
+  border:1px solid var(--border-control); border-radius:var(--radius); height:var(--control-h); padding:0 12px; flex:1 1 200px; min-width:0; }
 .net-pathform .btn { margin:0; }
 .net-cols { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:18px; }
 .net-rank { font-size:13.5px; padding-left:22px; margin:6px 0; }
@@ -2289,7 +2369,7 @@ function select(n) {
     netLine(n) +
     (stHtml || '<div class="st muted">Positions not yet reviewed for this researcher.</div>') +
     (coHtml ? '<div class="st co"><strong>Writes with:</strong> ' + coHtml + '</div>' : '') +
-    (PROFILED[n.id] ? '<div class="st"><a href="../' + esc(n.id) + '/"><strong>Read the full profile →</strong></a></div>' : '');
+    (PROFILED[n.id] ? '<div class="st"><a href="../' + esc(n.id) + '/"><strong>Read the full profile</strong></a></div>' : '');
   card.style.display = 'block';
   card.querySelector('.x').onclick = function () { select(null); };
   card.querySelectorAll('a[data-id]').forEach(function (a) {
@@ -2552,23 +2632,25 @@ focusFromHash();
 
 AUTHORS_CSS = """
 .au-search { margin: 18px 0 8px; }
-.au-search input[type=search] { font-size: 16px; padding: 10px 14px; flex: 1 1 320px; }
-.au-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
-  gap: 10px; margin: 6px 0 4px; }
-.au-card { display: block; background: var(--surface-1); border: 1px solid var(--border);
-  border-radius: 10px; padding: 10px 13px; color: var(--ink-1); text-decoration: none; }
-.au-card:hover { border-color: var(--accent); text-decoration: none; }
+.au-search input[type=search] { font-size: 16px; height: 48px; flex: 1 1 320px; }
+.au-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
+  gap: 12px; margin: 8px 0 16px; }
+.au-card { display: grid; gap: 4px; align-content: start; background: var(--surface-1);
+  border: 1px solid var(--border); border-radius: var(--radius); padding: 16px;
+  color: var(--ink-1); text-decoration: none; }
+.au-card:hover { border-color: var(--accent); }
+.au-card:hover .n { color: var(--accent); }
 .au-card[hidden], .au-more[hidden] { display: none; }
-.au-card .n { font-weight: 650; font-size: 14.5px; }
-.au-card .r { font-size: 13px; color: var(--ink-2); margin: 2px 0 5px; }
-.au-card .b { font-size: 12px; color: var(--ink-3); display: flex; gap: 6px; flex-wrap: wrap;
-  align-items: center; }
+.au-card .n { font-weight: 600; font-size: 16px; }
+.au-card .r { font-size: 14px; color: var(--ink-2); }
+.au-card .b { font-size: 14px; color: var(--ink-3); display: flex; gap: 8px; flex-wrap: wrap;
+  align-items: center; margin-top: 4px; }
 .au-more { margin: 10px 0 0; }
-.au-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--grid); margin: 4px 0 18px; }
-.au-tabs a { padding: 8px 14px; font-size: 14.5px; color: var(--ink-2); text-decoration: none;
-  border-bottom: 2px solid transparent; margin-bottom: -1px; }
-.au-tabs a.on { color: var(--ink-1); font-weight: 650; border-bottom-color: var(--accent); }
-.au-tabs a:hover { color: var(--ink-1); text-decoration: none; }
+.au-tabs { display: flex; gap: 24px; border-bottom: 1px solid var(--grid); margin: 0 0 24px; }
+.au-tabs a { display: flex; align-items: center; height: 44px; font-size: 16px; color: var(--ink-2);
+  text-decoration: none; }
+.au-tabs a.on { color: var(--accent); box-shadow: inset 0 -2px 0 var(--accent); }
+.au-tabs a:hover { color: var(--accent); }
 @media (max-width: 600px) { .au-search input[type=search] { flex-basis: 100%; } }
 """
 
@@ -2729,6 +2811,7 @@ def build_authors(people, graph, stance_latest, papers, papers_by_key, news=()):
                           f'({min(len(eps), 5)} of {len(eps)} shown).</p><ul class="small">{items}</ul>')
 
         body = f"""
+<p class="back"><a href="../">Authors</a></p>
 <h1>{esc(p.get("name") or aid)}</h1>
 <p class="sub">{esc(p.get("role_line") or node.get("inst") or "")} {"".join(badges)}</p>
 {links_html}
@@ -2742,8 +2825,7 @@ def build_authors(people, graph, stance_latest, papers, papers_by_key, news=()):
 {works_html}
 {co_html}
 {heard_html}
-<p><a href="../">← All authors</a> ·
-<span class="small muted">Something wrong? <a
+<p><span class="small muted">Something wrong? <a
 href="https://github.com/bob-rietveld/wemustactnow/issues">Request a correction</a>.</span></p>
 """
         (pd / "index.html").write_text(
@@ -2828,7 +2910,7 @@ def _authors_tabs(active, base):
 def _in_the_network(node, nodes, netstats, aid, name):
     """One profile line from the network statistics (see network/scripts/graph_stats.py)."""
     if not node or node.get("pr_rank") is None:
-        return f'<p class="small"><a href="../network/#map={aid}">See {esc(name)} on the network map →</a></p>'
+        return f'<p class="small"><a href="../network/#map={aid}">See {esc(name)} on the network map</a></p>'
     total = len(nodes)
     centre = nodes.get(netstats.get("centre")) or {}
     bits = [f'{node.get("degree", 0)} co-author{"" if node.get("degree") == 1 else "s"} on the map',
@@ -2845,7 +2927,7 @@ def _in_the_network(node, nodes, netstats, aid, name):
     return (f'<h2>In the network</h2><p class="small">{" · ".join(bits)}.</p>'
             f'<p class="small muted">Measured on this map only, which grows out of the letter\'s '
             f'signatories; <a href="../network/#about">what these numbers mean</a>. '
-            f'<a href="../network/#map={aid}">See {esc(name)} on the map →</a></p>')
+            f'<a href="../network/#map={aid}">See {esc(name)} on the map</a></p>')
 
 
 def build_network_page(graph, profiled_ids):
@@ -3077,10 +3159,11 @@ def build_index(papers, news, graph, claim_notes, stance_latest, slugs):
         sentences = re.split(r"(?<=[.?!])\s+", (note or {}).get("summary_md") or "")
         lead = next((x for x in sentences if not x.endswith("?")), "")
         blurb = einline(lead, ".") if lead else esc(claim_texts.get(c, ""))
-        coded = sum(1 for (aid, cl), r in stance_latest.items()
-                    if cl == c and r.get("stance") in STANCE_ORDER)
-        meta = (f'<div class="d muted">{coded} documented positions</div>'
-                if n_nodes else "")
+        tally = {}
+        for (aid, cl), r in stance_latest.items():
+            if cl == c and r.get("stance") in STANCE_ORDER:
+                tally[r["stance"]] = tally.get(r["stance"], 0) + 1
+        meta = f'<div class="foot">{stance_bar(tally, n_nodes)}</div>' if n_nodes else ""
         claim_cards.append(
             f'<a class="card" href="debate/{c}/"><div class="t">{esc(CLAIM_QUESTIONS[c])}</div>'
             f'<div class="d">{blurb}</div>{meta}</a>')
@@ -3112,10 +3195,10 @@ news, updated daily — and shows where the experts part ways.</p>
 
 <div class="cols">
   <div><h2>New research</h2>{latest_papers}
-    <p class="small"><a href="research/">All {len(papers):,} papers →</a> ·
+    <p class="small"><a href="research/">All {len(papers):,} papers</a> ·
     <a href="paper/">the living paper</a></p></div>
   <div><h2>In the news</h2>{latest_news}
-    <p class="small"><a href="news/">All news →</a></p></div>
+    <p class="small"><a href="news/">All news</a></p></div>
 </div>
 
 <p class="small muted">Collected and evaluated daily by an automated pipeline; summaries and

@@ -344,6 +344,14 @@ design, so a staleness alarm would only be noise. The same holds for
   invalid enum values are rejected by design.
 - Reports and digests are generated files; edit the generators, not the
   output.
+- The site follows the "We Must Act Now design system" (Claude Design,
+  applied 2026-10-19 at the owner's request): Stripe palette (white canvas,
+  Midnight Ink `#061b31`, Frost hairlines, one Indigo accent `#533afd`), 4px
+  radius, light-weight headings, underlined links, no shadows, ruled rows for
+  lists and boxes only for destinations, stance colours only in
+  `stance_bar()`/`.stance-badge` (leaning = outlined, unknown = dashed). All
+  tokens live at the top of `BASE_CSS` in `site/build.py`; keep new text
+  colours WCAG AA.
 - The `hallmark` design skill (anti-AI-slop guidance for building, auditing,
   and redesigning pages) is vendored at `.agents/skills/hallmark/` and loads
   automatically as a project skill. Use it when designing or reworking site
