@@ -6,9 +6,10 @@ Sources:
   - OpenAlex works search (journals, working papers, preprints — broadest net)
   - arXiv (econ.GN, q-fin.EC, cs.CY + keyword queries — freshest preprints)
   - NBER working papers (where many seed economists publish first)
-  - AI labs' own economic research (OpenAI, Anthropic, Google DeepMind,
-    Microsoft Research, METR, Epoch AI) via their RSS/Atom feeds or
-    sitemap; only items on economic outcomes (work, jobs, productivity,
+  - AI labs' and adjacent institutes' economic reports and blog posts
+    (OpenAI, Anthropic, Google DeepMind, Google Research, Microsoft
+    Research, Amazon Science, Hugging Face, Ai2, Stanford HAI, METR,
+    Epoch AI) via their RSS/Atom feeds or sitemaps; only items on economic outcomes (work, jobs, productivity,
     growth…) are kept, customer stories are skipped (source "lab")
 
 Every candidate must mention both an AI term and an economics term
@@ -390,12 +391,30 @@ LAB_FEEDS = [
     ("Microsoft Research", "https://www.microsoft.com/en-us/research/feed/", None),
     ("METR", "https://metr.org/feed.xml", None),
     ("Epoch AI", "https://epoch.ai/atom.xml", None),
+    ("Ai2", "https://allenai.org/rss.xml", None),
+    ("Google Research", "https://research.google/blog/rss/", None),
+    ("Google", "https://blog.google/innovation-and-ai/technology/ai/rss/", None),
+    ("Hugging Face", "https://huggingface.co/blog/feed.xml", None),
+    ("Amazon Science", "https://www.amazon.science/index.rss", None),
 ]
-ANTHROPIC_SITEMAP = "https://www.anthropic.com/sitemap.xml"
-ANTHROPIC_SECTION_RE = re.compile(r"anthropic\.com/(research|news)/")
-ANTHROPIC_SLUG_RE = re.compile(
-    r"/(research|news)/[^<]*(econom|labou?r|jobs?|work|productiv|wage|employ|"
+# Sites with no feed: walk the sitemap and open pages in the report/blog
+# sections that are not yet stored and whose slug points at economics or
+# that changed inside the window (lastmod), so economic posts with neutral
+# slugs (e.g. /research/expectations-for-the-future) still reach the gate.
+LAB_SITEMAPS = [
+    # (lab, sitemap url, section re)
+    ("Anthropic", "https://www.anthropic.com/sitemap.xml",
+     re.compile(r"anthropic\.com/(research|news)/")),
+    ("Stanford HAI", "https://hai.stanford.edu/sitemap.xml",
+     re.compile(r"hai\.stanford\.edu/(news|research|policy|ai-index)/")),
+]
+LAB_SLUG_RE = re.compile(
+    r"/[^<]*(econom|labou?r|jobs?|work|productiv|wage|employ|"
     r"occupation|81k)", re.I)
+# Pages without article:published_time: first spelled-out date in the page.
+PAGE_DATE_RE = re.compile(
+    r"\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]{0,6}\.? "
+    r"(\d{1,2}), (20\d\d)\b")
 LAB_ECON_RE = re.compile(
     r"\b(econom\w*|labou?r( market)?s?|jobs?|productivity|wages?|employment|"
     r"unemployment|gdp|workforce|occupations?|income|inequality|"
@@ -467,6 +486,42 @@ def _lab_keep(title, text):
     return bool(LAB_ECON_RE.search(blob)) and not CORPORATE_RE.search(title)
 
 
+def _page_date(page):
+    m = PAGE_DATE_RE.search(page)
+    if not m:
+        return ""
+    month = "JanFebMarAprMayJunJulAugSepOctNovDec".index(m.group(1)) // 3 + 1
+    return f"{m.group(3)}-{month:02d}-{int(m.group(2)):02d}"
+
+
+def _collect_sitemap(lab, sitemap, section_re, since, until, known_urls):
+    out = []
+    raw = _fetch_text(sitemap)
+    for entry in re.findall(r"<url>(.*?)</url>", raw or "", re.S):
+        loc = re.search(r"<loc>([^<]+)</loc>", entry)
+        url = loc.group(1).strip() if loc else ""
+        lastmod = (re.search(r"<lastmod>([^<]+)</lastmod>", entry) or [0, ""])[1][:10]
+        if (not section_re.search(url) or url in known_urls
+                or not (LAB_SLUG_RE.search(url) or lastmod >= since)):
+            continue
+        page = _fetch_text(url)
+        if not page:
+            continue
+        meta = lambda prop: (re.search(
+            r'<meta[^>]+(?:property|name)="%s"[^>]+content="([^"]*)"' % prop, page)
+            or [None, ""])[1]
+        title = re.sub(r"\s*\|\s*%s\s*$" % re.escape(lab), "",
+                       _strip_html(meta("og:title")))
+        text = (_page_text(page)
+                or _strip_html(meta("og:description") or meta("description")))
+        pub = _iso(meta("article:published_time")) or _page_date(page)
+        if title and since <= pub <= until and _lab_keep(title, text):
+            out.append(_lab_record(lab, title, url, text, pub))
+        time.sleep(0.5)
+    print(f"  {lab}: {len(out)} economic items in window")
+    return out
+
+
 def collect_labs(since, until, known_urls=()):
     out = []
     atom = "{http://www.w3.org/2005/Atom}"
@@ -507,34 +562,8 @@ def collect_labs(since, until, known_urls=()):
         print(f"  {lab}: {n} economic items in window")
         time.sleep(1)
 
-    # Anthropic publishes no feed: walk the sitemap and open research/news
-    # pages not yet stored whose slug points at economics or that changed
-    # inside the window (lastmod), so economic posts with neutral slugs
-    # (e.g. /research/expectations-for-the-future) still reach the gate.
-    raw = _fetch_text(ANTHROPIC_SITEMAP)
-    n = 0
-    for entry in re.findall(r"<url>(.*?)</url>", raw or "", re.S):
-        loc = re.search(r"<loc>([^<]+)</loc>", entry)
-        url = loc.group(1).strip() if loc else ""
-        lastmod = (re.search(r"<lastmod>([^<]+)</lastmod>", entry) or [0, ""])[1][:10]
-        if (not ANTHROPIC_SECTION_RE.search(url) or url in known_urls
-                or not (ANTHROPIC_SLUG_RE.search(url) or lastmod >= since)):
-            continue
-        page = _fetch_text(url)
-        if not page:
-            continue
-        meta = lambda prop: (re.search(
-            r'<meta[^>]+(?:property|name)="%s"[^>]+content="([^"]*)"' % prop, page)
-            or [None, ""])[1]
-        title = _strip_html(meta("og:title"))
-        text = (_page_text(page)
-                or _strip_html(meta("og:description") or meta("description")))
-        pub = _iso(meta("article:published_time"))
-        if title and since <= pub <= until and _lab_keep(title, text):
-            out.append(_lab_record("Anthropic", title, url, text, pub))
-            n += 1
-        time.sleep(0.5)
-    print(f"  Anthropic: {n} economic items in window")
+    for lab, sitemap, section_re in LAB_SITEMAPS:
+        out.extend(_collect_sitemap(lab, sitemap, section_re, since, until, known_urls))
     return out
 
 

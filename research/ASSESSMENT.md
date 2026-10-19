@@ -2,10 +2,10 @@
 
 _Generated 2026-10-19 by `research/scripts/assess.py` — do not edit by hand._
 
-462 papers assessed; 15 carry an AI appraisal (`research/data/paper_appraisals.jsonl`), the rest are rule-based.
+463 papers assessed; 15 carry an AI appraisal (`research/data/paper_appraisals.jsonl`), the rest are rule-based.
 See the model description in `research/PLAN.md` (Decision models).
 
-**Publish gate:** 308 papers published to the site and digests, 154 held back (low priority, or no abstract to assess). Held papers stay in the store and are re-evaluated every run.
+**Publish gate:** 309 papers published to the site and digests, 154 held back (low priority, or no abstract to assess). Held papers stay in the store and are re-evaluated every run.
 
 ## Decisions
 
@@ -13,7 +13,7 @@ See the model description in `research/PLAN.md` (Decision models).
 |---|---:|---|
 | Core evidence | 23 | Strong design and directly useful for the debate — lead with it. |
 | Supporting evidence | 84 | Sound enough and relevant — use alongside core studies. |
-| Use with caution | 87 | Relevant to the debate, but the design carries limited weight — cite with its caveats. |
+| Use with caution | 88 | Relevant to the debate, but the design carries limited weight — cite with its caveats. |
 | Background | 112 | Solid but only loosely tied to the debate — context, not evidence for a claim. |
 | Low priority | 138 | Weak fit and limited design weight — kept in the collection, not surfaced. |
 | Needs review | 18 | No abstract in the store — the model has too little to assess. |
@@ -52,7 +52,7 @@ See the model description in `research/PLAN.md` (Decision models).
 | Observational study (panel or large-sample data) | 43 |
 | Simulation, projection or exposure model | 74 |
 | Survey / cross-sectional | 21 |
-| Qualitative / case study | 22 |
+| Qualitative / case study | 23 |
 | Theory / formal model | 27 |
 | Narrative review | 10 |
 | Dataset, index or tool | 1 |
@@ -120,6 +120,7 @@ See the model description in `research/PLAN.md` (Decision models).
 
 | Paper | Design | Validity | Usefulness | Basis |
 |---|---|---:|---:|---|
+| [Want Employees to Embrace AI? Stop Selling It as a Productivity Tool](https://hai.stanford.edu/news/want-employees-to-embrace-ai-stop-selling-it-as-a-productivity-tool) | Qualitative / case study | 43 | 82 | rules |
 | [Israel's Economy Beyond the Startup Hype](https://myweirdprompts.com/episode/israel-economy-sector-breakdown) | Commentary / policy discussion | 42 | 82 | rules |
 | [Artificial Intelligence in the Construction Industry in India: Opportunities, Challenges Future Prospects](https://doi.org/10.51583/ijltemas.2026.150600046) | Commentary / policy discussion | 42 | 82 | rules |
 | [The Last Generation to Learn a Trade: How Artificial Intelligence Is Reshaping the Labor Market at a Speed History Has Never Seen, and Why the Transition Will Spare Almost Nobody](https://doi.org/10.5281/zenodo.20394043) | Commentary / policy discussion | 30 | 82 | rules |
@@ -144,4 +145,3 @@ See the model description in `research/PLAN.md` (Decision models).
 | [Anthropic Economic Index report: Learning curves](https://www.anthropic.com/research/economic-index-march-2026-report) | Commentary / policy discussion | 34 | 68 | rules |
 | [Economic Index: New building blocks for AI use](https://www.anthropic.com/research/economic-index-primitives) | Commentary / policy discussion | 34 | 68 | rules |
 | [THE EFFECT OF ARTIFICIAL INTELLIGENCE ON LABOR MARKETS AND EMPLOYMENT](https://doi.org/10.5281/zenodo.20822719) | Commentary / policy discussion | 30 | 68 | rules |
-| [ARTIFICIAL INTELLIGENCE AND LABOR MARKET TRANSFORMATION IN DEVELOPING COUNTRIES](https://doi.org/10.5281/zenodo.20476468) | Commentary / policy discussion | 30 | 68 | rules |

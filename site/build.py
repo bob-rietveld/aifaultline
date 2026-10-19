@@ -106,6 +106,11 @@ VENUE_TYPE_NOTES = {
     "industry-report": ("Industry report",
                         "An industry or consultancy report — produced outside "
                         "academic peer review."),
+    "lab-research": ("Lab or institute research, not peer reviewed",
+                     "A report or blog post published by an AI lab or research "
+                     "institute on its own site. It has not been through "
+                     "independent peer review, and the publisher may have a "
+                     "stake in the findings."),
     "unknown": ("Venue not recorded",
                 "Publication venue not recorded by our data source — check the "
                 "paper's landing page for where it appeared."),
@@ -121,7 +126,9 @@ def venue_type(source, venue):
         vt = "working-paper"
     elif source == "arxiv":
         vt = "preprint"
-    elif source in ("manual", "lab"):
+    elif source == "lab":
+        vt = "lab-research"
+    elif source == "manual":
         vt = "industry-report"
     elif not v:
         vt = "unknown"
@@ -583,6 +590,7 @@ function render() {{
       (r.d ? ' · ' + esc(r.d) : '') + inst + '</div>' +
       '<div class="meta"><span class="badge">' + esc(r.th) + '</span> ' +
       '<span class="badge gray">' + esc(r.s) + '</span>' +
+      (r.s === 'lab' ? ' <span class="badge gray">not peer reviewed</span>' : '') +
       (r.c ? ' <span class="muted small">' + r.c + ' citation' + (r.c === 1 ? '' : 's') + '</span>' : '') +
       (r.k ? ' · <a class="small" href="p/' + r.k + '/">3-minute overview →</a>' : '') +
       '</div>' + note + '</div>';
@@ -868,7 +876,7 @@ not the whole literature.</p>"""
         body = f"""
 <h1>{esc(title)}</h1>
 <p class="sub">{author_line}{' · <em>' + esc(p.get("venue")) + '</em>' if p.get("venue") else ''}
-{' · ' + esc(p.get("date")) if p.get("date") else ''}</p>
+{' · ' + esc(p.get("date")) if p.get("date") else ''}{' · <span class="badge gray">not peer reviewed</span>' if vt == "lab-research" else ''}</p>
 {read_link}
 {facts_html}
 <div class="venue-note"><strong>{esc(vt_label)}.</strong> {esc(vt_note)}</div>
@@ -1321,8 +1329,10 @@ daily. Its signatories' universities and names seed the research collection.</p>
 <div class="md">{letter}</div>
 
 <h2>Where the data comes from</h2>
-<p class="small">Papers are collected daily from OpenAlex, arXiv, NBER, and the AI labs'
-own economic research; news from geo-targeted news search and public RSS feeds. Each paper
+<p class="small">Papers are collected daily from OpenAlex, arXiv, NBER, and the economic
+reports and blog posts of AI labs and research institutes (such as Anthropic, OpenAI,
+Google, Ai2 and Stanford HAI). Lab and institute items are not peer reviewed and are
+labeled that way on every listing; news from geo-targeted news search and public RSS feeds. Each paper
 and article is evaluated before it is published here, so the site shows a curated subset
 of what is collected. Researcher positions are coded from the co-authorship network around
 the letter's signatories. Every database is downloadable on the
