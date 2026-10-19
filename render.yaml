@@ -11,10 +11,11 @@ services:
     staticPublishPath: _site
     pullRequestPreviewsEnabled: true
     envVars:
-      # https://<deployment>.convex.site — turns on search, newsletter signup, agent docs
+      # https://scintillating-mole-733.eu-west-1.convex.site (the .convex.site URL, not
+      # .convex.cloud) — turns on search, newsletter signup, agent docs
       - key: CONVEX_SITE_URL
         sync: false
-      # the public address of the site once the custom domain is attached
+      # the public address of the site, with https:// (e.g. https://ai-economics.com)
       - key: SITE_URL
         sync: false
       - key: PYTHON_VERSION
