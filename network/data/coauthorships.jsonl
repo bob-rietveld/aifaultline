@@ -12,6 +12,8 @@
 {"a": "abhishek-nagaraj", "b": "mathijs-vaan", "n_joint_papers": 2, "paper_keys": ["doi:10.1073/pnas.2001682117", "doi:10.1287/mnsc.2021.4033"], "first_year": "2020", "last_year": "2021"}
 {"a": "abhishek-nagaraj", "b": "rishi-bommasani", "n_joint_papers": 1, "paper_keys": ["title:e055f319cd9c365f"], "first_year": "2026", "last_year": "2026"}
 {"a": "abhishek-nagaraj", "b": "scott-stern", "n_joint_papers": 1, "paper_keys": ["doi:10.1257/jep.34.1.196"], "first_year": "2020", "last_year": "2020"}
+{"a": "adam-blandin", "b": "alexander-bick", "n_joint_papers": 3, "paper_keys": ["title:ae92eb1281024d07", "doi:10.1287/mnsc.2025.02523", "doi:10.65864/2lsq5dt0s2"], "first_year": "2026", "last_year": "Augu"}
+{"a": "adam-blandin", "b": "david-deming", "n_joint_papers": 3, "paper_keys": ["title:ae92eb1281024d07", "doi:10.1287/mnsc.2025.02523", "doi:10.65864/2lsq5dt0s2"], "first_year": "2026", "last_year": "Augu"}
 {"a": "adrian-weller", "b": "cullen-okeefe", "n_joint_papers": 1, "paper_keys": ["doi:10.48550/arxiv.2402.08797"], "first_year": "2024", "last_year": "2024"}
 {"a": "adrian-weller", "b": "diane-coyle", "n_joint_papers": 3, "paper_keys": ["doi:10.1126/science.aba9647", "doi:10.48550/arxiv.2402.08797", "doi:10.1145/3803024"], "first_year": "2020", "last_year": "2026"}
 {"a": "adrian-weller", "b": "gillian-hadfield", "n_joint_papers": 1, "paper_keys": ["doi:10.48550/arxiv.2402.08797"], "first_year": "2024", "last_year": "2024"}
@@ -79,12 +81,12 @@
 {"a": "alexander-bartik", "b": "eva-vivalt", "n_joint_papers": 2, "paper_keys": ["doi:10.3386/w32711", "doi:10.3386/w32719"], "first_year": "2024", "last_year": "2024"}
 {"a": "alexander-bartik", "b": "marianne-bertrand", "n_joint_papers": 2, "paper_keys": ["doi:10.1073/pnas.2006991117", "doi:10.3386/w26989"], "first_year": "2020", "last_year": "2020"}
 {"a": "alexander-bartik", "b": "michael-luca", "n_joint_papers": 2, "paper_keys": ["doi:10.1073/pnas.2006991117", "doi:10.3386/w26989"], "first_year": "2020", "last_year": "2020"}
+{"a": "alexander-bick", "b": "david-deming", "n_joint_papers": 3, "paper_keys": ["title:ae92eb1281024d07", "doi:10.1287/mnsc.2025.02523", "doi:10.65864/2lsq5dt0s2"], "first_year": "2026", "last_year": "Augu"}
 {"a": "alexander-oettl", "b": "christian-catalini", "n_joint_papers": 2, "paper_keys": ["doi:10.1073/pnas.1502280112", "doi:10.1287/mnsc.2022.03555"], "first_year": "2015", "last_year": "2024"}
 {"a": "alexander-oettl", "b": "iain-cockburn", "n_joint_papers": 1, "paper_keys": ["doi:10.1016/j.jue.2014.03.003"], "first_year": "2014", "last_year": "2014"}
 {"a": "alexander-oettl", "b": "john-mchale", "n_joint_papers": 4, "paper_keys": ["doi:10.1016/j.jue.2010.06.003", "doi:10.3386/w34781", "doi:10.1016/j.respol.2017.02.007", "doi:10.1016/j.respol.2024.104989"], "first_year": "2010", "last_year": "2026"}
 {"a": "alexander-oettl", "b": "sampsa-samila", "n_joint_papers": 1, "paper_keys": ["doi:10.1287/orsc.2021.1511"], "first_year": "2021", "last_year": "2021"}
 {"a": "alexander-oettl", "b": "sharique-hasan", "n_joint_papers": 1, "paper_keys": ["doi:10.1287/orsc.2021.1511"], "first_year": "2021", "last_year": "2021"}
-{"a": "alexander-oettl", "b": "sudheer-chava", "n_joint_papers": 3, "paper_keys": ["doi:10.1016/j.jfineco.2013.03.015", "doi:10.1287/mnsc.2022.4620", "doi:10.1287/mnsc.2023.4795"], "first_year": "2012", "last_year": "2023"}
 {"a": "alexander-saeri", "b": "emily-grundy", "n_joint_papers": 3, "paper_keys": ["title:a7af4ef2c565bf2b", "doi:10.1016/j.fufo.2021.100111", "doi:10.1007/s11266-022-00499-y"], "first_year": "2021", "last_year": "2026"}
 {"a": "alexander-saeri", "b": "neil-thompson", "n_joint_papers": 2, "paper_keys": ["title:a7af4ef2c565bf2b", "doi:10.48550/arxiv.2512.11931"], "first_year": "2025", "last_year": "2026"}
 {"a": "alexander-saeri", "b": "peter-slattery", "n_joint_papers": 4, "paper_keys": ["title:a7af4ef2c565bf2b", "doi:10.48550/arxiv.2512.11931", "doi:10.1016/j.fufo.2021.100111", "doi:10.1007/s11266-022-00499-y"], "first_year": "2021", "last_year": "2026"}
@@ -154,7 +156,6 @@
 {"a": "annie-liang", "b": "jon-kleinberg", "n_joint_papers": 2, "paper_keys": ["doi:10.1086/718371", "doi:10.2139/ssrn.3018785"], "first_year": "2017", "last_year": "2021"}
 {"a": "annie-liang", "b": "sendhil-mullainathan", "n_joint_papers": 2, "paper_keys": ["doi:10.1086/718371", "doi:10.2139/ssrn.3018785"], "first_year": "2017", "last_year": "2021"}
 {"a": "anthony-fader", "b": "oren-etzioni", "n_joint_papers": 3, "paper_keys": ["title:24a32816bf8f5765", "doi:10.5591/978-1-57735-516-8/ijcai11-012", "doi:10.1145/2623330.2623677"], "first_year": "2011", "last_year": "2014"}
-{"a": "anthony-fader", "b": "stephen-soderland", "n_joint_papers": 2, "paper_keys": ["title:24a32816bf8f5765", "doi:10.5591/978-1-57735-516-8/ijcai11-012"], "first_year": "2011", "last_year": "2011"}
 {"a": "antoine-dechezlepretre", "b": "carlo-zanella", "n_joint_papers": 3, "paper_keys": ["doi:10.1086/734778", "doi:10.5167/uzh-190549", "doi:10.5167/uzh-202850"], "first_year": "2020", "last_year": "2025"}
 {"a": "antoine-dechezlepretre", "b": "david-hemous", "n_joint_papers": 4, "paper_keys": ["doi:10.1086/684581", "doi:10.1086/734778", "doi:10.5167/uzh-190549", "doi:10.5167/uzh-202850"], "first_year": "2016", "last_year": "2025"}
 {"a": "antoine-dechezlepretre", "b": "john-reenen", "n_joint_papers": 1, "paper_keys": ["doi:10.1086/684581"], "first_year": "2016", "last_year": "2016"}
@@ -165,7 +166,7 @@
 {"a": "anton-korinek", "b": "basil-halperin", "n_joint_papers": 1, "paper_keys": ["doi:10.3386/w35155"], "first_year": "2026", "last_year": "2026"}
 {"a": "anton-korinek", "b": "cullen-okeefe", "n_joint_papers": 1, "paper_keys": ["doi:10.48550/arxiv.2307.03718"], "first_year": "2023", "last_year": "2023"}
 {"a": "anton-korinek", "b": "eric-horvitz", "n_joint_papers": 1, "paper_keys": ["doi:10.48550/arxiv.2307.03718"], "first_year": "2023", "last_year": "2023"}
-{"a": "anton-korinek", "b": "erik-brynjolfsson", "n_joint_papers": 1, "paper_keys": ["doi:10.3386/w34256"], "first_year": "2025", "last_year": "2025"}
+{"a": "anton-korinek", "b": "erik-brynjolfsson", "n_joint_papers": 2, "paper_keys": ["title:69fa922e0c6f92ed", "doi:10.3386/w34256"], "first_year": "2023", "last_year": "2025"}
 {"a": "anton-korinek", "b": "gillian-hadfield", "n_joint_papers": 1, "paper_keys": ["doi:10.48550/arxiv.2307.03718"], "first_year": "2023", "last_year": "2023"}
 {"a": "anton-korinek", "b": "joseph-stiglitz", "n_joint_papers": 7, "paper_keys": ["doi:10.3386/w24174", "doi:10.3386/w28453", "doi:10.5089/9781513583280.001", "doi:10.1136/bmj.n367", "doi:10.1093/oso/9780192846938.003.0005", "doi:10.3386/w34994", "doi:10.1093/oso/9780198799580.003.0019"], "first_year": "2017", "last_year": "2026"}
 {"a": "anton-korinek", "b": "lee-lockwood", "n_joint_papers": 1, "paper_keys": ["doi:10.3386/w34873"], "first_year": "2026", "last_year": "2026"}
@@ -184,7 +185,6 @@
 {"a": "arvind-karunakaran", "b": "hatim-rahman", "n_joint_papers": 3, "paper_keys": ["doi:10.5465/annals.2022.0090", "doi:10.5465/amj.2022.0638", "doi:10.5465/annals.2023.0230"], "first_year": "2023", "last_year": "2025"}
 {"a": "arvind-karunakaran", "b": "luca-vendraminelli", "n_joint_papers": 2, "paper_keys": ["doi:10.5465/amproc.2025.24213abstract", "doi:10.2139/ssrn.5462694"], "first_year": "2025", "last_year": "2025"}
 {"a": "arvind-karunakaran", "b": "mathijs-vaan", "n_joint_papers": 1, "paper_keys": ["doi:10.5465/amproc.2025.19473symposium"], "first_year": "2025", "last_year": "2025"}
-{"a": "arvind-karunakaran", "b": "stephen-impink", "n_joint_papers": 1, "paper_keys": ["doi:10.5465/amproc.2025.19473symposium"], "first_year": "2025", "last_year": "2025"}
 {"a": "arvind-narayanan", "b": "edward-felten", "n_joint_papers": 3, "paper_keys": ["doi:10.1109/sp.2015.14", "title:4445085058211bce", "doi:10.1007/978-3-662-45472-5_31"], "first_year": "2014", "last_year": "2016"}
 {"a": "arvind-narayanan", "b": "joseph-bonneau", "n_joint_papers": 3, "paper_keys": ["doi:10.1109/sp.2015.14", "title:4445085058211bce", "doi:10.1007/978-3-662-45472-5_31"], "first_year": "2014", "last_year": "2016"}
 {"a": "arvind-narayanan", "b": "michiel-bakker", "n_joint_papers": 1, "paper_keys": ["doi:10.1038/s41562-024-01959-9"], "first_year": "2024", "last_year": "2024"}
@@ -192,6 +192,7 @@
 {"a": "arvind-narayanan", "b": "sayash-kapoor", "n_joint_papers": 4, "paper_keys": ["doi:10.1038/s41562-024-01959-9", "doi:10.1016/j.patter.2023.100804", "doi:10.1126/science.adp1848", "doi:10.64896/jugx9995"], "first_year": "2023", "last_year": "2026"}
 {"a": "ashesh-rambachan", "b": "jens-ludwig", "n_joint_papers": 5, "paper_keys": ["doi:10.1257/pandp.20181018", "doi:10.1257/pandp.20201036", "doi:10.3386/w27111", "doi:10.3386/w32125", "doi:10.3386/w33344"], "first_year": "2018", "last_year": "2025"}
 {"a": "ashesh-rambachan", "b": "jon-kleinberg", "n_joint_papers": 3, "paper_keys": ["doi:10.1257/pandp.20181018", "doi:10.1257/pandp.20201036", "doi:10.3386/w27111"], "first_year": "2018", "last_year": "2020"}
+{"a": "ashesh-rambachan", "b": "melissa-dell", "n_joint_papers": 1, "paper_keys": ["title:f367fbfa0c736634"], "first_year": "Sept", "last_year": "Sept"}
 {"a": "ashesh-rambachan", "b": "sendhil-mullainathan", "n_joint_papers": 5, "paper_keys": ["doi:10.1257/pandp.20181018", "doi:10.1257/pandp.20201036", "doi:10.3386/w27111", "doi:10.3386/w32125", "doi:10.3386/w33344"], "first_year": "2018", "last_year": "2025"}
 {"a": "asuman-ozdaglar", "b": "daron-acemoglu", "n_joint_papers": 4, "paper_keys": ["doi:10.3982/ecta9623", "doi:10.1257/aer.20130456", "doi:10.3386/w34910", "doi:10.3386/w33892"], "first_year": "2012", "last_year": "2026"}
 {"a": "avi-goldfarb", "b": "christian-catalini", "n_joint_papers": 3, "paper_keys": ["doi:10.1111/jems.12093", "doi:10.1086/674021", "doi:10.3386/w16820"], "first_year": "2011", "last_year": "2015"}
@@ -265,8 +266,8 @@
 {"a": "cesar-hidalgo", "b": "michiel-bakker", "n_joint_papers": 3, "paper_keys": ["doi:10.1145/3290605.3300358", "doi:10.1145/3292500.3330993", "doi:10.1145/3290605.3300892"], "first_year": "2019", "last_year": "2019"}
 {"a": "cesar-hidalgo", "b": "ron-boschma", "n_joint_papers": 1, "paper_keys": ["doi:10.1007/978-3-319-96661-8_46"], "first_year": "2018", "last_year": "2018"}
 {"a": "cesar-hidalgo", "b": "scott-stern", "n_joint_papers": 1, "paper_keys": ["doi:10.1007/978-3-319-96661-8_46"], "first_year": "2018", "last_year": "2018"}
-{"a": "chad-syverson", "b": "daniel-rock", "n_joint_papers": 2, "paper_keys": ["doi:10.3386/w24001", "doi:10.3386/w25148"], "first_year": "2017", "last_year": "2018"}
-{"a": "chad-syverson", "b": "erik-brynjolfsson", "n_joint_papers": 2, "paper_keys": ["doi:10.3386/w24001", "doi:10.3386/w25148"], "first_year": "2017", "last_year": "2018"}
+{"a": "chad-syverson", "b": "daniel-rock", "n_joint_papers": 3, "paper_keys": ["doi:10.1257/mac.20180386", "doi:10.3386/w24001", "doi:10.3386/w25148"], "first_year": "2017", "last_year": "2020"}
+{"a": "chad-syverson", "b": "erik-brynjolfsson", "n_joint_papers": 3, "paper_keys": ["doi:10.1257/mac.20180386", "doi:10.3386/w24001", "doi:10.3386/w25148"], "first_year": "2017", "last_year": "2020"}
 {"a": "chad-syverson", "b": "john-list", "n_joint_papers": 1, "paper_keys": ["doi:10.3386/w18392"], "first_year": "2012", "last_year": "2012"}
 {"a": "charles-jones", "b": "john-fernald", "n_joint_papers": 3, "paper_keys": ["doi:10.1257/aer.104.5.44", "doi:10.24148/wp2014-02", "doi:10.3886/e112807v1"], "first_year": "2014", "last_year": "2014"}
 {"a": "charles-jones", "b": "john-reenen", "n_joint_papers": 1, "paper_keys": ["doi:10.1257/aer.20180338"], "first_year": "2020", "last_year": "2020"}
@@ -304,12 +305,12 @@
 {"a": "daniel-martin", "b": "david-autor", "n_joint_papers": 1, "paper_keys": ["doi:10.48550/arxiv.2511.07699"], "first_year": "2025", "last_year": "2025"}
 {"a": "daniel-martin", "b": "david-deming", "n_joint_papers": 2, "paper_keys": ["doi:10.3386/w33021", "doi:10.1287/mnsc.2024.08994"], "first_year": "2024", "last_year": "2025"}
 {"a": "daniel-martin", "b": "philip-marx", "n_joint_papers": 3, "paper_keys": ["doi:10.48550/arxiv.2511.07699", "doi:10.3386/w33021", "doi:10.1287/mnsc.2024.08994"], "first_year": "2024", "last_year": "2025"}
-{"a": "daniel-rock", "b": "erik-brynjolfsson", "n_joint_papers": 6, "paper_keys": ["doi:10.3386/w27344", "doi:10.3386/w24001", "doi:10.1257/pandp.20181019", "doi:10.3386/w25148", "doi:10.3886/e114436v1", "doi:10.3386/w28285"], "first_year": "2017", "last_year": "2020"}
+{"a": "daniel-rock", "b": "erik-brynjolfsson", "n_joint_papers": 7, "paper_keys": ["doi:10.1257/mac.20180386", "doi:10.3386/w27344", "doi:10.3386/w24001", "doi:10.1257/pandp.20181019", "doi:10.3386/w25148", "doi:10.3886/e114436v1", "doi:10.3386/w28285"], "first_year": "2017", "last_year": "2020"}
 {"a": "daniel-rock", "b": "john-horton", "n_joint_papers": 1, "paper_keys": ["doi:10.3386/w27344"], "first_year": "2020", "last_year": "2020"}
 {"a": "daniel-rock", "b": "lorin-hitt", "n_joint_papers": 1, "paper_keys": ["doi:10.3386/w28285"], "first_year": "2020", "last_year": "2020"}
-{"a": "daniel-rock", "b": "pamela-mishkin", "n_joint_papers": 3, "paper_keys": ["doi:10.1126/science.adj0998", "doi:10.48550/arxiv.2303.10130", "doi:10.1257/pandp.20251045"], "first_year": "2023", "last_year": "2025"}
+{"a": "daniel-rock", "b": "pamela-mishkin", "n_joint_papers": 3, "paper_keys": ["doi:10.48550/arxiv.2303.10130", "doi:10.1126/science.adj0998", "doi:10.1257/pandp.20251045"], "first_year": "2023", "last_year": "2025"}
 {"a": "daniel-rock", "b": "prasanna-tambe", "n_joint_papers": 1, "paper_keys": ["doi:10.3386/w28285"], "first_year": "2020", "last_year": "2020"}
-{"a": "daniel-rock", "b": "sam-manning", "n_joint_papers": 3, "paper_keys": ["doi:10.1126/science.adj0998", "doi:10.48550/arxiv.2303.10130", "doi:10.1257/pandp.20251045"], "first_year": "2023", "last_year": "2025"}
+{"a": "daniel-rock", "b": "sam-manning", "n_joint_papers": 3, "paper_keys": ["doi:10.48550/arxiv.2303.10130", "doi:10.1126/science.adj0998", "doi:10.1257/pandp.20251045"], "first_year": "2023", "last_year": "2025"}
 {"a": "daniel-susskind", "b": "richard-susskind", "n_joint_papers": 3, "paper_keys": ["doi:10.1093/oso/9780198713395.001.0001", "doi:10.1016/s2155-8256(17)30099-6", "doi:10.1093/oso/9780198713395.003.0014"], "first_year": "2015", "last_year": "2017"}
 {"a": "daniel-trefler", "b": "nathan-nunn", "n_joint_papers": 3, "paper_keys": ["doi:10.1016/b978-0-444-54314-1.00005-7", "doi:10.1016/j.jebo.2012.10.004", "doi:10.1257/mac.2.4.158"], "first_year": "2010", "last_year": "2014"}
 {"a": "daniel-trefler", "b": "ruiqi-sun", "n_joint_papers": 3, "paper_keys": ["doi:10.3386/w29980", "doi:10.3386/w31925", "doi:10.2139/ssrn.5430187"], "first_year": "2022", "last_year": "2025"}
@@ -595,7 +596,7 @@
 {"a": "haydn-belfield", "b": "robert-trager", "n_joint_papers": 2, "paper_keys": ["doi:10.48550/arxiv.2402.08797", "doi:10.48550/arxiv.2601.02383"], "first_year": "2024", "last_year": "2025"}
 {"a": "haydn-belfield", "b": "shahar-avin", "n_joint_papers": 2, "paper_keys": ["doi:10.48550/arxiv.2402.08797", "doi:10.48550/arxiv.2004.07213"], "first_year": "2020", "last_year": "2024"}
 {"a": "haydn-belfield", "b": "yoshua-bengio", "n_joint_papers": 2, "paper_keys": ["doi:10.48550/arxiv.2402.08797", "doi:10.48550/arxiv.2601.02383"], "first_year": "2024", "last_year": "2025"}
-{"a": "hila-lifshitzassaf", "b": "katherine-kellogg", "n_joint_papers": 1, "paper_keys": ["doi:10.5465/amproc.2023.12303symposium"], "first_year": "2023", "last_year": "2023"}
+{"a": "hila-lifshitzassaf", "b": "katherine-kellogg", "n_joint_papers": 2, "paper_keys": ["doi:10.2139/ssrn.4573321", "doi:10.5465/amproc.2023.12303symposium"], "first_year": "2023", "last_year": "2023"}
 {"a": "hila-lifshitzassaf", "b": "matt-beane", "n_joint_papers": 1, "paper_keys": ["doi:10.5465/amproc.2023.12303symposium"], "first_year": "2023", "last_year": "2023"}
 {"a": "hila-lifshitzassaf", "b": "prasanna-tambe", "n_joint_papers": 1, "paper_keys": ["doi:10.5465/amproc.2023.18876symposium"], "first_year": "2023", "last_year": "2023"}
 {"a": "hila-lifshitzassaf", "b": "rembrand-koning", "n_joint_papers": 1, "paper_keys": ["doi:10.5465/amproc.2025.12158symposium"], "first_year": "2025", "last_year": "2025"}
@@ -617,10 +618,12 @@
 {"a": "imke-reimers", "b": "joshua-gans", "n_joint_papers": 1, "paper_keys": ["doi:10.2139/ssrn.5143605"], "first_year": "2025", "last_year": "2025"}
 {"a": "ioana-marinescu", "b": "jose-azar", "n_joint_papers": 2, "paper_keys": ["doi:10.3368/jhr.monopsony.1218-9914r1", "doi:10.1016/j.labeco.2020.101886"], "first_year": "2020", "last_year": "2020"}
 {"a": "ioana-marinescu", "b": "philippe-aghion", "n_joint_papers": 1, "paper_keys": ["doi:10.7551/mitpress/9780262015318.003.0008"], "first_year": "2011", "last_year": "2011"}
+{"a": "isaiah-andrews", "b": "jesse-shapiro", "n_joint_papers": 3, "paper_keys": ["title:fbc006557acf9722", "doi:10.1093/qje/qjx023", "doi:10.3982/ecta16768"], "first_year": "2017", "last_year": "Sept"}
 {"a": "jack-clark", "b": "james-landay", "n_joint_papers": 1, "paper_keys": ["title:d284181220cdb268"], "first_year": "2026", "last_year": "2026"}
 {"a": "jack-clark", "b": "nestor-maslej", "n_joint_papers": 1, "paper_keys": ["title:d284181220cdb268"], "first_year": "2026", "last_year": "2026"}
 {"a": "jack-clark", "b": "pamela-mishkin", "n_joint_papers": 1, "paper_keys": ["doi:10.48550/arxiv.2103.00020"], "first_year": "2021", "last_year": "2021"}
 {"a": "jack-clark", "b": "sandhini-agarwal", "n_joint_papers": 1, "paper_keys": ["doi:10.48550/arxiv.2103.00020"], "first_year": "2021", "last_year": "2021"}
+{"a": "jack-clark", "b": "tyler-cowen", "n_joint_papers": 1, "paper_keys": ["title:2cd090bc16ae6306"], "first_year": "2025", "last_year": "2025"}
 {"a": "jacques-cremer", "b": "katja-seim", "n_joint_papers": 4, "paper_keys": ["doi:10.2139/ssrn.3923602", "doi:10.2139/ssrn.3923599", "doi:10.2139/ssrn.3923588", "doi:10.2139/ssrn.3923604"], "first_year": "2021", "last_year": "2021"}
 {"a": "jacques-cremer", "b": "michael-luca", "n_joint_papers": 1, "paper_keys": ["doi:10.2139/ssrn.3923588"], "first_year": "2021", "last_year": "2021"}
 {"a": "jacques-cremer", "b": "monika-schnitzer", "n_joint_papers": 5, "paper_keys": ["doi:10.2139/ssrn.3923602", "doi:10.2139/ssrn.3923599", "doi:10.2139/ssrn.3923588", "doi:10.1093/jaenfo/jnad004", "doi:10.2139/ssrn.3923604"], "first_year": "2021", "last_year": "2023"}
@@ -747,7 +750,6 @@
 {"a": "martin-henning", "b": "ron-boschma", "n_joint_papers": 3, "paper_keys": ["doi:10.1080/00130095.2017.1391691", "doi:10.1080/00343401003596307", "doi:10.1111/j.1944-8287.2011.01121.x"], "first_year": "2010", "last_year": "2017"}
 {"a": "mathias-dewatripont", "b": "philippe-aghion", "n_joint_papers": 2, "paper_keys": ["doi:10.1257/mac.20120103", "doi:10.1257/pol.20140062"], "first_year": "2015", "last_year": "2016"}
 {"a": "mathias-dewatripont", "b": "scott-stern", "n_joint_papers": 1, "paper_keys": ["doi:10.1257/pol.20140062"], "first_year": "2016", "last_year": "2016"}
-{"a": "mathijs-vaan", "b": "stephen-impink", "n_joint_papers": 1, "paper_keys": ["doi:10.5465/amproc.2025.19473symposium"], "first_year": "2025", "last_year": "2025"}
 {"a": "matt-beane", "b": "robert-seamans", "n_joint_papers": 1, "paper_keys": ["doi:10.5465/ambpp.2020.10034symposium"], "first_year": "2020", "last_year": "2020"}
 {"a": "matthew-feinberg", "b": "robb-willer", "n_joint_papers": 5, "paper_keys": ["doi:10.1177/0956797612449177", "doi:10.1177/0956797613510184", "doi:10.1177/0956797610391911", "doi:10.1177/0146167215607842", "doi:10.1037/a0026650"], "first_year": "2010", "last_year": "2015"}
 {"a": "matthew-perrigino", "b": "roshni-raveendhran", "n_joint_papers": 3, "paper_keys": ["doi:10.1353/bsp.2020.0019", "doi:10.5465/annals.2022.0191", "doi:10.5465/amr.2023.0207"], "first_year": "2020", "last_year": "2025"}
@@ -802,9 +804,8 @@
 {"a": "olav-sorenson", "b": "sampsa-samila", "n_joint_papers": 5, "paper_keys": ["doi:10.1162/rest_a_00066", "doi:10.1287/mnsc.1100.1280", "doi:10.1016/j.respol.2010.08.006", "doi:10.1016/j.jfineco.2020.01.004", "doi:10.1177/0003122417711699"], "first_year": "2010", "last_year": "2020"}
 {"a": "oliver-falck", "b": "simon-wiederhold", "n_joint_papers": 3, "paper_keys": ["doi:10.2139/ssrn.5047999", "doi:10.1016/j.respol.2026.105424", "title:8df9e8f84853155c"], "first_year": "2024", "last_year": "2026"}
 {"a": "olof-aslund", "b": "oskar-skans", "n_joint_papers": 3, "paper_keys": ["doi:10.1086/674985", "doi:10.1177/001979391006300306", "doi:10.1016/j.labeco.2015.05.004"], "first_year": "2010", "last_year": "2015"}
-{"a": "oren-etzioni", "b": "stephen-soderland", "n_joint_papers": 3, "paper_keys": ["title:24a32816bf8f5765", "title:08b9eb3943dcaf5c", "doi:10.5591/978-1-57735-516-8/ijcai11-012"], "first_year": "2011", "last_year": "2012"}
 {"a": "oskar-skans", "b": "susan-athey", "n_joint_papers": 1, "paper_keys": ["doi:10.3386/w34946"], "first_year": "2026", "last_year": "2026"}
-{"a": "pamela-mishkin", "b": "sam-manning", "n_joint_papers": 3, "paper_keys": ["doi:10.1126/science.adj0998", "doi:10.48550/arxiv.2303.10130", "doi:10.1257/pandp.20251045"], "first_year": "2023", "last_year": "2025"}
+{"a": "pamela-mishkin", "b": "sam-manning", "n_joint_papers": 3, "paper_keys": ["doi:10.48550/arxiv.2303.10130", "doi:10.1126/science.adj0998", "doi:10.1257/pandp.20251045"], "first_year": "2023", "last_year": "2025"}
 {"a": "pamela-mishkin", "b": "sandhini-agarwal", "n_joint_papers": 3, "paper_keys": ["doi:10.48550/arxiv.2103.00020", "doi:10.48550/arxiv.2203.02155", "doi:10.48550/arxiv.2503.16431"], "first_year": "2021", "last_year": "2025"}
 {"a": "pascual-restrepo", "b": "zachary-kroff", "n_joint_papers": 2, "paper_keys": ["doi:10.3386/w30659", "doi:10.1257/pandp.20231037"], "first_year": "2022", "last_year": "2023"}
 {"a": "paul-krugman", "b": "roger-myerson", "n_joint_papers": 1, "paper_keys": ["doi:10.1017/cbo9781139052009"], "first_year": "2011", "last_year": "2011"}
@@ -816,7 +817,7 @@
 {"a": "peter-slattery", "b": "thomas-houlden", "n_joint_papers": 2, "paper_keys": ["doi:10.1016/j.fufo.2021.100111", "doi:10.1007/s11266-022-00499-y"], "first_year": "2021", "last_year": "2022"}
 {"a": "philippe-aghion", "b": "ralf-martin", "n_joint_papers": 1, "paper_keys": ["doi:10.1086/684581"], "first_year": "2016", "last_year": "2016"}
 {"a": "philippe-aghion", "b": "scott-stern", "n_joint_papers": 1, "paper_keys": ["doi:10.1257/pol.20140062"], "first_year": "2016", "last_year": "2016"}
-{"a": "philippe-aghion", "b": "simon-bunel", "n_joint_papers": 9, "paper_keys": ["title:86f32eba3af71ff8", "doi:10.24187/ecostat.2019.510t.1994", "doi:10.4324/9781003275534-2", "title:3448c8047dd8749c", "doi:10.1257/pandp.20251047", "doi:10.1257/pandp.20231039", "doi:10.3886/e215601v1", "doi:10.4159/9780674258686-001"], "first_year": "2019", "last_year": "2025"}
+{"a": "philippe-aghion", "b": "simon-bunel", "n_joint_papers": 10, "paper_keys": ["title:e78842657b0f08e8", "title:86f32eba3af71ff8", "doi:10.24187/ecostat.2019.510t.1994", "doi:10.4324/9781003275534-2", "title:3448c8047dd8749c", "doi:10.1257/pandp.20251047", "doi:10.1257/pandp.20231039", "doi:10.3886/e215601v1"], "first_year": "2019", "last_year": "2025"}
 {"a": "philippe-aghion", "b": "ufuk-akcigit", "n_joint_papers": 2, "paper_keys": ["doi:10.1016/b978-0-444-53540-5.00001-x", "doi:10.1146/annurev-economics-080614-115412"], "first_year": "2013", "last_year": "2015"}
 {"a": "philippe-aghion", "b": "xavier-jaravel", "n_joint_papers": 8, "paper_keys": ["doi:10.1111/ecoj.12199", "title:86f32eba3af71ff8", "doi:10.4324/9781003275534-2", "title:3448c8047dd8749c", "doi:10.1257/pandp.20251047", "doi:10.1257/pandp.20231039", "doi:10.3886/e215601v1", "title:eb0baec302939601"], "first_year": "2015", "last_year": "2025"}
 {"a": "prasanna-tambe", "b": "sharad-goel", "n_joint_papers": 2, "paper_keys": ["doi:10.1177/23794607251320229", "doi:10.48550/arxiv.2404.03086"], "first_year": "2024", "last_year": "2024"}
@@ -824,14 +825,12 @@
 {"a": "rachel-glennerster", "b": "susan-athey", "n_joint_papers": 2, "paper_keys": ["doi:10.1126/science.abg0889", "doi:10.1257/pandp.20211103"], "first_year": "2021", "last_year": "2021"}
 {"a": "raffaella-sadun", "b": "ralf-martin", "n_joint_papers": 1, "paper_keys": ["doi:10.1111/j.1468-0297.2010.02351.x"], "first_year": "2010", "last_year": "2010"}
 {"a": "raffaella-sadun", "b": "soumitra-shukla", "n_joint_papers": 1, "paper_keys": ["doi:10.1257/rct.17768-1.0"], "first_year": "2026", "last_year": "2026"}
-{"a": "raffaella-sadun", "b": "stephen-impink", "n_joint_papers": 1, "paper_keys": ["doi:10.3386/w27612"], "first_year": "2020", "last_year": "2020"}
 {"a": "ramana-nanda", "b": "sampsa-samila", "n_joint_papers": 1, "paper_keys": ["doi:10.1016/j.jfineco.2020.01.004"], "first_year": "2020", "last_year": "2020"}
 {"a": "ramana-nanda", "b": "thomas-astebro", "n_joint_papers": 1, "paper_keys": ["doi:10.2139/ssrn.2635874"], "first_year": "2014", "last_year": "2014"}
 {"a": "rebecca-henderson", "b": "scott-stern", "n_joint_papers": 3, "paper_keys": ["doi:10.1002/9781405164054.ch19", "doi:10.3386/w24449", "title:90f914cd230fedfa"], "first_year": "2017", "last_year": "2018"}
 {"a": "rembrand-koning", "b": "sampsa-samila", "n_joint_papers": 1, "paper_keys": ["doi:10.1257/pandp.20201045"], "first_year": "2020", "last_year": "2020"}
 {"a": "rembrand-koning", "b": "sharique-hasan", "n_joint_papers": 5, "paper_keys": ["doi:10.1002/smj.2987", "doi:10.1002/smj.3032", "doi:10.2139/ssrn.3440291", "doi:10.1016/j.respol.2019.103811", "doi:10.1287/orsc.2015.1014"], "first_year": "2015", "last_year": "2019"}
 {"a": "rembrand-koning", "b": "solene-delecourt", "n_joint_papers": 4, "paper_keys": ["doi:10.1002/smj.2987", "doi:10.31219/osf.io/hdjpk", "doi:10.31219/osf.io/h6a7c", "doi:10.1287/mnsc.2024.06909"], "first_year": "2018", "last_year": "2026"}
-{"a": "rembrand-koning", "b": "stephen-impink", "n_joint_papers": 1, "paper_keys": ["doi:10.5465/amproc.2025.12954symposium"], "first_year": "2025", "last_year": "2025"}
 {"a": "richard-gloaguen", "b": "robert-zimmermann", "n_joint_papers": 5, "paper_keys": ["doi:10.3390/rs10020176", "doi:10.1111/phor.12300", "doi:10.1109/igarss.2018.8518742", "doi:10.3390/data7080104", "doi:10.3390/min8120600"], "first_year": "2018", "last_year": "2022"}
 {"a": "richard-gloaguen", "b": "sandra-lorenz", "n_joint_papers": 4, "paper_keys": ["doi:10.3390/rs10020176", "doi:10.1111/phor.12300", "doi:10.1109/igarss.2018.8518742", "doi:10.3390/data7080104"], "first_year": "2018", "last_year": "2022"}
 {"a": "rishi-bommasani", "b": "sayash-kapoor", "n_joint_papers": 3, "paper_keys": ["doi:10.1126/science.adp1848", "doi:10.48550/arxiv.2403.07918", "title:dbf75162488e6d2a"], "first_year": "2024", "last_year": "2024"}
