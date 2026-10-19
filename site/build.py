@@ -382,6 +382,11 @@ ul.latest .small { display: inline-block; margin-top: 4px; }
   align-items: center; gap: 8px; min-height: var(--control-h); cursor: pointer; }
 .count-line { font-size: 14px; color: var(--ink-2); margin: 0 0 12px; }
 
+pre.code { background: var(--band); border: 1px solid var(--grid); border-radius: var(--radius);
+  padding: 12px 16px; margin: 0 0 16px; overflow-x: auto; font-size: 13px; line-height: 1.5;
+  color: var(--ink-1); }
+pre.code code { overflow-wrap: normal; }
+.table-scroll + pre.code { margin-top: 16px; }
 table.db { width: 100%; border-collapse: collapse; font-size: 14px; }
 table.db th { text-align: left; font-size: 12px; color: var(--ink-3);
   text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600;
@@ -685,6 +690,8 @@ NAV_SUB = {
     "authors": [("People", "authors/", "people"),
                 ("Network", "authors/network/", "network")],
 }
+if BACKEND_URL:  # /agents/ exists only with the Convex backend
+    NAV_SUB["about"] = [("About", "about/", "about"), ("For agents", "agents/", "agents")]
 
 THEME_ICONS = (
     # Moon: shown in light mode (switches to dark).
@@ -805,6 +812,7 @@ def page(title, active, body, root=".."):
 <a href="https://wemustactnow.ai">wemustactnow.ai</a> open letter. Data is updated daily by an
 automated pipeline. Editorial content is AI-written, evidence-cited and labeled.
 <a href="{root}/about/">About and methods</a> ·
+{f'<a href="{root}/agents/">For AI agents</a> ·' if BACKEND_URL else ""}
 <a href="https://github.com/bob-rietveld/wemustactnow">Source and data on GitHub</a></footer>
 </div>
 </body>
@@ -1922,8 +1930,9 @@ def agents_about_html():
 labels and sources as the pages: a read-only JSON API (<a href="{BACKEND_URL}/api/openapi.json">OpenAPI
 description</a>; for example <code>{BACKEND_URL}/api/search?q=productivity</code>) and an MCP
 server at <code>{BACKEND_URL}/mcp</code> that any MCP client (Claude, for one) can add by URL. No
-key needed. Scores used to curate the collection are not exposed. A plain-text overview for
-agents is at <a href="../llms.txt">llms.txt</a>.</p>
+key needed. Scores used to curate the collection are not exposed. Setup steps and the full tool
+list are on <a href="../agents/">For agents</a>; a plain-text overview is at
+<a href="../llms.txt">llms.txt</a>.</p>
 
 <h2>Newsletter and privacy</h2>
 <p class="small">The weekly briefing is sent with <a href="https://resend.com">Resend</a>. We
@@ -1993,7 +2002,7 @@ href="https://github.com/bob-rietveld/wemustactnow">public git history</a>.</li>
 are applied as new dated records, and the history stays auditable.</p>
 """
     (d / "index.html").write_text(
-        page("About · AI & the Economy", "about", body), encoding="utf-8")
+        page("About · AI & the Economy", "about/about", body), encoding="utf-8")
 
 
 def build_debate(claim_notes, stance_latest, graph, papers, papers_by_key, evidence_rows, slugs):
@@ -3552,10 +3561,125 @@ claim on the site.</p>
 <noscript><p>Search needs JavaScript. Browse <a href="../research/">research</a>,
 <a href="../news/">news</a> and <a href="../authors/">authors</a> instead.</p></noscript>
 <p class="small muted">Agents can use the same search through the
-<a href="../about/#for-ai-agents-and-developers">API and MCP server</a>.</p>
+<a href="../agents/">API and MCP server</a>.</p>
 </div>
 <script>{SEARCH_JS % json.dumps(BACKEND_URL)}</script>"""
     (d / "index.html").write_text(page("Search · AI & the Economy", "search", body),
+                                  encoding="utf-8")
+
+
+# The MCP tools as convex/mcp.ts (TOOLS) defines them; keep the two in step.
+AGENT_TOOLS = [
+    ("search", "query (required); types: paper, news, author, claim; limit 1–50",
+     "Full-text search over papers, news and podcasts, researcher profiles and the five claims."),
+    ("get_paper", "id (required): a paper key from search, or its site slug",
+     "Bibliographic data, abstract, AI-written summary and explainer when there is one."),
+    ("get_author", "id (required), e.g. daron-acemoglu",
+     "Role, documented-facts-only bio with sources, links, and documented positions with evidence."),
+    ("list_claims", "none",
+     "The five debate claims with how many coded researchers agree, are mixed or disagree."),
+    ("get_claim", "id (required): productivity, jobs, inequality, regulation or pace",
+     "The claim, its state-of-the-debate note with sources, and the coded positions."),
+    ("list_recent_news", "kind: article or podcast; topic; region (e.g. US, EU); limit 1–50",
+     "The newest published news articles and podcast episodes."),
+    ("get_letter", "none", "The wemustactnow.ai letter: verbatim text and a labeled AI summary."),
+]
+
+AGENT_ENDPOINTS = [
+    ("/api/search?q=…", "type (paper,news,author,claim), limit, theme, topic, region, kind",
+     "Search everything published"),
+    ("/api/papers", "limit", "Published papers, newest first"),
+    ("/api/papers/{id}", "", "One paper by key or slug"),
+    ("/api/news", "limit, kind, topic, region", "Published news and podcast episodes"),
+    ("/api/authors", "", "Every profiled researcher"),
+    ("/api/authors/{id}", "", "One profile with documented positions"),
+    ("/api/claims", "", "The five debate claims with stance counts"),
+    ("/api/claims/{id}", "", "One claim with its note and coded positions"),
+    ("/api/letter", "", "The open letter"),
+    ("/api/status", "", "Record counts and the time of the last sync"),
+]
+
+
+def build_agents():
+    """/agents/: how an AI agent or developer connects to the MCP server and
+    the JSON API. Every snippet here was run against the live backend."""
+    if not BACKEND_URL:
+        return
+    mcp = f"{BACKEND_URL}/mcp"
+    cfg = esc(json.dumps({"mcpServers": {"ai-economy": {"url": mcp}}}, indent=2))
+    cfg_vscode = esc(json.dumps({"servers": {"ai-economy": {"type": "http", "url": mcp}}}, indent=2))
+    cfg_bridge = esc(json.dumps({"mcpServers": {"ai-economy": {
+        "command": "npx", "args": ["-y", "mcp-remote", mcp]}}}, indent=2))
+    tools = "".join(
+        f"<tr><td class=\"nowrap\"><code>{n}</code></td><td>{esc(a)}</td><td>{esc(d)}</td></tr>"
+        for n, a, d in AGENT_TOOLS)
+    eps = "".join(
+        f"<tr><td class=\"nowrap\"><code>{esc(e)}</code></td><td>{esc(q) or '—'}</td><td>{esc(d)}</td></tr>"
+        for e, q, d in AGENT_ENDPOINTS)
+    d = OUT / "agents"
+    d.mkdir(parents=True, exist_ok=True)
+    body = f"""<h1>For AI agents</h1>
+<p class="sub">Everything published in this guide can be read by an AI agent or a program: the
+same papers, news, researcher profiles and debate claims, with the same sources and AI-written
+labels. It is read-only, free, and needs no key or account.</p>
+
+<h2>Connect over MCP</h2>
+<p>The guide runs a <a href="https://modelcontextprotocol.io">Model Context Protocol</a>
+server. Any MCP client can add it by URL:</p>
+<pre class="code"><code>{esc(mcp)}</code></pre>
+<p class="small muted">Streamable HTTP transport, stateless, no sign-in.</p>
+
+<h3>Claude Code</h3>
+<pre class="code"><code>claude mcp add --transport http ai-economy {esc(mcp)}</code></pre>
+
+<h3>Claude (claude.ai and the desktop app)</h3>
+<p>Open Settings, then Connectors, choose <em>Add custom connector</em>, and paste the URL
+above. Leave the authentication fields empty.</p>
+
+<h3>Cursor, Windsurf and other clients that take a URL</h3>
+<pre class="code"><code>{cfg}</code></pre>
+
+<h3>VS Code</h3>
+<p class="small">In <code>.vscode/mcp.json</code>:</p>
+<pre class="code"><code>{cfg_vscode}</code></pre>
+
+<h3>Clients that only run local servers</h3>
+<p class="small">Bridge the URL with <code>mcp-remote</code> (needs Node.js):</p>
+<pre class="code"><code>{cfg_bridge}</code></pre>
+
+<h2>Tools</h2>
+<div class="table-scroll"><table class="db">
+<thead><tr><th>Tool</th><th>Arguments</th><th>Returns</th></tr></thead>
+<tbody>{tools}</tbody></table></div>
+<p class="small">Results are JSON. A typical session searches first, then fetches the full
+record with <code>get_paper</code>, <code>get_author</code> or <code>get_claim</code>.</p>
+
+<h2>JSON API</h2>
+<p>The same content over plain HTTP GET, at <code>{esc(BACKEND_URL)}</code>. There is an
+<a href="{BACKEND_URL}/api/openapi.json">OpenAPI description</a>, and CORS is open, so it
+works from a browser too.</p>
+<div class="table-scroll"><table class="db">
+<thead><tr><th>Endpoint</th><th>Parameters</th><th>What it returns</th></tr></thead>
+<tbody>{eps}</tbody></table></div>
+<pre class="code"><code>curl "{esc(BACKEND_URL)}/api/search?q=productivity&amp;type=paper,claim&amp;limit=5"</code></pre>
+
+<h2>Calling the MCP server by hand</h2>
+<p class="small">Each request is one JSON-RPC message in a POST:</p>
+<pre class="code"><code>curl {esc(mcp)} \\
+  -H "Content-Type: application/json" \\
+  -H "Accept: application/json, text/event-stream" \\
+  -d '{{"jsonrpc":"2.0","id":1,"method":"tools/call",
+       "params":{{"name":"get_claim","arguments":{{"id":"jobs"}}}}}}'</code></pre>
+
+<h2>Using what you get</h2>
+<p>Summaries, explainers, claim notes and researcher bios are AI-written; each record says so
+in its <code>labels</code>. Researcher positions are documented positions with citations, not
+characterizations. When you quote the guide, keep the source links, say where text is
+AI-written, and give stance counts with their denominator (“n of N coded researchers”). The scores used to curate the collection are internal and not exposed.</p>
+<p class="small">A plain-text overview for crawlers and language models is at
+<a href="../llms.txt">llms.txt</a>. Calls are logged anonymously to see which tools are
+used (<a href="../about/#analytics">usage statistics</a>).</p>"""
+    (d / "index.html").write_text(page("For AI agents · AI & the Economy", "about/agents", body),
                                   encoding="utf-8")
 
 
@@ -3564,6 +3688,9 @@ def build_llms():
     if not BACKEND_URL:
         return
     site = _url_env("SITE_URL", "https://bob-rietveld.github.io/wemustactnow")
+    tools = "\n".join(f"  - {n}({a}): {d}" for n, a, d in AGENT_TOOLS)
+    eps = "\n".join(f"  - GET {BACKEND_URL}{e}" + (f" [{q}]" if q else "") + f": {d}"
+                     for e, q, d in AGENT_ENDPOINTS)
     (OUT / "llms.txt").write_text(f"""# AI & the Economy: a field guide
 
 > A neutral, evidence-cited learning resource about the debate on AI's economic impact,
@@ -3575,10 +3702,12 @@ def build_llms():
 
 ## Agent interfaces (read-only, no key)
 
-- MCP server (streamable HTTP): {BACKEND_URL}/mcp
-  tools: search, get_paper, get_author, list_claims, get_claim, list_recent_news, get_letter
+- MCP server (streamable HTTP, stateless): {BACKEND_URL}/mcp
+  Claude Code: claude mcp add --transport http ai-economy {BACKEND_URL}/mcp
+{tools}
 - JSON API: {BACKEND_URL}/api/openapi.json
-- Search: {BACKEND_URL}/api/search?q=<words>&type=paper,news,author,claim
+{eps}
+- Setup for other clients: {site}/agents/
 
 ## Pages
 
@@ -3588,6 +3717,7 @@ def build_llms():
 - [News]({site}/news/): curated news and podcast episodes
 - [Sources]({site}/sources/): every research and news item grouped by who published it
 - [About]({site}/about/): the letter, methods and AI-labeling rules
+- [For agents]({site}/agents/): MCP and API setup, tools and endpoints
 - [Data]({site}/data/): full database downloads
 """, encoding="utf-8")
 
@@ -3641,6 +3771,7 @@ def main():
     build_data(sigs, papers, graph, news)
     build_index(papers, news, graph, claim_notes, stance_latest, slugs)
     build_search()
+    build_agents()
     build_llms()
     build_redirects()
 
