@@ -26,6 +26,17 @@ services:
       # (use https://us.i.posthog.com for a US-region project)
       - key: POSTHOG_HOST
         sync: false
+      # Convex PRODUCTION deploy key (prod:scintillating-mole-733|…): every
+      # deploy of main runs `npx convex deploy` + scripts/convex_sync.py first
+      # (site/render_build.sh); PR previews skip it. Never commit the value.
+      - key: CONVEX_DEPLOY_KEY
+        sync: false
+      # the prod deployment's SYNC_SECRET (Convex dashboard env vars); lets the
+      # build mirror the published content into Convex
+      - key: SYNC_SECRET
+        sync: false
+      - key: NODE_VERSION
+        value: "22"
       - key: PYTHON_VERSION
         value: "3.12.7"
     headers:

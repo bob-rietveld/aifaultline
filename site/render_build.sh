@@ -6,6 +6,25 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+# Deploy the Convex backend (functions + schema) to prod on every Render
+# deploy, then mirror the published content into it. CONVEX_DEPLOY_KEY is the
+# prod deploy key, set on Render only (render.yaml: sync: false). Pull-request
+# previews never touch prod. A failed deploy fails the build, so the site never
+# goes live against a backend it doesn't match; a failed sync only warns (the
+# next deploy re-syncs, every record is an upsert).
+if [ -n "${CONVEX_DEPLOY_KEY:-}" ] && [ "${IS_PULL_REQUEST:-false}" != "true" ]; then
+  npm ci --no-audit --no-fund
+  npx convex deploy
+  if [ -n "${SYNC_SECRET:-}" ] && [ -n "${CONVEX_SITE_URL:-}" ]; then
+    python3 scripts/convex_sync.py \
+      || echo "render_build: Convex content sync failed; the site still deploys" >&2
+  else
+    echo "render_build: SYNC_SECRET or CONVEX_SITE_URL unset; skipping the content sync" >&2
+  fi
+else
+  echo "render_build: no CONVEX_DEPLOY_KEY (or a PR preview); skipping the Convex deploy" >&2
+fi
+
 python3 site/build.py
 
 QUARTO_VERSION="${QUARTO_VERSION:-1.6.42}"
