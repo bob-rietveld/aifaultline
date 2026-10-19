@@ -56,11 +56,13 @@ for (const path of ["/api/", "/mcp", "/newsletter/subscribe"]) {
 
 // ---------------------------------------------------------------- read API
 
-// every public API call is logged as a requested_api activity (analytics.ts)
+// every public API call is logged as a requested_api activity (analytics.ts);
+// the site's own search page marks its calls src=site, so they count as visitors
 const apiAction = (fn: (ctx: any, req: Request) => Promise<Response>) =>
   httpAction(async (ctx, req) => {
     const res = await fn(ctx, req);
-    await track(ctx, req, "api_client", [await apiActivity(req, res)]);
+    const entity = params(req).get("src") === "site" ? "visitor" : "api_client";
+    await track(ctx, req, entity, [await apiActivity(req, res)]);
     return res;
   });
 

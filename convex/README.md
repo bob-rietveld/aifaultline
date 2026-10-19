@@ -70,13 +70,18 @@ Server-side events use the same Activity Schema shape as the site's browser
 events: `requested_api` (endpoint, params, status, result count for search),
 `connected_mcp_client` (client name/version), `called_mcp_tool` (tool,
 arguments), `sent_mcp_request`, `requested_newsletter_signup`,
-`confirmed_newsletter`, `unsubscribed_newsletter`. Callers are identified only
+`confirmed_newsletter`, `unsubscribed_newsletter`. API calls from the site's own
+search page carry `src=site` and are logged with `entity: visitor`; all other
+API calls are `api_client`. Callers are identified only
 by a daily-rotating hash of IP and user agent; email addresses are never sent.
 
 GitHub (for `.github/workflows/convex.yml`): secrets `CONVEX_DEPLOY_KEY` and
 `SYNC_SECRET`, repository variable `CONVEX_SITE_URL`. Render: `CONVEX_SITE_URL`
 and `SITE_URL` on the static site (`render.yaml`), plus `POSTHOG_KEY` (and
 `POSTHOG_HOST` for a US project) to turn on browser activity tracking.
+On Render, browser events go to the site's own `/rel/` path, which `render.yaml`
+rewrites to `eu.i.posthog.com` so tracker blockers don't drop them
+(`POSTHOG_PROXY_PATH`; change the route's destination for a US project).
 Render also deploys the backend: with `CONVEX_PROD_DEPLOYMENT` (the **prod**
 deploy key) set on the static site, every Render deploy of `main`
 runs `npx convex deploy` and `scripts/convex_sync.py` before building the site

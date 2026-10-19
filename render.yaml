@@ -26,6 +26,10 @@ services:
       # (use https://us.i.posthog.com for a US-region project)
       - key: POSTHOG_HOST
         sync: false
+      # send browser events through the site's own /rel/ path (see routes);
+      # keep the route's destination in step with POSTHOG_HOST's region
+      - key: POSTHOG_PROXY_PATH
+        value: /rel
       # Convex PRODUCTION deploy key (prod:scintillating-mole-733|…): every
       # deploy of main runs `npx convex deploy` + scripts/convex_sync.py first
       # (site/render_build.sh; the sync secret is read from the deployment);
@@ -36,6 +40,11 @@ services:
         value: "22"
       - key: PYTHON_VERSION
         value: "3.12.7"
+    routes:
+      # first-party proxy for PostHog ingestion (site/build.py: POSTHOG_PROXY_PATH)
+      - type: rewrite
+        source: /rel/*
+        destination: https://eu.i.posthog.com/*
     headers:
       - path: /*
         name: X-Content-Type-Options

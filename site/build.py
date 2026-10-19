@@ -55,8 +55,13 @@ BACKEND_URL = re.sub(r"\.convex\.cloud$", ".convex.site", _url_env("CONVEX_SITE_
 
 # PostHog activity tracking (see ANALYTICS_JS): the project API key (phc_…) and
 # its ingestion host. Without a key no tracking code is emitted at all.
+# POSTHOG_PROXY_PATH (e.g. /rel) sends events to that path on the site itself
+# instead, where the host rewrites them to PostHog (render.yaml: routes), so
+# blockers that drop requests to posthog.com don't drop them.
 POSTHOG_KEY = os.environ.get("POSTHOG_KEY", "").strip()
-POSTHOG_HOST = _url_env("POSTHOG_HOST", "https://eu.i.posthog.com")
+POSTHOG_PROXY_PATH = "/" + os.environ.get("POSTHOG_PROXY_PATH", "").strip().strip("/")
+POSTHOG_HOST = (POSTHOG_PROXY_PATH if POSTHOG_PROXY_PATH != "/"
+                else _url_env("POSTHOG_HOST", "https://eu.i.posthog.com"))
 
 # the publish gates (search → evaluate → publish) live with their pipelines;
 # the site only shows what passes them and never displays the assessments
@@ -3163,7 +3168,7 @@ SEARCH_JS = r"""
     if (push) history.replaceState(null, '', '?' + qs.toString());
     if (!q) { out.innerHTML = ''; st.textContent = ''; return; }
     st.textContent = 'Searching…';
-    fetch(API + '/api/search?' + qs.toString() + '&limit=30').then(function(r){ return r.json(); })
+    fetch(API + '/api/search?' + qs.toString() + '&limit=30&src=site').then(function(r){ return r.json(); })
     .then(function(d){
       if (my !== seq) return;
       var rs = d.results || [];
