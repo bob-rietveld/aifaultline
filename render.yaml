@@ -28,12 +28,9 @@ services:
         sync: false
       # Convex PRODUCTION deploy key (prod:scintillating-mole-733|…): every
       # deploy of main runs `npx convex deploy` + scripts/convex_sync.py first
-      # (site/render_build.sh); PR previews skip it. Never commit the value.
-      - key: CONVEX_DEPLOY_KEY
-        sync: false
-      # the prod deployment's SYNC_SECRET (Convex dashboard env vars); lets the
-      # build mirror the published content into Convex
-      - key: SYNC_SECRET
+      # (site/render_build.sh; the sync secret is read from the deployment);
+      # PR previews skip it. Never commit the value.
+      - key: CONVEX_PROD_DEPLOYMENT
         sync: false
       - key: NODE_VERSION
         value: "22"

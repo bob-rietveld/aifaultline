@@ -12,9 +12,15 @@ cd "$(dirname "$0")/.."
 # previews never touch prod. A failed deploy fails the build, so the site never
 # goes live against a backend it doesn't match; a failed sync only warns (the
 # next deploy re-syncs, every record is an upsert).
+export CONVEX_DEPLOY_KEY="${CONVEX_DEPLOY_KEY:-${CONVEX_PROD_DEPLOYMENT:-}}"
 if [ -n "${CONVEX_DEPLOY_KEY:-}" ] && [ "${IS_PULL_REQUEST:-false}" != "true" ]; then
   npm ci --no-audit --no-fund
   npx convex deploy
+  # the sync secret lives on the Convex deployment; read it with the deploy key
+  if [ -z "${SYNC_SECRET:-}" ]; then
+    SYNC_SECRET="$(npx convex env get SYNC_SECRET 2>/dev/null || true)"
+    export SYNC_SECRET
+  fi
   if [ -n "${SYNC_SECRET:-}" ] && [ -n "${CONVEX_SITE_URL:-}" ]; then
     python3 scripts/convex_sync.py \
       || echo "render_build: Convex content sync failed; the site still deploys" >&2

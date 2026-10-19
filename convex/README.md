@@ -77,8 +77,8 @@ GitHub (for `.github/workflows/convex.yml`): secrets `CONVEX_DEPLOY_KEY` and
 `SYNC_SECRET`, repository variable `CONVEX_SITE_URL`. Render: `CONVEX_SITE_URL`
 and `SITE_URL` on the static site (`render.yaml`), plus `POSTHOG_KEY` (and
 `POSTHOG_HOST` for a US project) to turn on browser activity tracking.
-Render also deploys the backend: with `CONVEX_DEPLOY_KEY` (the **prod** deploy
-key) and `SYNC_SECRET` set on the static site, every Render deploy of `main`
+Render also deploys the backend: with `CONVEX_PROD_DEPLOYMENT` (the **prod**
+deploy key) set on the static site, every Render deploy of `main`
 runs `npx convex deploy` and `scripts/convex_sync.py` before building the site
 (`site/render_build.sh`); PR previews skip it.
 
