@@ -75,6 +75,8 @@ _spec.loader.exec_module(news_assess)
 sys.path.insert(0, str(ROOT / "network" / "scripts"))
 import graph_stats  # noqa: E402  (network statistics, recomputed every build)
 
+import ux
+
 esc = html.escape
 
 
@@ -736,8 +738,6 @@ def nav_html(active, root):
 
 
 def search_form_html(root):
-    if not BACKEND_URL:
-        return ""
     return (f'<form class="nav-search" role="search" action="{root}/search/">'
             '<input type="search" name="q" placeholder="Search the guide" '
             'aria-label="Search the guide" autocomplete="off"></form>')
@@ -802,12 +802,16 @@ def page(title, active, body, root=".."):
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{esc(title)}</title>
 <link rel="icon" href="{FAVICON}">
-<style>{BASE_CSS}</style>
+<style id="site-style">{BASE_CSS}
+{(Path(__file__).parent / "ux.css").read_text()}</style>
 <script>{THEME_JS}</script>{analytics_html()}
 <body data-section="{esc(active or '')}">
+<a class="ux-skip" href="#main">Skip to content</a>
 {nav_html(active, root)}
 <div class="wrap">
+<main id="main" tabindex="-1">
 {body}
+</main>
 <footer>An unofficial field guide to the debate around the
 <a href="https://wemustactnow.ai">wemustactnow.ai</a> open letter. Data is updated daily by an
 automated pipeline. Editorial content is AI-written, evidence-cited and labeled.
@@ -815,6 +819,7 @@ automated pipeline. Editorial content is AI-written, evidence-cited and labeled.
 {f'<a href="{root}/agents/">For AI agents</a> ·' if BACKEND_URL else ""}
 <a href="https://github.com/bob-rietveld/wemustactnow">Source and data on GitHub</a></footer>
 </div>
+{ux.scripts(root)}
 </body>
 </html>
 """
@@ -884,21 +889,22 @@ def md_to_html(text):
 
 def build_research(papers, slugs):
     slim = []
-    for p in papers:
+    for p in sorted(papers, key=lambda p: -(p.get("score") or 0)):
         seed_authors = p.get("seed_authors") or []
         slim.append({
             "k": slugs.get(p.get("key")) or "",
             "t": p.get("title") or "",
             "au": [a.get("name", "") for a in (p.get("authors") or [])][:12],
+            "ap": [ux.author_path(a.get("name", "")) for a in (p.get("authors") or [])][:12],
             "sa": seed_authors,
             "si": p.get("seed_institutions") or [],
             "d": p.get("date") or "",
             "v": p.get("venue") or "",
             "u": p.get("url") or (("https://doi.org/" + p["doi"]) if p.get("doi") else ""),
-            "s": p.get("source") or "",
+            "s": paper_source(p),
+            "lab": p.get("source") == "lab",
             "th": p.get("theme") or "Other",
             "c": p.get("cited_by") or 0,
-            "sc": p.get("score") or 0,
             "sum": p.get("summary") or "",
             "ab": (p.get("abstract") or "")[:1200],
         })
@@ -958,9 +964,9 @@ function apply() {{
     return true;
   }});
   var cmp = {{
-    newest: function (a, b) {{ return String(b.d).localeCompare(String(a.d)); }},
+    newest: function (a, b) {{ return (Date.parse(b.d) || 0) - (Date.parse(a.d) || 0); }},
     cites: function (a, b) {{ return b.c - a.c; }},
-    score: function (a, b) {{ return b.sc - a.sc; }}
+    score: function (a, b) {{ return DATA.indexOf(a) - DATA.indexOf(b); }}
   }}[sort];
   filtered.sort(cmp);
   shown = PAGE;
@@ -968,9 +974,10 @@ function apply() {{
 }}
 
 function authorsHtml(r) {{
-  return r.au.map(function (a) {{
+  return r.au.map(function (a, i) {{
     var isSeed = r.sa.some(function (s) {{ return s.toLowerCase() === a.toLowerCase(); }});
-    return isSeed ? '<strong>' + esc(a) + '</strong>' : esc(a);
+    var label = isSeed ? '<strong>' + esc(a) + '</strong>' : esc(a);
+    return r.ap[i] ? '<a href="../' + esc(r.ap[i]) + '">' + label + '</a>' : label;
   }}).join(', ');
 }}
 
@@ -983,16 +990,16 @@ function render() {{
         esc(noteText) + '</p></details>'
       : '';
     return '<div class="paper">' +
-      '<div class="t">' + (r.u ? '<a href="' + esc(r.u) + '">' + esc(r.t) + '</a>' : esc(r.t)) + '</div>' +
+      '<div class="t">' + (r.k ? '<a href="p/' + esc(r.k) + '/">' + esc(r.t) + '</a>' : esc(r.t)) + '</div>' +
       '<div class="meta">' + authorsHtml(r) +
       (r.v ? ' · <em>' + esc(r.v) + '</em>' : '') +
       (r.d ? ' · ' + esc(r.d) : '') + inst + '</div>' +
       '<div class="tags"><span class="badge">' + esc(r.th) + '</span>' +
       '<span class="badge gray">' + esc(r.s) + '</span>' +
       (r.sa.length ? '<span class="badge gray">signatory author</span>' : '') +
-      (r.s === 'lab' ? '<span class="badge gray">not peer reviewed</span>' : '') +
+      (r.lab ? '<span class="badge gray">not peer reviewed</span>' : '') +
       (r.c ? '<span class="muted">' + r.c + ' citation' + (r.c === 1 ? '' : 's') + '</span>' : '') +
-      (r.k ? '<a href="p/' + r.k + '/">3-minute overview</a>' : '') +
+      (r.k ? '<a href="p/' + r.k + '/">Quick read</a>' : '') +
       '</div>' + note + '</div>';
   }}).join('');
   $('list').innerHTML = htmlOut;
@@ -1145,8 +1152,9 @@ def build_paper_pages(papers, slugs, paper_explainers, project_refs):
         authors = []
         for a in (p.get("authors") or [])[:10]:
             name = a.get("name") or ""
-            authors.append(f"<strong>{esc(name)}</strong>"
-                           if name.lower() in seed_authors else esc(name))
+            author_label = f"<strong>{esc(name)}</strong>" if name.lower() in seed_authors else esc(name)
+            author_path = ux.author_path(name)
+            authors.append(f'<a href="{root}/{author_path}">{author_label}</a>' if author_path else author_label)
         more_authors = max(len(p.get("authors") or []) - 10, 0)
         author_line = ", ".join(authors) + (f" +{more_authors} more" if more_authors else "")
 
@@ -1201,7 +1209,7 @@ abstract below is the primary source.</p>
         cites_html = ""
         if p.get("source") == "openalex" and year:
             cohort = cohorts.get(year) or []
-            if len(cohort) >= 8:
+            if len(cohort) >= 8 and cited > 0:
                 pct = 100.0 * sum(1 for c in cohort if c <= cited) / len(cohort)
                 cites_html = f"""
 <h2>Citations in context</h2>
@@ -1276,7 +1284,7 @@ not the whole literature.</p>"""
             abstract_html = f'<h2>Abstract</h2><p class="small">{esc(p["abstract"])}</p>'
 
         oa = ' · <span class="badge gray">open access</span>' if p.get("open_access") else ""
-        read_link = (f'<p><a href="{esc(url)}"><strong>Read the paper</strong></a>{oa}</p>'
+        read_link = (f'<p><a href="{esc(url)}" data-no-preview target="_blank" rel="noopener"><strong>Read the paper</strong></a>{oa}</p>'
                      if url else "")
 
         body = f"""
@@ -1285,16 +1293,14 @@ not the whole literature.</p>"""
 <p class="sub">{author_line}{' · <em>' + esc(p.get("venue")) + '</em>' if p.get("venue") else ''}
 {' · ' + esc(p.get("date")) if p.get("date") else ''}{' · <span class="badge gray">not peer reviewed</span>' if vt == "lab-research" else ''}</p>
 {read_link}
-{facts_html}
+{summary_html}
 <div class="venue-note"><strong>{esc(vt_label)}.</strong> {esc(vt_note)}</div>
 {explainer_html}
-{cites_html}
-{timeline_html}
-{claim_html}
-{seed_html}
-{refs_html}
-{summary_html}
-{abstract_html}
+<details class="ux-details"><summary>Publication details and citation context</summary>
+{facts_html}{cites_html}{timeline_html}{seed_html}
+</details>
+{claim_html}{refs_html}
+<details class="ux-details"><summary>Read the abstract</summary>{abstract_html}</details>
 {related_html}
 <p><span class="small muted">Overview assembled automatically from collected metadata —
 <a href="{root}/about/">how this site is built</a>.</span></p>
@@ -1311,7 +1317,7 @@ def build_news(articles):
     d.mkdir(parents=True, exist_ok=True)
 
     slim = []
-    for a in articles:
+    for a in sorted(articles, key=lambda a: -(a.get("score") or 0)):
         slim.append({
             "t": a.get("title") or "",
             "u": a.get("url") or "",
@@ -1320,7 +1326,6 @@ def build_news(articles):
             "d": a.get("date") or "",
             "r": a.get("region") or "global",
             "tp": a.get("topic") or "Other",
-            "sc": a.get("score") or 0,
             "sum": a.get("summary") or "",
             "ds": (a.get("description") or "")[:500],
         })
@@ -1382,8 +1387,8 @@ function apply() {{
     return true;
   }});
   var cmp = {{
-    newest: function (a, b) {{ return String(b.d).localeCompare(String(a.d)); }},
-    score: function (a, b) {{ return b.sc - a.sc; }}
+    newest: function (a, b) {{ return (Date.parse(b.d) || 0) - (Date.parse(a.d) || 0); }},
+    score: function (a, b) {{ return DATA.indexOf(a) - DATA.indexOf(b); }}
   }}[sort];
   filtered.sort(cmp);
   shown = PAGE;
@@ -1858,7 +1863,7 @@ def render_sources(sources, papers_by_key, heading="Sources"):
             items.append(f'<li><a href="{esc(s["url"])}">{esc(s.get("title") or s["url"])}</a></li>')
     if not items:
         return ""
-    return (f'<details class="small"><summary>{esc(heading)} ({len(items)})</summary>'
+    return (f'<details class="small" data-cited-sources><summary>{esc(heading)} ({len(items)})</summary>'
             f'<ul>{"".join(items)}</ul></details>')
 
 
@@ -2037,10 +2042,11 @@ def build_debate(claim_notes, stance_latest, graph, papers, papers_by_key, evide
             f'<div class="foot">{stance_bar({s: len(v) for s, v in groups.items()}, n_nodes)}</div></a>')
     body = f"""
 <h1>The debate</h1>
-<p class="sub">Researchers genuinely disagree about AI's economic impact. This section maps the
+<p class="sub">Researchers disagree about AI's economic impact. This section maps the
 five recurring claims: what each side has documented, what the evidence shows, and who stands
 where — always with citations, never inferred. Claim summaries are {ai_chip()}.</p>
-<div class="cards">{"".join(cards)}</div>
+<div class="ux-workspace" id="ux-workspace"><nav aria-label="Choose a debate">{''.join(f'<button type="button" data-claim="{c}" aria-pressed="false">{esc(c.title())}</button>' for c in CLAIMS_ORDER)}</nav><article aria-live="polite"></article></div>
+<noscript>{ux.overview('..')}</noscript>
 
 <h2>State of the debate</h2>
 <div class="table-scroll"><table class="db">
@@ -2067,11 +2073,11 @@ table will show movement over time.</p>
         if note:
             parts = [f'<div class="md">{emd(note.get("summary_md"), "../..")}</div>']
             if note.get("agree_md"):
-                parts.append(f'<h2>The case for <span class="stance-badge agree">agree</span></h2>'
-                             f'<div class="md">{emd(note["agree_md"], "../..")}</div>')
+                parts.append(f'<h2 id="arguments">Why researchers support the claim</h2>'
+                             f'<div class="md">{emd(note["agree_md"].split(". ")[0] + ".", "../..")}</div><details class="ux-details"><summary>Read the supporting arguments</summary>{emd(note["agree_md"], "../..")}</details>')
             if note.get("disagree_md"):
-                parts.append(f'<h2>The case against <span class="stance-badge disagree">disagree</span></h2>'
-                             f'<div class="md">{emd(note["disagree_md"], "../..")}</div>')
+                parts.append(f'<h2>Where views differ</h2>'
+                             f'<details class="ux-details"><summary>Read the counterpoints and qualifications</summary>{emd(note["disagree_md"], "../..")}</details>')
             if note.get("open_questions_md"):
                 parts.append(f'<h2>Open questions</h2>'
                              f'<div class="md">{emd(note["open_questions_md"], "../..")}</div>')
@@ -2085,8 +2091,7 @@ table will show movement over time.</p>
             micro = [r for r in evidence_rows if r.get("strand") == "micro-experimental"]
             effects = _floats(micro, "effect_pct")
             med = _median(effects)
-            if med is not None:
-                facts.append((f"+{med:.0f}%", "median task-level gain in controlled experiments"))
+
             facts.append((str(len(evidence_rows)), "studies coded in the living paper"))
         if c == "pace" and evidence_rows:
             macro = [r for r in evidence_rows if r.get("strand") == "macro-projection"]
@@ -2158,9 +2163,10 @@ table will show movement over time.</p>
 <p class="back"><a href="../">The debate</a></p>
 <h1>{esc(CLAIM_QUESTIONS[c])}</h1>
 <p class="sub">The claim, as coded: <em>“{esc(claim_texts.get(c, c))}”</em></p>
-{note_html}
-{ev_html}
-<h2>Who stands where</h2>
+<nav class="ux-jumps" aria-label="Debate sections"><a href="#overview">Overview</a><a href="#evidence">Evidence</a><a href="#researchers">Researchers</a></nav>
+<section id="overview" class="ux-reading">{note_html}</section>
+<section id="evidence">{ux.charts("../..", c)}{ev_html}</section>
+<h2 id="researchers">Researchers behind the positions</h2>
 <p class="small muted">Documented positions only, coded with cited evidence by an AI agent —
 {coded} of {n_nodes} mapped researchers so far. Everyone else is <em>unknown</em>: no reviewed
 evidence, which is neither agreement nor neutrality.</p>
@@ -2619,6 +2625,7 @@ function select(n) {
     n.cites.toLocaleString() + ' citations · ' + coas.length +
     ' collaborators on this map' +
     (n.more ? ' (+' + n.more + ' others not shown)' : '') + '</div>' +
+    '<button class="ux-author-link" data-author="' + esc(n.id) + '">Read researcher overview →</button>' +
     netLine(n) +
     (stHtml || '<div class="st muted">Positions not yet reviewed for this researcher.</div>') +
     (coHtml ? '<div class="st co"><strong>Writes with:</strong> ' + coHtml + '</div>' : '') +
@@ -3145,7 +3152,7 @@ have a full profile so far; profiles are {ai_chip()}, built from cited sources o
 """
     (d / "index.html").write_text(
         page("Authors · AI & the Economy", "authors/people", body)
-        .replace("<style>", "<style>" + AUTHORS_CSS, 1),
+        .replace('<style id="site-style">', '<style id="site-style">' + AUTHORS_CSS, 1),
         encoding="utf-8")
     if graph:
         build_network_page(graph, profiled_ids)
@@ -3294,11 +3301,10 @@ position on a question, or by cluster: groups that write mostly with each other.
   <label class="chk"><input type="checkbox" id="showiso"> <span id="isolabel"></span></label>
 </div>
 
-<div class="net-stage" id="stage">
+<div class="net-viewport"><div class="net-stage" id="stage">
   <canvas id="cv"></canvas>
   <div class="net-tip" id="tip"></div>
-  <div class="net-card" id="card"></div>
-</div>
+</div><div class="net-card" id="card"></div></div>
 <p class="net-note">Drag to pan, scroll to zoom, click a researcher for their positions
 with sources and their place in the network.</p>
 
@@ -3369,7 +3375,7 @@ page</a> · updated {esc(graph["generated"])}.</p>
     d.mkdir(parents=True, exist_ok=True)
     (d / "index.html").write_text(
         page("Author network · AI & the Economy", "authors/network", body, root="../..")
-        .replace("<style>", "<style>" + NETWORK_CSS + AUTHORS_CSS, 1),
+        .replace('<style id="site-style">', '<style id="site-style">' + NETWORK_CSS + AUTHORS_CSS, 1),
         encoding="utf-8")
 
 
@@ -3440,13 +3446,11 @@ def build_index(papers, news, graph, claim_notes, stance_latest, slugs):
         lambda a: " · ".join(x for x in (a.get("outlet") or "", (a.get("date") or "")[:10]) if x))
 
     body = f"""
-<h1>What is AI actually doing to the economy?</h1>
-<p class="sub">Researchers disagree about productivity, jobs, inequality, regulation, and how
-fast any of it arrives. This site tracks the evidence on each question — curated research and
-news, updated daily — and shows where the experts part ways.</p>
-
-<h2>Five open questions</h2>
-<div class="cards">{"".join(claim_cards)}</div>
+{ux.search_html(hero=True)}
+<h2>Start with a question</h2>
+{ux.overview()}
+<h2>Understand the evidence</h2>
+{ux.charts()}
 
 <div class="cols">
   <div><h2>New research</h2>{latest_papers}
@@ -3540,6 +3544,9 @@ def build_search():
     """/search/: one box over papers, news, authors and the debate, answered
     live by the Convex backend's full-text index (published content only)."""
     if not BACKEND_URL:
+        d = OUT / "search"
+        d.mkdir(parents=True, exist_ok=True)
+        (d / "index.html").write_text(page("Search · AI & the Economy", "", '<h1>Search the guide</h1>' + ux.search_html() + '<p><a href="../research/">Browse research</a> · <a href="../authors/">Browse researchers</a></p>'), encoding="utf-8")
         return
     d = OUT / "search"
     d.mkdir(parents=True, exist_ok=True)
@@ -3759,6 +3766,7 @@ def main():
     papers = [p for p in papers if p.get("key") in published]
     project_refs = build_project_refs(claim_notes, stance_latest, evidence_rows, graph)
 
+    ux.configure(papers, news, graph, people, stance_latest, claim_notes, paper_explainers, slugs, papers_by_key, evidence_rows, CLAIM_QUESTIONS)
     build_research(papers, slugs)
     if news:
         build_news(news)

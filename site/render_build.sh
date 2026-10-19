@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Build command for the Render static site (render.yaml). Same steps as
-# .github/workflows/pages.yml: build _site/ with the stdlib-only generator,
-# then render the living paper with Quarto. CONVEX_SITE_URL (set on Render)
+# Build command for the Render static site (render.yaml): build _site/
+# with the stdlib-only generator, then wrap the Quarto living paper in
+# the shared site interface. CONVEX_SITE_URL (set on Render)
 # turns on search, the newsletter signup and the agent docs.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -43,7 +43,7 @@ fi
 # a failed render keeps build.py's placeholder page at /paper/ rather than failing the deploy
 if "$QDIR/bin/quarto" render research/paper/paper.qmd --to html; then
   mkdir -p _site/paper
-  mv research/paper/paper.html _site/paper/index.html
+  python3 site/wrap_paper.py
 else
   echo "render_build: Quarto render failed; /paper/ keeps its placeholder" >&2
 fi
