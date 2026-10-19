@@ -5,19 +5,20 @@ Daily-updated collection of academic papers on the impact of AI on the
 researchers who signed [wemustactnow.ai](https://wemustactnow.ai)
 (see [`seeds.json`](seeds.json)).
 
-**457 papers** · sources: arxiv (146), lab (61), manual (10), nber (26), openalex (214) · 31 by tracked authors
+**460 papers** · sources: arxiv (149), lab (61), manual (10), nber (26), openalex (214) · 31 by tracked authors
 
 | Theme | Papers |
 |---|---|
 | Productivity & Firms | 132 |
-| Labor & Work | 155 |
+| Labor & Work | 157 |
 | Growth & Macro | 39 |
-| Policy & Governance | 89 |
+| Policy & Governance | 90 |
 | Inequality & Society | 13 |
 | Other | 29 |
 
 ## Recent digests
 
+- [2026-10-19](digests/2026-10-19.md)
 - [2026-10-18](digests/2026-10-18.md)
 - [2026-07-20](digests/2026-07-20.md)
 - [2026-07-17](digests/2026-07-17.md)

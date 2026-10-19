@@ -1,8 +1,8 @@
 # News assessments — publish or hold
 
-_Generated 2026-10-18 by `news/scripts/assess.py` — do not edit by hand._
+_Generated 2026-10-19 by `news/scripts/assess.py` — do not edit by hand._
 
-157 articles: **150 published**, 7 held (score below 50).
+169 articles: **162 published**, 7 held (score below 50).
 
 ## Held back
 

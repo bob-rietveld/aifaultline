@@ -5,19 +5,20 @@ Daily-updated collection of US and EU news coverage of AI's impact on
 [research database](../research/README.md) around
 [wemustactnow.ai](https://wemustactnow.ai).
 
-**157 articles** · sources: podcast (10), rss (147) · regions: 92 US / 19 EU / 46 global
+**169 articles** · sources: podcast (10), rss (159) · regions: 97 US / 19 EU / 53 global
 
 | Topic | Articles |
 |---|---|
-| Jobs & Labor | 31 |
+| Jobs & Labor | 32 |
 | Policy & Regulation | 41 |
-| Economy & Growth | 63 |
-| Business & Industry | 15 |
+| Economy & Growth | 72 |
+| Business & Industry | 17 |
 | Inequality & Society | 5 |
 | Other | 2 |
 
 ## Recent digests
 
+- [2026-10-19](digests/2026-10-19.md)
 - [2026-10-18](digests/2026-10-18.md)
 - [2026-07-17](digests/2026-07-17.md)
 
