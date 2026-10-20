@@ -67,6 +67,8 @@ ROOT = Path(__file__).resolve().parent.parent.parent
 PAPERS = ROOT / "research" / "data" / "papers.jsonl"
 APPRAISALS = ROOT / "research" / "data" / "paper_appraisals.jsonl"
 SCREENS = ROOT / "research" / "data" / "paper_screens.jsonl"
+# Jev's verdicts (convex/jev.ts appends them to this store in Convex; never a file)
+JEV_SCREENS = ROOT / "research" / "data" / "jev_screens.jsonl"
 DECISIONS_CSV = ROOT / "research" / "data" / "decisions.csv"
 EXPLAINERS = ROOT / "research" / "data" / "paper_explainers.jsonl"
 EVIDENCE_TABLE = ROOT / "research" / "paper" / "evidence_table.csv"
@@ -395,6 +397,7 @@ def load_context():
     return {
         "appraisals": latest(APPRAISALS),
         "screens": latest(SCREENS),
+        "jev": latest(JEV_SCREENS),
         "explainers": latest(EXPLAINERS),
         "table_designs": {r["paper_key"].strip(): r.get("design") or ""
                           for r in evidence_rows()
@@ -651,7 +654,8 @@ def assess_paper(p, ctx):
         decision = DECISIONS[(v_tier, u_tier)]
     model_decision = decision
     screen = (ctx["screens"].get(p["key"]) or {}).get("verdict")
-    if screen == "out":
+    jev = (ctx["jev"].get(p["key"]) or {}).get("verdict")
+    if "out" in (screen, jev):
         decision = "off-topic"
     benchmark = p["key"] in ctx["benchmarks"]
     if benchmark:
@@ -664,9 +668,11 @@ def assess_paper(p, ctx):
         "usefulness": {"score": u_score, "tier": u_tier, "criteria": u_crits},
         "decision": decision,
         "basis": (("rules+appraisal" if ap else "rules") + ("+screen" if screen else "")
+                  + ("+jev" if jev else "")
                   + ("+benchmark" if benchmark else "")),
         "model_decision": model_decision,
         "screen": screen,
+        "jev": jev,
         "appraisal_note": (ap or {}).get("rationale"),
     }
 
@@ -678,8 +684,9 @@ def assess_all(papers=None, ctx=None):
 
 
 def is_published(paper, assessment, cited):
+    # both the Claude screen and Jev must say "in" (Bob, 2026-10-20)
     return ((assessment["decision"] in PUBLISH_DECISIONS
-             and assessment.get("screen") == "in")
+             and assessment.get("screen") == "in" and assessment.get("jev") == "in")
             or "benchmark" in assessment["basis"]
             or bool(paper.get("curated")) or paper["key"] in cited)
 

@@ -216,6 +216,18 @@ chars, deny-list) before appending to `data/paper_screens.jsonl`
 (held, except benchmarks); "in" is required before any paper publishes,
 so a skipped screen delays a new paper rather than leaking it. First pass 2026-10-20: 313 live papers screened, 119 out.
 
+**Jev, the second screen (added 2026-10-20, Bob: "both must say in").**
+`convex/jev.ts` indexes every collected paper (the sync's `screenPapers`
+table) with the Jevex component: `inScope` (noul, same question as the
+Claude screen) and `kind` (economic_study, ai_method, ai_as_tool,
+social_effects, non_ai, not_a_paper). Verdict = in when inScope ≥ 0.5 and
+kind is economic_study. Jev appends each new or changed verdict to the
+`data/jev_screens.jsonl` store in Convex and to the private `decisions`
+table; `assess.py` reads it as `ctx["jev"]`. A paper publishes only when the
+Claude screen and Jev both say "in" (exemptions as above); either "out"
+makes it off-topic. First pass: 471 papers, 217 in / 254 out; 171 published
+(was 194 on the Claude screen alone).
+
 **Core benchmark & calibration.** `references/*.json` files marked
 `"benchmark": "core"` (currently `ai_growth_forecasts.json`, the owner's
 core set of 16 macro AI-growth forecasts, 2023-2025) are always decided

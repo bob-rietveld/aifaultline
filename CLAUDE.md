@@ -128,7 +128,7 @@ stay in git (`research/seeds_extra.json`, `research/references/*.json`,
 - **Append-only stores.** `data/signatures.jsonl`,
   `research/data/papers.jsonl`, `research/data/paper_explainers.jsonl`,
   `research/data/paper_appraisals.jsonl`,
-  `research/data/paper_screens.jsonl`,
+  `research/data/paper_screens.jsonl`, `research/data/jev_screens.jsonl`,
   `news/data/articles.jsonl`,
   `network/data/works.jsonl`, `network/data/stances.jsonl`,
   `network/data/people.jsonl`, and everything under
@@ -244,9 +244,13 @@ top-scored.
 
 Search → evaluate → publish: `assess.py` is the publish gate. Only papers
 whose decision is core, supporting, caution or background *and* whose
-relevance screen says "in" (plus benchmarks, curated backfills and papers
+relevance screen says "in" *and* whose Jev verdict says "in" (Bob,
+2026-10-20: both must say in; plus benchmarks, curated backfills and papers
 the guide cites) reach the site and the digest; low priority, off-topic
-(screened "out"), not-yet-screened and no-abstract papers are held in the store and re-evaluated every run.
+(screened "out" by either), not-yet-screened and no-abstract papers are held in the store and re-evaluated every run.
+Jev (`convex/jev.ts`, Jevex component, Convex AI Gateway) judges every paper
+the sync sends to `screenPapers` and writes its verdict into the
+`research/data/jev_screens.jsonl` store in Convex; the session never writes it.
 Every paper's in/out call is stored in `research/data/decisions.csv`.
 
 Screen quota: every new paper each day (default limit 40); an unscreened
@@ -371,6 +375,7 @@ Paths below that hold data are store names in Convex (see "Data stores").
 | `research/data/paper_explainers.jsonl` | per-paper structured explainers: question/approach/findings/limitations/method_type (append-only, feeds `/research/p/<slug>/`) |
 | `research/data/paper_appraisals.jsonl` | per-paper AI appraisals: design, criterion ratings, red flags, rationale (append-only, refine the decision models) |
 | `research/data/paper_screens.jsonl` | per-paper AI relevance screen: in/out + reason (append-only; "out" holds a paper) |
+| `research/data/jev_screens.jsonl` | Jev's in/out verdict per paper, written by `convex/jev.ts` only (append-only; "out" holds a paper) |
 | `research/data/decisions.csv` | every paper's publish in/out, decision and screen (derived each `assess.py` run, no scores) |
 | `research/scripts/assess.py` | paper decision models: validity + usefulness scores and curation decision (rules + appraisals); renders `research/ASSESSMENT.md` (internal curation aid — deliberately not published on the site) |
 | `news/scripts/assess.py` | news publish gate: relevance, source class, evidence, tone → publish/hold; renders `news/ASSESSMENT.md` (not shown on the site) |
