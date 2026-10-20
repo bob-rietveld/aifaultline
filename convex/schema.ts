@@ -105,7 +105,14 @@ export default defineSchema({
     screen: v.optional(v.string()),
     reason: v.optional(v.string()),
     basis: v.optional(v.string()),
-    // Jev's own answers (convex/jev.ts), papers only
+    // debate questions the Claude screen says the record relates to
+    screenQuestions: v.optional(v.array(v.string())),
+    // Jev's own answers (convex/jev.ts): per-question scores, the questions
+    // scoring >= 0.5, and the verdict. jevInScope/jevKind are from the first,
+    // pre-debate screen and no longer written.
+    jevScores: v.optional(v.any()),
+    jevQuestions: v.optional(v.array(v.string())),
+    jevScope: v.optional(v.string()),
     jevInScope: v.optional(v.number()),
     jevKind: v.optional(v.string()),
     jevVerdict: v.optional(v.string()),
@@ -153,6 +160,14 @@ export default defineSchema({
     text: v.string(),
     checkedSig: v.optional(v.string()),
   }).index("by_studyId", ["studyId"]),
+  // every collected news item as Jev sees it (title, summary, outlet); private
+  screenNews: defineTable({
+    key: v.string(),
+    title: v.string(),
+    text: v.optional(v.string()),
+    outlet: v.optional(v.string()),
+    syncRun: v.string(),
+  }).index("by_key", ["key"]),
 
   // one row each time a record's decision changes (append-only history)
   decisionLog: defineTable({

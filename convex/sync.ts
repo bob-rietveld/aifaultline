@@ -140,16 +140,19 @@ export const recordDecisions = internalMutation({
         screen: optStr(rec.screen),
         reason: optStr(rec.reason)?.slice(0, 500),
       };
+      const screenQuestions = Array.isArray(rec.questions)
+        ? rec.questions.filter((q: unknown) => typeof q === "string").slice(0, 5) : undefined;
       const existing = await ctx.db.query("decisions")
         .withIndex("by_kind_key", (q) => q.eq("kind", rec.kind).eq("key", rec.key)).unique();
       const differs = !existing || DECISION_FIELDS.some((f) => (existing as any)[f] !== fields[f]);
       const doc = {
         kind: rec.kind, key: rec.key, title: String(rec.title || rec.key).slice(0, 500),
-        ...fields, basis: optStr(rec.basis),
+        ...fields, basis: optStr(rec.basis), screenQuestions,
         decidedAt: differs ? now : existing!.decidedAt, syncRun: runId,
         // Jev's answers are written by convex/jev.ts; keep them across syncs
         jevInScope: existing?.jevInScope, jevKind: existing?.jevKind,
-        jevVerdict: existing?.jevVerdict, jevAt: existing?.jevAt,
+        jevScores: existing?.jevScores, jevQuestions: existing?.jevQuestions,
+        jevScope: existing?.jevScope, jevVerdict: existing?.jevVerdict, jevAt: existing?.jevAt,
       };
       if (existing) await ctx.db.replace(existing._id, doc);
       else await ctx.db.insert("decisions", doc);
