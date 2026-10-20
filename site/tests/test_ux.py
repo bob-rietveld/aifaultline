@@ -37,7 +37,7 @@ class SiteTests(unittest.TestCase):
                 self.assertIn('id="ux-script"',text)
                 self.assertIn('Skip to content',text)
                 self.assertIn('aria-label="Search the guide"',text)
-        self.assertGreater(count,350)
+        self.assertGreater(count,200)  # ~240 since the debate-scope gate (2026-10-20)
     def test_pages_carry_no_content_payload(self):
         # search and previews read the Convex API; pages hold only the config tag
         tag=re.search(r'<script id="ux-data"[^>]*>(.*?)</script>',self.home,re.S)
@@ -63,9 +63,12 @@ class SiteTests(unittest.TestCase):
         self.assertIn('Evidence',result);self.assertIn('data:image/png',result)
         self.assertIn('ux-data',result);self.assertNotIn('placeholder',result)
         with self.assertRaises(ValueError):wrap(shell,'<p>Broken render</p>')
-    def test_charts_and_search_remain_present(self):
-        for text in ('ux-search','claim-row','stance-bar','40% less time','29.8% less time','not a pooled average','not confidence intervals'):
+    def test_home_keeps_search_and_questions(self):
+        # calm home (Bob, 2026-10-20): search, the five questions, latest; no evidence charts
+        for text in ('ux-search','claim-row','stance-bar','home-sec'):
             self.assertIn(text,self.home)
+        self.assertEqual(self.home.count('class="claim-row"'),5)
+        self.assertNotIn('<figure class="ux-chart"',self.home)
         self.assertTrue((ROOT/'_site/search/index.html').exists())
     def test_nothing_is_folded_away(self):
         # content is always visible: no <details> fold-outs, long lists are paged
