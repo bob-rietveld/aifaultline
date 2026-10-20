@@ -1701,7 +1701,8 @@ def build_sources(papers, news, slugs):
             more = f'<p class="src-more">{" · ".join(links)}</p>' if links else ""
         if not blocks or (k not in labs and order[order.index(k) - 1] in labs):
             label = "AI labs and institutes" if k in labs else "Research series, journals and news outlets"
-            blocks.append(f'<p class="src-group label">{label}</p>')
+            blocks.append(('</div>' if blocks else '')
+                          + f'<p class="src-group label">{label}</p><div class="src-grid">')
         sid = re.sub(r"[^a-z0-9]+", "-", k).strip("-") or "source"
         n = len(items)
         blocks.append(
@@ -1717,8 +1718,10 @@ def build_sources(papers, news, slugs):
 AI labs, research series, journals, news outlets, newsletters and podcasts.
 Research links go to the paper's overview page; news links go to the original.</p>
 <style>
-.src {{ margin: 48px 0 0; }}
-.src-group {{ margin: 72px 0 -16px; }}
+.src-grid {{ display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 48px; row-gap: 48px; margin: 24px 0 0; }}
+@media (max-width: 720px) {{ .src-grid {{ grid-template-columns: 1fr; }} }}
+.src-group {{ margin: 72px 0 0; }}
 .src h2 {{ margin: 0 0 12px; }}
 .src h2 .small {{ font-weight: 400; margin-left: 8px; letter-spacing: 0; }}
 .src .paper {{ padding: 12px 0; }}
@@ -1734,7 +1737,7 @@ Research links go to the paper's overview page; news links go to the original.</
   </select>
 </div>
 <p class="count-line" id="count">{len(order)} sources · {len(papers)} papers · {len(news)} news items</p>
-<div id="sources">{"".join(blocks)}</div>
+<div id="sources">{"".join(blocks)}{"</div>" if blocks else ""}</div>
 <script>
 (function () {{
   var q = document.getElementById('q'), kind = document.getElementById('kind'),
