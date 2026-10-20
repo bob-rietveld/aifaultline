@@ -457,7 +457,6 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 0;
 .home-head .sub { margin: 0; }
 .home-sec .cols h3 { margin-top: 0; }
 .home-note { margin-top: 16px; }
-.home-sec .ux-chart + .ux-chart { margin-top: 32px; }
 .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
   gap: 0 48px; }
 ul.latest { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--grid); }
@@ -1822,7 +1821,7 @@ def build_downloads():
     profiles. The files live in Convex, not in the site or the repo."""
     d = OUT / "data"
     d.mkdir(parents=True, exist_ok=True)
-    # the coded evidence table stays: the charts on the home page cite it
+    # the coded evidence table stays: the question-page charts cite it
     shutil.copy(ROOT / "research" / "paper" / "evidence_table.csv", d / "evidence_table.csv")
     rows = "".join(
         f'<tr data-file="{f}"><td class="nowrap"><a href="{BACKEND_URL}/export/{f}" '
@@ -3634,13 +3633,6 @@ def build_index(papers, news, graph, claim_notes, stance_latest, slugs):
         + '<p class="small muted home-note">Counts are researchers with a documented, cited '
           'position, out of everyone on the co-authorship map: a curated network, not a '
           'representative survey.</p>')
-    evidence = section(
-        "evidence", "The evidence", "What the studies show so far",
-        "Task-level experiments find large time savings; economy-wide forecasts disagree "
-        "by an order of magnitude.",
-        ux.charts()
-        + '<p class="small"><a href="debate/productivity/">More on productivity</a> · '
-          '<a href="paper/">The living paper</a></p>')
     latest = section(
         "latest", "Latest", "New in the guide",
         "Collected and screened daily. Summaries are "
@@ -3654,7 +3646,6 @@ def build_index(papers, news, graph, claim_notes, stance_latest, slugs):
     body = f"""
 {ux.search_html(hero=True, quiet=True)}
 {questions}
-{evidence}
 {latest}
 {signup_html()}
 """
