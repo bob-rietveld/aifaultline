@@ -462,7 +462,7 @@ Paths below that hold data are store names in Convex (see "Data stores").
 | `briefing/PLAN.md` | weekly briefing plan (assembly, lede merge, caps) |
 | `briefing/briefings/` | one markdown briefing per ISO week (generated + merged lede) |
 | `site/build.py` | static site generator → `_site/` |
-| `site/viewpoints.py` | the question pages' data section: growth-forecast timeline, dot plots, every number with its quote (from `datapoints.all_records`), papers by Jev-coded side |
+| `site/viewpoints.py` | the question pages' data section: growth-forecast timeline, dot plots, from `datapoints.all_records`, marks green `--gain` / red `--loss` by whether the number shows a productivity gain (time saved counts; Bob, 2026-10-20, the one colour exception besides stance colours), papers by Jev-coded side |
 | `convex/` | Convex backend: schema, mirror ingest, search/API (`content.ts`), MCP server (`mcp.ts`), newsletter (`newsletter.ts`), routes (`http.ts`); see `convex/README.md` |
 | `scripts/store.py`, `convex/store.ts` | the data stores in Convex: Python client (read/write/diff, CLI) and its internal functions |
 | `scripts/convex_sync.py` | mirrors the published content into Convex (stdlib; `--dry-run` to inspect) |
