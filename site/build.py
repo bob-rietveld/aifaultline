@@ -289,6 +289,7 @@ BASE_CSS = """
   --grid:#e5edf5; --border:#e5edf5; --border-control:#8792a2; --border-ghost:#b9b9f9;
   --accent:#533afd; --accent-hover:#4330e0; --accent-soft:#e8e9ff; --on-accent:#ffffff;
   --agree:#0570de; --mixed:#c97f00; --disagree:#df1b41; --unknown:#64748d;
+  --gain:#16803c; --loss:#df1b41;
   --on-stance:#ffffff; --on-mixed:#061b31;
   --radius:4px; --pill:99px; --control-h:40px; --measure:68ch;
 }
@@ -300,6 +301,7 @@ BASE_CSS = """
     --grid:#1d3a5c; --border:#1d3a5c; --border-control:#6b7c93; --border-ghost:#4b4fa8;
     --accent:#9a8cff; --accent-hover:#b3a8ff; --accent-soft:rgba(154,140,255,0.18); --on-accent:#061b31;
     --agree:#7ab8ff; --mixed:#ffb35c; --disagree:#ff8a9a; --unknown:#a3b3c4;
+    --gain:#5fd38a; --loss:#ff8a9a;
     --on-stance:#061b31; --on-mixed:#061b31;
   }
 }
@@ -310,6 +312,7 @@ BASE_CSS = """
   --grid:#1d3a5c; --border:#1d3a5c; --border-control:#6b7c93; --border-ghost:#4b4fa8;
   --accent:#9a8cff; --accent-hover:#b3a8ff; --accent-soft:rgba(154,140,255,0.18); --on-accent:#061b31;
   --agree:#7ab8ff; --mixed:#ffb35c; --disagree:#ff8a9a; --unknown:#a3b3c4;
+    --gain:#5fd38a; --loss:#ff8a9a;
   --on-stance:#061b31; --on-mixed:#061b31;
 }
 * { box-sizing: border-box; }
@@ -2317,7 +2320,7 @@ def build_debate(claim_notes, stance_latest, graph, papers, papers_by_key, evide
             parts.append(render_sources(note.get("sources"), papers_by_key))
             note_html = "".join(parts)
 
-        vp_css, vp_charts, vp_numbers, vp_sides = viewpoints.section(
+        vp_css, vp_charts, vp_sides = viewpoints.section(
             c, datapoints or {}, papers, paper_stances or {}, "../..", slugs, stance_bar, fmt_date,
             ai_chip("../.."))
         if c in ("productivity", "pace") and evidence_rows:
@@ -2358,7 +2361,6 @@ def build_debate(claim_notes, stance_latest, graph, papers, papers_by_key, evide
 <nav class="ux-jumps" aria-label="Debate sections"><a href="#viewpoints">The numbers</a><a href="#overview">The argument</a><a href="#papers">Papers</a><a href="#researchers">Researchers</a></nav>
 <section id="viewpoints" class="vp-section"><h2>What the studies estimate</h2>{vp_charts}</section>
 <section id="overview" class="ux-reading">{note_html}</section>
-<section id="numbers" class="vp-section">{('<h2>Every number, with its source</h2>' + vp_numbers) if vp_numbers else ''}</section>
 <section id="papers" class="vp-section"><h2>Where the papers point</h2>{vp_sides or '<p class="muted">No papers coded for this question yet.</p>'}</section>
 <h2 id="researchers">Researchers behind the positions</h2>
 <p class="small muted">Documented positions only, coded with cited evidence by an AI agent —

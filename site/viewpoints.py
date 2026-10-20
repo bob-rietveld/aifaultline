@@ -10,12 +10,14 @@ that pass merge_datapoints.validate()) and Jev's paper coding
     "Forecasts of AI & Economic Growth";
   - dot plots for every other group of comparable numbers (task-level
     effects, shares, multiples, …);
-  - every number with its verbatim quote and a link to the paper;
+    every mark links to its paper and carries its verbatim quote as a tooltip;
   - the published papers by what they find on the question.
 
 Static HTML and inline SVG only (no script, nothing folded away), with the
-site's tokens: ink and one muted grey for text, the accent for one group of
-marks, stance colours only in the stance bar. Numbers are shown as reported:
+site's tokens: ink and one muted grey for text; marks are green (--gain) when
+the number shows a productivity gain, a time saving included, red (--loss)
+when it shows none or a loss, grey when the measure has no productivity
+direction (Bob, 2026-10-20); AI labs' own research gets an open marker. Numbers are shown as reported:
 ranges are the author's, not confidence intervals, and measures, regions and
 horizons differ, which every chart says.
 """
@@ -39,15 +41,18 @@ CSS = """
 .vp-svg .vp-lab { fill: var(--ink-1); }
 .vp-svg .grid { stroke: var(--grid); stroke-width: 1; }
 .vp-svg .axis { stroke: var(--border-control); stroke-width: 1; }
-.vp-svg .m-other { fill: var(--ink-1); stroke: var(--ink-1); }
-.vp-svg .m-lab { fill: var(--accent); stroke: var(--accent); }
+.vp-svg .gain { fill: var(--gain); stroke: var(--gain); }
+.vp-svg .loss { fill: var(--loss); stroke: var(--loss); }
+.vp-svg .flat { fill: var(--ink-2); stroke: var(--ink-2); }
+.vp-svg circle.lab { fill: var(--page); stroke-width: 2.5; }
 .vp-svg .rng { stroke-width: 2; }
 .vp-svg a:hover .vp-lab, .vp-svg a:focus .vp-lab { text-decoration: underline; }
 .vp-key { display: flex; flex-wrap: wrap; gap: 16px; font-size: 12px; color: var(--ink-2); margin: 8px 0 0; }
-.vp-key i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px;
-  vertical-align: 0; }
-.vp-key .lab { background: var(--accent); }
-.vp-key .other { background: var(--ink-1); }
+.vp-key i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px;
+  vertical-align: -1px; background: var(--ink-2); }
+.vp-key i.gain { background: var(--gain); }
+.vp-key i.loss { background: var(--loss); }
+.vp-key i.lab { background: var(--page); border: 2px solid var(--ink-2); }
 .vp-rows { display: grid; gap: 12px; margin: 16px 0 0; }
 .vp-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 4px 16px;
   align-items: center; }
@@ -60,18 +65,16 @@ CSS = """
 .vp-track .zero { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--border-control); }
 .vp-track .rng { position: absolute; top: 7px; height: 2px; background: var(--ink-2); }
 .vp-track .dot { position: absolute; top: 3px; width: 10px; height: 10px; margin-left: -5px;
-  border-radius: 50%; background: var(--ink-1); }
-.vp-track .dot.lab { background: var(--accent); }
+  border-radius: 50%; background: var(--ink-2); border: 2px solid var(--ink-2); }
+.vp-track .dot.gain { background: var(--gain); border-color: var(--gain); }
+.vp-track .dot.loss { background: var(--loss); border-color: var(--loss); }
+.vp-track .dot.lab { background: var(--page); }
+.vp-row .t span span { display: inline; font-size: 12px; }
+.vp-track .rng.gain { background: var(--gain); }
+.vp-track .rng.loss { background: var(--loss); }
+.vp-row .t span.gain { color: var(--gain); }
+.vp-row .t span.loss { color: var(--loss); }
 .vp-scale { display: flex; justify-content: space-between; font-size: 12px; color: var(--ink-2); }
-.vp-numbers { list-style: none; padding: 0; margin: 16px 0 0; }
-.vp-numbers > li { padding: 16px 0; border-top: 1px solid var(--grid); }
-.vp-numbers > li:last-child { border-bottom: 1px solid var(--grid); }
-.vp-numbers .p { margin: 0; font-size: 14px; color: var(--ink-2); }
-.vp-numbers .p a { color: var(--ink-1); font-size: 16px; }
-.vp-numbers ul { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 8px; }
-.vp-numbers ul li { font-size: 14px; }
-.vp-numbers b { font-weight: 600; }
-.vp-numbers q { display: block; color: var(--ink-2); quotes: "\\201C" "\\201D"; }
 .vp-sides { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 24px;
   margin: 16px 0 0; }
 .vp-sides h3 { margin: 0 0 8px; }
@@ -158,6 +161,40 @@ def paper_url(root, p, slugs):
     return f"{root}/research/p/{s}/" if s else (p.get("url") or "")
 
 
+# measures where a higher number means more output per input; task_time is
+# the reverse (a time saving is a productivity gain)
+GAIN_UP = {"gdp", "gwp", "tfp", "labor_productivity", "task_output", "task_quality", "firm_output"}
+
+
+def direction(x):
+    """'gain' if the number shows AI raising productivity, 'loss' if it shows
+    none or the reverse, '' when the measure has no productivity direction
+    (jobs, wages, shares, adoption...). Bob, 2026-10-20: green / red."""
+    if x["unit"] == "share_pct":
+        return ""
+    if x["measure"] == "task_time":
+        return "gain" if x["value"] < 0 else "loss"
+    if (x["measure"] in GAIN_UP or x["unit"] == "pp_per_year"
+            or (x["claim"] == "productivity" and x["measure"] == "other")):
+        return "gain" if x["value"] > 0 else "loss"
+    return ""
+
+
+def key_html(rows):
+    dirs = {direction(x) for _, x in rows}
+    labs = any(is_lab(p) for p, _ in rows)
+    out = []
+    if "gain" in dirs:
+        out.append('<span><i class="gain"></i>Productivity gain (including time saved)</span>')
+    if "loss" in dirs:
+        out.append('<span><i class="loss"></i>No gain, or a loss</span>')
+    if "" in dirs and len(dirs) > 1:
+        out.append('<span><i></i>No productivity direction</span>')
+    if labs:
+        out.append('<span><i class="lab"></i>Open marker: AI labs’ own research</span>')
+    return f'<p class="vp-key">{"".join(out)}</p>' if out else ""
+
+
 def collect(claim, records, papers_by_key):
     """Data points for one claim, from published papers only, with their paper."""
     out = []
@@ -203,12 +240,12 @@ def timeline(points, root, slugs):
         parts.append(f'<line class="axis" x1="{x:.1f}" x2="{x:.1f}" y1="{H - B}" y2="{H - B + 5}"/>'
                      f'<text x="{x:.1f}" y="{H - B + 20}" text-anchor="middle">{yr}</text>')
     parts.append(f'<line class="axis" x1="{L}" x2="{W - R}" y1="{H - B}" y2="{H - B}"/>')
-    parts.append(f'<text x="{L - 8}" y="{T - 20}" text-anchor="end">pp a year</text>')
+    parts.append(f'<text x="4" y="{T - 20}" text-anchor="start">pp a year</text>')
     # every marker is an obstacle, so a label never sits on another point
     placed = [(sx(yr) - 6, sy(x["value"]) - 6, sx(yr) + 6, sy(x["value"]) + 6) for yr, _, x in rows]
     for yr, p, x in sorted(rows, key=lambda r: (r[0], -r[2]["value"])):
         cx, cy = sx(yr), sy(x["value"])
-        cls = "m-lab" if is_lab(p) else "m-other"
+        cls = direction(x) or "flat"
         rng = ""
         if x.get("low") is not None and x.get("high") is not None and x["low"] != x["high"]:
             rng = (f'<line class="rng {cls}" x1="{cx:.1f}" x2="{cx:.1f}" '
@@ -227,10 +264,8 @@ def timeline(points, root, slugs):
         tip = f'{name}: {fmt_value(x)}. {x["label"]}. “{x["quote"]}”'
         href = paper_url(root, p, slugs)
         parts.append(f'<a href="{esc(href, quote=True)}"><title>{esc(tip)}</title>{rng}'
-                     f'<circle class="{cls}" cx="{cx:.1f}" cy="{cy:.1f}" r="5"/>{label}</a>')
-    n_lab = sum(1 for _, p, _ in rows if is_lab(p))
-    key = ('<p class="vp-key"><span><i class="other"></i>Economists, institutions and other authors</span>'
-           + ('<span><i class="lab"></i>AI labs’ own research</span>' if n_lab else '') + '</p>')
+                     f'<circle class="{cls}{" lab" if is_lab(p) else ""}" cx="{cx:.1f}" cy="{cy:.1f}" r="5"/>{label}</a>')
+    key = key_html([(p, x) for _, p, x in rows])
     return (f'<figure class="vp-figure"><h3>Forecasts of AI’s effect on growth</h3>'
             f'<p>Each point is one estimate of extra growth a year from AI, by the date it was published; '
             f'bars show the author’s own range. {len(rows)} estimates from '
@@ -259,41 +294,23 @@ def dotplot(title, note, points, root, slugs):
         rng = ""
         if x.get("low") is not None and x.get("high") is not None and x["low"] != x["high"]:
             a, b = sorted((pos(x["low"]), pos(x["high"])))
-            rng = f'<span class="rng" style="left:{a:.1f}%;width:{b - a:.1f}%"></span>'
+            rng = f'<span class="rng {direction(x)}" style="left:{a:.1f}%;width:{b - a:.1f}%"></span>'
         href = paper_url(root, p, slugs)
         title_html = f'<a href="{esc(href, quote=True)}">{esc(x["label"])}</a>' if href else esc(x["label"])
         rows.append(
             f'<div class="vp-row"><div class="t">{title_html}<span>{esc(short_name(p))} · '
-            f'{esc(fmt_value(x))}</span></div>'
-            f'<div class="vp-track" role="img" aria-label="{esc(fmt_value(x), quote=True)}">'
+            f'<span class="{direction(x)}">{esc(fmt_value(x))}</span></span></div>'
+            f'<div class="vp-track" role="img" aria-label="{esc(fmt_value(x), quote=True)}" '
+            f'title="{esc(short_name(p) + ": “" + x["quote"] + "”", quote=True)}">'
             f'<span class="base"></span><span class="zero" style="left:{pos(0):.1f}%"></span>{rng}'
-            f'<span class="dot{" lab" if is_lab(p) else ""}" style="left:{pos(x["value"]):.1f}%"></span>'
+            f'<span class="dot {direction(x)}{" lab" if is_lab(p) else ""}" style="left:{pos(x["value"]):.1f}%"></span>'
             f'</div></div>')
     suf = UNIT_SUFFIX.get(unit, "")
     scale = (f'<div class="vp-row"><div></div><div class="vp-scale"><span>{fmt_num(lo).replace("-", "−")}{suf}'
              f'</span><span>{fmt_num(hi).replace("-", "−")}{suf}</span></div></div>')
     return (f'<figure class="vp-figure"><h3>{esc(title)}</h3><p>{esc(note)}</p>'
-            f'<div class="vp-rows">{"".join(rows)}{scale}</div></figure>')
-
-
-def numbers_list(points, root, slugs, fmt_date):
-    by_paper = defaultdict(list)
-    for p, x, src in points:
-        by_paper[p["key"]].append((p, x, src))
-    items = []
-    for k, rows in sorted(by_paper.items(), key=lambda kv: kv[1][0][0].get("date") or "", reverse=True):
-        p = rows[0][0]
-        href = paper_url(root, p, slugs)
-        t = f'<a href="{esc(href, quote=True)}">{esc(p.get("title") or k)}</a>' if href else esc(p.get("title") or k)
-        meta = " · ".join(s for s in (short_name(p), fmt_date(p.get("date") or "")) if s)
-        pts = []
-        for _, x, src in rows:
-            extra = " · ".join(s for s in (x.get("region"), x.get("horizon")) if s)
-            how = f' Converted: {esc(x["derivation"])}.' if x.get("implied") and x.get("derivation") else ""
-            pts.append(f'<li><b>{esc(fmt_value(x))}</b> {esc(x["label"])}'
-                       f'{" · " + esc(extra) if extra else ""}.{how}<q>{esc(x["quote"])}</q></li>')
-        items.append(f'<li><p class="p">{t}<br>{esc(meta)}</p><ul>{"".join(pts)}</ul></li>')
-    return f'<ul class="vp-numbers">{"".join(items)}</ul>'
+            f'<div class="vp-rows">{"".join(rows)}{scale}</div>'
+            f'{key_html([(p, x) for p, x, _ in points])}</figure>')
 
 
 def sides(claim, papers, stances, root, slugs, stance_bar, fmt_date, ai_link):
@@ -328,16 +345,21 @@ def sides(claim, papers, stances, root, slugs, stance_bar, fmt_date, ai_link):
 
 def section(claim, records, papers, stances, root, slugs, stance_bar, fmt_date, ai_link):
     """Everything above the claim note on a question page: the viewpoint charts
-    and every number. Returns (charts_html, numbers_html, sides_html)."""
+    and the papers by side. Returns (css, charts_html, sides_html)."""
     by_key = {p["key"]: p for p in papers}
     points = collect(claim, records, by_key)
     growth = points
     if claim == "pace":  # how fast is the growth question: show the same forecasts
         growth = points + [t for t in collect("productivity", records, by_key) if t[1]["unit"] == "pp_per_year"]
     charts = [timeline(growth, root, slugs)]
+    if not charts[0]:  # too few forecasts for the timeline: list them as dots
+        g = [t for t in points if t[1]["unit"] == "pp_per_year"]
+        if g:
+            charts.append(dotplot("Forecasts of AI’s effect on growth",
+                                  "Extra growth a year from AI, as estimated.", g, root, slugs))
     for _, title, note, test in GROUPS:
         g = [t for t in points if test(t[1])]
-        if len(g) >= 2:
+        if g:
             charts.append(dotplot(title, note, g, root, slugs))
     charts = "".join(c for c in charts if c)
     n_papers = len({p["key"] for p, _, _ in points})
@@ -346,12 +368,8 @@ def section(claim, records, papers, stances, root, slugs, stance_bar, fmt_date, 
                 f'{"paper" if n_papers == 1 else "papers"}, each taken from the paper’s own abstract with the '
                 f'sentence it comes from. Hover or tap a point for the quote; every point links to its '
                 f'paper.</p>')
-        if not charts:
-            lede = lede.replace("Hover or tap a point for the quote; every point links to its paper.",
-                                "Too few to chart yet, so they are listed below with their sources.")
     else:
         lede = ('<p class="vp-lede">No numbers have been extracted for this question yet. Papers are read '
                 'every day; until then, the papers below show where the findings point.</p>')
-    numbers = numbers_list(points, root, slugs, fmt_date) if points else ""
-    return (CSS, lede + charts, numbers,
+    return (CSS, lede + charts,
             sides(claim, papers, stances, root, slugs, stance_bar, fmt_date, ai_link))
