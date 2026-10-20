@@ -15,7 +15,9 @@ Convex
   tables     papers, articles, people, claims, pages   (mirror of what the site shows)
              decisions, decisionLog                     (every curation in/out call, private)
              subscribers, issues, deliveries            (newsletter, private)
-  http.ts    /api/*  /mcp  /newsletter/*  /sync/*  /resend-webhook
+             exports                                    (CSV/JSON downloads in file storage)
+  http.ts    /api/*  /export/*  /mcp  /newsletter/*  /sync/*  /resend-webhook
+  crons.ts   daily 06:00 UTC: rebuild the downloads
 ```
 
 **Phase 1 (now):** the JSONL stores in git remain the source of truth, and the
@@ -33,6 +35,13 @@ Convex dashboard or with `npx convex data decisions`.
 Cited `paper_key`s in profiles, stances and claims carry the `title` and `url`
 the site prints, plus `published` (whether `/api/papers/<key>` has the record).
 
+The downloads on the site's `/data/` page (added 2026-10-20 at Bob's request) are
+built in Convex by `exports.ts` from the published mirror only (the API's own
+record shapes, so no scores or private tables) and kept in Convex file storage,
+one file per export; nothing is committed to the repo. They are rebuilt after
+every `/sync/finish` and by the daily cron in `crons.ts`. A request for a file
+that does not exist yet (fresh deployment) schedules a build and answers 503.
+
 The site's search box, reading panels and debate workspace (`site/ux.js`) read
 this API at runtime; the pages themselves carry no content payload.
 
@@ -49,6 +58,7 @@ the source of truth) are in the plan and not built yet.
 | `GET /api/authors`, `/api/authors/<id>` | public | profiles with documented positions |
 | `GET /api/claims`, `/api/claims/<id>` | public | the five claims, claim notes, stance counts with denominator |
 | `GET /api/letter`, `/api/status`, `/api/openapi.json` | public | letter, last sync, API description |
+| `GET /export/`, `/export/{papers,authors}.{csv,json}` | public | downloads of the annotated papers and researcher profiles (manifest, files) |
 | `POST /mcp` | public | MCP server (streamable HTTP, stateless, read-only tools) |
 | `POST /newsletter/subscribe` | public | signup form (JSON or form post; rate limited, honeypot) |
 | `GET /newsletter/confirm?token=` | public | double opt-in confirmation |

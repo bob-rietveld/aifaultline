@@ -3,6 +3,7 @@
 //   public, read-only    GET  /api/search, /api/papers/<id>, /api/papers,
 //                              /api/news, /api/authors[/<id>], /api/claims[/<id>],
 //                              /api/letter, /api/status, /api/openapi.json
+//                        GET  /export/, /export/<papers|authors>.<csv|json>  (downloads)
 //                        POST /mcp                      (MCP server)
 //   newsletter           POST /newsletter/subscribe     (site signup form)
 //                        GET  /newsletter/confirm, GET+POST /newsletter/unsubscribe
@@ -15,6 +16,7 @@ import { httpRouter } from "convex/server";
 import { api, internal } from "./_generated/api";
 import { httpAction } from "./_generated/server";
 import { apiActivity, mcpActivities, track } from "./analytics";
+import { EXPORT_FILES } from "./exports";
 import { handleMcp, mcpToolNames } from "./mcp";
 import { resend } from "./newsletter";
 
@@ -46,7 +48,7 @@ const tail = (req: Request, prefix: string) =>
 const num = (s: string | null) => (s && /^\d+$/.test(s) ? Number(s) : undefined);
 const opt = (s: string | null) => (s ? s : undefined);
 
-for (const path of ["/api/", "/mcp", "/newsletter/subscribe"]) {
+for (const path of ["/api/", "/export/", "/mcp", "/newsletter/subscribe"]) {
   const route = path.endsWith("/") ? { pathPrefix: path } : { path };
   http.route({
     ...route,
@@ -197,6 +199,43 @@ http.route({
         "/api/claims/{id}": get("One claim with its claim note and coded positions", [pth("id")]),
         "/api/letter": get("The open letter text and labeled summary"),
         "/api/status": get("When the content was last synced"),
+        "/export/": get("The downloadable exports: file names, URLs, record counts, sizes, dates"),
+        "/export/{file}": get("One export file: papers.csv, papers.json, authors.csv or authors.json",
+          [pth("file")]),
+      },
+    });
+  }),
+});
+
+// ---------------------------------------------------------------- downloads
+
+http.route({
+  pathPrefix: "/export/",
+  method: "GET",
+  handler: apiAction(async (ctx, req) => {
+    const name = tail(req, "/export/");
+    if (!name) {
+      return json({ files: await ctx.runQuery(api.exports.list, {}) }, 200,
+        { "Cache-Control": "public, max-age=300" });
+    }
+    if (!(EXPORT_FILES as readonly string[]).includes(name)) return notFound("export");
+    const row = await ctx.runQuery(internal.exports.get, { name });
+    const blob = row && await ctx.storage.get(row.storageId);
+    if (!row || !blob) {
+      // first request after a fresh deploy: build it and ask the caller to retry
+      await ctx.scheduler.runAfter(0, internal.exports.refresh, {});
+      return json({ error: "export is being generated; try again in a minute" }, 503,
+        { "Retry-After": "60", "Cache-Control": "no-store" });
+    }
+    const day = new Date(row.generatedAt).toISOString().slice(0, 10);
+    const [stem, ext] = name.split(".");
+    return new Response(blob, {
+      headers: {
+        ...CORS,
+        "Content-Type": row.contentType,
+        "Content-Disposition": `attachment; filename="ai-economy-${stem}-${day}.${ext}"`,
+        "Cache-Control": "public, max-age=3600",
+        "Last-Modified": new Date(row.generatedAt).toUTCString(),
       },
     });
   }),
@@ -375,6 +414,8 @@ http.route({
       unpublished[table] = (await ctx.runMutation(internal.sync.finishTable, { table, runId: b.runId })).unpublished;
     }
     await ctx.runMutation(internal.sync.finishRun, { runId: b.runId, counts: { ...b.counts, unpublished } });
+    // rebuild the downloads from what was just published (the cron covers days without a sync)
+    await ctx.scheduler.runAfter(0, internal.exports.refresh, {});
     return { unpublished };
   }),
 });

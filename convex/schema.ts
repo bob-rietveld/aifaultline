@@ -138,6 +138,17 @@ export default defineSchema({
     syncRun: v.string(),
   }).index("by_kind_key", ["kind", "key"]),
 
+  // the downloadable CSV/JSON exports (exports.ts): one stored file each,
+  // built from the published mirror only
+  exports: defineTable({
+    name: v.string(),
+    contentType: v.string(),
+    storageId: v.id("_storage"),
+    rows: v.number(),
+    bytes: v.number(),
+    generatedAt: v.number(),
+  }).index("by_name", ["name"]),
+
   syncRuns: defineTable({
     runId: v.string(),
     commit: v.optional(v.string()),

@@ -10,6 +10,8 @@
 
 import type * as analytics from "../analytics.js";
 import type * as content from "../content.js";
+import type * as crons from "../crons.js";
+import type * as exports from "../exports.js";
 import type * as http from "../http.js";
 import type * as jev from "../jev.js";
 import type * as mcp from "../mcp.js";
@@ -25,6 +27,8 @@ import type {
 declare const fullApi: ApiFromModules<{
   analytics: typeof analytics;
   content: typeof content;
+  crons: typeof crons;
+  exports: typeof exports;
   http: typeof http;
   jev: typeof jev;
   mcp: typeof mcp;
