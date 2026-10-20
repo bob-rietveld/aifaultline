@@ -3592,6 +3592,23 @@ REDIRECTS = {
 }
 
 
+def build_held_paper_stubs(slugs, published):
+    """Held papers get no page, but a static host can keep serving a page an
+    earlier deploy wrote (Render does), so overwrite those URLs with a
+    noindex redirect to the research list instead of leaving stale copies."""
+    for key, slug in slugs.items():
+        if key in published:
+            continue
+        d = OUT / "research" / "p" / slug
+        d.mkdir(parents=True, exist_ok=True)
+        (d / "index.html").write_text(
+            '<!doctype html><meta charset="utf-8"><title>Not in the guide</title>'
+            '<meta name="robots" content="noindex">'
+            '<meta http-equiv="refresh" content="0; url=../../">'
+            '<p>This paper is not part of the guide: <a href="../../">see the research '
+            'list</a>.</p>', encoding="utf-8")
+
+
 def build_redirects():
     for old, new in REDIRECTS.items():
         d = OUT / old
@@ -3889,6 +3906,7 @@ def main():
     build_authors(people, graph, stance_latest, papers, papers_by_key, news)
     build_debate(claim_notes, stance_latest, graph, papers, papers_by_key, evidence_rows, slugs)
     build_paper_pages(papers, slugs, paper_explainers, project_refs)
+    build_held_paper_stubs(slugs, published)
     build_paper_placeholder()
     build_data(sigs, papers, graph, news)
     build_index(papers, news, graph, claim_notes, stance_latest, slugs)
