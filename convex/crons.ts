@@ -8,4 +8,8 @@ const crons = cronJobs();
 // 06:00 UTC, after the daily routine's 04:52 UTC run has synced
 crons.daily("refresh downloads", { hourUTC: 6, minuteUTC: 0 }, internal.exports.refresh, {});
 
+// 06:30 UTC: redeploy the site from the stores, in case the daily run's own
+// `store.py rebuild` didn't happen (no-op until RENDER_DEPLOY_HOOK_URL is set)
+crons.daily("rebuild site", { hourUTC: 6, minuteUTC: 30 }, internal.store.rebuildSite, {});
+
 export default crons;
