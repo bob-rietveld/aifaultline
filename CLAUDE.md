@@ -127,7 +127,7 @@ stay in git (`research/seeds_extra.json`, `research/references/*.json`,
   the Convex move). Nothing in Python may depend on Node.
 - **Append-only stores.** `data/signatures.jsonl`,
   `research/data/papers.jsonl`, `research/data/paper_explainers.jsonl`,
-  `research/data/paper_appraisals.jsonl`,
+  `research/data/paper_appraisals.jsonl`, `research/data/paper_datapoints.jsonl`,
   `research/data/paper_screens.jsonl`, `research/data/jev_screens.jsonl`,
   `news/data/articles.jsonl`,
   `network/data/works.jsonl`, `network/data/stances.jsonl`,
@@ -236,6 +236,11 @@ python3 research/scripts/merge_screens.py <screens.json>
 python3 research/scripts/assess.py             # evaluate → research/ASSESSMENT.md
                                                #   + research/data/decisions.csv
 python3 research/scripts/digest.py             # digest (published papers only) + README
+python3 research/scripts/datapoints.py --pending  # published papers lacking chart data points (JSON)
+# → extract {key, points:[{claim, measure, unit, value, low?, high?, horizon?,
+#   region?, label, quote}]} or {key, none: true}: only numbers the abstract (or
+#   the evidence-table row) states, each with its verbatim quote, then:
+python3 research/scripts/merge_datapoints.py <datapoints.json>
 ```
 
 Summary quota: ~10/day until the backlog clears, prioritizing papers cited in
@@ -271,6 +276,22 @@ question/approach/findings storyboard on `/research/p/<slug>/` overview
 pages; papers without one still get a full metadata-driven overview, so the
 permanent backlog is by design.
 
+Data-point quota: ~10/day (the emitter's default limit): the core benchmark
+forecasts first, then evidence-table papers, then papers Jev codes as
+addressing a claim. The points (`research/data/paper_datapoints.jsonl`) feed
+per-question charts such as forecasts of AI's effect on growth by publication
+date; `datapoints.py --claim <claim>` prints them, and `--gaps` lists
+published productivity evidence missing from the living paper's table.
+
+Jev as second reader (`convex/jevCoding.ts`, added 2026-10-20 at Bob's
+request): on every sync Jev codes every paper's finding on each of the five
+claims (supports / mixed / contradicts / not_addressed →
+`research/data/paper_stances.jsonl`), checks whether each coded researcher
+stance's cited evidence documents the position
+(`network/data/jev_stance_checks.jsonl`), and re-reads the evidence table's
+strand (`research/data/jev_evidence_checks.jsonl`). Only Convex writes these
+stores; the session never does. Jev never overwrites Claude's coding.
+
 News:
 
 ```bash
@@ -302,7 +323,9 @@ graph; `data-freshness.yml` runs the `--check` daily.
 
 Stance quota: ~15/week, prioritizing profile targets, top-degree nodes, and
 authors of macro-projection papers (documented disagreement is likeliest
-there).
+there). `--pending-stances` also lists `recheck`: coded stances whose cited
+evidence Jev scored below 0.5 on "documents the position"; append a revision
+with evidence that does document it, or `unknown` when none can be cited.
 
 Claim notes (roughly biweekly; see `content/PLAN.md`):
 
@@ -359,6 +382,7 @@ If you add a new pipeline with a data artifact, add its freshness check
 there. (Deliberate exception: `research/data/paper_explainers.jsonl` has no
 freshness check — it is optional enrichment with a permanent backlog by
 design, so a staleness alarm would only be noise. The same holds for
+`research/data/paper_datapoints.jsonl` and the Jev stores, and for
 `research/data/paper_appraisals.jsonl`.)
 
 ## File map
@@ -375,6 +399,10 @@ Paths below that hold data are store names in Convex (see "Data stores").
 | `research/data/paper_explainers.jsonl` | per-paper structured explainers: question/approach/findings/limitations/method_type (append-only, feeds `/research/p/<slug>/`) |
 | `research/data/paper_appraisals.jsonl` | per-paper AI appraisals: design, criterion ratings, red flags, rationale (append-only, refine the decision models) |
 | `research/data/paper_screens.jsonl` | per-paper AI relevance screen: in/out + reason (append-only; "out" holds a paper) |
+| `research/data/paper_stances.jsonl` | Jev's coding of each paper's finding on the five claims, written by `convex/jevCoding.ts` only (append-only, latest wins) |
+| `research/data/paper_datapoints.jsonl` | per-paper numbers for the debate charts (claim, measure, unit, value/range, horizon, region, verbatim quote), via `merge_datapoints.py` (append-only) |
+| `research/data/jev_evidence_checks.jsonl` | Jev's second read of the evidence table's strand, direction and is-it-evidence (append-only, review aid) |
+| `network/data/jev_stance_checks.jsonl` | Jev's check of each coded stance's cited evidence (documented 0-1), written by `convex/jevCoding.ts` only |
 | `research/data/jev_screens.jsonl` | Jev's in/out verdict per paper, written by `convex/jev.ts` only (append-only; "out" holds a paper) |
 | `research/data/decisions.csv` | every paper's publish in/out, decision and screen (derived each `assess.py` run, no scores) |
 | `research/scripts/assess.py` | paper decision models: validity + usefulness scores and curation decision (rules + appraisals); renders `research/ASSESSMENT.md` (internal curation aid — deliberately not published on the site) |

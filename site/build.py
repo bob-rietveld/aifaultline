@@ -2106,7 +2106,9 @@ def load_evidence_rows():
     if not path.exists():
         return []
     with open(path, encoding="utf-8") as f:
-        return list(csv.DictReader(f))
+        # withdrawn studies stay in the living paper's table for the record
+        # but are never shown as evidence
+        return [r for r in csv.DictReader(f) if r.get("publication_status") != "withdrawn"]
 
 
 def build_project_refs(claim_notes, stance_latest, evidence_rows, graph):

@@ -40,6 +40,9 @@ SEEDS = ROOT / "research" / "seeds.json"
 AUTHORS_OUT = ROOT / "network" / "data" / "authors.jsonl"
 EDGES_OUT = ROOT / "network" / "data" / "coauthorships.jsonl"
 STANCES = ROOT / "network" / "data" / "stances.jsonl"
+# Jev's check of each coded stance's cited evidence (convex/jevCoding.ts)
+STANCE_CHECKS = ROOT / "network" / "data" / "jev_stance_checks.jsonl"
+WEAK_EVIDENCE = 0.5  # Jev "documented" below this sends a stance back for better evidence
 sys.path.insert(0, str(ROOT / "scripts"))
 import store as datastore  # noqa: E402  (the stores live in Convex: scripts/store.py)
 
@@ -229,7 +232,35 @@ def pending_stances(nodes, edges, works, limit):
         if len(out) >= limit:
             break
     print(json.dumps({"claims": CLAIMS, "stance_values": STANCE_VALUES,
-                      "authors": out}, ensure_ascii=False, indent=1))
+                      "authors": out, "recheck": recheck_stances(have, by_author_works, limit)},
+                     ensure_ascii=False, indent=1))
+
+
+def recheck_stances(have, by_author_works, limit):
+    """Coded stances whose cited evidence Jev scored as not documenting the
+    position (documented < WEAK_EVIDENCE) for the record as it stands. The
+    session re-reads them and appends a revision: better evidence, or
+    `unknown` when no documented position can be cited."""
+    checks = {}
+    for c in load_jsonl(STANCE_CHECKS):
+        checks[(c["author_id"], c["claim"])] = c
+    out = []
+    for (aid, claim), r in sorted(have.items(), key=lambda kv: (checks.get(kv[0]) or {}).get("documented", 1)):
+        c = checks.get((aid, claim))
+        if (not c or r.get("stance") == "unknown" or c.get("classified") != str(r.get("classified") or "")
+                or c.get("documented", 1) >= WEAK_EVIDENCE):
+            continue
+        topical = sorted((w for w in by_author_works[aid] if w.get("abstract") and w.get("theme") != "Other"),
+                         key=lambda w: -(w.get("score") or 0))[:6]
+        out.append({
+            "author_id": aid, "claim": claim, "stance": r["stance"], "rationale": r.get("rationale"),
+            "evidence": r.get("evidence"), "jev_documented": c["documented"], "jev_stance": c.get("jev_stance"),
+            "evidence_papers": [{"key": w["key"], "title": w["title"], "date": w.get("date"),
+                                 "abstract": (w["abstract"] or "")[:900]} for w in topical],
+        })
+        if len(out) >= limit:
+            break
+    return out
 
 
 def main():

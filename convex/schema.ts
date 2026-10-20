@@ -126,18 +126,33 @@ export default defineSchema({
     syncRun: v.string(),
   }).index("by_key", ["key"]),
 
-  // Jev evidence-coding trial (2026-10-20, dev only; see convex/jevTrial.ts).
-  // Private: nothing public reads these.
-  trialStudies: defineTable({
+  // Jev as second reader on the debate coding (convex/jevCoding.ts); private.
+  // every collected paper, coded for each of the five debate claims
+  stancePapers: defineTable({
+    key: v.string(),
+    title: v.string(),
+    abstract: v.optional(v.string()),
+    venue: v.optional(v.string()),
+    coded: v.optional(v.string()),
+  }).index("by_key", ["key"]),
+  // every coded researcher stance with its cited evidence as text
+  stanceChecks: defineTable({
     ref: v.string(),
-    set: v.string(),
-    text: v.string(),
-  }).index("by_ref", ["ref"]),
-  trialStances: defineTable({
-    ref: v.string(),
+    authorId: v.string(),
+    claimKey: v.string(),
     claim: v.string(),
+    stance: v.string(),
+    classified: v.string(),
     evidence: v.string(),
+    checkedSig: v.optional(v.string()),
   }).index("by_ref", ["ref"]),
+  // the living paper's evidence table; `strand` is never shown to Jev
+  evidenceStudies: defineTable({
+    studyId: v.string(),
+    strand: v.string(),
+    text: v.string(),
+    checkedSig: v.optional(v.string()),
+  }).index("by_studyId", ["studyId"]),
 
   // one row each time a record's decision changes (append-only history)
   decisionLog: defineTable({

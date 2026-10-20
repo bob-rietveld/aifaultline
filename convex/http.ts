@@ -9,7 +9,8 @@
 //                        GET  /newsletter/confirm, GET+POST /newsletter/unsubscribe
 //                        POST /resend-webhook           (Resend delivery events)
 //   secret (SYNC_SECRET) POST /sync/start, /sync/upsert, /sync/finish, /sync/decisions,
-//                              /sync/screen-papers, GET /sync/jev (Jev answers)
+//                              /sync/screen-papers, GET /sync/jev (Jev answers),
+//                              /sync/paper-stances, /sync/stance-checks, /sync/evidence-studies (convex/jevCoding.ts)
 //                        POST /newsletter/issues, /newsletter/issues/send
 //                        GET  /newsletter/overview
 import { httpRouter } from "convex/server";
@@ -396,6 +397,21 @@ http.route({
   method: "POST",
   handler: secretJson((ctx, b) =>
     ctx.runMutation(internal.jev.upsertPapers, { runId: b.runId, records: b.records })),
+});
+http.route({
+  path: "/sync/paper-stances",
+  method: "POST",
+  handler: secretJson((ctx, b) => ctx.runMutation(internal.jevCoding.upsertStancePapers, { records: b.records })),
+});
+http.route({
+  path: "/sync/stance-checks",
+  method: "POST",
+  handler: secretJson((ctx, b) => ctx.runMutation(internal.jevCoding.upsertStanceChecks, { records: b.records })),
+});
+http.route({
+  path: "/sync/evidence-studies",
+  method: "POST",
+  handler: secretJson((ctx, b) => ctx.runMutation(internal.jevCoding.upsertEvidenceStudies, { records: b.records })),
 });
 http.route({
   path: "/sync/jev",

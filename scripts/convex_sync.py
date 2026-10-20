@@ -15,6 +15,7 @@ Records that drop out of the publish set are unpublished on the Convex side,
 never deleted. Re-running is safe: every record is an upsert by key.
 """
 import argparse
+import csv
 import json
 import os
 import subprocess
@@ -230,6 +231,45 @@ def collect():
     }
 
 
+def stance_check_records(papers, works, stance_latest):
+    """Each coded researcher stance with its cited evidence as plain text, for
+    Jev's "is this position documented?" check (convex/jevCoding.ts). The
+    stance and rationale go along for the record but Jev sees only the claim
+    and the evidence."""
+    by_key = {p["key"]: p for p in works + papers if p.get("key")}
+    out = []
+    for (aid, claim), r in sorted(stance_latest.items()):
+        if r.get("stance") in (None, "unknown") or claim not in CLAIM_STATEMENTS:
+            continue
+        parts = []
+        for e in r.get("evidence") or []:
+            if e.get("paper_key"):
+                p = by_key.get(e["paper_key"])
+                if p:
+                    parts.append(f"Paper: {p.get('title') or p['key']} ({(p.get('date') or '')[:4]})\n"
+                                 f"{(p.get('abstract') or '(no abstract)')[:1500]}")
+            elif e.get("quote"):
+                parts.append(f"Quote ({e.get('url') or e.get('source') or ''}): \"{e['quote']}\"")
+        if parts:
+            out.append({"authorId": aid, "claim": claim, "stance": r["stance"],
+                        "classified": str(r.get("classified") or ""), "evidence": "\n\n".join(parts)})
+    return out
+
+
+def evidence_study_records():
+    """The living paper's evidence table (in git) for Jev's strand check; the
+    coded strand and design are sent apart from the text Jev reads."""
+    path = ROOT / "research" / "paper" / "evidence_table.csv"
+    out = []
+    with path.open(encoding="utf-8") as f:
+        for r in csv.DictReader(f):
+            text = (f"Title: {r['title']}\nYear: {r['year']}\nVenue: {r['venue']}\n"
+                    f"Setting: {r['setting']}\nOutcome measured: {r['outcome']}\n"
+                    f"Reported result: {r['effect_summary']}")
+            out.append({"studyId": r["study_id"], "strand": r["strand"], "text": text})
+    return out
+
+
 def post(base, secret, path, body):
     req = urllib.request.Request(
         base.rstrip("/") + path, data=json.dumps(body, ensure_ascii=False).encode(),
@@ -264,6 +304,14 @@ def main():
                      for p in build.load_jsonl(ROOT / "research" / "data" / "papers.jsonl")
                      if p.get("key")]
     counts["screenPapers"] = len(screen_papers)
+    stance_checks = stance_check_records(
+        build.load_jsonl(ROOT / "research" / "data" / "papers.jsonl"),
+        build.load_optional_jsonl(ROOT / "network" / "data" / "works.jsonl"),
+        build.latest_by(build.load_optional_jsonl(ROOT / "network" / "data" / "stances.jsonl"),
+                        "author_id", "claim"))
+    evidence_studies = evidence_study_records()
+    counts["stanceChecks"] = len(stance_checks)
+    counts["evidenceStudies"] = len(evidence_studies)
     if args.dump:
         d = Path(args.dump)
         d.mkdir(parents=True, exist_ok=True)
@@ -303,6 +351,16 @@ def main():
         jev_sent += r.get("sent", 0)
         jev_changed += r.get("changed", 0)
     totals["screenPapers"] = {"sent": jev_sent, "changed": jev_changed}
+    # Jev as second reader on the debate coding (convex/jevCoding.ts)
+    for path, recs, name in (("/sync/paper-stances", screen_papers, "stancePapers"),
+                             ("/sync/stance-checks", stance_checks, "stanceChecks"),
+                             ("/sync/evidence-studies", evidence_studies, "evidenceStudies")):
+        sent = chg = 0
+        for i in range(0, len(recs), CHUNK):
+            r = post(base, secret, path, {"records": recs[i:i + CHUNK]})
+            sent += r.get("sent", 0)
+            chg += r.get("changed", 0)
+        totals[name] = {"sent": sent, "changed": chg}
     decided = changed = 0
     for i in range(0, len(decisions), CHUNK * 2):
         r = post(base, secret, "/sync/decisions",
