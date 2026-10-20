@@ -10,9 +10,10 @@
 import { v } from "convex/values";
 import { makeFunctionReference } from "convex/server";
 import { choice, Jevex, noul, type OnJudged, vOnJudgedArgs } from "@mbilskilets/jevex";
-import { components } from "./_generated/api";
+import { components, internal } from "./_generated/api";
 import type { DataModel } from "./_generated/dataModel";
 import { internalMutation, internalQuery } from "./_generated/server";
+import type { MutationCtx } from "./_generated/server";
 
 const jevex = new Jevex<DataModel>(components.jevex);
 
@@ -43,6 +44,33 @@ export const paperJudge = jevex.index("screenPapers", {
 export const IN_SCOPE_MIN = 0.5;
 export function jevVerdict(inScope: number, kind: string): "in" | "out" {
   return inScope >= IN_SCOPE_MIN && kind === "economic_study" ? "in" : "out";
+}
+
+// The publish gate (research/scripts/assess.py) reads Jev's verdicts from the
+// "research/data/jev_screens.jsonl" store, latest record per key, and publishes
+// a paper only when both this verdict and the Claude screen say "in" (Bob,
+// 2026-10-20). Same record shape as merge_screens.py, source "jev".
+export const JEV_STORE = "research/data/jev_screens.jsonl";
+const KIND_REASON: Record<string, string> = {
+  economic_study: "Jev: studies the economic effects of AI or automation.",
+  ai_method: "Jev: AI or computer-science method with no economic outcome.",
+  ai_as_tool: "Jev: uses AI as a tool; does not study its economic effects.",
+  social_effects: "Jev: about social, educational, political or safety effects, not economic ones.",
+  non_ai: "Jev: not about AI or automation.",
+  not_a_paper: "Jev: not a research paper (editorial, report, chapter or announcement).",
+};
+
+async function appendVerdict(ctx: MutationCtx, key: string, inScope: number, kind: string) {
+  const verdict = jevVerdict(inScope, kind);
+  if (verdict !== "in" && verdict !== "out") throw new Error("jev: bad verdict");
+  const rec = {
+    key, verdict, reason: `${KIND_REASON[kind] ?? `Jev: ${kind}.`} In scope ${inScope.toFixed(2)}.`,
+    source: "jev", screened: new Date().toISOString().slice(0, 10), ai_generated: true,
+  };
+  const json = JSON.stringify(rec);
+  await ctx.runMutation(internal.store.appendRows, {
+    store: JEV_STORE, rows: [{ hash: `jev:${key}:${verdict}:${kind}:${inScope.toFixed(3)}`, json }],
+  });
 }
 
 export const upsertPapers = internalMutation({
@@ -85,12 +113,33 @@ export const judged = internalMutation({
     const a = paperJudge.answers(answers);
     const row = await ctx.db.query("decisions")
       .withIndex("by_kind_key", (q) => q.eq("kind", "paper").eq("key", paper.key)).unique();
+    const verdict = jevVerdict(a.inScope.noul, a.kind.choice);
+    // a new row in the store only when Jev's call for this paper changes
+    if (!row || row.jevVerdict !== verdict || row.jevKind !== a.kind.choice) {
+      await appendVerdict(ctx, paper.key, a.inScope.noul, a.kind.choice);
+    }
     if (row) {
       await ctx.db.patch(row._id, {
         jevInScope: a.inScope.noul, jevKind: a.kind.choice,
         jevVerdict: jevVerdict(a.inScope.noul, a.kind.choice), jevAt: Date.now(),
       });
     }
+  },
+});
+
+// one-off: write every current Jev answer into the store (first run, 2026-10-20)
+export const backfillStore = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    let n = 0;
+    for await (const p of ctx.db.query("screenPapers")) {
+      const j = await paperJudge.get(ctx, p._id);
+      if (j && "answers" in j && j.answers) {
+        await appendVerdict(ctx, p.key, j.answers.inScope.noul, j.answers.kind.choice);
+        n++;
+      }
+    }
+    return n;
   },
 });
 
