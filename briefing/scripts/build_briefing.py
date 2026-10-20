@@ -17,8 +17,10 @@ merged lede block, so re-running after merge_briefing.py is safe.
 """
 import argparse
 import csv
+import io
 import json
 import re
+import sys
 from datetime import date
 from pathlib import Path
 
@@ -29,6 +31,8 @@ HISTORY = ROOT / "data" / "history.csv"
 STANCES = ROOT / "network" / "data" / "stances.jsonl"
 GRAPH = ROOT / "network" / "graph.json"
 OUT_DIR = ROOT / "briefing" / "briefings"
+sys.path.insert(0, str(ROOT / "scripts"))
+import store as datastore  # noqa: E402  (the stores live in Convex: scripts/store.py)
 
 MAX_PAPERS = 10
 MAX_NEWS = 10
@@ -40,10 +44,7 @@ LEDE_END = "<!-- lede:end -->"
 
 
 def load_jsonl(path):
-    if not path.exists():
-        return []
-    with open(path, encoding="utf-8") as f:
-        return [json.loads(line) for line in f if line.strip()]
+    return datastore.read_jsonl(path)
 
 
 def week_of(d):
@@ -67,11 +68,9 @@ def collect(today):
     news.sort(key=lambda a: (-(a.get("score") or 0), a["key"]))
 
     sig_rows = []
-    if HISTORY.exists():
-        with open(HISTORY, encoding="utf-8") as f:
-            for row in csv.DictReader(f):
-                if in_window(row.get("date"), start, today):
-                    sig_rows.append(row)
+    for row in csv.DictReader(io.StringIO(datastore.read_text(HISTORY) or "")):
+        if in_window(row.get("date"), start, today):
+            sig_rows.append(row)
     sig_delta = None
     if sig_rows:
         sig_delta = {
@@ -85,9 +84,9 @@ def collect(today):
     stance_recs = [s for s in load_jsonl(STANCES)
                    if in_window(s.get("classified"), start, today)]
     names = {}
-    if GRAPH.exists():
-        names = {n["id"]: n["name"]
-                 for n in json.loads(GRAPH.read_text(encoding="utf-8"))["nodes"]}
+    graph = datastore.read_json(GRAPH)
+    if graph:
+        names = {n["id"]: n["name"] for n in graph["nodes"]}
     by_author = {}
     for s in stance_recs:
         by_author.setdefault(s["author_id"], []).append(s)
@@ -191,10 +190,10 @@ def main():
     m = collect(today)
     out = OUT_DIR / f"{m['week']}.md"
     text = render(m)
-    if out.exists():
-        text = preserve_lede(text, out.read_text(encoding="utf-8"))
-    OUT_DIR.mkdir(parents=True, exist_ok=True)
-    out.write_text(text, encoding="utf-8")
+    prior = datastore.read_text(out)
+    if prior is not None:
+        text = preserve_lede(text, prior)
+    datastore.write_text(out, text)
 
     if args.pending:
         print(json.dumps({

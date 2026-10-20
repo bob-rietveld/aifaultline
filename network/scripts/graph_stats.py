@@ -29,6 +29,7 @@ reproducible run to run on the same graph.
 export_graph.py also appends one row per run to network/data/netstats_history.csv.
 """
 import csv
+import io
 import json
 import math
 import random
@@ -367,7 +368,12 @@ def compute(nodes, links):
     return per_node, netstats
 
 
-HISTORY = Path(__file__).resolve().parent.parent / "data" / "netstats_history.csv"
+_ROOT = Path(__file__).resolve().parent.parent.parent
+sys.path.insert(0, str(_ROOT / "scripts"))
+import store as datastore  # noqa: E402  (the stores live in Convex: scripts/store.py)
+
+HISTORY = _ROOT / "network" / "data" / "netstats_history.csv"
+GRAPH = _ROOT / "network" / "graph.json"
 HISTORY_FIELDS = ["date", "nodes", "edges", "components", "giant", "isolated",
                   "avg_steps", "diameter", "centre", "max_steps", "clusters", "modularity"]
 
@@ -378,15 +384,14 @@ def append_history(day, n_nodes, n_edges, ns):
     row = {"date": day, "nodes": n_nodes, "edges": n_edges,
            **{k: ns[k] for k in HISTORY_FIELDS if k in ns and k != "clusters"},
            "clusters": len(ns["clusters"])}
-    rows = []
-    if HISTORY.exists():
-        with HISTORY.open(encoding="utf-8", newline="") as f:
-            rows = [r for r in csv.DictReader(f) if r["date"] != day]
+    rows = [r for r in csv.DictReader(io.StringIO(datastore.read_text(HISTORY) or ""))
+            if r["date"] != day]
     rows.append(row)
-    with HISTORY.open("w", encoding="utf-8", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=HISTORY_FIELDS)
-        w.writeheader()
-        w.writerows(rows)
+    f = io.StringIO(newline="")
+    w = csv.DictWriter(f, fieldnames=HISTORY_FIELDS)
+    w.writeheader()
+    w.writerows(rows)
+    datastore.write_text(HISTORY, f.getvalue())
 
 
 def check(nodes, links):
@@ -413,7 +418,7 @@ def check(nodes, links):
 
 
 def main():
-    g = json.loads((Path(__file__).resolve().parent.parent / "graph.json").read_text(encoding="utf-8"))
+    g = datastore.read_json(GRAPH)
     if "--check" in sys.argv:
         problems = check(g["nodes"], g["links"])
         for p in problems:

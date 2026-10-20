@@ -35,6 +35,8 @@ STORE = ROOT / "research" / "data" / "papers.jsonl"
 CSV_PATH = PAPER_DIR / "evidence_table.csv"
 SCREEN_PATH = PAPER_DIR / "screening.jsonl"
 STATE_PATH = PAPER_DIR / "state.json"
+sys.path.insert(0, str(ROOT / "scripts"))
+import store as datastore  # noqa: E402  (the paper store lives in Convex)
 
 # Coarse prefilter for the paper's inclusion criteria (Section III.A): the
 # study must plausibly estimate/project an effect on productivity, output,
@@ -82,7 +84,7 @@ def cmd_list(args):
     since = args.since or state["last_run_collected_date"]
     keys, titles = screened_sets()
     out = []
-    for p in load_jsonl(STORE):
+    for p in datastore.read_jsonl(STORE):
         if (p.get("collected") or "") <= since:
             continue
         if p["key"] in keys or norm_title(p.get("title")) in titles:
@@ -114,7 +116,7 @@ def cmd_append(args):
     entries = json.loads(Path(args.append).read_text(encoding="utf-8"))
     if not isinstance(entries, list):
         sys.exit("rows.json must be a JSON list")
-    store = {p["key"]: p for p in load_jsonl(STORE)}
+    store = {p["key"]: p for p in datastore.read_jsonl(STORE)}
     keys, titles = screened_sets()
     with open(CSV_PATH, newline="", encoding="utf-8") as f:
         reader = csv.DictReader(f)

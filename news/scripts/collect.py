@@ -52,6 +52,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 STORE = ROOT / "news" / "data" / "articles.jsonl"
+sys.path.insert(0, str(ROOT / "scripts"))
+import store as datastore  # noqa: E402  (the stores live in Convex: scripts/store.py)
 UA = {"User-Agent": "wemustactnow-news/1.0 (mailto:bob.rietveld@gmail.com)"}
 
 DROP_BELOW = 3
@@ -535,13 +537,9 @@ def load_people():
     """(author_id, name, compiled full-name pattern) for profiled researchers;
     latest record per author wins (append-only store)."""
     latest = {}
-    if PEOPLE.exists():
-        with open(PEOPLE, encoding="utf-8") as f:
-            for line in f:
-                if line.strip():
-                    r = json.loads(line)
-                    if r.get("author_id") and r.get("name"):
-                        latest[r["author_id"]] = r["name"]
+    for r in datastore.read_jsonl(PEOPLE):
+        if r.get("author_id") and r.get("name"):
+            latest[r["author_id"]] = r["name"]
     return [(aid, name, re.compile(r"\b%s\b" % re.escape(name), re.I))
             for aid, name in sorted(latest.items())]
 
@@ -659,12 +657,9 @@ def collect_podcast_guests(since, today, people, size):
 
 def load_store():
     recs, titles = {}, set()
-    if STORE.exists():
-        with open(STORE) as f:
-            for line in f:
-                r = json.loads(line)
-                recs[r["key"]] = r
-                titles.add(title_key(r["title"]))
+    for r in datastore.read_jsonl(STORE):
+        recs[r["key"]] = r
+        titles.add(title_key(r["title"]))
     return recs, titles
 
 
@@ -705,23 +700,23 @@ def main():
         candidates.extend(got)
 
     added = 0
-    STORE.parent.mkdir(parents=True, exist_ok=True)
-    with open(STORE, "a") as f:
-        for rec in candidates:
-            key = url_key(rec["url"])
-            tkey = title_key(rec["title"])
-            if key in store or tkey in titles:
-                continue
-            rec = score_and_enrich(rec, rec.pop("_region"), today)
-            if rec is None or rec["score"] < DROP_BELOW:
-                continue
-            rec["key"] = key
-            rec["collected"] = today
-            rec["summary"] = None
-            store[key] = rec
-            titles.add(tkey)
-            f.write(json.dumps(rec, ensure_ascii=False) + "\n")
-            added += 1
+    rows = []
+    for rec in candidates:
+        key = url_key(rec["url"])
+        tkey = title_key(rec["title"])
+        if key in store or tkey in titles:
+            continue
+        rec = score_and_enrich(rec, rec.pop("_region"), today)
+        if rec is None or rec["score"] < DROP_BELOW:
+            continue
+        rec["key"] = key
+        rec["collected"] = today
+        rec["summary"] = None
+        store[key] = rec
+        titles.add(tkey)
+        rows.append(rec)
+        added += 1
+    datastore.append_jsonl(STORE, rows)
 
     print(f"Added {added} new articles (store total: {len(store)})")
 

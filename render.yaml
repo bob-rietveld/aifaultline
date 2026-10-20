@@ -1,6 +1,7 @@
 # Render Blueprint: the public site as a Render static site (replaces GitHub
 # Pages once the domain moves; see convex/README.md). Render builds on every
-# push to main, so the daily data commits redeploy it exactly as Pages does now.
+# push to main; the daily run, which no longer commits data, redeploys it with
+# `python3 scripts/store.py rebuild` (Convex env RENDER_DEPLOY_HOOK_URL).
 services:
   - type: web
     runtime: static

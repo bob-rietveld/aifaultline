@@ -1,5 +1,7 @@
 # Content — editorial layer for the field guide
 
+> **Storage (2026-10-20):** every data path in this plan (`*.jsonl`, `*.csv`, `graph.json`, digests, reports) is now a store *name* in Convex, read and written through `scripts/store.py`; nothing is written to files in the repo. See `CLAUDE.md`, "Data stores".
+
 ## Purpose
 
 The site is repositioned from a signature tracker into a neutral, curated

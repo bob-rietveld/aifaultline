@@ -1,10 +1,11 @@
 // Convex backend for the field guide.
 //
-// Phase 1 (see /mnt/project-files/convex/backend-plan.md): the JSONL stores in
-// git stay the source of truth and the Python pipelines keep collecting,
-// enriching and deciding. scripts/convex_sync.py mirrors the *published*
-// content into these tables after every push to main. Decision-model scores
-// never leave the repo: the sync sends only what the site already shows.
+// Since 2026-10-20 every pipeline store lives here (storeRows/storeDocs/
+// storeMeta below, private) and nothing is written to files in git. The
+// Python pipelines keep collecting, enriching and deciding through
+// scripts/store.py; scripts/convex_sync.py mirrors the *published* content
+// into the public tables on every deploy of main. Decision-model scores stay
+// in the private store tables: the mirror sends only what the site shows.
 //
 // `published` is false for records that dropped out of the publish set since
 // an earlier sync; they are kept (never deleted) but every public read filters
@@ -156,6 +157,40 @@ export default defineSchema({
     finishedAt: v.optional(v.number()),
     counts: v.optional(v.any()),
   }).index("by_runId", ["runId"]),
+
+  // ---- pipeline stores (private: the source of truth since 2026-10-20) ----
+  // Every store the Python pipelines read and write lives here instead of in
+  // files in git (scripts/store.py; Bob, 2026-10-20: "make sure nothing is
+  // written to files, everything is in convex"). Stores keep the repo path
+  // they had as their name (e.g. "research/data/papers.jsonl"). JSONL stores
+  // are ordered rows, one JSON record per row; everything else (graph.json,
+  // CSVs, markdown digests and briefings) is a text document, chunked to stay
+  // under the document size limit. Rows carry scores, so these tables are
+  // reachable only through the internal functions in store.ts (deploy key),
+  // never through a public query, route, export or MCP tool.
+  storeRows: defineTable({
+    store: v.string(),
+    pos: v.number(),
+    // sha1 of the JSON line: lets a rewrite send only what changed
+    hash: v.string(),
+    json: v.string(),
+  })
+    .index("by_store_pos", ["store", "pos"])
+    .index("by_store_hash", ["store", "hash"]),
+
+  storeDocs: defineTable({
+    name: v.string(),
+    chunk: v.number(),
+    text: v.string(),
+  }).index("by_name_chunk", ["name", "chunk"]),
+
+  // one row per store or document: size and last write, for freshness checks
+  storeMeta: defineTable({
+    store: v.string(),
+    kind: v.union(v.literal("rows"), v.literal("doc")),
+    count: v.number(),
+    updatedAt: v.number(),
+  }).index("by_store", ["store"]),
 
   // ---- newsletter (private: never exported, never in the API or MCP) ----
   subscribers: defineTable({

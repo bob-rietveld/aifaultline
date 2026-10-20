@@ -20,7 +20,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(ROOT / "network" / "scripts"))
-from build_network import CLAIMS, latest_stances, load_jsonl  # noqa: E402
+from build_network import CLAIMS, datastore, latest_stances, load_jsonl  # noqa: E402
 import graph_stats  # noqa: E402
 
 OUT = ROOT / "network" / "graph.json"
@@ -106,10 +106,10 @@ def main():
         "nodes": out_nodes,
         "links": out_edges,
     }
-    OUT.write_text(json.dumps(graph, ensure_ascii=False, separators=(",", ":")),
-                   encoding="utf-8")
+    text = json.dumps(graph, ensure_ascii=False, separators=(",", ":"))
+    datastore.write_text(OUT, text)
     graph_stats.append_history(graph["generated"], len(out_nodes), len(out_edges), netstats)
-    kb = OUT.stat().st_size / 1024
+    kb = len(text.encode("utf-8")) / 1024
     print(f"graph.json: {len(out_nodes)} nodes, {len(out_edges)} edges, "
           f"stances for {n_with_stances} authors, "
           f"{len(netstats['clusters'])} clusters — {kb:.0f} KB")

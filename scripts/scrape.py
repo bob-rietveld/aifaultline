@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Scrape signatures from wemustactnow.ai and merge them into data/signatures.jsonl.
+"""Scrape signatures from wemustactnow.ai and merge them into the data/signatures.jsonl store
+(in Convex, see scripts/store.py).
 
 Two sources are collected:
   1. "Featured" signatories rendered statically in the page HTML.
@@ -27,6 +28,8 @@ import urllib.request
 from datetime import date, timezone, datetime
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "scripts"))
+import store as datastore  # noqa: E402  (the stores live in Convex: scripts/store.py)
 STORE = os.path.join(ROOT, "data", "signatures.jsonl")
 HISTORY = os.path.join(ROOT, "data", "history.csv")
 
@@ -119,21 +122,11 @@ def key_of(name, affiliation):
 
 
 def load_store():
-    records = []
-    if os.path.exists(STORE):
-        with open(STORE) as f:
-            for line in f:
-                line = line.strip()
-                if line:
-                    records.append(json.loads(line))
-    return records
+    return datastore.read_jsonl(STORE)
 
 
 def save_store(records):
-    os.makedirs(os.path.dirname(STORE), exist_ok=True)
-    with open(STORE, "w") as f:
-        for rec in records:
-            f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+    datastore.write_jsonl(STORE, records)
 
 
 def main():
@@ -190,12 +183,9 @@ def main():
 
     save_store(records)
 
-    os.makedirs(os.path.dirname(HISTORY), exist_ok=True)
-    header_needed = not os.path.exists(HISTORY)
-    with open(HISTORY, "a") as f:
-        if header_needed:
-            f.write("date,on_site,tracked,new,deactivated\n")
-        f.write(f"{today},{len(seen)},{len(records)},{new},{deactivated}\n")
+    history = datastore.read_text(HISTORY) or "date,on_site,tracked,new,deactivated\n"
+    history += f"{today},{len(seen)},{len(records)},{new},{deactivated}\n"
+    datastore.write_text(HISTORY, history)
 
     pending = sum(1 for r in records if not r.get("category"))
     print(

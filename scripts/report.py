@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Generate the aggregate report from data/signatures.jsonl + data/history.csv.
+"""Generate the aggregate report from the data/signatures.jsonl + data/history.csv stores.
 
-Outputs:
+Outputs (documents in the Convex store, see scripts/store.py):
   report/README.md   - markdown tables (renders directly on GitHub)
   report/index.html  - self-contained themed dashboard with charts
 
@@ -9,8 +9,10 @@ Run after scraping/classification: python3 scripts/report.py
 """
 import csv
 import html
+import io
 import json
 import os
+import sys
 from collections import Counter
 from datetime import date
 
@@ -18,6 +20,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STORE = os.path.join(ROOT, "data", "signatures.jsonl")
 HISTORY = os.path.join(ROOT, "data", "history.csv")
 OUT_DIR = os.path.join(ROOT, "report")
+sys.path.insert(0, os.path.join(ROOT, "scripts"))
+import store as datastore  # noqa: E402  (the stores live in Convex: scripts/store.py)
 
 CATEGORY_ORDER = [
     "Academia", "Industry", "Nonprofit", "Government",
@@ -26,16 +30,8 @@ CATEGORY_ORDER = [
 
 
 def load():
-    records = []
-    with open(STORE) as f:
-        for line in f:
-            line = line.strip()
-            if line:
-                records.append(json.loads(line))
-    history = []
-    if os.path.exists(HISTORY):
-        with open(HISTORY) as f:
-            history = list(csv.DictReader(f))
+    records = datastore.read_jsonl(STORE)
+    history = list(csv.DictReader(io.StringIO(datastore.read_text(HISTORY) or "")))
     return records, history
 
 
@@ -510,11 +506,8 @@ def main():
 </script>
 """
 
-    os.makedirs(OUT_DIR, exist_ok=True)
-    with open(os.path.join(OUT_DIR, "README.md"), "w") as f:
-        f.write("\n".join(md))
-    with open(os.path.join(OUT_DIR, "index.html"), "w") as f:
-        f.write(page)
+    datastore.write_text(os.path.join(OUT_DIR, "README.md"), "\n".join(md))
+    datastore.write_text(os.path.join(OUT_DIR, "index.html"), page)
     print(f"report written: {total} active, {len(cats)} categories, {len(countries)} countries")
 
 

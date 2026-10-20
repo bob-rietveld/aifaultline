@@ -28,7 +28,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from collect import (  # noqa: E402
-    STORE, dedupe_key, fetch, invert_abstract, load_seeds, load_store,
+    STORE, datastore, dedupe_key, fetch, invert_abstract, load_seeds, load_store,
     norm_name, norm_title, score_and_enrich, title_key,
 )
 
@@ -142,29 +142,30 @@ def main():
     today = date.today().isoformat()
 
     added = skipped = 0
-    with open(STORE, "a") as f:
-        for ref in spec["references"]:
-            w = lookup_openalex(ref)
-            rec = openalex_to_record(w) if w else manual_record(ref)
-            via = rec["source"]
-            key = dedupe_key(rec)
-            tkey = title_key(rec["title"])
-            if key in store or tkey in titles or title_key(ref["title"]) in titles:
-                print(f"have    [{via}] {ref['title'][:70]}")
-                skipped += 1
-                continue
-            rec = score_and_enrich(rec, seed_authors, seed_insts, force=True)
-            rec["key"] = key
-            rec["collected"] = today
-            rec["summary"] = None
-            rec["curated"] = ref_path.stem
-            store[key] = rec
-            titles.add(tkey)
-            titles.add(title_key(ref["title"]))
-            f.write(json.dumps(rec, ensure_ascii=False) + "\n")
-            print(f"added   [{via}] {ref['title'][:70]}")
-            added += 1
-            time.sleep(1)
+    rows = []
+    for ref in spec["references"]:
+        w = lookup_openalex(ref)
+        rec = openalex_to_record(w) if w else manual_record(ref)
+        via = rec["source"]
+        key = dedupe_key(rec)
+        tkey = title_key(rec["title"])
+        if key in store or tkey in titles or title_key(ref["title"]) in titles:
+            print(f"have    [{via}] {ref['title'][:70]}")
+            skipped += 1
+            continue
+        rec = score_and_enrich(rec, seed_authors, seed_insts, force=True)
+        rec["key"] = key
+        rec["collected"] = today
+        rec["summary"] = None
+        rec["curated"] = ref_path.stem
+        store[key] = rec
+        titles.add(tkey)
+        titles.add(title_key(ref["title"]))
+        rows.append(rec)
+        print(f"added   [{via}] {ref['title'][:70]}")
+        added += 1
+        time.sleep(1)
+    datastore.append_jsonl(STORE, rows)
 
     print(f"\n{added} added, {skipped} already present (store total: {len(store)})")
 

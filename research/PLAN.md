@@ -1,5 +1,7 @@
 # Plan: AI & Economy research database + daily digest
 
+> **Storage (2026-10-20):** every data path in this plan (`*.jsonl`, `*.csv`, `graph.json`, digests, reports) is now a store *name* in Convex, read and written through `scripts/store.py`; nothing is written to files in the repo. See `CLAUDE.md`, "Data stores".
+
 Goal: a daily-updated, reviewable repository of academic papers on the impact
 of AI on the **economy, productivity, and policy**, seeded from the
 universities and researchers behind wemustactnow.ai, with an AI-agent layer
@@ -10,7 +12,7 @@ that summarizes and ranks what arrives each day.
 `data/signatures.jsonl` already identifies **924 academic signatories across
 590 institutions**, including many of the field's central researchers
 (Acemoglu, Autor, Brynjolfsson, Agrawal, Korinek, Stiglitz, Aghion, Furman…).
-`scripts/build_seeds.py` distills this into [`seeds.json`](seeds.json):
+`scripts/build_seeds.py` distills this into `seeds.json` (a store document):
 
 - **55 seed institutions** — affiliations with ≥3 academic signatories
 - **179 seed authors** — the featured academics

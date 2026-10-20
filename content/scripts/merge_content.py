@@ -33,6 +33,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 DATA = ROOT / "content" / "data"
+sys.path.insert(0, str(ROOT / "scripts"))
+import store as datastore  # noqa: E402  (the stores live in Convex: scripts/store.py)
 
 sys.path.insert(0, str(ROOT / "network" / "scripts"))
 from build_network import CLAIMS  # noqa: E402
@@ -67,17 +69,10 @@ def load_latest(path, key=None):
     Importable by other scripts (pending.py, site builders).
     """
     latest = {}
-    path = Path(path)
-    if not path.exists():
-        return latest
-    with open(path, encoding="utf-8") as f:
-        for line in f:
-            if not line.strip():
-                continue
-            rec = json.loads(line)
-            k = rec.get(key) if key else rec.get("id", rec.get("claim"))
-            if k:
-                latest[k] = rec
+    for rec in datastore.read_jsonl(path):
+        k = rec.get(key) if key else rec.get("id", rec.get("claim"))
+        if k:
+            latest[k] = rec
     return latest
 
 
@@ -85,11 +80,7 @@ def known_paper_keys():
     keys = set()
     for path in [ROOT / "research" / "data" / "papers.jsonl",
                  ROOT / "network" / "data" / "works.jsonl"]:
-        if path.exists():
-            with open(path, encoding="utf-8") as f:
-                for line in f:
-                    if line.strip():
-                        keys.add(json.loads(line)["key"])
+        keys.update(r["key"] for r in datastore.read_jsonl(path))
     return keys
 
 
@@ -365,14 +356,14 @@ def main():
 
     existing = load_latest(store_path, key=key_field)
     today = date.today().isoformat()
-    store_path.parent.mkdir(parents=True, exist_ok=True)
-    with open(store_path, "a", encoding="utf-8") as f:
-        for rec in incoming:
-            prior = existing.get(rec[key_field])
-            rec["added"] = prior["added"] if prior else today
-            rec["updated"] = today
-            rec["ai_generated"] = True
-            f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+    rows = []
+    for rec in incoming:
+        prior = existing.get(rec[key_field])
+        rec["added"] = prior["added"] if prior else today
+        rec["updated"] = today
+        rec["ai_generated"] = True
+        rows.append(rec)
+    datastore.append_jsonl(store_path, rows)
     revised = sum(1 for r in incoming if r["added"] != today)
     print(f"Appended {len(incoming)} {args.type} records "
           f"({revised} revisions of existing keys) → {store_path.name}")

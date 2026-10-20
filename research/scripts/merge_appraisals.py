@@ -28,6 +28,7 @@ from datetime import date
 from pathlib import Path
 
 from assess import APPRAISALS as STORE, DESIGNS
+import store as datastore  # noqa: E402  (on sys.path via assess)
 from merge_explainers import DENY_RE, MARKUP_RE, papers_with_abstracts
 
 RATINGS = ["high", "medium", "low", "unclear"]
@@ -43,12 +44,8 @@ FIELDS = ["key", "design", *RATED_FIELDS, "red_flags", "rationale"]
 
 def load_latest():
     latest = {}
-    if STORE.exists():
-        with open(STORE, encoding="utf-8") as f:
-            for line in f:
-                if line.strip():
-                    rec = json.loads(line)
-                    latest[rec.get("key")] = rec
+    for rec in datastore.read_jsonl(STORE):
+        latest[rec.get("key")] = rec
     return latest
 
 
@@ -128,16 +125,16 @@ def main(argv):
 
     existing = load_latest()
     today = date.today().isoformat()
-    STORE.parent.mkdir(parents=True, exist_ok=True)
-    with open(STORE, "a", encoding="utf-8") as f:
-        for rec in incoming:
-            out = {k: rec[k].strip() if isinstance(rec[k], str) else rec[k]
-                   for k in FIELDS}
-            prior = existing.get(out["key"])
-            out["added"] = prior["added"] if prior else today
-            out["updated"] = today
-            out["ai_generated"] = True
-            f.write(json.dumps(out, ensure_ascii=False) + "\n")
+    rows = []
+    for rec in incoming:
+        out = {k: rec[k].strip() if isinstance(rec[k], str) else rec[k]
+               for k in FIELDS}
+        prior = existing.get(out["key"])
+        out["added"] = prior["added"] if prior else today
+        out["updated"] = today
+        out["ai_generated"] = True
+        rows.append(out)
+    datastore.append_jsonl(STORE, rows)
     revised = sum(1 for r in incoming
                   if existing.get(r["key"], {}).get("added") not in (None, today))
     print(f"Appended {len(incoming)} paper appraisals "

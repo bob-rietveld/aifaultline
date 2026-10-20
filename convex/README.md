@@ -7,24 +7,35 @@ Plan and decisions: `/mnt/project-files/convex/backend-plan.md` in the project
 ## How it fits
 
 ```
-daily routine ──push──▶ main ──▶ GitHub Actions: convex.yml
-   (Python pipelines,            ├─ npx convex deploy          (functions + schema)
-    JSONL stores in git)         └─ scripts/convex_sync.py     (published content → Convex)
-                                 Render / Pages: site/build.py with CONVEX_SITE_URL
+daily routine (Python pipelines) ──scripts/store.py (deploy key)──▶ Convex store tables
+        └─ store.py rebuild ──▶ Render deploy hook ──▶ site/render_build.sh
+                                  ├─ npx convex deploy          (functions + schema)
+                                  ├─ scripts/convex_sync.py     (published content → public tables)
+                                  └─ site/build.py              (reads the stores → _site/)
 Convex
-  tables     papers, articles, people, claims, pages   (mirror of what the site shows)
+  tables     storeRows, storeDocs, storeMeta            (every pipeline store: the source of truth, private)
+             papers, articles, people, claims, pages   (mirror of what the site shows)
              decisions, decisionLog                     (every curation in/out call, private)
              subscribers, issues, deliveries            (newsletter, private)
              exports                                    (CSV/JSON downloads in file storage)
+  store.ts   internal functions behind scripts/store.py (no public route)
   http.ts    /api/*  /export/*  /mcp  /newsletter/*  /sync/*  /resend-webhook
   crons.ts   daily 06:00 UTC: rebuild the downloads
 ```
 
-**Phase 1 (now):** the JSONL stores in git remain the source of truth, and the
-Python pipelines still collect, enrich and run the publish gates. Convex holds
-a mirror of the *published* records only. Decision-model scores never leave
-the repo: `convex_sync.py` drops them and `sync.ts` refuses any record that
-carries one. Records that leave the publish set are unpublished, never deleted.
+**Convex is the only data store (since 2026-10-20).** Nothing the pipelines
+produce is written to files in git. Each store keeps its old repo path as its
+name: JSONL stores are ordered rows in `storeRows` (one JSON record per row;
+rewrites are sent as diffs against row hashes), everything else (graph.json,
+CSVs, digests, briefings) is a chunked text document in `storeDocs`, and
+`storeMeta` has each store's size and last write (public in `/api/status` as
+names and times only, for the freshness check). These tables carry the full
+records, scores included, so only the internal functions in `store.ts` touch
+them, called by `scripts/store.py` over the Convex HTTP API with the deploy
+key (`npx convex run` uses the same mechanism). The Python pipelines still
+collect, enrich and run the publish gates. The public tables hold a mirror of
+the *published* records only: `convex_sync.py` drops scores and `sync.ts`
+refuses any record that carries one. Records that leave the publish set are unpublished, never deleted.
 Every curation decision is recorded too (added 2026-10-20 at Bob's request:
 everything should live in Convex): `decisions` holds the latest publish in/out
 call for every collected paper and news item (decision, the model's own
@@ -45,8 +56,8 @@ that does not exist yet (fresh deployment) schedules a build and answers 503.
 The site's search box, reading panels and debate workspace (`site/ux.js`) read
 this API at runtime; the pages themselves carry no content payload.
 
-Later phases (collectors as Convex crons, decision models in Convex, Convex as
-the source of truth) are in the plan and not built yet.
+Later phases (collectors as Convex crons, decision models in Convex) are in
+the plan and not built yet.
 
 ## Routes
 
@@ -83,6 +94,7 @@ region (`<name>.eu-west-1.convex.site`); without it every route returns 404.
 |---|---|
 | `SYNC_SECRET` | the `/sync/*` and newsletter admin routes (long random string) |
 | `SITE_URL` | absolute links in API results and emails (default: the GitHub Pages URL) |
+| `RENDER_DEPLOY_HOOK_URL` | `store:rebuildSite` (`python3 scripts/store.py rebuild`): redeploys the site after each daily run |
 | `RESEND_API_KEY` | sending email |
 | `NEWSLETTER_FROM` | e.g. `AI & the Economy <briefing@your-domain>`; the domain must be verified in Resend |
 | `RESEND_WEBHOOK_SECRET` | bounce/complaint handling via `/resend-webhook` |

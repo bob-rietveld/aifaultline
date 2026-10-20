@@ -40,6 +40,8 @@ SEEDS = ROOT / "research" / "seeds.json"
 AUTHORS_OUT = ROOT / "network" / "data" / "authors.jsonl"
 EDGES_OUT = ROOT / "network" / "data" / "coauthorships.jsonl"
 STANCES = ROOT / "network" / "data" / "stances.jsonl"
+sys.path.insert(0, str(ROOT / "scripts"))
+import store as datastore  # noqa: E402  (the stores live in Convex: scripts/store.py)
 
 MIN_JOINT = 2      # non-seed authors need this many joint works with a seed
 MAX_NODES = 400
@@ -70,10 +72,7 @@ def author_id(name):
 
 
 def load_jsonl(path):
-    if not path.exists():
-        return []
-    with open(path, encoding="utf-8") as f:
-        return [json.loads(line) for line in f if line.strip()]
+    return datastore.read_jsonl(path)
 
 
 def load_all_works():
@@ -242,7 +241,7 @@ def main():
     args = ap.parse_args()
 
     works = load_all_works()
-    seeds = json.loads(SEEDS.read_text())
+    seeds = datastore.read_json(SEEDS)
     signatures = load_jsonl(SIGNATURES)
     nodes, edges = build(works, seeds, signatures)
 
@@ -250,13 +249,8 @@ def main():
         pending_stances(nodes, edges, works, args.limit)
         return
 
-    AUTHORS_OUT.parent.mkdir(parents=True, exist_ok=True)
-    with open(AUTHORS_OUT, "w", encoding="utf-8") as f:
-        for n in nodes:
-            f.write(json.dumps(n, ensure_ascii=False) + "\n")
-    with open(EDGES_OUT, "w", encoding="utf-8") as f:
-        for e in edges:
-            f.write(json.dumps(e, ensure_ascii=False) + "\n")
+    datastore.write_jsonl(AUTHORS_OUT, nodes)
+    datastore.write_jsonl(EDGES_OUT, edges)
 
     n_seed = sum(1 for n in nodes if n["seed"])
     print(f"{len(nodes)} nodes ({n_seed} seed authors), {len(edges)} edges "

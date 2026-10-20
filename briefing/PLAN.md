@@ -1,5 +1,7 @@
 # Weekly briefing
 
+> **Storage (2026-10-20):** every data path in this plan (`*.jsonl`, `*.csv`, `graph.json`, digests, reports) is now a store *name* in Convex, read and written through `scripts/store.py`; nothing is written to files in the repo. See `CLAUDE.md`, "Data stores".
+
 ## Purpose
 
 A weekly, human-paced "stay up to date" layer above the daily digests. The

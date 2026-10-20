@@ -57,6 +57,8 @@ ROOT = Path(__file__).resolve().parent.parent.parent
 SEEDS = ROOT / "research" / "seeds.json"
 SEEDS_EXTRA = ROOT / "research" / "seeds_extra.json"
 STORE = ROOT / "research" / "data" / "papers.jsonl"
+sys.path.insert(0, str(ROOT / "scripts"))
+import store as datastore  # noqa: E402  (the stores live in Convex: scripts/store.py)
 UA = {"User-Agent": "wemustactnow-research/1.0 (mailto:bob.rietveld@gmail.com)"}
 # Optional: an OpenAlex API key lifts the keyless rate limit (keyless runs
 # from shared cloud IPs often get HTTP 429). Read from the environment only.
@@ -166,7 +168,7 @@ def norm_title(title):
 
 
 def load_seeds():
-    seeds = json.loads(SEEDS.read_text())
+    seeds = datastore.read_json(SEEDS)
     authors = {norm_name(a["name"]): a["name"] for a in seeds["authors"]}
     # curated additions (e.g. authors of reference lists we backfilled);
     # kept in a separate file because build_seeds.py regenerates seeds.json
@@ -575,12 +577,9 @@ def title_key(title):
 
 def load_store():
     recs, titles = {}, set()
-    if STORE.exists():
-        with open(STORE) as f:
-            for line in f:
-                r = json.loads(line)
-                recs[r["key"]] = r
-                titles.add(title_key(r["title"]))
+    for r in datastore.read_jsonl(STORE):
+        recs[r["key"]] = r
+        titles.add(title_key(r["title"]))
     return recs, titles
 
 
@@ -588,12 +587,7 @@ EXPLAINER_STORE = ROOT / "research" / "data" / "paper_explainers.jsonl"
 
 
 def _jsonl_records(path):
-    if not path.exists():
-        return
-    with open(path, encoding="utf-8") as f:
-        for line in f:
-            if line.strip():
-                yield json.loads(line)
+    return datastore.read_jsonl(path)
 
 
 def project_cited_keys():
@@ -670,29 +664,28 @@ def main():
         print(f"{name}: {len(got)} candidates")
         candidates.extend(got)
 
-    added = 0
-    STORE.parent.mkdir(parents=True, exist_ok=True)
-    with open(STORE, "a") as f:
-        for rec in candidates:
-            if not rec["title"]:
-                continue
-            key = dedupe_key(rec)
-            tkey = title_key(rec["title"])
-            if key in store or tkey in titles:
-                continue
-            # lab items are AI by definition and already passed the stricter
-            # LAB_ECON_RE gate, so the keyword gate and score floor don't apply
-            lab = rec["source"] == "lab"
-            rec = score_and_enrich(rec, seed_authors, seed_insts, force=lab)
-            if rec is None or (rec["score"] < 3 and not lab):
-                continue
-            rec["key"] = key
-            rec["collected"] = today
-            rec["summary"] = None
-            store[key] = rec
-            titles.add(tkey)
-            f.write(json.dumps(rec, ensure_ascii=False) + "\n")
-            added += 1
+    new = []
+    for rec in candidates:
+        if not rec["title"]:
+            continue
+        key = dedupe_key(rec)
+        tkey = title_key(rec["title"])
+        if key in store or tkey in titles:
+            continue
+        # lab items are AI by definition and already passed the stricter
+        # LAB_ECON_RE gate, so the keyword gate and score floor don't apply
+        lab = rec["source"] == "lab"
+        rec = score_and_enrich(rec, seed_authors, seed_insts, force=lab)
+        if rec is None or (rec["score"] < 3 and not lab):
+            continue
+        rec["key"] = key
+        rec["collected"] = today
+        rec["summary"] = None
+        store[key] = rec
+        titles.add(tkey)
+        new.append(rec)
+    datastore.append_jsonl(STORE, new)
+    added = len(new)
 
     print(f"Added {added} new papers (store total: {len(store)})")
 

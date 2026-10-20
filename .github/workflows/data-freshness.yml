@@ -20,10 +20,20 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Check both databases were updated recently
+      - name: Check every data store was updated recently
+        env:
+          CONVEX_SITE_URL: ${{ vars.CONVEX_SITE_URL }}
         run: python3 site/check_freshness.py
       - name: Check the network statistics (deterministic, connected clusters)
-        run: python3 network/scripts/graph_stats.py --check
+        env:
+          CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_DEPLOY_KEY }}
+        run: |
+          # graph.json is a private store in Convex; reading it needs the deploy key
+          if [ -z "$CONVEX_DEPLOY_KEY" ]; then
+            echo "::notice::CONVEX_DEPLOY_KEY secret not set; skipping (site/build.py recomputes the stats on every build)"
+          else
+            python3 network/scripts/graph_stats.py --check
+          fi
       - name: Check the Convex mirror was synced recently
         env:
           CONVEX_SITE_URL: ${{ vars.CONVEX_SITE_URL }}

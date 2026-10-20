@@ -15,24 +15,19 @@ Usage: python3 network/scripts/pending_bios.py [--limit N]
 """
 import argparse
 import json
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 GRAPH = ROOT / "network" / "graph.json"
 PEOPLE = ROOT / "network" / "data" / "people.jsonl"
+sys.path.insert(0, str(ROOT / "scripts"))
+import store as datastore  # noqa: E402  (the stores live in Convex: scripts/store.py)
 
 
 def existing_author_ids():
     """author_ids already profiled (latest record per author wins)."""
-    if not PEOPLE.exists():
-        return set()
-    latest = {}
-    with open(PEOPLE, encoding="utf-8") as f:
-        for line in f:
-            if line.strip():
-                rec = json.loads(line)
-                latest[rec["author_id"]] = rec
-    return set(latest)
+    return {rec["author_id"] for rec in datastore.read_jsonl(PEOPLE)}
 
 
 def main():
@@ -41,7 +36,7 @@ def main():
                     help="max authors to emit (default 10)")
     args = ap.parse_args()
 
-    graph = json.loads(GRAPH.read_text(encoding="utf-8"))
+    graph = datastore.read_json(GRAPH)
     have = existing_author_ids()
 
     candidates = [n for n in graph["nodes"] if n["id"] not in have]

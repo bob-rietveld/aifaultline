@@ -12,17 +12,24 @@ pipelines in this repository and published as a static site.
 
 **→ [Live site](https://bob-rietveld.github.io/wemustactnow/)**
 
+## Where the data lives
+
+Every data store (signatures, papers, news, the network, profiles, editorial
+content, digests, reports) lives in the project's Convex backend, not in this
+repository: the pipelines read and write it through `scripts/store.py`, and
+the site is built from it. Store names keep their old paths (e.g.
+`research/data/papers.jsonl`); `python3 scripts/store.py ls` lists them. See
+`CLAUDE.md` ("Data stores") and `convex/README.md`.
+
 ## Six subsystems
 
 1. **Signature tracker** (`scripts/`, `data/`, `report/`) — scrapes the
    letter's signatories daily, classifies each one's sector and country, and
-   regenerates an aggregate report ([latest report](report/README.md),
-   `report/index.html` for the self-contained chart dashboard).
+   regenerates an aggregate report (`report/README.md` and `report/index.html`).
 2. **Research database** (`research/`) — collects academic papers on AI ×
    economy/productivity/policy from OpenAlex, arXiv, and NBER, scores them
    against seeds derived from the signatories, and produces a daily digest
-   ([plan](research/PLAN.md), [database README](research/README.md),
-   [digests](research/digests/)). Also home to the **living paper**, a
+   ([plan](research/PLAN.md)). Also home to the **living paper**, a
    weekly-updated meta-overview regenerated from a coded
    [evidence table](research/paper/evidence_table.csv)
    ([source](research/paper/paper.qmd),
@@ -37,8 +44,7 @@ pipelines in this repository and published as a static site.
 4. **News feed** (`news/`) — collects US and EU news coverage of AI's impact
    on jobs, the economy, and regulation (Firecrawl search + keyless RSS),
    tags each article with a topic and region, and produces a daily digest
-   ([plan](news/PLAN.md), [feed README](news/README.md),
-   [digests](news/digests/)).
+   ([plan](news/PLAN.md), digests).
 5. **Editorial layer** (`content/`) — the field-guide content: glossary,
    explainers, persona learning paths, per-claim debate notes, and an
    external resource directory. All AI-written via the pending/merge pattern,
@@ -48,10 +54,10 @@ pipelines in this repository and published as a static site.
 6. **Weekly briefing** (`briefing/`) — assembles each ISO week's new papers,
    news, signature delta, and stance updates into one briefing with an
    AI-written narrative lede ([plan](briefing/PLAN.md),
-   [briefings](briefing/briefings/)).
+   briefings).
 
-`report/README.md`, `research/README.md`, and `news/README.md` are generated
-files — edit the generators, not the output.
+Reports, digests, `research/README.md` and `news/README.md` are generated
+documents in the Convex store — edit the generators, not the output.
 
 ## How it runs
 
@@ -153,17 +159,19 @@ pipelines: every day at 09:30 UTC it runs `site/check_freshness.py`, which
 checks seven artifacts and fails the workflow (red badge + owner
 notification) when any required one goes stale:
 
+It reads each store's last write time from the Convex backend's public
+`/api/status`:
+
 | Check | Max age | |
 |---|---|---|
 | `data/history.csv` (signature scrape) | 2 days | required |
-| `research/data/papers.jsonl` (paper collection) | 2 days | required |
-| `news/data/articles.jsonl` (news collection) | 3 days | required |
+| `research/data/decisions.csv` (daily paper run) | 2 days | required |
+| `news/ASSESSMENT.md` (daily news run) | 3 days | required |
 | `network/graph.json` (weekly network rebuild) | 9 days | required |
-| `research/paper/state.json` (weekly living-paper run) | 9 days | required |
+| `research/paper/state.json` (weekly living-paper run, in git) | 9 days | required |
 | `content/data/claim_notes.jsonl` (biweekly claim notes) | 16 days | warn-only until the store exists |
-| `briefing/briefings/*.md` (weekly briefing) | 9 days | warn-only until the store exists |
 
-The two warn-only checks harden into real failures automatically once their
-stores exist. A failing scheduled run makes GitHub notify the repository
+The warn-only check hardens into a real failure automatically once its
+store exists. A failing scheduled run makes GitHub notify the repository
 owner, so a silently dead pipeline surfaces as a red run instead of quietly
 stale data.

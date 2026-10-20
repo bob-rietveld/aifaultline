@@ -16,6 +16,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 STORE = ROOT / "news" / "data" / "articles.jsonl"
+sys.path.insert(0, str(ROOT / "scripts"))
+import store as datastore  # noqa: E402  (the stores live in Convex: scripts/store.py)
 
 TOPICS = {
     "Jobs & Labor", "Policy & Regulation", "Economy & Growth",
@@ -43,7 +45,7 @@ def main():
             print(f"  - {e}", file=sys.stderr)
         sys.exit(1)
 
-    recs = [json.loads(l) for l in open(STORE)]
+    recs = datastore.read_jsonl(STORE)
     applied = corrections = 0
     for r in recs:
         if r["key"] not in updates:
@@ -58,9 +60,7 @@ def main():
         if region and region != r["region"]:
             r["region"] = region
             corrections += 1
-    with open(STORE, "w") as f:
-        for r in recs:
-            f.write(json.dumps(r, ensure_ascii=False) + "\n")
+    datastore.write_jsonl(STORE, recs)
     print(f"Applied {applied} summaries ({len(updates)} provided, "
           f"{corrections} corrections)")
 

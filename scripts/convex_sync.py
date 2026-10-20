@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Mirror the site's published content into the Convex backend.
 
-Stdlib only. Phase 1 of the Convex move (see convex/README.md): the JSONL
-stores in git stay the source of truth and the Python pipelines keep
-collecting, enriching and deciding. This script sends Convex exactly what the
+Stdlib only. The pipeline stores live in Convex's private store tables
+(scripts/store.py, read here with the deploy key); this script copies into
+the public tables exactly what the
 site shows — the records that pass the publish gates, without any score —
 so search, the /api routes and the MCP server answer from the same set.
 
@@ -205,10 +205,8 @@ def page_records():
 
 def collect():
     papers = build.load_jsonl(ROOT / "research" / "data" / "papers.jsonl")
-    news_path = ROOT / "news" / "data" / "articles.jsonl"
-    news = build.load_jsonl(news_path) if news_path.exists() else []
-    graph_path = ROOT / "network" / "graph.json"
-    graph = json.loads(graph_path.read_text(encoding="utf-8")) if graph_path.exists() else None
+    news = build.load_jsonl(ROOT / "news" / "data" / "articles.jsonl")
+    graph = build.datastore.read_json(ROOT / "network" / "graph.json")
     cdata = ROOT / "content" / "data"
     claim_notes = build.latest_by(build.load_optional_jsonl(cdata / "claim_notes.jsonl"), "claim")
     people = build.latest_by(build.load_optional_jsonl(
@@ -252,11 +250,14 @@ def main():
     args = ap.parse_args()
 
     tables = collect()
+    if not tables["papers"]:
+        # an empty store means a wrong deploy key or a failed read; syncing
+        # would unpublish every record on the public site
+        sys.exit("convex_sync: the paper store is empty; refusing to sync")
     counts = {t: len(r) for t, r in tables.items()}
-    news_path = ROOT / "news" / "data" / "articles.jsonl"
     decisions = decision_records(
         build.load_jsonl(ROOT / "research" / "data" / "papers.jsonl"),
-        build.load_jsonl(news_path) if news_path.exists() else [])
+        build.load_jsonl(ROOT / "news" / "data" / "articles.jsonl"))
     counts["decisions"] = len(decisions)
     screen_papers = [{"key": p["key"], "title": p.get("title") or p["key"],
                       "abstract": (p.get("abstract") or "")[:3000], "venue": p.get("venue") or ""}

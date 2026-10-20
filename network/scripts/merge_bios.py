@@ -34,6 +34,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent.parent
 STORE = ROOT / "network" / "data" / "people.jsonl"
 GRAPH = ROOT / "network" / "graph.json"
+sys.path.insert(0, str(ROOT / "scripts"))
+import store as datastore  # noqa: E402  (the stores live in Convex: scripts/store.py)
 
 LINK_KINDS = ["homepage", "scholar", "orcid", "wikipedia", "other"]
 ROLE_LINE_MAX_CHARS = 80
@@ -60,27 +62,20 @@ def known_paper_keys():
     keys = set()
     for path in [ROOT / "network" / "data" / "works.jsonl",
                  ROOT / "research" / "data" / "papers.jsonl"]:
-        if path.exists():
-            with open(path, encoding="utf-8") as f:
-                for line in f:
-                    keys.add(json.loads(line)["key"])
+        keys.update(r["key"] for r in datastore.read_jsonl(path))
     return keys
 
 
 def graph_node_ids():
     return {n["id"] for n in
-            json.loads(GRAPH.read_text(encoding="utf-8"))["nodes"]}
+            datastore.read_json(GRAPH)["nodes"]}
 
 
 def existing_added_dates():
     """author_id -> original `added` date, so re-merges preserve it."""
     added = {}
-    if STORE.exists():
-        with open(STORE, encoding="utf-8") as f:
-            for line in f:
-                if line.strip():
-                    rec = json.loads(line)
-                    added.setdefault(rec["author_id"], rec.get("added"))
+    for rec in datastore.read_jsonl(STORE):
+        added.setdefault(rec["author_id"], rec.get("added"))
     return added
 
 
@@ -203,10 +198,7 @@ def main():
         for e in errors:
             print(f"  - {e}", file=sys.stderr)
 
-    STORE.parent.mkdir(parents=True, exist_ok=True)
-    with open(STORE, "a", encoding="utf-8") as f:
-        for rec in incoming:
-            f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+    datastore.append_jsonl(STORE, incoming)
     print(f"Appended {len(incoming)} bio records "
           f"({len(errors)} rejected) → {STORE.name}")
     if errors:

@@ -30,6 +30,7 @@ from datetime import date
 from pathlib import Path
 
 from assess import SCREENS as STORE, SCREEN_VERDICTS, load_papers
+import store as datastore  # noqa: E402  (on sys.path via assess)
 from merge_explainers import DENY_RE, MARKUP_RE
 
 MAX_REASON = 200
@@ -38,12 +39,8 @@ FIELDS = ["key", "verdict", "reason"]
 
 def load_latest():
     latest = {}
-    if STORE.exists():
-        with open(STORE, encoding="utf-8") as f:
-            for line in f:
-                if line.strip():
-                    rec = json.loads(line)
-                    latest[rec.get("key")] = rec
+    for rec in datastore.read_jsonl(STORE):
+        latest[rec.get("key")] = rec
     return latest
 
 
@@ -111,15 +108,15 @@ def main(argv):
 
     existing = load_latest()
     today = date.today().isoformat()
-    STORE.parent.mkdir(parents=True, exist_ok=True)
-    with open(STORE, "a", encoding="utf-8") as f:
-        for rec in incoming:
-            out = {k: rec[k].strip() for k in FIELDS}
-            prior = existing.get(out["key"])
-            out["added"] = prior["added"] if prior else today
-            out["updated"] = today
-            out["ai_generated"] = True
-            f.write(json.dumps(out, ensure_ascii=False) + "\n")
+    rows = []
+    for rec in incoming:
+        out = {k: rec[k].strip() for k in FIELDS}
+        prior = existing.get(out["key"])
+        out["added"] = prior["added"] if prior else today
+        out["updated"] = today
+        out["ai_generated"] = True
+        rows.append(out)
+    datastore.append_jsonl(STORE, rows)
     n_out = sum(1 for r in incoming if r["verdict"] == "out")
     print(f"Appended {len(incoming)} relevance screens ({len(incoming) - n_out} in, "
           f"{n_out} out) → {STORE.name}")

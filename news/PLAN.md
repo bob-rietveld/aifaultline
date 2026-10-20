@@ -1,5 +1,7 @@
 # Plan: AI economy & society news feed
 
+> **Storage (2026-10-20):** every data path in this plan (`*.jsonl`, `*.csv`, `graph.json`, digests, reports) is now a store *name* in Convex, read and written through `scripts/store.py`; nothing is written to files in the repo. See `CLAUDE.md`, "Data stores".
+
 > **Status (2026-07-17): implemented** — see "Implementation notes" at the
 > bottom for deviations and hard-won details.
 

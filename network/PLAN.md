@@ -1,5 +1,7 @@
 # Plan: Author network — who works together, who agrees, who disagrees
 
+> **Storage (2026-10-20):** every data path in this plan (`*.jsonl`, `*.csv`, `graph.json`, digests, reports) is now a store *name* in Convex, read and written through `scripts/store.py`; nothing is written to files in the repo. See `CLAUDE.md`, "Data stores".
+
 > **Status (2026-07-17): implemented** — see "Implementation notes" at the
 > bottom for the two places the build deviated from this plan and why.
 

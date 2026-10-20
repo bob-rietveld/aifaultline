@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Merge AI-written paper summaries into research/data/papers.jsonl.
+"""Merge AI-written paper summaries into the research/data/papers.jsonl store (Convex).
 
 Input files contain JSON: a list of {"key": ..., "summary": ...} objects
 (as produced by the summarizer agents). Existing non-null summaries are
@@ -13,6 +13,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 STORE = ROOT / "research" / "data" / "papers.jsonl"
+sys.path.insert(0, str(ROOT / "scripts"))
+import store as datastore  # noqa: E402  (the stores live in Convex: scripts/store.py)
 
 
 def main():
@@ -22,15 +24,13 @@ def main():
             if item.get("key") and item.get("summary"):
                 updates[item["key"]] = item["summary"].strip()
 
-    recs = [json.loads(l) for l in open(STORE)]
+    recs = datastore.read_jsonl(STORE)
     applied = 0
     for r in recs:
         if r["key"] in updates and not r.get("summary"):
             r["summary"] = updates[r["key"]]
             applied += 1
-    with open(STORE, "w") as f:
-        for r in recs:
-            f.write(json.dumps(r, ensure_ascii=False) + "\n")
+    datastore.write_jsonl(STORE, recs)
     print(f"Applied {applied} summaries ({len(updates)} provided)")
 
 

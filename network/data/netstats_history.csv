@@ -1,3 +1,0 @@
-date,nodes,edges,components,giant,isolated,avg_steps,diameter,centre,max_steps,clusters,modularity
-2026-10-18,400,863,49,326,32,4.63,11,erik-brynjolfsson,6,28,0.843
-2026-10-19,400,862,49,326,31,4.62,11,erik-brynjolfsson,6,27,0.842

@@ -53,19 +53,23 @@ itself, opinionated only about curation. Six subsystems:
 7. **Convex backend** (`convex/`) — search, a read-only JSON API, an MCP
    server for agents, and the weekly newsletter (Resend component, double
    opt-in, sent only after explicit approval). Phase 1 of the move to Convex
-   (2026-10-19, Bob's request; plan in the project's `convex/backend-plan.md`):
-   the JSONL stores stay the source of truth, and `scripts/convex_sync.py`
-   mirrors the *published* records (never scores) into Convex after every push
-   to `main` (`.github/workflows/convex.yml`), plus every paper's and news
-   item's publish in/out decision into the private `decisions` /
+   (2026-10-19, Bob's request; plan in the project's `convex/backend-plan.md`).
+   **Since 2026-10-20 Convex is the only data store** (Bob: "make sure nothing
+   is written to files, everything is in convex"): every store the pipelines
+   read and write lives in the private `storeRows` / `storeDocs` / `storeMeta`
+   tables, reached only through `scripts/store.py` (see "Data stores" below).
+   `scripts/convex_sync.py` mirrors the *published* records (never scores)
+   into the public tables on every deploy of `main`, plus every paper's and
+   news item's publish in/out decision into the private `decisions` /
    `decisionLog` tables. CSV/JSON downloads of the annotated papers and
    researchers are built in Convex (`exports.ts`, daily cron in `crons.ts`,
-   served at `/export/*`) and linked from `/data/`. Direction (Bob, 2026-10-20): everything should live
-   in Convex, so new stores and records go there too. See `convex/README.md`.
+   served at `/export/*`) and linked from `/data/`. New stores and records
+   go to Convex too. See `convex/README.md`.
 
-Everything is rebuilt into `_site/` by `site/build.py` and deployed by
-GitHub Actions Pages on every push to `main` (a Render static site,
-`render.yaml`, is set up to take over hosting once the domain moves). With
+Everything is rebuilt into `_site/` by `site/build.py` from the Convex stores
+and hosted on Render (`render.yaml`, https://wemustactnow.onrender.com) on
+every deploy of `main` and after every daily run (`store.py rebuild`). The
+GitHub Pages workflow only builds when the `CONVEX_DEPLOY_KEY` secret is set. With
 `CONVEX_SITE_URL` set at build time the site also gets the header search box,
 `/search/`, the newsletter signup (home, `/about/`) and `/llms.txt`; without
 it the build is unchanged.
@@ -84,6 +88,34 @@ daily digests, and the signature dashboard are no longer rendered; their
 pipelines and stores still exist, and the old URLs redirect
 (`site/build.py: REDIRECTS`). Don't add a new top-level section without the
 owner asking for it.
+
+## Data stores (Convex, not files)
+
+No pipeline writes data to files in the repo. Every store keeps the repo path
+it used to have as its *name* (`research/data/papers.jsonl`,
+`network/graph.json`, `research/digests/2026-10-20.md`, …), so the scripts and
+this document still use those paths, but the data lives in Convex and is read
+and written through `scripts/store.py` (`read_jsonl`, `write_jsonl`,
+`append_jsonl`, `read_text`, `write_text`, `listdir`). JSONL stores are
+ordered rows (rewrites are sent as diffs); everything else is a text
+document. Access is with the Convex deploy key (`CONVEX_DEPLOY_KEY`, or
+`CONVEX_PROD_DEPLOYMENT`, which the project environment and Render already
+have) through internal functions in `convex/store.ts`, never a public route:
+the stores carry scores.
+
+```bash
+python3 scripts/store.py ls [prefix]      # every store, size, last write
+python3 scripts/store.py cat <name>       # print one
+python3 scripts/store.py export <dir>     # copy everything to files (backup, offline work)
+STORE_DIR=<dir> python3 ...               # run any script against such an export
+```
+
+Never re-add data files to git, and never write a pipeline output to a file:
+add a store name and use `scripts/store.py`. Code and hand-maintained config
+stay in git (`research/seeds_extra.json`, `research/references/*.json`,
+`content/letter.md`, and the living paper's manuscript under
+`research/paper/`). Inputs a session writes for a merge script (e.g.
+`summaries.json`) go to the scratchpad, not the repo.
 
 ## Hard conventions (do not break)
 
@@ -152,7 +184,11 @@ owner asking for it.
   (`$process_person_profile: false`); honor Do Not Track / GPC.
 - **Scores and subscribers stay private.** The Convex mirror receives only
   published records without scores (`sync.ts` rejects any that carry one), and
-  no public query, export or MCP tool reads the `subscribers` table. A
+  no public query, export or MCP tool reads the `subscribers` table or the
+  pipeline stores (`storeRows`/`storeDocs`, which hold full records with
+  scores and are reachable only through `convex/store.ts`'s internal
+  functions with the deploy key; `/api/status` shows only store names and
+  write times). A
   newsletter issue is never sent without an explicit approve call. Follow the existing CSS
   custom-property palette (incl. dark-mode variables) for new pages.
 - **AI-in-the-loop via `--pending` / merge.** Scripts never call LLM APIs.
@@ -252,7 +288,7 @@ python3 network/scripts/build_network.py --pending-stances  # authors needing st
 python3 network/scripts/merge_stances.py <stances.json>
 python3 network/scripts/export_graph.py             # → network/graph.json (+ network stats,
                                                     #   + a row in netstats_history.csv)
-python3 network/scripts/graph_stats.py --check      # must print "ok" before committing
+python3 network/scripts/graph_stats.py --check      # must print "ok"
 ```
 
 The network statistics (PageRank, betweenness, steps from the centre, Leiden
@@ -285,28 +321,36 @@ python3 network/scripts/pending_bios.py --limit 8   # top unprofiled authors (JS
 python3 network/scripts/merge_bios.py <bios.json>   # → network/data/people.jsonl
 ```
 
-Site (CI does this on push; locally for preview):
+Site (Render does this on every deploy; locally for preview, with the deploy key):
 
 ```bash
-python3 site/build.py     # → _site/ ; open _site/index.html
+python3 site/build.py     # reads the Convex stores → _site/ ; open _site/index.html
 ```
 
-Convex (automatic, `.github/workflows/convex.yml`): every push to `main`
-deploys `convex/` and runs `python3 scripts/convex_sync.py`; Sundays it drafts
-the week's newsletter issue (`scripts/newsletter_issue.py`). Sending an issue
+End of every daily run — the data is already in Convex, so there is nothing
+to commit; redeploy the site so it picks up the new data:
+
+```bash
+python3 scripts/store.py rebuild   # Render deploy hook (Convex env RENDER_DEPLOY_HOOK_URL)
+```
+
+Each Render deploy of `main` (and each `rebuild`) deploys `convex/`, runs
+`python3 scripts/convex_sync.py` (`site/render_build.sh`), and builds the
+site from the stores. `.github/workflows/convex.yml` drafts the week's
+newsletter issue on Sundays (`scripts/newsletter_issue.py`). Sending an issue
 needs the owner's go, then `POST /newsletter/issues/send` (see `convex/README.md`).
 
-Commit and push data updates after each run — the container is ephemeral and
-Pages deploys from `main`.
+Only code changes are committed and pushed; data never is.
 
 ## Monitoring
 
 `.github/workflows/data-freshness.yml` runs `site/check_freshness.py` daily
-(and `--convex`, which fails if the Convex mirror hasn't synced in 2 days)
-and fails (red badge + owner notification) if `data/history.csv` or
-`research/data/papers.jsonl` is > 2 days stale, `news/data/articles.jsonl`
-is > 3 days stale, or `network/graph.json` is
-> 9 days stale (weekly rebuild). Claim notes (> 16 days) are also checked.
+(and `--convex`, which fails if the Convex mirror hasn't synced in 2 days).
+It reads each store's last write time from the backend's public
+`/api/status` (names and times only) and fails (red badge + owner
+notification) if `data/history.csv` or `research/data/decisions.csv` (written
+by every paper run) is > 2 days stale, `news/ASSESSMENT.md` is > 3 days
+stale, or `network/graph.json` is > 9 days stale (weekly rebuild). Claim notes (> 16 days) are also checked.
 If you add a new pipeline with a data artifact, add its freshness check
 there. (Deliberate exception: `research/data/paper_explainers.jsonl` has no
 freshness check — it is optional enrichment with a permanent backlog by
@@ -314,6 +358,8 @@ design, so a staleness alarm would only be noise. The same holds for
 `research/data/paper_appraisals.jsonl`.)
 
 ## File map
+
+Paths below that hold data are store names in Convex (see "Data stores").
 
 | Path | What |
 |---|---|
@@ -345,6 +391,7 @@ design, so a staleness alarm would only be noise. The same holds for
 | `briefing/briefings/` | one markdown briefing per ISO week (generated + merged lede) |
 | `site/build.py` | static site generator → `_site/` |
 | `convex/` | Convex backend: schema, mirror ingest, search/API (`content.ts`), MCP server (`mcp.ts`), newsletter (`newsletter.ts`), routes (`http.ts`); see `convex/README.md` |
+| `scripts/store.py`, `convex/store.ts` | the data stores in Convex: Python client (read/write/diff, CLI) and its internal functions |
 | `scripts/convex_sync.py` | mirrors the published content into Convex (stdlib; `--dry-run` to inspect) |
 | `scripts/newsletter_issue.py` | assembles the week's newsletter issue and stores it as a Convex draft |
 | `render.yaml`, `site/render_build.sh` | Render static-site hosting (build.py + Quarto) |

@@ -264,6 +264,11 @@ export const status = query({
       last_sync: last ? new Date(last.finishedAt!).toISOString() : null,
       commit: last?.commit ?? null,
       counts: last?.counts ?? null,
+      // when each pipeline store was last written (names and times only; the
+      // stores themselves are private), for site/check_freshness.py
+      stores: Object.fromEntries(
+        (await ctx.db.query("storeMeta").collect())
+          .map((m) => [m.store, new Date(m.updatedAt).toISOString()])),
     };
   },
 });

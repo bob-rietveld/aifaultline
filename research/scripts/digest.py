@@ -21,6 +21,7 @@ from datetime import date
 from pathlib import Path
 
 from assess import published_keys
+import store as datastore  # noqa: E402  (on sys.path via assess; the stores live in Convex)
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 STORE = ROOT / "research" / "data" / "papers.jsonl"
@@ -35,8 +36,7 @@ MAX_PER_THEME = 8
 
 
 def load():
-    with open(STORE) as f:
-        return [json.loads(line) for line in f]
+    return datastore.read_jsonl(STORE)
 
 
 def fmt_authors(rec):
@@ -73,14 +73,13 @@ def write_digest(recs, day, published):
     todays = [r for r in collected if r["key"] in published]
     held = len(collected) - len(todays)
     todays.sort(key=lambda r: -r["score"])
-    DIGESTS.mkdir(parents=True, exist_ok=True)
     path = DIGESTS / f"{day}.md"
 
     out = [f"# AI & Economy research digest — {day}", ""]
     if not todays:
         out += ["No new papers collected today." if not held else
                 f"No new papers passed the evaluation today ({held} held back).", ""]
-        path.write_text("\n".join(out))
+        datastore.write_text(path, "\n".join(out))
         return path, 0
 
     n_seed = sum(1 for r in todays if r["seed_authors"])
@@ -112,7 +111,7 @@ def write_digest(recs, day, published):
         if rest > 0:
             out += [f"*…and {rest} more in the [database](../data/papers.jsonl).*", ""]
 
-    path.write_text("\n".join(out))
+    datastore.write_text(path, "\n".join(out))
     return path, len(todays)
 
 
@@ -125,7 +124,8 @@ def write_index(recs):
         [r for r in recs if r["seed_authors"]],
         key=lambda r: -(r.get("score", 0)),
     )
-    digests = sorted(DIGESTS.glob("*.md"), reverse=True)
+    digests = [Path(n) for n in sorted(datastore.listdir(DIGESTS), reverse=True)
+               if n.endswith(".md")]
 
     out = [
         "# AI & Economy research database",
@@ -169,7 +169,7 @@ def write_index(recs):
         "(append-only, deduped by DOI/title).",
         "",
     ]
-    INDEX.write_text("\n".join(out))
+    datastore.write_text(INDEX, "\n".join(out))
 
 
 def main():
@@ -179,7 +179,7 @@ def main():
     recs = load()
     path, n = write_digest(recs, args.date, published_keys(recs))
     write_index(recs)
-    print(f"Wrote {path} ({n} papers) and {INDEX}")
+    print(f"Wrote {path.relative_to(ROOT)} ({n} papers) and {INDEX.relative_to(ROOT)} to the store")
 
 
 if __name__ == "__main__":

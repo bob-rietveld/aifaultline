@@ -6,13 +6,18 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-# Deploy the Convex backend (functions + schema) to prod on every Render
-# deploy, then mirror the published content into it. CONVEX_DEPLOY_KEY is the
-# prod deploy key, set on Render only (render.yaml: sync: false). Pull-request
-# previews never touch prod. A failed deploy fails the build, so the site never
-# goes live against a backend it doesn't match; a failed sync only warns (the
-# next deploy re-syncs, every record is an upsert).
+# Every data store lives in Convex (scripts/store.py), so the build reads them
+# with CONVEX_DEPLOY_KEY, the prod deploy key, set on Render only
+# (render.yaml: sync: false). PR previews read the same stores but never
+# deploy or sync. On main: deploy the Convex backend (functions + schema), then
+# mirror the published content into its public tables. A failed deploy fails
+# the build, so the site never goes live against a backend it doesn't match;
+# a failed sync only warns (the next deploy re-syncs, every record is an upsert).
 export CONVEX_DEPLOY_KEY="${CONVEX_DEPLOY_KEY:-${CONVEX_PROD_DEPLOYMENT:-}}"
+if [ -z "${CONVEX_DEPLOY_KEY:-}" ]; then
+  echo "render_build: CONVEX_PROD_DEPLOYMENT is not set; the site's data lives in Convex" >&2
+  exit 1
+fi
 if [ -n "${CONVEX_DEPLOY_KEY:-}" ] && [ "${IS_PULL_REQUEST:-false}" != "true" ]; then
   npm ci --no-audit --no-fund
   npx convex deploy
@@ -28,7 +33,7 @@ if [ -n "${CONVEX_DEPLOY_KEY:-}" ] && [ "${IS_PULL_REQUEST:-false}" != "true" ];
     echo "render_build: SYNC_SECRET or CONVEX_SITE_URL unset; skipping the content sync" >&2
   fi
 else
-  echo "render_build: no CONVEX_DEPLOY_KEY (or a PR preview); skipping the Convex deploy" >&2
+  echo "render_build: PR preview; skipping the Convex deploy and sync" >&2
 fi
 
 python3 site/build.py

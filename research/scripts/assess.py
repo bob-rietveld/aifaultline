@@ -54,9 +54,11 @@ Usage:
 """
 import argparse
 import csv
+import io
 import json
 import math
 import re
+import sys
 from collections import Counter
 from datetime import date
 from pathlib import Path
@@ -70,6 +72,8 @@ EXPLAINERS = ROOT / "research" / "data" / "paper_explainers.jsonl"
 EVIDENCE_TABLE = ROOT / "research" / "paper" / "evidence_table.csv"
 REPORT = ROOT / "research" / "ASSESSMENT.md"
 REFERENCES = ROOT / "research" / "references"
+sys.path.insert(0, str(ROOT / "scripts"))
+import store as datastore  # noqa: E402  (the stores live in Convex: scripts/store.py)
 
 # ------------------------------------------------------------ frozen enums --
 
@@ -330,12 +334,7 @@ def sample_size(text):
 # ------------------------------------------------------------ data access --
 
 def _jsonl(path):
-    if not path.exists():
-        return
-    with open(path, encoding="utf-8") as f:
-        for line in f:
-            if line.strip():
-                yield json.loads(line)
+    return datastore.read_jsonl(path)
 
 
 def load_papers():
@@ -817,7 +816,7 @@ def write_report(papers, assessments, published):
                 "| Paper | Design | Validity | Usefulness | Basis |",
                 "|---|---|---:|---:|---|"]
         out += [line(a) for a in group[:25]]
-    REPORT.write_text("\n".join(out) + "\n", encoding="utf-8")
+    datastore.write_text(REPORT, "\n".join(out) + "\n")
     write_decisions(papers, assessments, published)
     return dec
 
@@ -825,15 +824,16 @@ def write_report(papers, assessments, published):
 def write_decisions(papers, assessments, published):
     """research/data/decisions.csv: the stored in/out record for every
     paper (derived, rewritten each run like the report; no scores)."""
-    with open(DECISIONS_CSV, "w", encoding="utf-8", newline="") as f:
-        w = csv.writer(f)
-        w.writerow(["key", "published", "decision", "model_decision", "screen",
-                    "basis", "title"])
-        for p in papers:
-            a = assessments[p["key"]]
-            w.writerow([p["key"], "in" if p["key"] in published else "out",
-                        a["decision"], a["model_decision"], a["screen"] or "",
-                        a["basis"], p.get("title") or ""])
+    f = io.StringIO(newline="")
+    w = csv.writer(f)
+    w.writerow(["key", "published", "decision", "model_decision", "screen",
+                "basis", "title"])
+    for p in papers:
+        a = assessments[p["key"]]
+        w.writerow([p["key"], "in" if p["key"] in published else "out",
+                    a["decision"], a["model_decision"], a["screen"] or "",
+                    a["basis"], p.get("title") or ""])
+    datastore.write_text(DECISIONS_CSV, f.getvalue())
 
 
 def main():

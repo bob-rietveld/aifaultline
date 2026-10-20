@@ -32,6 +32,7 @@ Usage:
 import argparse
 import json
 import re
+import sys
 from collections import Counter
 from datetime import date
 from pathlib import Path
@@ -39,6 +40,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent.parent
 STORE = ROOT / "news" / "data" / "articles.jsonl"
 REPORT = ROOT / "news" / "ASSESSMENT.md"
+sys.path.insert(0, str(ROOT / "scripts"))
+import store as datastore  # noqa: E402  (the stores live in Convex: scripts/store.py)
 
 WEIGHTS = {"relevance": 35, "source": 30, "evidence": 20, "tone": 15}
 PUBLISH_CUT = 50
@@ -85,10 +88,7 @@ PROMO_RE = re.compile(
 
 
 def load():
-    if not STORE.exists():
-        return []
-    with open(STORE, encoding="utf-8") as f:
-        return [json.loads(line) for line in f if line.strip()]
+    return datastore.read_jsonl(STORE)
 
 
 def _crit(name, rating, reason):
@@ -185,7 +185,7 @@ def write_report(articles, assessed):
         low = min(x["criteria"], key=lambda c: c["rating"])
         out.append(f"| [{a['title'].replace('|', '/')}]({a['url']}) | {a.get('outlet')} "
                    f"| {x['score']} | {low['criterion']}: {low['reason']} |")
-    REPORT.write_text("\n".join(out) + "\n", encoding="utf-8")
+    datastore.write_text(REPORT, "\n".join(out) + "\n")
     return dec
 
 

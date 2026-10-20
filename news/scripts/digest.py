@@ -17,6 +17,7 @@ Usage:
 """
 import argparse
 import json
+import sys
 from datetime import date
 from pathlib import Path
 
@@ -26,6 +27,8 @@ ROOT = Path(__file__).resolve().parent.parent.parent
 STORE = ROOT / "news" / "data" / "articles.jsonl"
 DIGESTS = ROOT / "news" / "digests"
 INDEX = ROOT / "news" / "README.md"
+sys.path.insert(0, str(ROOT / "scripts"))
+import store as datastore  # noqa: E402  (the stores live in Convex: scripts/store.py)
 
 TOPIC_ORDER = [
     "Jobs & Labor", "Policy & Regulation", "Economy & Growth",
@@ -36,8 +39,7 @@ MAX_PER_TOPIC = 6
 
 
 def load():
-    with open(STORE) as f:
-        return [json.loads(line) for line in f]
+    return datastore.read_jsonl(STORE)
 
 
 def fmt_entry(rec):
@@ -68,14 +70,13 @@ def write_digest(recs, day, published):
     todays = [r for r in collected if r["key"] in published]
     held = len(collected) - len(todays)
     todays.sort(key=lambda r: -r["score"])
-    DIGESTS.mkdir(parents=True, exist_ok=True)
     path = DIGESTS / f"{day}.md"
 
     out = [f"# AI economy & society news digest — {day}", ""]
     if not todays:
         out += ["No new articles collected today." if not held else
                 f"No new articles passed the evaluation today ({held} held back).", ""]
-        path.write_text("\n".join(out))
+        datastore.write_text(path, "\n".join(out))
         return path, 0
 
     rc = region_counts(todays)
@@ -97,7 +98,7 @@ def write_digest(recs, day, published):
         if rest > 0:
             out += [f"*…and {rest} more in the [database](../data/articles.jsonl).*", ""]
 
-    path.write_text("\n".join(out))
+    datastore.write_text(path, "\n".join(out))
     return path, len(todays)
 
 
@@ -107,7 +108,8 @@ def write_index(recs):
         by_topic[r["topic"]] = by_topic.get(r["topic"], 0) + 1
         by_source[r["source"]] = by_source.get(r["source"], 0) + 1
     rc = region_counts(recs)
-    digests = sorted(DIGESTS.glob("*.md"), reverse=True)
+    digests = [Path(n) for n in sorted(datastore.listdir(DIGESTS), reverse=True)
+               if n.endswith(".md")]
 
     out = [
         "# AI economy & society news database",
@@ -142,7 +144,7 @@ def write_index(recs):
         "(append-only, deduped by URL and title).",
         "",
     ]
-    INDEX.write_text("\n".join(out))
+    datastore.write_text(INDEX, "\n".join(out))
 
 
 def main():
@@ -152,7 +154,7 @@ def main():
     recs = load()
     path, n = write_digest(recs, args.date, published_keys(recs))
     write_index(recs)
-    print(f"Wrote {path} ({n} articles) and {INDEX}")
+    print(f"Wrote {path.relative_to(ROOT)} ({n} articles) and {INDEX.relative_to(ROOT)} to the store")
 
 
 if __name__ == "__main__":

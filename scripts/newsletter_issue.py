@@ -70,8 +70,7 @@ def assemble(week):
     new_papers = [p for p in papers if p.get("key") in published and in_week(p.get("collected"), week)]
     new_papers.sort(key=lambda p: (bool(p.get("summary")), p.get("date") or ""), reverse=True)
 
-    news_path = ROOT / "news" / "data" / "articles.jsonl"
-    news = build.load_jsonl(news_path) if news_path.exists() else []
+    news = build.load_jsonl(ROOT / "news" / "data" / "articles.jsonl")
     news_pub = build.news_assess.published_keys(news)
     new_news = [a for a in news if a.get("key") in news_pub and in_week(a.get("collected"), week)]
     new_news.sort(key=lambda a: a.get("date") or "", reverse=True)
@@ -79,14 +78,14 @@ def assemble(week):
     stances = build.load_optional_jsonl(ROOT / "network" / "data" / "stances.jsonl")
     week_stances = [s for s in stances if s.get("stance") in build.STANCE_ORDER
                     and in_week(s.get("classified"), week)]
-    graph_path = ROOT / "network" / "graph.json"
-    graph = json.loads(graph_path.read_text(encoding="utf-8")) if graph_path.exists() else {}
+    graph = build.datastore.read_json(ROOT / "network" / "graph.json", {})
     n_nodes = graph.get("stats", {}).get("nodes", len(graph.get("nodes", [])))
 
     lede_md = None
     bf = ROOT / "briefing" / "briefings" / f"{week}.md"
-    if bf.exists():
-        m = LEDE_RX.search(bf.read_text(encoding="utf-8"))
+    bf_text = build.datastore.read_text(bf)
+    if bf_text is not None:
+        m = LEDE_RX.search(bf_text)
         if m and "lede: pending" not in m.group(1):
             lede_md = m.group(1)
 

@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Dead-man's switch: fail if either database has not been updated recently.
+"""Dead-man's switch: fail if any data store has not been updated recently.
+
+The stores live in Convex (scripts/store.py); their last write times come
+from the backend's public /api/status (CONVEX_SITE_URL, default production).
 
 Run daily by .github/workflows/data-freshness.yml (after the two daily
 pipelines should have finished). A non-zero exit fails the workflow, which
@@ -22,51 +25,34 @@ CONVEX_MAX_AGE_DAYS = 2  # the Convex mirror syncs on every push to main
 
 ROOT = Path(__file__).resolve().parent.parent
 TODAY = datetime.now(timezone.utc).date()
+# the production backend's public URL (no secret needed: /api/status reports
+# only when each store was last written, never its contents)
+DEFAULT_CONVEX_SITE_URL = "https://scintillating-mole-733.eu-west-1.convex.site"
 
 
 def parse(d):
     return date.fromisoformat(d.strip())
 
 
-def last_signature_run():
-    # history.csv gains one row per scraper run; the last row's date is the
-    # most recent time the signature pipeline actually ran.
-    rows = (ROOT / "data" / "history.csv").read_text().strip().splitlines()
-    return parse(rows[-1].split(",")[0])
+def convex_base():
+    return (os.environ.get("CONVEX_SITE_URL", "").strip().rstrip("/")
+            or DEFAULT_CONVEX_SITE_URL)
 
 
-def last_paper_collection():
-    newest = None
-    with open(ROOT / "research" / "data" / "papers.jsonl", encoding="utf-8") as f:
-        for line in f:
-            d = json.loads(line).get("collected")
-            if d and (newest is None or d > newest):
-                newest = d
-    return parse(newest) if newest else None
+def store_times():
+    """{store name: last write date}: the stores live in Convex (scripts/store.py)."""
+    base = convex_base()
+    try:
+        with urllib.request.urlopen(base + "/api/status", timeout=30) as r:
+            stores = json.loads(r.read()).get("stores") or {}
+    except Exception as e:  # unreachable backend is a failure, not a skip
+        sys.exit(f"Data freshness check FAILED: {base}/api/status unreachable ({e})")
+    return {name: parse(when[:10]) for name, when in stores.items()}
 
-
-def last_news_collection():
-    p = ROOT / "news" / "data" / "articles.jsonl"
-    if not p.exists():
-        return None
-    newest = None
-    with open(p, encoding="utf-8") as f:
-        for line in f:
-            d = json.loads(line).get("collected")
-            if d and (newest is None or d > newest):
-                newest = d
-    return parse(newest) if newest else None
-
-
-def last_network_build():
-    p = ROOT / "network" / "graph.json"
-    if not p.exists():
-        return None
-    return parse(json.loads(p.read_text())["generated"])
 
 def last_paper_update():
     # the weekly living-paper session rewrites state.json on every run,
-    # including no-op weeks
+    # including no-op weeks (the living paper is a manuscript kept in git)
     p = ROOT / "research" / "paper" / "state.json"
     if not p.exists():
         return None
@@ -74,32 +60,9 @@ def last_paper_update():
     return parse(state["last_run"])
 
 
-def last_claim_notes_update():
-    # content/data/claim_notes.jsonl is an append-only store of dated claim
-    # notes; the newest "updated" date is the last time the content pipeline
-    # actually refreshed them.
-    p = ROOT / "content" / "data" / "claim_notes.jsonl"
-    if not p.exists():
-        return None
-    newest = None
-    with open(p, encoding="utf-8") as f:
-        for line in f:
-            if not line.strip():
-                continue
-            rec = json.loads(line)
-            d = rec.get("updated") or rec.get("added")
-            if d and (newest is None or d > newest):
-                newest = d
-    return parse(newest) if newest else None
-
-
 def check_convex():
-    """--convex: the Convex mirror (search, API, MCP) must have synced recently.
-    Skips with a notice until CONVEX_SITE_URL is configured."""
-    base = os.environ.get("CONVEX_SITE_URL", "").strip().rstrip("/")
-    if not base:
-        print("SKIP: Convex mirror not configured (CONVEX_SITE_URL unset)")
-        return
+    """--convex: the Convex mirror (search, API, MCP) must have synced recently."""
+    base = convex_base()
     try:
         with urllib.request.urlopen(base + "/api/status", timeout=30) as r:
             last = json.loads(r.read()).get("last_sync")
@@ -121,13 +84,16 @@ def main():
     # the store has no dated records; optional ones only warn while the
     # store does not exist yet. The optional claim-notes check hardens into
     # a real dead-man's switch automatically once its store exists.
+    # each pipeline rewrites one of these stores on every run, even when it
+    # found nothing new, so its last write time is when the pipeline last ran
+    t = store_times()
     checks = [
-        ("signature scrape (data/history.csv)", last_signature_run(), MAX_AGE_DAYS, True),
-        ("paper collection (research/data/papers.jsonl)", last_paper_collection(), MAX_AGE_DAYS, True),
-        ("news collection (news/data/articles.jsonl)", last_news_collection(), NEWS_MAX_AGE_DAYS, True),
-        ("network graph (network/graph.json)", last_network_build(), NETWORK_MAX_AGE_DAYS, True),
+        ("signature scrape (data/history.csv)", t.get("data/history.csv"), MAX_AGE_DAYS, True),
+        ("paper pipeline (research/data/decisions.csv)", t.get("research/data/decisions.csv"), MAX_AGE_DAYS, True),
+        ("news pipeline (news/ASSESSMENT.md)", t.get("news/ASSESSMENT.md"), NEWS_MAX_AGE_DAYS, True),
+        ("network graph (network/graph.json)", t.get("network/graph.json"), NETWORK_MAX_AGE_DAYS, True),
         ("living paper (research/paper/state.json)", last_paper_update(), PAPER_MAX_AGE_DAYS, True),
-        ("claim notes (content/data/claim_notes.jsonl)", last_claim_notes_update(), CLAIM_NOTES_MAX_AGE_DAYS, False),
+        ("claim notes (content/data/claim_notes.jsonl)", t.get("content/data/claim_notes.jsonl"), CLAIM_NOTES_MAX_AGE_DAYS, False),
     ]
     for name, last, max_age, required in checks:
         if last is None:

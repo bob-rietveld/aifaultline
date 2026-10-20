@@ -28,6 +28,8 @@ ROOT = Path(__file__).resolve().parent.parent.parent
 BRIEFINGS = ROOT / "briefing" / "briefings"
 PAPERS = ROOT / "research" / "data" / "papers.jsonl"
 ARTICLES = ROOT / "news" / "data" / "articles.jsonl"
+sys.path.insert(0, str(ROOT / "scripts"))
+import store as datastore  # noqa: E402  (the stores live in Convex: scripts/store.py)
 
 PENDING_MARKER = "<!-- lede: pending -->"
 LEDE_START = "<!-- lede:start -->"
@@ -40,12 +42,8 @@ PICK_KINDS = ["paper", "news"]
 
 def load_store(path):
     recs = {}
-    if path.exists():
-        with open(path, encoding="utf-8") as f:
-            for line in f:
-                if line.strip():
-                    r = json.loads(line)
-                    recs[r["key"]] = r
+    for r in datastore.read_jsonl(path):
+        recs[r["key"]] = r
     return recs
 
 
@@ -78,12 +76,12 @@ def main():
         path = None
     else:
         path = BRIEFINGS / f"{week}.md"
-        if not path.exists():
+        if datastore.read_text(path) is None:
             errors.append(f"{path.relative_to(ROOT)} does not exist — run "
                           f"build_briefing.py first")
             path = None
 
-    text = path.read_text(encoding="utf-8") if path else ""
+    text = datastore.read_text(path) if path else ""
     has_pending = PENDING_MARKER in text
     has_block = LEDE_START in text and LEDE_END in text
     if path and not (has_pending or has_block):
@@ -140,7 +138,7 @@ def main():
     else:
         text = re.sub(re.escape(LEDE_START) + r"\n.*?" + re.escape(LEDE_END),
                       lambda _: block, text, count=1, flags=re.DOTALL)
-    path.write_text(text, encoding="utf-8")
+    datastore.write_text(path, text)
     print(f"Merged lede ({n_words} words, {len(pick_lines)} picks) → "
           f"{path.relative_to(ROOT)}")
 

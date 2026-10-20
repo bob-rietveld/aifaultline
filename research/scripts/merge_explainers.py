@@ -32,6 +32,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent.parent
 PAPERS = ROOT / "research" / "data" / "papers.jsonl"
 STORE = ROOT / "research" / "data" / "paper_explainers.jsonl"
+sys.path.insert(0, str(ROOT / "scripts"))
+import store as datastore  # noqa: E402  (the stores live in Convex: scripts/store.py)
 
 METHOD_TYPES = ["theory", "experiment", "observational", "macro-projection",
                 "survey", "review", "policy-analysis", "dataset-or-tool",
@@ -67,24 +69,16 @@ MARKUP_RE = re.compile(r"<|\]\(|\*\*|https?://")
 
 def papers_with_abstracts():
     keys = set()
-    if PAPERS.exists():
-        with open(PAPERS, encoding="utf-8") as f:
-            for line in f:
-                if line.strip():
-                    r = json.loads(line)
-                    if (r.get("abstract") or "").strip():
-                        keys.add(r["key"])
+    for r in datastore.read_jsonl(PAPERS):
+        if (r.get("abstract") or "").strip():
+            keys.add(r["key"])
     return keys
 
 
 def load_latest():
     latest = {}
-    if STORE.exists():
-        with open(STORE, encoding="utf-8") as f:
-            for line in f:
-                if line.strip():
-                    rec = json.loads(line)
-                    latest[rec.get("key")] = rec
+    for rec in datastore.read_jsonl(STORE):
+        latest[rec.get("key")] = rec
     return latest
 
 
@@ -158,17 +152,17 @@ def main(argv):
 
     existing = load_latest()
     today = date.today().isoformat()
-    STORE.parent.mkdir(parents=True, exist_ok=True)
-    with open(STORE, "a", encoding="utf-8") as f:
-        for rec in incoming:
-            out = {k: rec[k].strip() if isinstance(rec[k], str) else rec[k]
-                   for k in ("key", "question", "approach", "findings",
-                             "limitations", "method_type")}
-            prior = existing.get(out["key"])
-            out["added"] = prior["added"] if prior else today
-            out["updated"] = today
-            out["ai_generated"] = True
-            f.write(json.dumps(out, ensure_ascii=False) + "\n")
+    rows = []
+    for rec in incoming:
+        out = {k: rec[k].strip() if isinstance(rec[k], str) else rec[k]
+               for k in ("key", "question", "approach", "findings",
+                         "limitations", "method_type")}
+        prior = existing.get(out["key"])
+        out["added"] = prior["added"] if prior else today
+        out["updated"] = today
+        out["ai_generated"] = True
+        rows.append(out)
+    datastore.append_jsonl(STORE, rows)
     revised = sum(1 for r in incoming
                   if existing.get(r["key"], {}).get("added") not in (None, today))
     print(f"Appended {len(incoming)} paper explainers "

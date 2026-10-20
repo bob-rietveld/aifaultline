@@ -75,6 +75,8 @@ news_assess = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(news_assess)
 sys.path.insert(0, str(ROOT / "network" / "scripts"))
 import graph_stats  # noqa: E402  (network statistics, recomputed every build)
+sys.path.insert(0, str(ROOT / "scripts"))
+import store as datastore  # noqa: E402  (every data store lives in Convex: scripts/store.py)
 
 import ux
 
@@ -82,8 +84,25 @@ esc = html.escape
 
 
 def load_jsonl(path):
-    with open(path, encoding="utf-8") as f:
-        return [json.loads(line) for line in f if line.strip()]
+    return datastore.read_jsonl(path)
+
+
+def export_store(path, dest):
+    """Write a store (JSONL rows or a document) to a file under _site/;
+    False when the store is empty."""
+    name = datastore.name_of(path)
+    if name.endswith(".jsonl"):
+        rows = datastore.read_jsonl(name)
+        if not rows:
+            return False
+        Path(dest).write_text("".join(datastore.dumps(r) + "\n" for r in rows),
+                              encoding="utf-8")
+        return True
+    text = datastore.read_text(name)
+    if text is None:
+        return False
+    Path(dest).write_text(text, encoding="utf-8")
+    return True
 
 
 def embed_json(data):
@@ -1833,32 +1852,30 @@ def build_data(sigs, papers, graph, news):
     d = OUT / "data"
     d.mkdir(parents=True, exist_ok=True)
     # raw copies
-    shutil.copy(ROOT / "data" / "signatures.jsonl", d / "signatures.jsonl")
-    shutil.copy(ROOT / "data" / "history.csv", d / "history.csv")
-    shutil.copy(ROOT / "research" / "data" / "papers.jsonl", d / "papers.jsonl")
+    export_store(ROOT / "data" / "signatures.jsonl", d / "signatures.jsonl")
+    export_store(ROOT / "data" / "history.csv", d / "history.csv")
+    export_store(ROOT / "research" / "data" / "papers.jsonl", d / "papers.jsonl")
     research_files = []
-    pe_src = ROOT / "research" / "data" / "paper_explainers.jsonl"
-    if pe_src.exists():
-        shutil.copy(pe_src, d / "paper_explainers.jsonl")
+    if export_store(ROOT / "research" / "data" / "paper_explainers.jsonl",
+                    d / "paper_explainers.jsonl"):
         research_files.append(("paper_explainers.jsonl",
                                "per-paper structured explainers: question / approach / "
                                "findings / limitations (AI-written, append-only)"))
     news_files = []
     if news:
-        shutil.copy(ROOT / "news" / "data" / "articles.jsonl", d / "articles.jsonl")
+        export_store(ROOT / "news" / "data" / "articles.jsonl", d / "articles.jsonl")
         news_files.append(("articles.jsonl", "news article database, one JSON record per line (canonical)"))
     network_files = []
     if graph:
-        shutil.copy(ROOT / "network" / "graph.json", d / "graph.json")
+        (d / "graph.json").write_text(
+            json.dumps(graph, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
         network_files.append(("graph.json", "author network: nodes, co-authorships, stances (feeds the network page)"))
         for name, desc in [
             ("works.jsonl", "seed authors' back-catalog works from OpenAlex (edge evidence)"),
             ("stances.jsonl", "per-author stances on the debate claims, with evidence (append-only)"),
             ("people.jsonl", "researcher profiles: role, bio, links — sourced, append-only (feeds /authors/)"),
         ]:
-            src = ROOT / "network" / "data" / name
-            if src.exists():
-                shutil.copy(src, d / name)
+            if export_store(ROOT / "network" / "data" / name, d / name):
                 network_files.append((name, desc))
     content_files = []
     for name, desc in [
@@ -1868,9 +1885,7 @@ def build_data(sigs, papers, graph, news):
         ("claim_notes.jsonl", "per-claim state-of-the-debate notes with sources (append-only)"),
         ("resources.jsonl", "curated external resource directory (append-only)"),
     ]:
-        src = ROOT / "content" / "data" / name
-        if src.exists():
-            shutil.copy(src, d / name)
+        if export_store(ROOT / "content" / "data" / name, d / name):
             content_files.append((name, desc))
     shutil.copy(ROOT / "research" / "paper" / "evidence_table.csv", d / "evidence_table.csv")
     # JSON arrays (fetch-friendly)
@@ -2006,7 +2021,7 @@ STRAND_LABELS = {
 
 
 def load_optional_jsonl(path):
-    return load_jsonl(path) if path.exists() else []
+    return load_jsonl(path)
 
 
 def latest_by(records, *keys):
@@ -3969,12 +3984,13 @@ def main():
 
     sigs = load_jsonl(ROOT / "data" / "signatures.jsonl")
     papers = load_jsonl(ROOT / "research" / "data" / "papers.jsonl")
-    news_path = ROOT / "news" / "data" / "articles.jsonl"
-    news = load_jsonl(news_path) if news_path.exists() else []
+    if not papers:
+        sys.exit("build: the paper store is empty (wrong Convex deploy key?); "
+                 "refusing to build an empty site")
+    news = load_jsonl(ROOT / "news" / "data" / "articles.jsonl")
     news_published = news_assess.published_keys(news)
     news = [a for a in news if a.get("key") in news_published]
-    graph_path = ROOT / "network" / "graph.json"
-    graph = json.loads(graph_path.read_text(encoding="utf-8")) if graph_path.exists() else None
+    graph = datastore.read_json(ROOT / "network" / "graph.json")
     if graph:  # recompute every build (<1 s) so the stats always match the graph
         per_node, graph["netstats"] = graph_stats.compute(graph["nodes"], graph["links"])
         for n in graph["nodes"]:

@@ -34,6 +34,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(ROOT / "research" / "scripts"))
 import collect  # noqa: E402  (reuse fetch, norm_name, gate, themes, dedupe)
+from collect import datastore  # noqa: E402  (the stores live in Convex: scripts/store.py)
 
 STORE = ROOT / "network" / "data" / "works.jsonl"
 REVIEW_LOG = ROOT / "network" / "data" / "review.log"
@@ -106,12 +107,9 @@ def to_record(w):
 def load_existing_keys():
     keys, titles = set(), set()
     for path in [STORE, ROOT / "research" / "data" / "papers.jsonl"]:
-        if path.exists():
-            with open(path, encoding="utf-8") as f:
-                for line in f:
-                    r = json.loads(line)
-                    keys.add(r["key"])
-                    titles.add(collect.title_key(r["title"]))
+        for r in datastore.read_jsonl(path):
+            keys.add(r["key"])
+            titles.add(collect.title_key(r["title"]))
     return keys, titles
 
 
@@ -122,7 +120,7 @@ def main():
     args = ap.parse_args()
 
     seed_authors, seed_insts = collect.load_seeds()
-    seeds = json.loads((ROOT / "research" / "seeds.json").read_text())
+    seeds = datastore.read_json(ROOT / "research" / "seeds.json")
     names = [a["name"] for a in seeds["authors"]]
     if args.only:
         names = [n for n in names if n.lower() == args.only.lower()]
@@ -130,79 +128,79 @@ def main():
 
     keys, titles = load_existing_keys()
     today = date.today().isoformat()
-    STORE.parent.mkdir(parents=True, exist_ok=True)
-    review = open(REVIEW_LOG, "a", encoding="utf-8")
+    review = []
     added = 0
 
-    with open(STORE, "a", encoding="utf-8") as out:
-        for idx, name in enumerate(names):
-            target = collect.norm_name(name)
-            raw = fetch_author_works(name)
-            verified, rejected = [], 0
-            for w in raw:
-                names_in_work = [
-                    (a.get("author") or {}).get("display_name") or ""
-                    for a in w.get("authorships", [])
-                ]
-                if any(collect.norm_name(n) == target for n in names_in_work):
-                    verified.append(w)
-                else:
-                    rejected += 1
-            if rejected:
-                review.write(f"{today} {name}: dropped {rejected} fuzzy search hits\n")
+    for idx, name in enumerate(names):
+        target = collect.norm_name(name)
+        raw = fetch_author_works(name)
+        verified, rejected = [], 0
+        for w in raw:
+            names_in_work = [
+                (a.get("author") or {}).get("display_name") or ""
+                for a in w.get("authorships", [])
+            ]
+            if any(collect.norm_name(n) == target for n in names_in_work):
+                verified.append(w)
+            else:
+                rejected += 1
+        if rejected:
+            review.append(f"{today} {name}: dropped {rejected} fuzzy search hits\n")
 
-            verified.sort(key=lambda w: -w.get("cited_by_count", 0))
-            top_ids = {w["id"] for w in verified[:TOP_CITED_KEEP]}
-            kept = []
-            for w in verified:
-                rec = to_record(w)
-                if not rec["title"]:
-                    continue
-                text = " %s %s " % (rec["title"].lower(), (rec.get("abstract") or "").lower())
-                econ_hits = sum(1 for t in collect.ECON_TERMS if t in text)
-                # >=2 econ terms: one hit is usually a generic word ("task",
-                # "skill") in an unrelated ML/science paper, not economics.
-                on_topic = collect.keyword_score(text) > 0 and econ_hits >= 2
-                if not on_topic and (
-                    w["id"] not in top_ids
-                    or (rec["domain"] and rec["domain"] not in OK_DOMAINS)
-                ):
-                    continue
-                kept.append((rec, text, on_topic))
-                if len(kept) >= MAX_PER_AUTHOR:
-                    break
+        verified.sort(key=lambda w: -w.get("cited_by_count", 0))
+        top_ids = {w["id"] for w in verified[:TOP_CITED_KEEP]}
+        kept = []
+        for w in verified:
+            rec = to_record(w)
+            if not rec["title"]:
+                continue
+            text = " %s %s " % (rec["title"].lower(), (rec.get("abstract") or "").lower())
+            econ_hits = sum(1 for t in collect.ECON_TERMS if t in text)
+            # >=2 econ terms: one hit is usually a generic word ("task",
+            # "skill") in an unrelated ML/science paper, not economics.
+            on_topic = collect.keyword_score(text) > 0 and econ_hits >= 2
+            if not on_topic and (
+                w["id"] not in top_ids
+                or (rec["domain"] and rec["domain"] not in OK_DOMAINS)
+            ):
+                continue
+            kept.append((rec, text, on_topic))
+            if len(kept) >= MAX_PER_AUTHOR:
+                break
 
-            n_new = 0
-            for rec, text, on_topic in kept:
-                key = collect.dedupe_key(rec)
-                tkey = collect.title_key(rec["title"])
-                if key in keys or tkey in titles:
-                    continue
-                matched = sorted(
-                    {seed_authors[collect.norm_name(a["name"])] for a in rec["authors"]
-                     if collect.norm_name(a["name"]) in seed_authors}
-                )
-                inst_text = " ".join(
-                    i.lower() for a in rec["authors"] for i in a.get("institutions", [])
-                )
-                rec["theme"] = collect.classify_theme(text) if on_topic else "Other"
-                rec["seed_authors"] = matched
-                rec["seed_institutions"] = sorted(
-                    {s for s in seed_insts if s and s in inst_text}
-                )
-                rec["score"] = collect.keyword_score(text) + 5 * len(matched)
-                rec["key"] = key
-                rec["collected"] = today
-                keys.add(key)
-                titles.add(tkey)
-                out.write(json.dumps(rec, ensure_ascii=False) + "\n")
-                n_new += 1
-            out.flush()
-            added += n_new
-            print(f"[{args.start + idx + 1}/{args.start + len(names)}] {name}: "
-                  f"{len(raw)} fetched, {len(verified)} verified, +{n_new} new")
+        new = []
+        for rec, text, on_topic in kept:
+            key = collect.dedupe_key(rec)
+            tkey = collect.title_key(rec["title"])
+            if key in keys or tkey in titles:
+                continue
+            matched = sorted(
+                {seed_authors[collect.norm_name(a["name"])] for a in rec["authors"]
+                 if collect.norm_name(a["name"]) in seed_authors}
+            )
+            inst_text = " ".join(
+                i.lower() for a in rec["authors"] for i in a.get("institutions", [])
+            )
+            rec["theme"] = collect.classify_theme(text) if on_topic else "Other"
+            rec["seed_authors"] = matched
+            rec["seed_institutions"] = sorted(
+                {s for s in seed_insts if s and s in inst_text}
+            )
+            rec["score"] = collect.keyword_score(text) + 5 * len(matched)
+            rec["key"] = key
+            rec["collected"] = today
+            keys.add(key)
+            titles.add(tkey)
+            new.append(rec)
+        # one write per author, so an interrupted backfill keeps its progress
+        datastore.append_jsonl(STORE, new)
+        n_new = len(new)
+        added += n_new
+        print(f"[{args.start + idx + 1}/{args.start + len(names)}] {name}: "
+              f"{len(raw)} fetched, {len(verified)} verified, +{n_new} new")
 
-    review.close()
+    if review:
+        datastore.write_text(REVIEW_LOG, (datastore.read_text(REVIEW_LOG) or "") + "".join(review))
     print(f"Backfill added {added} works (store: {STORE})")
 
 

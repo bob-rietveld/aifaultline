@@ -22,6 +22,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 STORE = ROOT / "network" / "data" / "stances.jsonl"
+sys.path.insert(0, str(ROOT / "scripts"))
+import store as datastore  # noqa: E402  (the stores live in Convex: scripts/store.py)
 
 sys.path.insert(0, str(ROOT / "network" / "scripts"))
 from build_network import CLAIMS, STANCE_VALUES  # noqa: E402
@@ -33,19 +35,14 @@ def known_paper_keys():
     keys = set()
     for path in [ROOT / "network" / "data" / "works.jsonl",
                  ROOT / "research" / "data" / "papers.jsonl"]:
-        if path.exists():
-            with open(path, encoding="utf-8") as f:
-                for line in f:
-                    keys.add(json.loads(line)["key"])
+        keys.update(r["key"] for r in datastore.read_jsonl(path))
     return keys
 
 
 def valid_author_ids():
     path = ROOT / "network" / "data" / "authors.jsonl"
-    if not path.exists():
-        return None
-    with open(path, encoding="utf-8") as f:
-        return {json.loads(line)["id"] for line in f if line.strip()}
+    rows = datastore.read_jsonl(path)
+    return {r["id"] for r in rows} if rows else None
 
 
 def validate(rec, paper_keys, author_ids, errors):
@@ -112,10 +109,7 @@ def main():
         for e in errors:
             print(f"  - {e}", file=sys.stderr)
 
-    STORE.parent.mkdir(parents=True, exist_ok=True)
-    with open(STORE, "a", encoding="utf-8") as f:
-        for rec in incoming:
-            f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+    datastore.append_jsonl(STORE, incoming)
     print(f"Appended {len(incoming)} stance records "
           f"({len(errors)} rejected) → {STORE.name}")
     if errors:
