@@ -126,6 +126,19 @@ export default defineSchema({
     syncRun: v.string(),
   }).index("by_key", ["key"]),
 
+  // Jev evidence-coding trial (2026-10-20, dev only; see convex/jevTrial.ts).
+  // Private: nothing public reads these.
+  trialStudies: defineTable({
+    ref: v.string(),
+    set: v.string(),
+    text: v.string(),
+  }).index("by_ref", ["ref"]),
+  trialStances: defineTable({
+    ref: v.string(),
+    claim: v.string(),
+    evidence: v.string(),
+  }).index("by_ref", ["ref"]),
+
   // one row each time a record's decision changes (append-only history)
   decisionLog: defineTable({
     kind: v.union(v.literal("paper"), v.literal("article")),

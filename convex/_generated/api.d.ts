@@ -14,6 +14,7 @@ import type * as crons from "../crons.js";
 import type * as exports from "../exports.js";
 import type * as http from "../http.js";
 import type * as jev from "../jev.js";
+import type * as jevTrial from "../jevTrial.js";
 import type * as mcp from "../mcp.js";
 import type * as newsletter from "../newsletter.js";
 import type * as store from "../store.js";
@@ -32,6 +33,7 @@ declare const fullApi: ApiFromModules<{
   exports: typeof exports;
   http: typeof http;
   jev: typeof jev;
+  jevTrial: typeof jevTrial;
   mcp: typeof mcp;
   newsletter: typeof newsletter;
   store: typeof store;
