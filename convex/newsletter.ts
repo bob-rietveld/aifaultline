@@ -31,7 +31,7 @@ const EMAIL_RX = /^[^\s@<>()",;:]+@[^\s@<>()",;:]+\.[a-z]{2,}$/i;
 
 const backendUrl = () => (process.env.CONVEX_SITE_URL || "").replace(/\/$/, "");
 const siteUrl = () =>
-  (process.env.SITE_URL || "https://bob-rietveld.github.io/wemustactnow").replace(/\/$/, "");
+  (process.env.SITE_URL || "https://wemustactnow.onrender.com").replace(/\/$/, "");
 const sendingEnabled = () => Boolean(process.env.RESEND_API_KEY && process.env.NEWSLETTER_FROM);
 
 function token() {

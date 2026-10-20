@@ -34,7 +34,7 @@ The letter deliberately stops short of specific policy prescriptions. What
 signatories agree on by signing is the urgency of understanding and preparing —
 not any particular answer. Where the researchers behind it actually agree and
 disagree on the substance is exactly what [the debate](../debate/) and
-[people](../people/) sections of this site map.
+[authors](../authors/) sections of this site map.
 
 ## What signing does — and doesn't — mean
 

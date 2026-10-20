@@ -227,7 +227,7 @@ http.route({
 // ---------------------------------------------------------------- newsletter
 
 function page(title: string, body: string, status = 200) {
-  const site = (process.env.SITE_URL || "https://bob-rietveld.github.io/wemustactnow").replace(/\/$/, "");
+  const site = (process.env.SITE_URL || "https://wemustactnow.onrender.com").replace(/\/$/, "");
   return new Response(
     `<!doctype html><html lang="en"><meta charset="utf-8">` +
       `<meta name="viewport" content="width=device-width, initial-scale=1"><title>${title}</title>` +

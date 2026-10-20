@@ -49,7 +49,7 @@ def in_week(day, week):
 
 
 def site_url():
-    return (os.environ.get("SITE_URL") or "https://bob-rietveld.github.io/wemustactnow").rstrip("/")
+    return (os.environ.get("SITE_URL") or "https://wemustactnow.onrender.com").rstrip("/")
 
 
 def absolute_links(fragment, base):
