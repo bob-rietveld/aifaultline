@@ -79,6 +79,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import store as datastore  # noqa: E402  (every data store lives in Convex: scripts/store.py)
 
 import ux
+import viewpoints  # noqa: E402  (question-page charts from the per-paper data points)
 
 esc = html.escape
 
@@ -2279,7 +2280,8 @@ def claim_rows(root, claim_notes, stance_latest, graph):
     return f'<div class="claim-rows">{"".join(rows)}</div>'
 
 
-def build_debate(claim_notes, stance_latest, graph, papers, papers_by_key, evidence_rows, slugs):
+def build_debate(claim_notes, stance_latest, graph, papers, papers_by_key, evidence_rows, slugs,
+                 datapoints=None, paper_stances=None):
     d = OUT / "debate"
     d.mkdir(parents=True, exist_ok=True)
     nodes = {n["id"]: n for n in (graph or {}).get("nodes", [])}
@@ -2292,22 +2294,6 @@ def build_debate(claim_notes, stance_latest, graph, papers, papers_by_key, evide
             if cl == claim and r.get("stance") in out:
                 out[r["stance"]].append((aid, r))
         return out
-
-    # ---- index: the five claims
-    body = f"""
-<h1>The debate</h1>
-<p class="sub">Researchers disagree about AI's economic impact. This section follows five
-recurring claims: what each side has documented, what the evidence shows, and who stands
-where, always with citations and never inferred. Claim summaries are {ai_chip()}.</p>
-{claim_rows("..", claim_notes, stance_latest, graph)}
-<p class="small muted lede">Positions count researchers whose <em>published, documented</em>
-position an AI agent has classified, with cited evidence, out of the {n_nodes} researchers in the
-co-authorship network around the letter's signatories. Leaning positions count with their side.
-A researcher without a coded position has no reviewed evidence yet, which is not agreement and
-not neutrality. Positions are dated and never overwritten, so these counts show movement over time.</p>
-"""
-    (d / "index.html").write_text(
-        page("The debate · AI & the Economy", "debate", body), encoding="utf-8")
 
     # ---- per-claim pages
     for c in CLAIMS_ORDER:
@@ -2332,60 +2318,12 @@ not neutrality. Positions are dated and never overwritten, so these counts show 
             parts.append(render_sources(note.get("sources"), papers_by_key))
             note_html = "".join(parts)
 
-        # evidence section
-        facts = []
-        ev_html = ""
-        if c == "productivity" and evidence_rows:
-            micro = [r for r in evidence_rows if r.get("strand") == "micro-experimental"]
-            effects = _floats(micro, "effect_pct")
-            med = _median(effects)
-
-            facts.append((str(len(evidence_rows)), "studies coded in the living paper"))
-        if c == "pace" and evidence_rows:
-            macro = [r for r in evidence_rows if r.get("strand") == "macro-projection"]
-            lows, highs = _floats(macro, "macro_pp_low"), _floats(macro, "macro_pp_high")
-            if lows and highs:
-                facts.append((f"{min(lows):g}–{max(highs):g} pp",
-                              "range of annual growth-effect projections — the disagreement itself"))
-        facts_html = "".join(
-            f'<div class="keyfact"><div class="num">{esc(n)}</div><div class="what">{esc(w)}</div></div>'
-            for n, w in facts)
-        if facts_html:
-            facts_html = f'<div class="keyfacts">{facts_html}</div>'
-
+        vp_css, vp_charts, vp_numbers, vp_sides = viewpoints.section(
+            c, datapoints or {}, papers, paper_stances or {}, "../..", slugs, stance_bar, fmt_date,
+            ai_chip("../.."))
         if c in ("productivity", "pace") and evidence_rows:
-            strands = ["micro-experimental", "micro-observational", "macro-projection"] \
-                if c == "productivity" else ["macro-projection"]
-            blocks = []
-            for strand in strands:
-                srows = [r for r in evidence_rows if r.get("strand") == strand]
-                srows.sort(key=lambda r: -(int(r.get("cited_by") or 0)))
-                items = []
-                for r in srows[:4]:
-                    url = r.get("url") or ""
-                    t = f'<a href="{esc(url)}">{esc(r.get("title") or "")}</a>' if url else esc(r.get("title") or "")
-                    items.append(f'<li>{t}<br><span class="small muted">{esc(r.get("authors_short") or "")}, '
-                                 f'{esc(r.get("year") or "")}. {esc(r.get("effect_summary") or "")}</span></li>')
-                if items:
-                    blocks.append(f'<h3>{STRAND_LABELS.get(strand, strand)}</h3><ul class="latest">{"".join(items)}</ul>')
-            ev_html = (f'<h2>What the evidence says</h2>{facts_html}{"".join(blocks)}'
-                       f'<p class="small muted">From the coded studies in '
-                       f'<a href="../../paper/">the living paper</a> — see its evidence table for all rows.</p>')
-        else:
-            theme = CLAIM_THEME[c]
-            tp = [p for p in papers if p.get("theme") == theme]
-            tp.sort(key=lambda p: -(p.get("score") or 0))
-            items = []
-            for p in tp[:6]:
-                slug = slugs.get(p.get("key"))
-                url = f"../../research/p/{slug}/" if slug else (p.get("url") or "")
-                t = f'<a href="{esc(url)}">{esc(p.get("title") or "")}</a>' if url else esc(p.get("title") or "")
-                meta = " · ".join(x for x in (paper_source(p), (p.get("date") or "")[:4]) if x)
-                items.append(f'<li>{t}<br><span class="small muted">{esc(meta)}</span></li>')
-            if items:
-                ev_html = (f'<h2>What the research covers</h2>{facts_html}<ul class="latest">{"".join(items)}</ul>'
-                           f'<p class="small muted">The most relevant papers tagged '
-                           f'"{esc(theme)}". <a href="../../research/?theme={urllib.parse.quote(theme)}">Browse all of them</a>.</p>')
+            vp_sides += ('<p class="small muted">For every study coded by research design, see the evidence '
+                         'table in <a href="../../paper/">the living paper</a>.</p>')
 
         # who stands where
         # grouped by side (leaning positions with their side), firm first
@@ -2414,12 +2352,15 @@ not neutrality. Positions are dated and never overwritten, so these counts show 
         who_html = "".join(who) or '<p class="muted">No positions coded for this claim yet.</p>'
 
         body = f"""
-<p class="back"><a href="../">The debate</a></p>
+<p class="back"><a href="../../">All five questions</a></p>
 <h1>{esc(CLAIM_QUESTIONS[c])}</h1>
 <p class="sub">The claim, as coded: <em>“{esc(claim_texts.get(c, c))}”</em></p>
-<nav class="ux-jumps" aria-label="Debate sections"><a href="#overview">Overview</a><a href="#evidence">Evidence</a><a href="#researchers">Researchers</a></nav>
+<style>{vp_css}</style>
+<nav class="ux-jumps" aria-label="Debate sections"><a href="#viewpoints">The numbers</a><a href="#overview">The argument</a><a href="#papers">Papers</a><a href="#researchers">Researchers</a></nav>
+<section id="viewpoints" class="vp-section"><h2>What the studies estimate</h2>{vp_charts}</section>
 <section id="overview" class="ux-reading">{note_html}</section>
-<section id="evidence">{ux.charts("../..", c)}{ev_html}</section>
+<section id="numbers" class="vp-section">{('<h2>Every number, with its source</h2>' + vp_numbers) if vp_numbers else ''}</section>
+<section id="papers" class="vp-section"><h2>Where the papers point</h2>{vp_sides or '<p class="muted">No papers coded for this question yet.</p>'}</section>
 <h2 id="researchers">Researchers behind the positions</h2>
 <p class="small muted">Documented positions only, coded with cited evidence by an AI agent —
 {coded} of {n_nodes} mapped researchers so far. Everyone else is <em>unknown</em>: no reviewed
@@ -4046,6 +3987,12 @@ def main():
         load_optional_jsonl(ROOT / "research" / "data" / "paper_explainers.jsonl"), "key")
     slugs = paper_slugs(papers)  # from the full store, so URLs never move
     published = assess.published_keys(papers)
+    # per-paper chart numbers (session-coded, else Clairic's validated ones) and
+    # Jev's coding of each paper's finding on the five claims
+    import datapoints as datapoints_mod
+    datapoint_records = datapoints_mod.all_records(papers)
+    paper_stances = latest_by(
+        load_optional_jsonl(ROOT / "research" / "data" / "paper_stances.jsonl"), "key")
     papers = [p for p in papers if p.get("key") in published]
     project_refs = build_project_refs(claim_notes, stance_latest, evidence_rows, graph)
 
@@ -4056,7 +4003,8 @@ def main():
     build_sources(papers, news, slugs)
     build_about(sigs)
     build_authors(people, graph, stance_latest, papers, papers_by_key, news)
-    build_debate(claim_notes, stance_latest, graph, papers, papers_by_key, evidence_rows, slugs)
+    build_debate(claim_notes, stance_latest, graph, papers, papers_by_key, evidence_rows, slugs,
+                 datapoint_records, paper_stances)
     build_paper_pages(papers, slugs, paper_explainers, project_refs)
     build_held_paper_stubs(slugs, published)
     build_paper_placeholder()
