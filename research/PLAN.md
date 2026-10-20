@@ -193,10 +193,26 @@ characterization/hype deny-list before appending to
 `assess.py` with no flags regenerates `research/ASSESSMENT.md`.
 
 **Publish gate.** The decision drives search → evaluate → publish: only
-core, supporting, caution and background papers (plus curated backfills and
-guide-cited papers) appear on the site and in the daily digest. Low-priority
-and needs-review papers are held — kept in the store, re-evaluated each run,
-released if a later appraisal lifts them. The site never shows the scores.
+core, supporting, caution and background papers that the relevance screen
+put "in" (plus benchmarks, curated backfills and guide-cited papers) appear
+on the site and in the daily digest. Low-priority, needs-review, off-topic
+and not-yet-screened papers are held — kept in the store, re-evaluated each
+run, released if a later appraisal or screen lifts them. The site never
+shows the scores. Every paper's in/out call is written to
+`data/decisions.csv` on each run (derived, no scores).
+
+**Relevance screen (added 2026-10-20, Bob).** The keyword rules let through
+CS papers (KV-cache attacks, RL masks) and non-AI papers (plastic waste,
+retirement saving) that mention economic terms: background alone was 115 of
+313 published papers, mostly off topic. So every paper also gets one AI
+in/out screen — is it about AI or automation *and* its economic effects?
+`assess.py --pending-screens` emits unscreened papers (live ones first, ~40
+a day), the session judges title + abstract, and `merge_screens.py`
+validates the verdict enum (`in`/`out`) and a plain-text reason (≤200
+chars, deny-list) before appending to `data/paper_screens.jsonl`
+(append-only, latest per key wins). "out" makes the decision **off-topic**
+(held, except benchmarks); "in" is required before any paper publishes,
+so a skipped screen delays a new paper rather than leaking it. First pass 2026-10-20: 313 live papers screened, 119 out.
 
 **Core benchmark & calibration.** `references/*.json` files marked
 `"benchmark": "core"` (currently `ai_growth_forecasts.json`, the owner's

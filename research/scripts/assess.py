@@ -13,7 +13,8 @@ fixed decision matrix into one curation decision:
                recency · signatory connection · already used in the guide
 
   decision   — core · supporting · caution · background · low-priority ·
-               needs-review (no abstract: nothing to assess)
+               needs-review (no abstract: nothing to assess) ·
+               off-topic (the AI relevance screen said "out")
 
 Every criterion records its rating (0-1), its weight, and a plain-language
 reason, so a reader can see exactly why a paper landed where it did.
@@ -22,6 +23,12 @@ for arXiv) are marked n/a and the remaining weights are renormalized —
 missing data never counts against a paper.
 
 Inputs, most authoritative first:
+  0. research/data/paper_screens.jsonl — the AI relevance screen: one
+     in/out verdict per paper (is it about AI and the economy at all?),
+     written by the scheduled session from title + abstract and validated
+     by merge_screens.py. "in" is required before a paper is published
+     (benchmarks, curated and guide-cited papers excepted); "out" makes
+     the decision off-topic.
   1. research/data/paper_appraisals.jsonl — AI-in-the-loop appraisals
      (written by the scheduled session from the abstract, validated by
      merge_appraisals.py). They override the rule-based design inference
@@ -42,6 +49,8 @@ Usage:
   python3 research/scripts/assess.py --key <key>     # one paper's breakdown (JSON)
   python3 research/scripts/assess.py --pending-appraisals [--limit N]
                                                      # papers to appraise (JSON)
+  python3 research/scripts/assess.py --pending-screens [--limit N]
+                                                     # papers to screen in/out (JSON)
 """
 import argparse
 import csv
@@ -55,6 +64,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent.parent
 PAPERS = ROOT / "research" / "data" / "papers.jsonl"
 APPRAISALS = ROOT / "research" / "data" / "paper_appraisals.jsonl"
+SCREENS = ROOT / "research" / "data" / "paper_screens.jsonl"
+DECISIONS_CSV = ROOT / "research" / "data" / "decisions.csv"
 EXPLAINERS = ROOT / "research" / "data" / "paper_explainers.jsonl"
 EVIDENCE_TABLE = ROOT / "research" / "paper" / "evidence_table.csv"
 REPORT = ROOT / "research" / "ASSESSMENT.md"
@@ -158,15 +169,20 @@ DECISION_LABELS = {
     "background": ("Background", "Solid but only loosely tied to the debate — context, not evidence for a claim."),
     "low-priority": ("Low priority", "Weak fit and limited design weight — kept in the collection, not surfaced."),
     "needs-review": ("Needs review", "No abstract in the store — the model has too little to assess."),
+    "off-topic": ("Off topic", "The AI relevance screen judged it outside AI and the economy — held."),
 }
 DECISION_ORDER = ["core", "supporting", "caution", "background",
-                  "low-priority", "needs-review"]
+                  "low-priority", "needs-review", "off-topic"]
 
 # The publish gate (search → evaluate → publish): only these decisions reach
 # the site and the daily digest. Held papers stay in the append-only store
 # and are re-evaluated on every run, so a later appraisal can release them.
-# Curated backfills and papers the guide already cites always publish.
+# Since 2026-10-20 (Bob) a paper also needs the AI relevance screen's "in"
+# before it publishes — the keyword rules alone let too many CS and non-AI
+# papers through. Benchmarks, curated backfills and papers the guide already
+# cites always publish.
 PUBLISH_DECISIONS = {"core", "supporting", "caution", "background"}
+SCREEN_VERDICTS = ["in", "out"]
 
 THEME_CLAIM = {"Productivity & Firms": "productivity", "Labor & Work": "jobs",
                "Inequality & Society": "inequality",
@@ -379,6 +395,7 @@ def load_context():
     latest = lambda path: {r.get("key"): r for r in _jsonl(path)}  # noqa: E731
     return {
         "appraisals": latest(APPRAISALS),
+        "screens": latest(SCREENS),
         "explainers": latest(EXPLAINERS),
         "table_designs": {r["paper_key"].strip(): r.get("design") or ""
                           for r in evidence_rows()
@@ -634,6 +651,9 @@ def assess_paper(p, ctx):
     else:
         decision = DECISIONS[(v_tier, u_tier)]
     model_decision = decision
+    screen = (ctx["screens"].get(p["key"]) or {}).get("verdict")
+    if screen == "out":
+        decision = "off-topic"
     benchmark = p["key"] in ctx["benchmarks"]
     if benchmark:
         decision = "core"   # hand-picked core: the model is calibrated to it
@@ -644,8 +664,10 @@ def assess_paper(p, ctx):
                      "red_flags": flags},
         "usefulness": {"score": u_score, "tier": u_tier, "criteria": u_crits},
         "decision": decision,
-        "basis": ("rules+appraisal" if ap else "rules") + ("+benchmark" if benchmark else ""),
+        "basis": (("rules+appraisal" if ap else "rules") + ("+screen" if screen else "")
+                  + ("+benchmark" if benchmark else "")),
         "model_decision": model_decision,
+        "screen": screen,
         "appraisal_note": (ap or {}).get("rationale"),
     }
 
@@ -657,7 +679,9 @@ def assess_all(papers=None, ctx=None):
 
 
 def is_published(paper, assessment, cited):
-    return (assessment["decision"] in PUBLISH_DECISIONS
+    return ((assessment["decision"] in PUBLISH_DECISIONS
+             and assessment.get("screen") == "in")
+            or "benchmark" in assessment["basis"]
             or bool(paper.get("curated")) or paper["key"] in cited)
 
 
@@ -670,6 +694,27 @@ def published_keys(papers=None, ctx=None):
 
 
 # ---------------------------------------------------------------- outputs --
+
+def pending_screens(limit):
+    """Papers still lacking an in/out relevance screen: the ones the gate
+    would publish (or could, once screened in) first, then by collector
+    score. Title-grounded when there is no abstract (lab posts)."""
+    papers = load_papers()
+    ctx = load_context()
+    out = []
+    for p in papers:
+        if p["key"] in ctx["screens"]:
+            continue
+        a = assess_paper(p, ctx)
+        live = a["decision"] in PUBLISH_DECISIONS or p["key"] in ctx["cited"]
+        out.append((-live, -(p.get("score") or 0), p))
+    out.sort(key=lambda t: t[:2])
+    return [{"key": p["key"], "title": p.get("title"),
+             "abstract": (p.get("abstract") or "")[:1500] or None,
+             "venue": p.get("venue"), "source": p.get("source"),
+             "theme": p.get("theme")}
+            for *_, p in out[:limit]]
+
 
 def pending_appraisals(limit):
     """Papers to appraise next: guide-cited first, then those the rules
@@ -723,8 +768,9 @@ def write_report(papers, assessments, published):
         "See the model description in `research/PLAN.md` (Decision models).",
         "",
         f"**Publish gate:** {len(published)} papers published to the site and digests, "
-        f"{len(rows) - len(published)} held back (low priority, or no abstract to assess). "
-        "Held papers stay in the store and are re-evaluated every run.",
+        f"{len(rows) - len(published)} held back (low priority, off topic, not yet "
+        "screened in, or no abstract to assess). Held papers stay in the store and are "
+        "re-evaluated every run; every paper's in/out call is in `research/data/decisions.csv`.",
         "",
         "## Decisions",
         "",
@@ -772,7 +818,22 @@ def write_report(papers, assessments, published):
                 "|---|---|---:|---:|---|"]
         out += [line(a) for a in group[:25]]
     REPORT.write_text("\n".join(out) + "\n", encoding="utf-8")
+    write_decisions(papers, assessments, published)
     return dec
+
+
+def write_decisions(papers, assessments, published):
+    """research/data/decisions.csv: the stored in/out record for every
+    paper (derived, rewritten each run like the report; no scores)."""
+    with open(DECISIONS_CSV, "w", encoding="utf-8", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["key", "published", "decision", "model_decision", "screen",
+                    "basis", "title"])
+        for p in papers:
+            a = assessments[p["key"]]
+            w.writerow([p["key"], "in" if p["key"] in published else "out",
+                        a["decision"], a["model_decision"], a["screen"] or "",
+                        a["basis"], p.get("title") or ""])
 
 
 def main():
@@ -780,8 +841,11 @@ def main():
     ap.add_argument("--key", help="print one paper's full assessment as JSON")
     ap.add_argument("--pending-appraisals", action="store_true",
                     help="print papers lacking an appraisal as JSON and exit")
-    ap.add_argument("--limit", type=int, default=5,
-                    help="max papers for --pending-appraisals (default 5)")
+    ap.add_argument("--pending-screens", action="store_true",
+                    help="print papers lacking an in/out relevance screen as JSON and exit")
+    ap.add_argument("--limit", type=int,
+                    help="max papers for --pending-appraisals (default 5) "
+                         "or --pending-screens (default 40)")
     ap.add_argument("--calibrate", action="store_true",
                     help="print how the model scores the core benchmark papers")
     args = ap.parse_args()
@@ -798,7 +862,10 @@ def main():
         print(f"model reaches core for {hit} of {len(bench)} benchmark papers")
         return
     if args.pending_appraisals:
-        print(json.dumps(pending_appraisals(args.limit), ensure_ascii=False, indent=1))
+        print(json.dumps(pending_appraisals(args.limit or 5), ensure_ascii=False, indent=1))
+        return
+    if args.pending_screens:
+        print(json.dumps(pending_screens(args.limit or 40), ensure_ascii=False, indent=1))
         return
     papers = load_papers()
     ctx = load_context()

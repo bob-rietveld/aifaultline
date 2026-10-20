@@ -89,6 +89,7 @@ owner asking for it.
 - **Append-only stores.** `data/signatures.jsonl`,
   `research/data/papers.jsonl`, `research/data/paper_explainers.jsonl`,
   `research/data/paper_appraisals.jsonl`,
+  `research/data/paper_screens.jsonl`,
   `news/data/articles.jsonl`,
   `network/data/works.jsonl`, `network/data/stances.jsonl`,
   `network/data/people.jsonl`, and everything under
@@ -116,7 +117,8 @@ owner asking for it.
   (`research/scripts/assess.py`: DESIGNS, criterion weights, tier cuts,
   decision matrix, plus the always-core benchmark set in
   `research/references/*.json` marked `"benchmark": "core"`) and the appraisal enums
-  (`research/scripts/merge_appraisals.py`: ratings, RED_FLAGS). Stances
+  (`research/scripts/merge_appraisals.py`: ratings, RED_FLAGS) and the
+  relevance-screen verdicts (`assess.py: SCREEN_VERDICTS`, in/out). Stances
   additionally require cited evidence (paper keys or quote+URL) — a
   documented-positions-only rule, never sentiment about persons. That rule
   extends to all editorial content: explainer/claim-note/bio records without
@@ -181,7 +183,15 @@ python3 research/scripts/assess.py --pending-appraisals  # papers lacking an app
 #   relevance, decision_relevance (high|medium|low|unclear), red_flags, rationale},
 #   grounded ONLY in the emitted abstract, then:
 python3 research/scripts/merge_appraisals.py <appraisals.json>
+python3 research/scripts/assess.py --pending-screens  # papers lacking an in/out screen (JSON)
+# → judge {key, verdict: in|out, reason} from title + abstract: "in" only if
+#   it studies AI/automation AND its economic effects (work, firms, markets,
+#   growth, inequality, economic policy); "out" for non-AI papers, CS/AI
+#   method papers without economic outcomes, AI-as-a-tool papers, and
+#   non-papers (editorials, review reports, chapters). Then:
+python3 research/scripts/merge_screens.py <screens.json>
 python3 research/scripts/assess.py             # evaluate → research/ASSESSMENT.md
+                                               #   + research/data/decisions.csv
 python3 research/scripts/digest.py             # digest (published papers only) + README
 ```
 
@@ -190,10 +200,15 @@ the living paper's evidence table or referenced by paths/claim pages, then
 top-scored.
 
 Search → evaluate → publish: `assess.py` is the publish gate. Only papers
-whose decision is core, supporting, caution or background (plus curated
-backfills and papers the guide cites) reach the site and the digest; low
-priority and no-abstract papers are held in the store and re-evaluated every
-run. The scores and decisions themselves are never shown on the site.
+whose decision is core, supporting, caution or background *and* whose
+relevance screen says "in" (plus benchmarks, curated backfills and papers
+the guide cites) reach the site and the digest; low priority, off-topic
+(screened "out"), not-yet-screened and no-abstract papers are held in the store and re-evaluated every run.
+Every paper's in/out call is stored in `research/data/decisions.csv`.
+
+Screen quota: every new paper each day (default limit 40); an unscreened
+paper waits instead of publishing; the first pass (2026-10-20) screened all 313
+then-live papers. The scores and decisions themselves are never shown on the site.
 
 Appraisal quota: ~5/day (the emitter's default limit), guide-cited papers
 first, then papers whose rule-based validity sits nearest a tier boundary
@@ -302,6 +317,8 @@ design, so a staleness alarm would only be noise. The same holds for
 | `research/data/papers.jsonl` | paper store (key, source, title, authors+institutions, abstract, theme, score, summary, …) |
 | `research/data/paper_explainers.jsonl` | per-paper structured explainers: question/approach/findings/limitations/method_type (append-only, feeds `/research/p/<slug>/`) |
 | `research/data/paper_appraisals.jsonl` | per-paper AI appraisals: design, criterion ratings, red flags, rationale (append-only, refine the decision models) |
+| `research/data/paper_screens.jsonl` | per-paper AI relevance screen: in/out + reason (append-only; "out" holds a paper) |
+| `research/data/decisions.csv` | every paper's publish in/out, decision and screen (derived each `assess.py` run, no scores) |
 | `research/scripts/assess.py` | paper decision models: validity + usefulness scores and curation decision (rules + appraisals); renders `research/ASSESSMENT.md` (internal curation aid — deliberately not published on the site) |
 | `news/scripts/assess.py` | news publish gate: relevance, source class, evidence, tone → publish/hold; renders `news/ASSESSMENT.md` (not shown on the site) |
 | `research/digests/` | one markdown digest per day |
