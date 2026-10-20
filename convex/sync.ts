@@ -147,6 +147,9 @@ export const recordDecisions = internalMutation({
         kind: rec.kind, key: rec.key, title: String(rec.title || rec.key).slice(0, 500),
         ...fields, basis: optStr(rec.basis),
         decidedAt: differs ? now : existing!.decidedAt, syncRun: runId,
+        // Jev's answers are written by convex/jev.ts; keep them across syncs
+        jevInScope: existing?.jevInScope, jevKind: existing?.jevKind,
+        jevVerdict: existing?.jevVerdict, jevAt: existing?.jevAt,
       };
       if (existing) await ctx.db.replace(existing._id, doc);
       else await ctx.db.insert("decisions", doc);

@@ -104,11 +104,26 @@ export default defineSchema({
     screen: v.optional(v.string()),
     reason: v.optional(v.string()),
     basis: v.optional(v.string()),
+    // Jev's own answers (convex/jev.ts), papers only
+    jevInScope: v.optional(v.number()),
+    jevKind: v.optional(v.string()),
+    jevVerdict: v.optional(v.string()),
+    jevAt: v.optional(v.number()),
     decidedAt: v.number(),
     syncRun: v.string(),
   })
     .index("by_kind_key", ["kind", "key"])
     .index("by_kind_published", ["kind", "published"]),
+
+  // every collected paper (published or held) as Jev sees it; private.
+  // Writes go through convex/jev.ts so each new or changed paper is judged.
+  screenPapers: defineTable({
+    key: v.string(),
+    title: v.string(),
+    abstract: v.optional(v.string()),
+    venue: v.optional(v.string()),
+    syncRun: v.string(),
+  }).index("by_key", ["key"]),
 
   // one row each time a record's decision changes (append-only history)
   decisionLog: defineTable({

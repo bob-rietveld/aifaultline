@@ -7,7 +7,8 @@
 //   newsletter           POST /newsletter/subscribe     (site signup form)
 //                        GET  /newsletter/confirm, GET+POST /newsletter/unsubscribe
 //                        POST /resend-webhook           (Resend delivery events)
-//   secret (SYNC_SECRET) POST /sync/start, /sync/upsert, /sync/finish, /sync/decisions
+//   secret (SYNC_SECRET) POST /sync/start, /sync/upsert, /sync/finish, /sync/decisions,
+//                              /sync/screen-papers, GET /sync/jev (Jev answers)
 //                        POST /newsletter/issues, /newsletter/issues/send
 //                        GET  /newsletter/overview
 import { httpRouter } from "convex/server";
@@ -350,6 +351,20 @@ http.route({
   method: "POST",
   handler: secretJson((ctx, b) =>
     ctx.runMutation(internal.sync.recordDecisions, { runId: b.runId, records: b.records })),
+});
+http.route({
+  path: "/sync/screen-papers",
+  method: "POST",
+  handler: secretJson((ctx, b) =>
+    ctx.runMutation(internal.jev.upsertPapers, { runId: b.runId, records: b.records })),
+});
+http.route({
+  path: "/sync/jev",
+  method: "GET",
+  handler: httpAction(async (ctx, req) => {
+    if (!authorized(req)) return Response.json({ error: "unauthorized" }, { status: 401 });
+    return Response.json(await ctx.runQuery(internal.jev.verdicts, {}));
+  }),
 });
 http.route({
   path: "/sync/finish",

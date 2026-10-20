@@ -258,6 +258,11 @@ def main():
         build.load_jsonl(ROOT / "research" / "data" / "papers.jsonl"),
         build.load_jsonl(news_path) if news_path.exists() else [])
     counts["decisions"] = len(decisions)
+    screen_papers = [{"key": p["key"], "title": p.get("title") or p["key"],
+                      "abstract": (p.get("abstract") or "")[:3000], "venue": p.get("venue") or ""}
+                     for p in build.load_jsonl(ROOT / "research" / "data" / "papers.jsonl")
+                     if p.get("key")]
+    counts["screenPapers"] = len(screen_papers)
     if args.dump:
         d = Path(args.dump)
         d.mkdir(parents=True, exist_ok=True)
@@ -289,6 +294,14 @@ def main():
             ins += r.get("inserted", 0)
             upd += r.get("updated", 0)
         totals[table] = {"sent": len(recs), "inserted": ins, "updated": upd}
+    # every collected paper, published or held, for Jev to judge (convex/jev.ts)
+    jev_sent = jev_changed = 0
+    for i in range(0, len(screen_papers), CHUNK):
+        r = post(base, secret, "/sync/screen-papers",
+                 {"runId": run_id, "records": screen_papers[i:i + CHUNK]})
+        jev_sent += r.get("sent", 0)
+        jev_changed += r.get("changed", 0)
+    totals["screenPapers"] = {"sent": jev_sent, "changed": jev_changed}
     decided = changed = 0
     for i in range(0, len(decisions), CHUNK * 2):
         r = post(base, secret, "/sync/decisions",

@@ -11,6 +11,7 @@
 import type * as analytics from "../analytics.js";
 import type * as content from "../content.js";
 import type * as http from "../http.js";
+import type * as jev from "../jev.js";
 import type * as mcp from "../mcp.js";
 import type * as newsletter from "../newsletter.js";
 import type * as sync from "../sync.js";
@@ -25,6 +26,7 @@ declare const fullApi: ApiFromModules<{
   analytics: typeof analytics;
   content: typeof content;
   http: typeof http;
+  jev: typeof jev;
   mcp: typeof mcp;
   newsletter: typeof newsletter;
   sync: typeof sync;
@@ -59,4 +61,5 @@ export declare const internal: FilterApi<
 export declare const components: {
   resend: import("@convex-dev/resend/_generated/component.js").ComponentApi<"resend">;
   rateLimiter: import("@convex-dev/rate-limiter/_generated/component.js").ComponentApi<"rateLimiter">;
+  jevex: import("@mbilskilets/jevex/_generated/component.js").ComponentApi<"jevex">;
 };
