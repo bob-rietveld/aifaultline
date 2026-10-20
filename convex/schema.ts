@@ -90,6 +90,39 @@ export default defineSchema({
     .index("by_name", ["name"])
     .index("by_syncRun", ["syncRun"]),
 
+  // ---- curation decisions (private: never in the API, MCP or exports) ----
+  // the latest publish in/out call for every collected paper and news item,
+  // mirrored from research/scripts/assess.py and news/scripts/assess.py on
+  // every sync. No scores, only the decision and its reason.
+  decisions: defineTable({
+    kind: v.union(v.literal("paper"), v.literal("article")),
+    key: v.string(),
+    title: v.string(),
+    published: v.boolean(),
+    decision: v.string(),
+    modelDecision: v.optional(v.string()),
+    screen: v.optional(v.string()),
+    reason: v.optional(v.string()),
+    basis: v.optional(v.string()),
+    decidedAt: v.number(),
+    syncRun: v.string(),
+  })
+    .index("by_kind_key", ["kind", "key"])
+    .index("by_kind_published", ["kind", "published"]),
+
+  // one row each time a record's decision changes (append-only history)
+  decisionLog: defineTable({
+    kind: v.union(v.literal("paper"), v.literal("article")),
+    key: v.string(),
+    published: v.boolean(),
+    decision: v.string(),
+    modelDecision: v.optional(v.string()),
+    screen: v.optional(v.string()),
+    reason: v.optional(v.string()),
+    at: v.number(),
+    syncRun: v.string(),
+  }).index("by_kind_key", ["kind", "key"]),
+
   syncRuns: defineTable({
     runId: v.string(),
     commit: v.optional(v.string()),

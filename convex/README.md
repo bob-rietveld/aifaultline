@@ -13,6 +13,7 @@ daily routine ──push──▶ main ──▶ GitHub Actions: convex.yml
                                  Render / Pages: site/build.py with CONVEX_SITE_URL
 Convex
   tables     papers, articles, people, claims, pages   (mirror of what the site shows)
+             decisions, decisionLog                     (every curation in/out call, private)
              subscribers, issues, deliveries            (newsletter, private)
   http.ts    /api/*  /mcp  /newsletter/*  /sync/*  /resend-webhook
 ```
@@ -22,6 +23,13 @@ Python pipelines still collect, enrich and run the publish gates. Convex holds
 a mirror of the *published* records only. Decision-model scores never leave
 the repo: `convex_sync.py` drops them and `sync.ts` refuses any record that
 carries one. Records that leave the publish set are unpublished, never deleted.
+Every curation decision is recorded too (added 2026-10-20 at Bob's request:
+everything should live in Convex): `decisions` holds the latest publish in/out
+call for every collected paper and news item (decision, the model's own
+decision, the relevance screen and its reason; no scores), and `decisionLog`
+gets one row each time a call changes. Both are private, like the newsletter
+tables: no public query, API route or MCP tool reads them; read them in the
+Convex dashboard or with `npx convex data decisions`.
 Cited `paper_key`s in profiles, stances and claims carry the `title` and `url`
 the site prints, plus `published` (whether `/api/papers/<key>` has the record).
 
@@ -47,6 +55,7 @@ the source of truth) are in the plan and not built yet.
 | `GET`/`POST /newsletter/unsubscribe?token=` | public | button page / one-click unsubscribe (RFC 8058) |
 | `POST /resend-webhook` | Resend | delivery, bounce and complaint events |
 | `POST /sync/start`, `/sync/upsert`, `/sync/finish` | `SYNC_SECRET` | the mirror |
+| `POST /sync/decisions` | `SYNC_SECRET` | record every paper/news in/out decision (private tables) |
 | `POST /newsletter/issues` | `SYNC_SECRET` | store/overwrite a draft issue |
 | `POST /newsletter/issues/send` | `SYNC_SECRET` | **approve and send** an issue |
 | `GET /newsletter/overview` | `SYNC_SECRET` | subscriber counts and recent issues (no addresses) |

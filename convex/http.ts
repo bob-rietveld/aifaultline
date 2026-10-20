@@ -7,7 +7,7 @@
 //   newsletter           POST /newsletter/subscribe     (site signup form)
 //                        GET  /newsletter/confirm, GET+POST /newsletter/unsubscribe
 //                        POST /resend-webhook           (Resend delivery events)
-//   secret (SYNC_SECRET) POST /sync/start, /sync/upsert, /sync/finish
+//   secret (SYNC_SECRET) POST /sync/start, /sync/upsert, /sync/finish, /sync/decisions
 //                        POST /newsletter/issues, /newsletter/issues/send
 //                        GET  /newsletter/overview
 import { httpRouter } from "convex/server";
@@ -344,6 +344,12 @@ http.route({
   method: "POST",
   handler: secretJson((ctx, b) =>
     ctx.runMutation(internal.sync.upsert, { table: b.table, runId: b.runId, records: b.records })),
+});
+http.route({
+  path: "/sync/decisions",
+  method: "POST",
+  handler: secretJson((ctx, b) =>
+    ctx.runMutation(internal.sync.recordDecisions, { runId: b.runId, records: b.records })),
 });
 http.route({
   path: "/sync/finish",

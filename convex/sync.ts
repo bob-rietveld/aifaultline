@@ -113,3 +113,48 @@ export const finishRun = internalMutation({
     if (run) await ctx.db.patch(run._id, { finishedAt: Date.now(), counts });
   },
 });
+
+// Curation decisions: upsert the latest call per (kind, key) and append a
+// decisionLog row whenever it changes, so every in/out decision is on record.
+const DECISION_FIELDS = ["published", "decision", "modelDecision", "screen", "reason"] as const;
+const optStr = (x: unknown) => (typeof x === "string" && x ? x : undefined);
+
+export const recordDecisions = internalMutation({
+  args: { runId: v.string(), records: v.array(v.any()) },
+  handler: async (ctx, { runId, records }) => {
+    let changed = 0;
+    const now = Date.now();
+    for (const rec of records) {
+      if (rec.kind !== "paper" && rec.kind !== "article") throw new Error("decision: bad kind");
+      if (typeof rec.key !== "string" || !rec.key) throw new Error("decision: missing key");
+      if (typeof rec.decision !== "string" || typeof rec.published !== "boolean") {
+        throw new Error(`decision ${rec.key}: needs decision and published`);
+      }
+      if (JSON.stringify(rec).match(/"(score|validity|usefulness|tier|criteria)"\s*:/)) {
+        throw new Error(`decision ${rec.key}: carries a score field`);
+      }
+      const fields = {
+        published: rec.published as boolean,
+        decision: rec.decision as string,
+        modelDecision: optStr(rec.modelDecision),
+        screen: optStr(rec.screen),
+        reason: optStr(rec.reason)?.slice(0, 500),
+      };
+      const existing = await ctx.db.query("decisions")
+        .withIndex("by_kind_key", (q) => q.eq("kind", rec.kind).eq("key", rec.key)).unique();
+      const differs = !existing || DECISION_FIELDS.some((f) => (existing as any)[f] !== fields[f]);
+      const doc = {
+        kind: rec.kind, key: rec.key, title: String(rec.title || rec.key).slice(0, 500),
+        ...fields, basis: optStr(rec.basis),
+        decidedAt: differs ? now : existing!.decidedAt, syncRun: runId,
+      };
+      if (existing) await ctx.db.replace(existing._id, doc);
+      else await ctx.db.insert("decisions", doc);
+      if (differs) {
+        await ctx.db.insert("decisionLog", { kind: rec.kind, key: rec.key, ...fields, at: now, syncRun: runId });
+        changed++;
+      }
+    }
+    return { recorded: records.length, changed };
+  },
+});

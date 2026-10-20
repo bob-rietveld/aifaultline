@@ -56,7 +56,10 @@ itself, opinionated only about curation. Six subsystems:
    (2026-10-19, Bob's request; plan in the project's `convex/backend-plan.md`):
    the JSONL stores stay the source of truth, and `scripts/convex_sync.py`
    mirrors the *published* records (never scores) into Convex after every push
-   to `main` (`.github/workflows/convex.yml`). See `convex/README.md`.
+   to `main` (`.github/workflows/convex.yml`), plus every paper's and news
+   item's publish in/out decision into the private `decisions` /
+   `decisionLog` tables. Direction (Bob, 2026-10-20): everything should live
+   in Convex, so new stores and records go there too. See `convex/README.md`.
 
 Everything is rebuilt into `_site/` by `site/build.py` and deployed by
 GitHub Actions Pages on every push to `main` (a Render static site,

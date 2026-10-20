@@ -93,6 +93,30 @@ def article_records(news):
     return out
 
 
+def decision_records(papers, news):
+    """Every collected paper's and news item's in/out call, for the private
+    Convex `decisions` table (the record of each curation decision; no
+    scores — only the decision, the relevance screen and its reason)."""
+    ctx = build.assess.load_context()
+    out = []
+    for p in papers:
+        a = build.assess.assess_paper(p, ctx)
+        screen = ctx["screens"].get(p["key"]) or {}
+        out.append({
+            "kind": "paper", "key": p["key"], "title": p.get("title") or p["key"],
+            "published": build.assess.is_published(p, a, ctx["cited"]),
+            "decision": a["decision"], "modelDecision": a["model_decision"],
+            "screen": screen.get("verdict"), "reason": screen.get("reason"),
+            "basis": a["basis"]})
+    for n in news:
+        a = build.news_assess.assess_article(n)
+        out.append({
+            "kind": "article", "key": n["key"], "title": n.get("title") or n["key"],
+            "published": a["decision"] == "publish", "decision": a["decision"],
+            "reason": a.get("veto")})
+    return [{k: v for k, v in r.items() if v is not None} for r in out]
+
+
 def cite(items, refs):
     """Add the title and link the site prints next to each cited paper key
     (render_sources in site/build.py), so API readers need no second lookup.
@@ -229,11 +253,17 @@ def main():
 
     tables = collect()
     counts = {t: len(r) for t, r in tables.items()}
+    news_path = ROOT / "news" / "data" / "articles.jsonl"
+    decisions = decision_records(
+        build.load_jsonl(ROOT / "research" / "data" / "papers.jsonl"),
+        build.load_jsonl(news_path) if news_path.exists() else [])
+    counts["decisions"] = len(decisions)
     if args.dump:
         d = Path(args.dump)
         d.mkdir(parents=True, exist_ok=True)
         for t, recs in tables.items():
             (d / f"{t}.json").write_text(json.dumps(recs, ensure_ascii=False, indent=1))
+        (d / "decisions.json").write_text(json.dumps(decisions, ensure_ascii=False, indent=1))
     if args.dry_run:
         print(json.dumps({"dry_run": True, "counts": counts}))
         return
@@ -259,6 +289,13 @@ def main():
             ins += r.get("inserted", 0)
             upd += r.get("updated", 0)
         totals[table] = {"sent": len(recs), "inserted": ins, "updated": upd}
+    decided = changed = 0
+    for i in range(0, len(decisions), CHUNK * 2):
+        r = post(base, secret, "/sync/decisions",
+                 {"runId": run_id, "records": decisions[i:i + CHUNK * 2]})
+        decided += r.get("recorded", 0)
+        changed += r.get("changed", 0)
+    totals["decisions"] = {"sent": len(decisions), "recorded": decided, "changed": changed}
     fin = post(base, secret, "/sync/finish",
                {"runId": run_id, "tables": list(tables), "counts": counts})
     for t, n in (fin.get("unpublished") or {}).items():
