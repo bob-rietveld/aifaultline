@@ -449,6 +449,14 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 0;
 .tile .label { font-size: 14px; color: var(--ink-2); margin-top: 8px; }
 .tile .ctx { font-size: 14px; color: var(--ink-3); }
 
+/* Home: calm, clearly separated sections. */
+.home-sec { border-top: 1px solid var(--grid); padding: 56px 0 8px; margin-top: 48px; }
+.home-head { margin-bottom: 32px; }
+.home-head h2 { margin: 0 0 8px; }
+.home-head .sub { margin: 0; }
+.home-sec .cols h3 { margin-top: 0; }
+.home-note { margin-top: 16px; }
+.home-sec .ux-chart + .ux-chart { margin-top: 32px; }
 .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
   gap: 0 48px; }
 ul.latest { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--grid); }
@@ -813,7 +821,6 @@ ANALYTICS_JS = r"""
 
 
 NAV_ITEMS = [
-    ("The debate", "debate/", "debate"),
     ("Research", "research/", "research"),
     ("Authors", "authors/", "authors"),
     ("News", "news/", "news"),
@@ -3662,33 +3669,52 @@ def build_index(papers, news, graph, claim_notes, stance_latest, slugs):
         return f"research/p/{slug}/" if slug else p.get("url")
 
     latest_papers = _latest_list(
-        newest(papers), paper_href,
+        newest(papers), paper_href, n=4, meta_of=
         lambda p: " · ".join(x for x in (paper_source(p), fmt_date(p.get("date"))) if x))
     latest_news = _latest_list(
         newest(news), lambda a: a.get("url"),
         lambda a: " · ".join(x for x in (source_name(a.get("show") or a.get("outlet")),
-                                          fmt_date((a.get("date") or "")[:10])) if x))
+                                          fmt_date((a.get("date") or "")[:10])) if x),
+        n=4)
 
-    body = f"""
-{ux.search_html(hero=True)}
-<h2>Five questions in the debate</h2>
-{claim_rows(".", claim_notes, stance_latest, graph)}
-<p class="small muted lede">Counts are researchers with a documented, cited position, out of
-everyone on the co-authorship map. This is a curated network, not a representative survey.
-<a href="debate/">More on the debate</a>.</p>
-<h2>What the evidence shows</h2>
-{ux.charts()}
+    def section(key, label, heading, intro, content):
+        return (f'<section class="home-sec" aria-labelledby="h-{key}">'
+                f'<header class="home-head"><span class="label">{label}</span>'
+                f'<h2 id="h-{key}">{heading}</h2><p class="sub">{intro}</p></header>'
+                f'{content}</section>')
 
-<div class="cols">
-  <div><h2>New research</h2>{latest_papers}
-    <p class="small"><a href="research/">All {len(papers):,} papers</a> ·
-    <a href="paper/">The living paper</a></p></div>
-  <div><h2>In the news</h2>{latest_news}
+    # Calm by design (Bob, 2026-10-20): a few clearly separated sections,
+    # each with one label, one heading and one line of context.
+    questions = section(
+        "questions", "The debate", "Five questions",
+        "Where researchers agree and disagree about AI's economic impact. "
+        "Each question has its own page with the evidence and the positions behind it.",
+        claim_rows(".", claim_notes, stance_latest, graph)
+        + '<p class="small muted home-note">Counts are researchers with a documented, cited '
+          'position, out of everyone on the co-authorship map: a curated network, not a '
+          'representative survey.</p>')
+    evidence = section(
+        "evidence", "The evidence", "What the studies show so far",
+        "Task-level experiments find large time savings; economy-wide forecasts disagree "
+        "by an order of magnitude.",
+        ux.charts()
+        + '<p class="small"><a href="debate/productivity/">More on productivity</a> · '
+          '<a href="paper/">The living paper</a></p>')
+    latest = section(
+        "latest", "Latest", "New in the guide",
+        "Collected and screened daily. Summaries are "
+        '<a href="about/">AI-written and evidence-cited</a>.',
+        f'''<div class="cols">
+  <div><h3>Research</h3>{latest_papers}
+    <p class="small"><a href="research/">All {len(papers):,} papers</a></p></div>
+  <div><h3>News</h3>{latest_news}
     <p class="small"><a href="news/">All news</a></p></div>
-</div>
-
-<p class="small muted">Collected and evaluated daily by an automated pipeline. Summaries and
-claim notes are <a href="about/">AI-written and evidence-cited</a>.</p>
+</div>''')
+    body = f"""
+{ux.search_html(hero=True, quiet=True)}
+{questions}
+{evidence}
+{latest}
 {signup_html()}
 """
     (OUT / "index.html").write_text(
@@ -3699,9 +3725,13 @@ claim notes are <a href="about/">AI-written and evidence-cited</a>.</p>
 
 # Old section URLs → where that content lives now, so inbound links keep working.
 REDIRECTS = {
-    "start": "", "learn": "debate/", "resources": "", "briefing": "",
+    "start": "", "learn": "", "resources": "", "briefing": "",
     "digests": "research/", "letter": "about/", "dashboard": "about/",
     "signatures": "about/", "network": "authors/network/", "people": "authors/",
+    # The five questions live on the home page (Bob, 2026-10-20); the
+    # question pages stay at /debate/<question>/. Runs after build_debate,
+    # so it replaces the old /debate/ index.
+    "debate": "",
 }
 if BACKEND_URL:  # the agent page moved under Data on 2026-10-20
     REDIRECTS["agents"] = "data/api/"
@@ -3970,7 +4000,7 @@ def build_llms():
 
 ## Pages
 
-- [The debate]({site}/debate/): five claims (productivity, jobs, inequality, regulation, pace)
+- [Home]({site}/): the five debate questions (productivity, jobs, inequality, regulation, pace), each with its own page under {site}/debate/<question>/
 - [Research]({site}/research/): the curated paper library, one overview page per paper
 - [Authors]({site}/authors/): researcher profiles and the co-authorship network
 - [News]({site}/news/): curated news and podcast episodes
