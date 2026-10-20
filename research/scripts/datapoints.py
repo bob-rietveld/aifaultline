@@ -11,7 +11,7 @@ validated by merge_datapoints.py: every number must come with a quote from the
 paper's own abstract (or its evidence-table row).
 
   python3 research/scripts/datapoints.py --pending [--limit 10]  # papers to extract (JSON)
-  python3 research/scripts/datapoints.py --gaps     # published evidence missing from the living paper's table
+  python3 research/scripts/datapoints.py --gaps     # published papers with numbers, missing from the living paper's table
   python3 research/scripts/datapoints.py --claim pace  # the current points for one claim (JSON)
 
 Priority for --pending: the core benchmark forecasts, papers in the living
@@ -126,8 +126,8 @@ def pending(limit):
 
 
 def gaps():
-    """Published papers with productivity data points, or that Jev codes as
-    addressing productivity, which are not in the living paper's table."""
+    """Published papers with productivity or pace data points that are not in
+    the living paper's table (candidate rows for its next update)."""
     papers = datastore.read_jsonl(PAPERS)
     published = assess.published_keys(papers)
     ev = evidence_by_paper(papers)
@@ -140,10 +140,10 @@ def gaps():
             continue
         pts = [x for x in (points.get(k) or {}).get("points") or [] if x["claim"] in ("productivity", "pace")]
         st = jev_claims(stances, k).get("productivity")
-        if pts or st:
+        if pts:
             out.append({"key": k, "title": p.get("title"), "date": p.get("date"), "venue": p.get("venue"),
                         "jev_productivity": st, "points": len(pts)})
-    out.sort(key=lambda r: (-r["points"], r["jev_productivity"] is None, r["date"] or ""))
+    out.sort(key=lambda r: (-r["points"], r["date"] or ""))
     print(json.dumps(out, ensure_ascii=False, indent=1))
 
 
