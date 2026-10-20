@@ -49,8 +49,9 @@ const num = (instructions: string, unit: string) => ({
   instructions: `${instructions} The paper's main estimate. Null if the text does not state it.`,
 });
 
-// Bump FIELDSET whenever a field changes: every paper is then extracted again.
-export const FIELDSET = "v1";
+// Bump FIELDSET whenever a field or the acceptance rules change: every paper
+// is then extracted again (older runs stay in the trace; the latest wins).
+export const FIELDSET = "v2"; // v2: same request as v1, stricter acceptance
 const FIELDS: Record<string, Field> = {
   gdp_growth_pp_per_year: {
     claim: "productivity", measure: "gdp", unit: "pp_per_year", label: "Extra annual GDP growth from AI",
@@ -261,6 +262,15 @@ export const recordRun = internalMutation({
       ? `${Number(horizonYears.toPrecision(4))} years` : undefined;
     const region = typeof answers.region?.value === "string" && (answers.region.confidence ?? 0) >= MIN_CONFIDENCE
       ? answers.region.value.slice(0, 60) : undefined;
+    // the same number confidently given for several fields means Clairic
+    // couldn't tell which measure it is (2026-10-20: one "0.75" came back as
+    // GDP, TFP and labour productivity growth), so none of them is accepted
+    const confident = new Map<number, number>();
+    for (const field of Object.keys(FIELDS)) {
+      const ans = answers[field];
+      if (typeof ans?.value === "number" && (ans.confidence ?? 0) >= MIN_CONFIDENCE)
+        confident.set(ans.value, (confident.get(ans.value) ?? 0) + 1);
+    }
     const rows = [];
     let accepted = 0;
     for (const [field, f] of Object.entries(FIELDS)) {
@@ -269,6 +279,8 @@ export const recordRun = internalMutation({
       const confidence = typeof ans.confidence === "number" ? r3(ans.confidence) : 0;
       const q = quoteFor(paper.abstract, ans.value);
       const reason = confidence < MIN_CONFIDENCE ? `confidence below ${MIN_CONFIDENCE}`
+        : ans.value === 0 ? "zero: Clairic's placeholder when nothing is stated"
+        : (confident.get(ans.value) ?? 0) > 1 ? "the same number was given for several fields"
         : !q ? "the number is not stated in the abstract" : null;
       if (!reason) accepted++;
       const pointId = `${runId}:${field}`;

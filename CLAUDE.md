@@ -306,13 +306,14 @@ request, abstract sha256, model, fieldset version, full response) and every
 number is one normalised row in `research/data/clairic_datapoints.jsonl`
 (`point_id` = `run_id:field`, claim/measure/unit from merge_datapoints.py's
 enums, quote + character span, confidence, accepted or why not). A point is
-accepted at confidence >= 0.6 with its number stated in an abstract sentence
+accepted at confidence >= 0.6 with its number stated in an abstract sentence,
+not zero and not given for several fields at once
 (10/10 correct in the 2026-10-20 test, 15/33 below that). `datapoints.py`
 counts accepted points from a paper's latest run after re-running
 `merge_datapoints.validate()` on them; a session record for the same paper
 always wins, and `--pending` lists Clairic-covered papers last (with Clairic's
 points attached). Only Convex writes the clairic stores. Bump `FIELDSET` in
-`clairic.ts` when a field changes; every paper is then re-extracted.
+`clairic.ts` when a field or an acceptance rule changes; every paper is then re-extracted.
 
 Jev as second reader (`convex/jevCoding.ts`, added 2026-10-20 at Bob's
 request): on every sync Jev codes every paper's finding on each of the five
