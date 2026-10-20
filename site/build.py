@@ -799,6 +799,7 @@ NAV_ITEMS = [
     ("Authors", "authors/", "authors"),
     ("News", "news/", "news"),
     ("Sources", "sources/", "sources"),
+    ("Data", "data/", "data"),
     ("About", "about/", "about"),
 ]
 
@@ -808,8 +809,8 @@ NAV_SUB = {
     "authors": [("People", "authors/", "people"),
                 ("Network", "authors/network/", "network")],
 }
-if BACKEND_URL:  # /agents/ exists only with the Convex backend
-    NAV_SUB["about"] = [("About", "about/", "about"), ("For agents", "agents/", "agents")]
+if BACKEND_URL:  # the downloads and /data/api/ are served by the Convex backend
+    NAV_SUB["data"] = [("Download", "data/", "download"), ("API & MCP", "data/api/", "api")]
 
 THEME_ICONS = (
     # Moon: shown in light mode (switches to dark).
@@ -932,7 +933,8 @@ def page(title, active, body, root=".."):
 <a href="https://wemustactnow.ai">wemustactnow.ai</a> open letter. Data is updated daily by an
 automated pipeline. Editorial content is AI-written, evidence-cited and labeled.
 <a href="{root}/about/">About and methods</a> ·
-{f'<a href="{root}/agents/">For AI agents</a> ·' if BACKEND_URL else ""}
+<a href="{root}/data/">Data downloads</a> ·
+{f'<a href="{root}/data/api/">API &amp; MCP</a> ·' if BACKEND_URL else ""}
 <a href="https://github.com/bob-rietveld/wemustactnow">Source and data on GitHub</a></footer>
 </div>
 {ux.scripts(root)}
@@ -1737,7 +1739,97 @@ Research links go to the paper's overview page; news links go to the original.</
         page("Sources · AI & the Economy", "sources", body), encoding="utf-8")
 
 
+# The downloads served by the Convex backend (convex/exports.ts, EXPORT_FILES):
+# rebuilt there every day and after every sync, from the published records only.
+EXPORTS = [
+    ("papers.csv", "Annotated papers", "one row per paper, for spreadsheets"),
+    ("papers.json", "Annotated papers", "full records with explainers"),
+    ("authors.csv", "Researchers", "one row per researcher, a position per claim"),
+    ("authors.json", "Researchers", "profiles with positions, evidence and sources"),
+]
+
+EXPORT_FIELDS = [
+    ("Papers", "id · title · year · date · authors · institutions · venue · theme · doi · "
+     "source_url (the paper itself) · page_url (its page here) · open_access · cited_by · "
+     "lab_report (an AI lab's own research, not peer reviewed) · summary (AI-written) · "
+     "question · approach · findings · limitations · method_type (the AI-written explainer, "
+     "when there is one) · abstract"),
+    ("Researchers", "id · name · role · bio (AI-written, documented facts only) · profile_url · "
+     "links · sources · for each claim (productivity, jobs, inequality, regulation, pace) a "
+     "position (agree, lean_agree, mixed, lean_disagree, disagree) and its confidence · "
+     "positions_coded (n of 5) · updated. The JSON adds each position's rationale and the "
+     "evidence it cites."),
+]
+
+DOWNLOAD_JS = r"""
+(function () {
+  var base = %s;
+  function size(b) { return b >= 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB'; }
+  function day(iso) {
+    var d = new Date(iso);
+    return d.getUTCDate() + ' ' + ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getUTCMonth()] + ' ' + d.getUTCFullYear();
+  }
+  fetch(base + '/export/').then(function (r) { return r.json(); }).then(function (m) {
+    (m.files || []).forEach(function (f) {
+      var row = document.querySelector('tr[data-file="' + f.file + '"]');
+      if (!row) return;
+      row.querySelector('.n').textContent = f.records.toLocaleString('en');
+      row.querySelector('.sz').textContent = size(f.bytes);
+      var u = document.getElementById('updated');
+      if (u) u.textContent = 'Last rebuilt ' + day(f.generated_at) + '.';
+    });
+  }).catch(function () {});
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[data-export]');
+    if (a && window.__track) __track('downloaded_export', {file: a.getAttribute('data-export')});
+  });
+})();
+"""
+
+
+def build_downloads():
+    """/data/: CSV and JSON downloads of the annotated papers and researcher
+    profiles. The files live in Convex, not in the site or the repo."""
+    d = OUT / "data"
+    d.mkdir(parents=True, exist_ok=True)
+    # the coded evidence table stays: the charts on the home page cite it
+    shutil.copy(ROOT / "research" / "paper" / "evidence_table.csv", d / "evidence_table.csv")
+    rows = "".join(
+        f'<tr data-file="{f}"><td class="nowrap"><a href="{BACKEND_URL}/export/{f}" '
+        f'data-export="{f}" download>{f}</a></td><td>{esc(what)}: {esc(desc)}</td>'
+        f'<td class="nowrap n">—</td><td class="nowrap muted sz">—</td></tr>'
+        for f, what, desc in EXPORTS)
+    fields = "".join(f"<h3>{esc(t)}</h3><p class=\"small muted\">{esc(f)}</p>"
+                     for t, f in EXPORT_FIELDS)
+    body = f"""<h1>Data downloads</h1>
+<p class="sub">Every paper and researcher profile published in this guide, with its
+annotations, as CSV for spreadsheets and JSON for code. Rebuilt every day. Free to use,
+no account or key.</p>
+<div class="table-scroll"><table class="db">
+<thead><tr><th>File</th><th>Contents</th><th>Records</th><th>Size</th></tr></thead>
+<tbody>{rows}</tbody></table></div>
+<p class="small muted" id="updated">Files are dated with the day they were built.</p>
+
+<h2>What is in the files</h2>
+{fields}
+
+<h2>Reusing the data</h2>
+<p>Summaries, explainers and researcher bios are AI-written, and every record says so
+(the <code>ai_written</code> column, or <code>labels</code> in the JSON). Researcher positions
+are documented positions with cited evidence, not characterizations; when you count them, give
+the denominator (“n of N coded researchers”). Keep the source links when you quote. Only
+published records are included; the internal scores used to curate the collection are not.
+How the guide is made is on the <a href="../about/">About</a> page.</p>
+<p class="small">To query the same content live, one record at a time, use the
+<a href="api/">API &amp; MCP server</a>.</p>
+<script>{DOWNLOAD_JS % json.dumps(BACKEND_URL)}</script>"""
+    (d / "index.html").write_text(
+        page("Data downloads · AI & the Economy", "data/download", body), encoding="utf-8")
+
+
 def build_data(sigs, papers, graph, news):
+    if BACKEND_URL:
+        return build_downloads()
     d = OUT / "data"
     d.mkdir(parents=True, exist_ok=True)
     # raw copies
@@ -2060,7 +2152,8 @@ labels and sources as the pages: a read-only JSON API (<a href="{BACKEND_URL}/ap
 description</a>; for example <code>{BACKEND_URL}/api/search?q=productivity</code>) and an MCP
 server at <code>{BACKEND_URL}/mcp</code> that any MCP client (Claude, for one) can add by URL. No
 key needed. Scores used to curate the collection are not exposed. Setup steps and the full tool
-list are on <a href="../agents/">For agents</a>; a plain-text overview is at
+list are on <a href="../data/api/">API &amp; MCP</a>, CSV and JSON downloads on
+<a href="../data/">Data</a>; a plain-text overview is at
 <a href="../llms.txt">llms.txt</a>.</p>
 
 <h2>Newsletter and privacy</h2>
@@ -3590,6 +3683,8 @@ REDIRECTS = {
     "digests": "research/", "letter": "about/", "dashboard": "about/",
     "signatures": "about/", "network": "authors/network/", "people": "authors/",
 }
+if BACKEND_URL:  # the agent page moved under Data on 2026-10-20
+    REDIRECTS["agents"] = "data/api/"
 
 
 def build_held_paper_stubs(slugs, published):
@@ -3699,7 +3794,7 @@ claim on the site.</p>
 <noscript><p>Search needs JavaScript. Browse <a href="../research/">research</a>,
 <a href="../news/">news</a> and <a href="../authors/">authors</a> instead.</p></noscript>
 <p class="small muted">Agents can use the same search through the
-<a href="../agents/">API and MCP server</a>.</p>
+<a href="../data/api/">API and MCP server</a>.</p>
 </div>
 <script>{SEARCH_JS % json.dumps(BACKEND_URL)}</script>"""
     (d / "index.html").write_text(page("Search · AI & the Economy", "search", body),
@@ -3735,12 +3830,14 @@ AGENT_ENDPOINTS = [
     ("/api/claims/{id}", "", "One claim with its note and coded positions"),
     ("/api/letter", "", "The open letter"),
     ("/api/status", "", "Record counts and the time of the last sync"),
+    ("/export/", "", "The CSV and JSON downloads: files, record counts, sizes, build time"),
 ]
 
 
 def build_agents():
-    """/agents/: how an AI agent or developer connects to the MCP server and
-    the JSON API. Every snippet here was run against the live backend."""
+    """/data/api/: how an AI agent or developer connects to the MCP server and
+    the JSON API (was /agents/, which redirects here). Every snippet here was
+    run against the live backend."""
     if not BACKEND_URL:
         return
     mcp = f"{BACKEND_URL}/mcp"
@@ -3754,9 +3851,9 @@ def build_agents():
     eps = "".join(
         f"<tr><td class=\"nowrap\"><code>{esc(e)}</code></td><td>{esc(q) or '—'}</td><td>{esc(d)}</td></tr>"
         for e, q, d in AGENT_ENDPOINTS)
-    d = OUT / "agents"
+    d = OUT / "data" / "api"
     d.mkdir(parents=True, exist_ok=True)
-    body = f"""<h1>For AI agents</h1>
+    body = f"""<h1>API &amp; MCP</h1>
 <p class="sub">Everything published in this guide can be read by an AI agent or a program: the
 same papers, news, researcher profiles and debate claims, with the same sources and AI-written
 labels. It is read-only, free, and needs no key or account.</p>
@@ -3815,9 +3912,10 @@ in its <code>labels</code>. Researcher positions are documented positions with c
 characterizations. When you quote the guide, keep the source links, say where text is
 AI-written, and give stance counts with their denominator (“n of N coded researchers”). The scores used to curate the collection are internal and not exposed.</p>
 <p class="small">A plain-text overview for crawlers and language models is at
-<a href="../llms.txt">llms.txt</a>. Calls are logged anonymously to see which tools are
-used (<a href="../about/#analytics">usage statistics</a>).</p>"""
-    (d / "index.html").write_text(page("For AI agents · AI & the Economy", "about/agents", body),
+<a href="../../llms.txt">llms.txt</a>. Calls are logged anonymously to see which tools are
+used (<a href="../../about/#analytics">usage statistics</a>). Whole-collection CSV and JSON
+files are on <a href="../">Download</a>.</p>"""
+    (d / "index.html").write_text(page("API & MCP · AI & the Economy", "data/api", body, root="../.."),
                                   encoding="utf-8")
 
 
@@ -3829,6 +3927,7 @@ def build_llms():
     tools = "\n".join(f"  - {n}({a}): {d}" for n, a, d in AGENT_TOOLS)
     eps = "\n".join(f"  - GET {BACKEND_URL}{e}" + (f" [{q}]" if q else "") + f": {d}"
                      for e, q, d in AGENT_ENDPOINTS)
+    exports = "\n".join(f"  - {BACKEND_URL}/export/{f}: {what}, {desc}" for f, what, desc in EXPORTS)
     (OUT / "llms.txt").write_text(f"""# AI & the Economy: a field guide
 
 > A neutral, evidence-cited learning resource about the debate on AI's economic impact,
@@ -3845,7 +3944,9 @@ def build_llms():
 {tools}
 - JSON API: {BACKEND_URL}/api/openapi.json
 {eps}
-- Setup for other clients: {site}/agents/
+- Setup for other clients: {site}/data/api/
+- Downloads, rebuilt daily (published records only):
+{exports}
 
 ## Pages
 
@@ -3855,8 +3956,8 @@ def build_llms():
 - [News]({site}/news/): curated news and podcast episodes
 - [Sources]({site}/sources/): every research and news item grouped by who published it
 - [About]({site}/about/): the letter, methods and AI-labeling rules
-- [For agents]({site}/agents/): MCP and API setup, tools and endpoints
-- [Data]({site}/data/): full database downloads
+- [Data]({site}/data/): CSV and JSON downloads of the annotated papers and researchers
+- [API & MCP]({site}/data/api/): MCP and API setup, tools and endpoints
 """, encoding="utf-8")
 
 

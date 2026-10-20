@@ -58,7 +58,9 @@ itself, opinionated only about curation. Six subsystems:
    mirrors the *published* records (never scores) into Convex after every push
    to `main` (`.github/workflows/convex.yml`), plus every paper's and news
    item's publish in/out decision into the private `decisions` /
-   `decisionLog` tables. Direction (Bob, 2026-10-20): everything should live
+   `decisionLog` tables. CSV/JSON downloads of the annotated papers and
+   researchers are built in Convex (`exports.ts`, daily cron in `crons.ts`,
+   served at `/export/*`) and linked from `/data/`. Direction (Bob, 2026-10-20): everything should live
    in Convex, so new stores and records go there too. See `convex/README.md`.
 
 Everything is rebuilt into `_site/` by `site/build.py` and deployed by
@@ -73,8 +75,10 @@ it the build is unchanged.
 at `/paper/`), `/authors/` (added 2026-10-18 at the owner's request: a
 searchable directory of every researcher on the co-authorship map, a
 Network sub-tab at `/authors/network/` with the map and network statistics,
-and profiles at `/authors/<id>/`, linked from the debate pages), `/news/`, `/sources/` (added 2026-10-19 at the owner's request: every published paper and news item grouped by publisher, AI labs first; names normalised in `site/build.py: SOURCE_ALIASES`), `/about/` (which carries the letter), and `/data/`
-downloads, plus `/search/` (added 2026-10-19 at the owner's request, served by
+and profiles at `/authors/<id>/`, linked from the debate pages), `/news/`, `/sources/` (added 2026-10-19 at the owner's request: every published paper and news item grouped by publisher, AI labs first; names normalised in `site/build.py: SOURCE_ALIASES`), `/about/` (which carries the letter), and `/data/` (added to the menu
+2026-10-20 at the owner's request: Data > Download, the CSV/JSON exports served
+from Convex, and Data > API & MCP at `/data/api/`, formerly `/agents/`, which
+redirects), plus `/search/` (added 2026-10-19 at the owner's request, served by
 the Convex backend). Glossary, explainers, learning paths, resources, briefings,
 daily digests, and the signature dashboard are no longer rendered; their
 pipelines and stores still exist, and the old URLs redirect
