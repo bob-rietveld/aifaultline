@@ -17,7 +17,7 @@ transparent criteria, each rated 0-1 with a plain-language reason:
   tone      (15) — sensational framing ("takeover", "doom", "no jobs will
                    survive") or a product press release lowers it
 
-Score ≥ PUBLISH_CUT publishes; anything below is held, and sensational
+Score ≥ PUBLISH_CUT publishes (if the scope screens agree, see SCREENS); anything below is held, and sensational
 framing or a product press release holds an article whatever its score. Held articles stay in
 the append-only store and are re-evaluated every run (a later summary can
 release one). The model is a curation aid for what the site surfaces, never
@@ -28,6 +28,8 @@ change them deliberately, in one commit, with a note in news/PLAN.md.
 Usage:
   python3 news/scripts/assess.py             # summary → news/ASSESSMENT.md
   python3 news/scripts/assess.py --key <key> # one article's breakdown (JSON)
+  python3 news/scripts/assess.py --pending-screens [--limit N]
+                                             # items to screen against the debate questions
 """
 import argparse
 import json
@@ -40,8 +42,15 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent.parent
 STORE = ROOT / "news" / "data" / "articles.jsonl"
 REPORT = ROOT / "news" / "ASSESSMENT.md"
+# scope screens (Bob, 2026-10-20): an item publishes only when it relates to
+# one of the five debate questions according to BOTH the Claude screen
+# (research/scripts/merge_screens.py --news) and Jev (convex/jev.ts, which
+# appends to JEV_SCREENS in Convex). Latest debate-scoped verdict per key wins.
+SCREENS = ROOT / "news" / "data" / "screens.jsonl"
+JEV_SCREENS = ROOT / "news" / "data" / "jev_screens.jsonl"
 sys.path.insert(0, str(ROOT / "scripts"))
 import store as datastore  # noqa: E402  (the stores live in Convex: scripts/store.py)
+import debate  # noqa: E402  (scripts/debate.py: the five debate questions)
 
 WEIGHTS = {"relevance": 35, "source": 30, "evidence": 20, "tone": 15}
 PUBLISH_CUT = 50
@@ -96,7 +105,12 @@ def _crit(name, rating, reason):
             "weight": WEIGHTS[name], "reason": reason}
 
 
-def assess_article(a):
+def load_screens():
+    return {"screen": debate.latest_scoped(datastore.read_jsonl(SCREENS)),
+            "jev": debate.latest_scoped(datastore.read_jsonl(JEV_SCREENS))}
+
+
+def assess_article(a, screens=None):
     outlet = (a.get("outlet") or "").lower()
     text = " ".join(filter(None, [a.get("title"), a.get("description"),
                                   a.get("summary")]))
@@ -158,14 +172,38 @@ def assess_article(a):
 
     score = round(100 * sum(c["rating"] * c["weight"] for c in crits)
                   / sum(WEIGHTS.values()))
-    return {"key": a["key"], "score": score,
-            "decision": "publish" if score >= PUBLISH_CUT and not veto else "hold",
+    model = "publish" if score >= PUBLISH_CUT and not veto else "hold"
+    screens = load_screens() if screens is None else screens
+    screen = (screens["screen"].get(a["key"]) or {}).get("verdict")
+    jev = (screens["jev"].get(a["key"]) or {}).get("verdict")
+    if model == "publish" and "out" in (screen, jev):
+        veto = "unrelated to the five debate questions"
+    decision = "publish" if model == "publish" and screen == "in" and jev == "in" else "hold"
+    return {"key": a["key"], "score": score, "decision": decision,
+            "model_decision": model, "screen": screen, "jev": jev,
+            "questions": (screens["screen"].get(a["key"]) or {}).get("questions"),
             "veto": veto, "criteria": crits}
 
 
 def published_keys(articles=None):
     articles = load() if articles is None else articles
-    return {a["key"] for a in articles if assess_article(a)["decision"] == "publish"}
+    screens = load_screens()
+    return {a["key"] for a in articles
+            if assess_article(a, screens)["decision"] == "publish"}
+
+
+def pending_screens(limit, articles=None):
+    """News items lacking a debate-scoped Claude screen, the ones the model
+    would publish first, newest first."""
+    articles = load() if articles is None else articles
+    screens = load_screens()
+    out = [a for a in articles if a["key"] not in screens["screen"]]
+    out.sort(key=lambda a: (assess_article(a, screens)["model_decision"] != "publish",
+                            a.get("date") or ""), reverse=False)
+    return [{"key": a["key"], "title": a.get("title"), "kind": a.get("kind"),
+             "outlet": a.get("outlet"),
+             "text": (a.get("summary") or a.get("description") or "")[:800] or None}
+            for a in out[:limit]]
 
 
 def write_report(articles, assessed):
@@ -177,7 +215,8 @@ def write_report(articles, assessed):
            f"_Generated {date.today().isoformat()} by `news/scripts/assess.py` — "
            "do not edit by hand._", "",
            f"{len(assessed)} articles: **{dec.get('publish', 0)} published**, "
-           f"{dec.get('hold', 0)} held (score below {PUBLISH_CUT}).", "",
+           f"{dec.get('hold', 0)} held (score below {PUBLISH_CUT}, a veto, or not "
+           "in scope of the five debate questions per both screens).", "",
            "## Held back", "",
            "| Article | Outlet | Score | Lowest criterion |", "|---|---|---:|---|"]
     for x in held:
@@ -192,9 +231,18 @@ def write_report(articles, assessed):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--key", help="print one article's assessment as JSON")
+    ap.add_argument("--pending-screens", action="store_true",
+                    help="print items lacking a debate-scope screen as JSON and exit")
+    ap.add_argument("--limit", type=int, default=60)
     args = ap.parse_args()
     articles = load()
-    assessed = {a["key"]: assess_article(a) for a in articles}
+    if args.pending_screens:
+        print(json.dumps({"questions": debate.QUESTIONS,
+                          "items": pending_screens(args.limit, articles)},
+                         ensure_ascii=False, indent=1))
+        return
+    screens = load_screens()
+    assessed = {a["key"]: assess_article(a, screens) for a in articles}
     if args.key:
         if args.key not in assessed:
             raise SystemExit(f"unknown key {args.key!r}")

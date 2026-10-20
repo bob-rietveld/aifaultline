@@ -109,12 +109,16 @@ def decision_records(papers, news):
             "decision": a["decision"], "modelDecision": a["model_decision"],
             "screen": screen.get("verdict"), "reason": screen.get("reason"),
             "basis": a["basis"]})
+    screens = build.news_assess.load_screens()
     for n in news:
-        a = build.news_assess.assess_article(n)
+        a = build.news_assess.assess_article(n, screens)
+        screen = screens["screen"].get(n["key"]) or {}
         out.append({
             "kind": "article", "key": n["key"], "title": n.get("title") or n["key"],
             "published": a["decision"] == "publish", "decision": a["decision"],
-            "reason": a.get("veto")})
+            "modelDecision": a["model_decision"], "screen": screen.get("verdict"),
+            "questions": screen.get("questions"),
+            "reason": a.get("veto") or screen.get("reason")})
     return [{k: v for k, v in r.items() if v is not None} for r in out]
 
 

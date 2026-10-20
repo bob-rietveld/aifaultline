@@ -23,12 +23,13 @@ for arXiv) are marked n/a and the remaining weights are renormalized —
 missing data never counts against a paper.
 
 Inputs, most authoritative first:
-  0. research/data/paper_screens.jsonl — the AI relevance screen: one
-     in/out verdict per paper (is it about AI and the economy at all?),
-     written by the scheduled session from title + abstract and validated
-     by merge_screens.py. "in" is required before a paper is published
-     (benchmarks, curated and guide-cited papers excepted); "out" makes
-     the decision off-topic.
+  0. research/data/paper_screens.jsonl and jev_screens.jsonl — the scope
+     screens: does the paper bear on at least one of the five debate
+     questions (scripts/debate.py)? One written by the scheduled session
+     (merge_screens.py), one by Jev in Convex (convex/jev.ts); only their
+     latest debate-scoped verdict counts. Both "in" are required before a
+     paper is published (benchmarks, curated and guide-cited papers
+     excepted); either "out" makes the decision off-topic.
   1. research/data/paper_appraisals.jsonl — AI-in-the-loop appraisals
      (written by the scheduled session from the abstract, validated by
      merge_appraisals.py). They override the rule-based design inference
@@ -76,6 +77,7 @@ REPORT = ROOT / "research" / "ASSESSMENT.md"
 REFERENCES = ROOT / "research" / "references"
 sys.path.insert(0, str(ROOT / "scripts"))
 import store as datastore  # noqa: E402  (the stores live in Convex: scripts/store.py)
+import debate  # noqa: E402  (scripts/debate.py: the five debate questions)
 
 # ------------------------------------------------------------ frozen enums --
 
@@ -175,7 +177,7 @@ DECISION_LABELS = {
     "background": ("Background", "Solid but only loosely tied to the debate — context, not evidence for a claim."),
     "low-priority": ("Low priority", "Weak fit and limited design weight — kept in the collection, not surfaced."),
     "needs-review": ("Needs review", "No abstract in the store — the model has too little to assess."),
-    "off-topic": ("Off topic", "The AI relevance screen judged it outside AI and the economy — held."),
+    "off-topic": ("Off topic", "The scope screens judged it unrelated to the five debate questions — held."),
 }
 DECISION_ORDER = ["core", "supporting", "caution", "background",
                   "low-priority", "needs-review", "off-topic"]
@@ -396,8 +398,9 @@ def load_context():
     latest = lambda path: {r.get("key"): r for r in _jsonl(path)}  # noqa: E731
     return {
         "appraisals": latest(APPRAISALS),
-        "screens": latest(SCREENS),
-        "jev": latest(JEV_SCREENS),
+        # only debate-scoped verdicts count; the latest one per key is the truth
+        "screens": debate.latest_scoped(_jsonl(SCREENS)),
+        "jev": debate.latest_scoped(_jsonl(JEV_SCREENS)),
         "explainers": latest(EXPLAINERS),
         "table_designs": {r["paper_key"].strip(): r.get("design") or ""
                           for r in evidence_rows()
@@ -702,7 +705,7 @@ def published_keys(papers=None, ctx=None):
 # ---------------------------------------------------------------- outputs --
 
 def pending_screens(limit):
-    """Papers still lacking an in/out relevance screen: the ones the gate
+    """Papers still lacking a debate-scoped in/out screen: the ones the gate
     would publish (or could, once screened in) first, then by collector
     score. Title-grounded when there is no abstract (lab posts)."""
     papers = load_papers()
@@ -872,7 +875,9 @@ def main():
         print(json.dumps(pending_appraisals(args.limit or 5), ensure_ascii=False, indent=1))
         return
     if args.pending_screens:
-        print(json.dumps(pending_screens(args.limit or 40), ensure_ascii=False, indent=1))
+        print(json.dumps({"questions": debate.QUESTIONS,
+                          "papers": pending_screens(args.limit or 40)},
+                         ensure_ascii=False, indent=1))
         return
     papers = load_papers()
     ctx = load_context()

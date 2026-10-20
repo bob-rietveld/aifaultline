@@ -129,6 +129,7 @@ stay in git (`research/seeds_extra.json`, `research/references/*.json`,
   `research/data/papers.jsonl`, `research/data/paper_explainers.jsonl`,
   `research/data/paper_appraisals.jsonl`, `research/data/paper_datapoints.jsonl`,
   `research/data/paper_screens.jsonl`, `research/data/jev_screens.jsonl`,
+  `news/data/screens.jsonl`, `news/data/jev_screens.jsonl`,
   `news/data/articles.jsonl`,
   `network/data/works.jsonl`, `network/data/stances.jsonl`,
   `network/data/people.jsonl`, and everything under
@@ -157,7 +158,8 @@ stay in git (`research/seeds_extra.json`, `research/references/*.json`,
   decision matrix, plus the always-core benchmark set in
   `research/references/*.json` marked `"benchmark": "core"`) and the appraisal enums
   (`research/scripts/merge_appraisals.py`: ratings, RED_FLAGS) and the
-  relevance-screen verdicts (`assess.py: SCREEN_VERDICTS`, in/out). Stances
+  scope-screen verdicts (`assess.py: SCREEN_VERDICTS`, in/out) and the five
+  debate questions (`scripts/debate.py: QUESTIONS`). Stances
   additionally require cited evidence (paper keys or quote+URL) — a
   documented-positions-only rule, never sentiment about persons. That rule
   extends to all editorial content: explainer/claim-note/bio records without
@@ -226,12 +228,13 @@ python3 research/scripts/assess.py --pending-appraisals  # papers lacking an app
 #   relevance, decision_relevance (high|medium|low|unclear), red_flags, rationale},
 #   grounded ONLY in the emitted abstract, then:
 python3 research/scripts/merge_appraisals.py <appraisals.json>
-python3 research/scripts/assess.py --pending-screens  # papers lacking an in/out screen (JSON)
-# → judge {key, verdict: in|out, reason} from title + abstract: "in" only if
-#   it studies AI/automation AND its economic effects (work, firms, markets,
-#   growth, inequality, economic policy); "out" for non-AI papers, CS/AI
-#   method papers without economic outcomes, AI-as-a-tool papers, and
-#   non-papers (editorials, review reports, chapters). Then:
+python3 research/scripts/assess.py --pending-screens  # papers lacking a debate-scope screen (JSON)
+# → judge {key, questions, verdict, reason} from title + abstract: which of
+#   the five debate questions (scripts/debate.py: productivity, jobs,
+#   inequality, regulation, pace) the paper bears on; verdict "in" exactly
+#   when that list is non-empty. "out" for papers that only use AI as a tool,
+#   CS/AI method papers, AI governance with no bearing on the questions,
+#   non-AI papers and non-papers. Then:
 python3 research/scripts/merge_screens.py <screens.json>
 python3 research/scripts/assess.py             # evaluate → research/ASSESSMENT.md
                                                #   + research/data/decisions.csv
@@ -247,15 +250,25 @@ Summary quota: ~10/day until the backlog clears, prioritizing papers cited in
 the living paper's evidence table or referenced by paths/claim pages, then
 top-scored.
 
-Search → evaluate → publish: `assess.py` is the publish gate. Only papers
-whose decision is core, supporting, caution or background *and* whose
-relevance screen says "in" *and* whose Jev verdict says "in" (Bob,
-2026-10-20: both must say in; plus benchmarks, curated backfills and papers
-the guide cites) reach the site and the digest; low priority, off-topic
-(screened "out" by either), not-yet-screened and no-abstract papers are held in the store and re-evaluated every run.
-Jev (`convex/jev.ts`, Jevex component, Convex AI Gateway) judges every paper
-the sync sends to `screenPapers` and writes its verdict into the
-`research/data/jev_screens.jsonl` store in Convex; the session never writes it.
+Search → evaluate → publish: `assess.py` is the publish gate. Scope is the
+five debate questions on `/debate/` (Bob, 2026-10-20: a paper or news item
+unrelated to all of them is out). Only papers whose decision is core,
+supporting, caution or background *and* whose Claude screen says "in" *and*
+whose Jev verdict says "in" (both must say in; plus benchmarks, curated
+backfills and papers the guide cites) reach the site and the digest; low
+priority, off-topic ("out" by either), not-yet-screened and no-abstract
+papers are held in the store and re-evaluated every run. News items need the
+news model's publish plus both screens' "in" the same way. Only the latest
+debate-scoped screen per key counts (`scripts/debate.py: latest_scoped`), so
+a newer evaluation always replaces an older one.
+Jev (`convex/jev.ts`, Jevex component, Convex AI Gateway) scores every paper
+and news item the sync sends (`screenPapers`, `screenNews`) on each debate
+question and writes its verdict (in = any question >= 0.5) into the
+`research/data/jev_screens.jsonl` / `news/data/jev_screens.jsonl` stores in
+Convex; the session never writes them. Jev alone is not enough: on the first
+full pass (2026-10-20) it agreed with the Claude screen on 71% of papers and
+82% of news, letting in AI-as-a-tool, CS-method and general AI-governance
+papers.
 Every paper's in/out call is stored in `research/data/decisions.csv`.
 
 Screen quota: every new paper each day (default limit 40); an unscreened
@@ -299,6 +312,9 @@ python3 news/scripts/collect.py            # Firecrawl search + RSS + podcasts �
 python3 news/scripts/collect.py --pending  # top unsummarized articles (JSON)
 # → write 1-2 sentence summaries (may correct topic/region), then:
 python3 news/scripts/merge_summaries.py <summaries.json>
+python3 news/scripts/assess.py --pending-screens   # items lacking a debate-scope screen (JSON)
+# → same {key, questions, verdict, reason} judgment as for papers, then:
+python3 research/scripts/merge_screens.py --news <screens.json>
 python3 news/scripts/assess.py             # evaluate: publish or hold → news/ASSESSMENT.md
 python3 news/scripts/digest.py             # digest (published articles only) + README
 ```
@@ -398,12 +414,14 @@ Paths below that hold data are store names in Convex (see "Data stores").
 | `research/data/papers.jsonl` | paper store (key, source, title, authors+institutions, abstract, theme, score, summary, …) |
 | `research/data/paper_explainers.jsonl` | per-paper structured explainers: question/approach/findings/limitations/method_type (append-only, feeds `/research/p/<slug>/`) |
 | `research/data/paper_appraisals.jsonl` | per-paper AI appraisals: design, criterion ratings, red flags, rationale (append-only, refine the decision models) |
-| `research/data/paper_screens.jsonl` | per-paper AI relevance screen: in/out + reason (append-only; "out" holds a paper) |
+| `scripts/debate.py` | the five debate questions that define scope, and the latest-debate-screen-wins reader |
+| `research/data/paper_screens.jsonl` | per-paper Claude scope screen: debate questions + in/out + reason (append-only; "out" holds a paper) |
+| `news/data/screens.jsonl`, `news/data/jev_screens.jsonl` | the same two scope screens (Claude, Jev) for news items |
 | `research/data/paper_stances.jsonl` | Jev's coding of each paper's finding on the five claims, written by `convex/jevCoding.ts` only (append-only, latest wins) |
 | `research/data/paper_datapoints.jsonl` | per-paper numbers for the debate charts (claim, measure, unit, value/range, horizon, region, verbatim quote), via `merge_datapoints.py` (append-only) |
 | `research/data/jev_evidence_checks.jsonl` | Jev's second read of the evidence table's strand, direction and is-it-evidence (append-only, review aid) |
 | `network/data/jev_stance_checks.jsonl` | Jev's check of each coded stance's cited evidence (documented 0-1), written by `convex/jevCoding.ts` only |
-| `research/data/jev_screens.jsonl` | Jev's in/out verdict per paper, written by `convex/jev.ts` only (append-only; "out" holds a paper) |
+| `research/data/jev_screens.jsonl` | Jev's debate questions + in/out per paper, written by `convex/jev.ts` only (append-only; "out" holds a paper) |
 | `research/data/decisions.csv` | every paper's publish in/out, decision and screen (derived each `assess.py` run, no scores) |
 | `research/scripts/assess.py` | paper decision models: validity + usefulness scores and curation decision (rules + appraisals); renders `research/ASSESSMENT.md` (internal curation aid — deliberately not published on the site) |
 | `news/scripts/assess.py` | news publish gate: relevance, source class, evidence, tone → publish/hold; renders `news/ASSESSMENT.md` (not shown on the site) |

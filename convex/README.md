@@ -43,12 +43,14 @@ decision, the relevance screen and its reason; no scores), and `decisionLog`
 gets one row each time a call changes. Both are private, like the newsletter
 tables: no public query, API route or MCP tool reads them; read them in the
 Convex dashboard or with `npx convex data decisions`.
-Jev (`jev.ts`, the Jevex component on the Convex AI Gateway) judges every row
-of the private `screenPapers` table, writes `jevVerdict`/`jevKind`/`jevInScope`
-onto the paper's `decisions` row, and appends new or changed verdicts to the
-`research/data/jev_screens.jsonl` store, which `assess.py` reads: a paper
-publishes only when the Claude screen and Jev both say "in".
-`npx convex run jev:backfillStore` re-appends every current answer.
+Jev (`jev.ts`, the Jevex component on the Convex AI Gateway) scores every row
+of the private `screenPapers` and `screenNews` tables on the five debate
+questions, writes `jevScores`/`jevQuestions`/`jevVerdict` onto the record's
+`decisions` row (next to the Claude screen's `screenQuestions`), and appends
+new or changed verdicts to the `research/data/jev_screens.jsonl` /
+`news/data/jev_screens.jsonl` stores, which the assess scripts read: a paper
+or news item publishes only when the Claude screen and Jev both say "in".
+`npx convex run jev:verdicts` lists every current Jev answer (papers and news).
 Cited `paper_key`s in profiles, stances and claims carry the `title` and `url`
 the site prints, plus `published` (whether `/api/papers/<key>` has the record).
 

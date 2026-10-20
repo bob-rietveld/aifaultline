@@ -218,15 +218,28 @@ so a skipped screen delays a new paper rather than leaking it. First pass 2026-1
 
 **Jev, the second screen (added 2026-10-20, Bob: "both must say in").**
 `convex/jev.ts` indexes every collected paper (the sync's `screenPapers`
-table) with the Jevex component: `inScope` (noul, same question as the
-Claude screen) and `kind` (economic_study, ai_method, ai_as_tool,
-social_effects, non_ai, not_a_paper). Verdict = in when inScope ≥ 0.5 and
-kind is economic_study. Jev appends each new or changed verdict to the
+table) with the Jevex component, appends each new or changed verdict to the
 `data/jev_screens.jsonl` store in Convex and to the private `decisions`
 table; `assess.py` reads it as `ctx["jev"]`. A paper publishes only when the
-Claude screen and Jev both say "in" (exemptions as above); either "out"
-makes it off-topic. First pass: 471 papers, 217 in / 254 out; 171 published
-(was 194 on the Claude screen alone).
+Claude screen and Jev both say "in" (exemptions as above).
+
+**Scope = the five debate questions (2026-10-20 evening, Bob: "if a paper or
+news article isn't related to any of these questions, then it should be out
+of scope").** Both screens now ask which of the questions on /debate/
+(`scripts/debate.py`: productivity, jobs, inequality, regulation, pace) a
+record bears on. The Claude screen lists them (`questions`, verdict "in"
+exactly when non-empty, `merge_screens.py` validates); Jev scores each one
+(in = any >= 0.5). Records carry `scope: "debate"`, and the gates read only
+the latest debate-scoped record per key, so a newer evaluation always wins
+and pre-debate screens no longer count. News items get the same two screens
+(`news/data/screens.jsonl`, `news/data/jev_screens.jsonl`).
+First full pass (all 471 papers, 202 news): Claude in 224 papers / 151 news,
+Jev in 350 / 170. Agreement 71% (papers) and 82% (news); at its best
+threshold (0.8) Jev still agreed on only 84% of papers. Its errors are
+one-sided: papers that use AI as a tool (agriculture, accounting, teaching),
+CS method papers and general AI-governance papers that mention productivity
+or regulation. So Jev alone is not enough; both must say in. Published after
+the pass: 168 papers (was 171), 139 news items (was 194).
 
 **Core benchmark & calibration.** `references/*.json` files marked
 `"benchmark": "core"` (currently `ai_growth_forecasts.json`, the owner's
