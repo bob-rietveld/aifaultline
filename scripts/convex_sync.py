@@ -108,7 +108,7 @@ def decision_records(papers, news):
             "published": build.assess.is_published(p, a, ctx["cited"]),
             "decision": a["decision"], "modelDecision": a["model_decision"],
             "screen": screen.get("verdict"), "reason": screen.get("reason"),
-            "basis": a["basis"]})
+            "questions": screen.get("questions"), "basis": a["basis"]})
     screens = build.news_assess.load_screens()
     for n in news:
         a = build.news_assess.assess_article(n, screens)
