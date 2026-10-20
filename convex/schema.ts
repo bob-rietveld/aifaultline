@@ -142,6 +142,18 @@ export default defineSchema({
     venue: v.optional(v.string()),
     coded: v.optional(v.string()),
   }).index("by_key", ["key"]),
+  // every collected paper with an abstract, for Clairic's data-point
+  // extraction (convex/clairic.ts); results live in the clairic_* stores
+  clairicPapers: defineTable({
+    key: v.string(),
+    abstract: v.string(),
+    fingerprint: v.string(),
+    status: v.union(v.literal("queued"), v.literal("done"), v.literal("error")),
+    runId: v.optional(v.string()),
+    points: v.optional(v.number()),
+    accepted: v.optional(v.number()),
+    error: v.optional(v.string()),
+  }).index("by_key", ["key"]),
   // every coded researcher stance with its cited evidence as text
   stanceChecks: defineTable({
     ref: v.string(),

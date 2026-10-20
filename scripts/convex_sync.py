@@ -308,6 +308,9 @@ def main():
                      for p in build.load_jsonl(ROOT / "research" / "data" / "papers.jsonl")
                      if p.get("key")]
     counts["screenPapers"] = len(screen_papers)
+    # papers with an abstract, for Clairic's data-point extraction (convex/clairic.ts)
+    clairic_papers = [{"key": p["key"], "abstract": p["abstract"]} for p in screen_papers if p["abstract"]]
+    counts["clairicPapers"] = len(clairic_papers)
     stance_checks = stance_check_records(
         build.load_jsonl(ROOT / "research" / "data" / "papers.jsonl"),
         build.load_optional_jsonl(ROOT / "network" / "data" / "works.jsonl"),
@@ -372,6 +375,12 @@ def main():
             sent += r.get("sent", 0)
             chg += r.get("changed", 0)
         totals[name] = {"sent": sent, "changed": chg}
+    sent = chg = 0
+    for i in range(0, len(clairic_papers), CHUNK):
+        r = post(base, secret, "/sync/clairic-papers", {"records": clairic_papers[i:i + CHUNK], "offset": i})
+        sent += r.get("sent", 0)
+        chg += r.get("changed", 0)
+    totals["clairicPapers"] = {"sent": sent, "changed": chg}
     jev_sent = jev_changed = 0
     for i in range(0, len(screen_news), CHUNK):
         r = post(base, secret, "/sync/screen-news",

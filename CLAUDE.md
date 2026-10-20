@@ -128,6 +128,7 @@ stay in git (`research/seeds_extra.json`, `research/references/*.json`,
 - **Append-only stores.** `data/signatures.jsonl`,
   `research/data/papers.jsonl`, `research/data/paper_explainers.jsonl`,
   `research/data/paper_appraisals.jsonl`, `research/data/paper_datapoints.jsonl`,
+  `research/data/clairic_runs.jsonl`, `research/data/clairic_datapoints.jsonl`,
   `research/data/paper_screens.jsonl`, `research/data/jev_screens.jsonl`,
   `news/data/screens.jsonl`, `news/data/jev_screens.jsonl`,
   `news/data/articles.jsonl`,
@@ -296,6 +297,23 @@ per-question charts such as forecasts of AI's effect on growth by publication
 date; `datapoints.py --claim <claim>` prints them, and `--gaps` lists
 published productivity evidence missing from the living paper's table.
 
+Clairic first pass (`convex/clairic.ts`, added 2026-10-20 at Bob's request):
+on every sync each paper with a new or changed abstract gets one call to
+Cloudflare Workers AI's Clairic model (`@cf/cloudflare/clairic`, Convex env
+`CF_ACCOUNT_ID` / `CF_TOKEN`), which returns typed numbers with a confidence
+each. Every call is traced in `research/data/clairic_runs.jsonl` (exact
+request, abstract sha256, model, fieldset version, full response) and every
+number is one normalised row in `research/data/clairic_datapoints.jsonl`
+(`point_id` = `run_id:field`, claim/measure/unit from merge_datapoints.py's
+enums, quote + character span, confidence, accepted or why not). A point is
+accepted at confidence >= 0.6 with its number stated in an abstract sentence
+(10/10 correct in the 2026-10-20 test, 15/33 below that). `datapoints.py`
+counts accepted points from a paper's latest run after re-running
+`merge_datapoints.validate()` on them; a session record for the same paper
+always wins, and `--pending` lists Clairic-covered papers last (with Clairic's
+points attached). Only Convex writes the clairic stores. Bump `FIELDSET` in
+`clairic.ts` when a field changes; every paper is then re-extracted.
+
 Jev as second reader (`convex/jevCoding.ts`, added 2026-10-20 at Bob's
 request): on every sync Jev codes every paper's finding on each of the five
 claims (supports / mixed / contradicts / not_addressed →
@@ -398,7 +416,7 @@ If you add a new pipeline with a data artifact, add its freshness check
 there. (Deliberate exception: `research/data/paper_explainers.jsonl` has no
 freshness check — it is optional enrichment with a permanent backlog by
 design, so a staleness alarm would only be noise. The same holds for
-`research/data/paper_datapoints.jsonl` and the Jev stores, and for
+`research/data/paper_datapoints.jsonl`, the Jev and Clairic stores, and for
 `research/data/paper_appraisals.jsonl`.)
 
 ## File map
@@ -419,6 +437,8 @@ Paths below that hold data are store names in Convex (see "Data stores").
 | `news/data/screens.jsonl`, `news/data/jev_screens.jsonl` | the same two scope screens (Claude, Jev) for news items |
 | `research/data/paper_stances.jsonl` | Jev's coding of each paper's finding on the five claims, written by `convex/jevCoding.ts` only (append-only, latest wins) |
 | `research/data/paper_datapoints.jsonl` | per-paper numbers for the debate charts (claim, measure, unit, value/range, horizon, region, verbatim quote), via `merge_datapoints.py` (append-only) |
+| `research/data/clairic_runs.jsonl` | one row per Clairic call: exact request, input sha256, model, fieldset, full response, so each run replays (written by `convex/clairic.ts` only) |
+| `research/data/clairic_datapoints.jsonl` | one row per number Clairic extracted, traced to its run (`run_id`), with quote span, confidence and accepted/reason (written by `convex/clairic.ts` only) |
 | `research/data/jev_evidence_checks.jsonl` | Jev's second read of the evidence table's strand, direction and is-it-evidence (append-only, review aid) |
 | `network/data/jev_stance_checks.jsonl` | Jev's check of each coded stance's cited evidence (documented 0-1), written by `convex/jevCoding.ts` only |
 | `research/data/jev_screens.jsonl` | Jev's debate questions + in/out per paper, written by `convex/jev.ts` only (append-only; "out" holds a paper) |

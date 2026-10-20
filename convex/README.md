@@ -51,6 +51,13 @@ new or changed verdicts to the `research/data/jev_screens.jsonl` /
 `news/data/jev_screens.jsonl` stores, which the assess scripts read: a paper
 or news item publishes only when the Claude screen and Jev both say "in".
 `npx convex run jev:verdicts` lists every current Jev answer (papers and news).
+
+Clairic (`clairic.ts`, Cloudflare Workers AI `@cf/cloudflare/clairic`) reads
+every paper abstract the sync sends to `POST /sync/clairic-papers` and extracts
+the numbers behind the debate charts. Each call is traced in the
+`research/data/clairic_runs.jsonl` store and each number is one row in
+`research/data/clairic_datapoints.jsonl`. Needs `CF_ACCOUNT_ID` and `CF_TOKEN`
+on the deployment; `npx convex run clairic:status` shows the backfill.
 Cited `paper_key`s in profiles, stances and claims carry the `title` and `url`
 the site prints, plus `published` (whether `/api/papers/<key>` has the record).
 

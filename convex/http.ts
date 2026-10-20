@@ -10,7 +10,8 @@
 //                        POST /resend-webhook           (Resend delivery events)
 //   secret (SYNC_SECRET) POST /sync/start, /sync/upsert, /sync/finish, /sync/decisions,
 //                              /sync/screen-papers, /sync/screen-news, GET /sync/jev (Jev answers),
-//                              /sync/paper-stances, /sync/stance-checks, /sync/evidence-studies (convex/jevCoding.ts)
+//                              /sync/paper-stances, /sync/stance-checks, /sync/evidence-studies (convex/jevCoding.ts),
+//                              /sync/clairic-papers (convex/clairic.ts)
 //                        POST /newsletter/issues, /newsletter/issues/send
 //                        GET  /newsletter/overview
 import { httpRouter } from "convex/server";
@@ -407,6 +408,11 @@ http.route({
   path: "/sync/stance-checks",
   method: "POST",
   handler: secretJson((ctx, b) => ctx.runMutation(internal.jevCoding.upsertStanceChecks, { records: b.records })),
+});
+http.route({
+  path: "/sync/clairic-papers",
+  method: "POST",
+  handler: secretJson((ctx, b) => ctx.runMutation(internal.clairic.upsertPapers, { records: b.records, offset: b.offset })),
 });
 http.route({
   path: "/sync/evidence-studies",

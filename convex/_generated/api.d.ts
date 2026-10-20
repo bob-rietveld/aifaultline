@@ -9,6 +9,7 @@
  */
 
 import type * as analytics from "../analytics.js";
+import type * as clairic from "../clairic.js";
 import type * as content from "../content.js";
 import type * as crons from "../crons.js";
 import type * as exports from "../exports.js";
@@ -28,6 +29,7 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   analytics: typeof analytics;
+  clairic: typeof clairic;
   content: typeof content;
   crons: typeof crons;
   exports: typeof exports;

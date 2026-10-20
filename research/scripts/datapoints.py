@@ -10,13 +10,22 @@ The points are extracted by the scheduled session (pending/merge pattern) and
 validated by merge_datapoints.py: every number must come with a quote from the
 paper's own abstract (or its evidence-table row).
 
+Clairic (Cloudflare Workers AI, convex/clairic.ts) does a first pass on every
+paper with an abstract and writes its numbers to the
+`research/data/clairic_datapoints.jsonl` store, one row per number, traced to
+the call in `research/data/clairic_runs.jsonl`. Its accepted points from a
+paper's latest run count here after re-checking them with
+merge_datapoints.validate(); a session-coded record for the same paper always
+wins.
+
   python3 research/scripts/datapoints.py --pending [--limit 10]  # papers to extract (JSON)
   python3 research/scripts/datapoints.py --gaps     # published papers with numbers, missing from the living paper's table
   python3 research/scripts/datapoints.py --claim pace  # the current points for one claim (JSON)
 
 Priority for --pending: the core benchmark forecasts, papers in the living
 paper's evidence table, then papers Jev codes as addressing a claim
-(research/data/paper_stances.jsonl), with numbers in the abstract first.
+(research/data/paper_stances.jsonl), with numbers in the abstract first;
+papers Clairic already has accepted points for come last.
 """
 import argparse
 import csv
@@ -33,6 +42,9 @@ import assess  # noqa: E402
 
 PAPERS = ROOT / "research" / "data" / "papers.jsonl"
 STORE = ROOT / "research" / "data" / "paper_datapoints.jsonl"
+CLAIRIC_POINTS = ROOT / "research" / "data" / "clairic_datapoints.jsonl"
+CLAIRIC_RUNS = ROOT / "research" / "data" / "clairic_runs.jsonl"
+POINT_FIELDS = ("claim", "measure", "unit", "value", "low", "high", "horizon", "region", "label", "quote")
 PAPER_STANCES = ROOT / "research" / "data" / "paper_stances.jsonl"
 EVIDENCE = ROOT / "research" / "paper" / "evidence_table.csv"
 
@@ -45,6 +57,33 @@ def latest(records, key="key"):
     for r in records:
         out[r.get(key)] = r
     return out
+
+
+def clairic_records(papers):
+    """paper key -> {key, points, source: "clairic", run_id}: the accepted points
+    of each paper's latest Clairic run that pass merge_datapoints.validate()."""
+    import merge_datapoints as md
+    last_run = {}
+    for r in datastore.read_jsonl(CLAIRIC_RUNS):
+        last_run[r["key"]] = r["run_id"]
+    out = {}
+    for x in datastore.read_jsonl(CLAIRIC_POINTS):
+        if x.get("accepted") and last_run.get(x["key"]) == x["run_id"]:
+            rec = out.setdefault(x["key"], {"key": x["key"], "points": [], "source": "clairic",
+                                            "run_id": x["run_id"], "extracted": x.get("extracted")})
+            rec["points"].append({f: x[f] for f in POINT_FIELDS if x.get(f) is not None})
+    texts = md.source_texts(papers)
+    for k in list(out):
+        if md.validate({"key": k, "points": out[k]["points"]}, texts):
+            del out[k]
+    return out
+
+
+def all_records(papers):
+    """paper key -> its data-point record: the session's latest, else Clairic's."""
+    recs = clairic_records(papers)
+    recs.update({k: {**r, "source": "session"} for k, r in latest(datastore.read_jsonl(STORE)).items()})
+    return recs
 
 
 def evidence_rows():
@@ -85,6 +124,7 @@ def pending(limit):
     stances = latest(datastore.read_jsonl(PAPER_STANCES))
     ev = evidence_by_paper(papers)
     bench = assess.benchmark_keys()
+    clairic = clairic_records(papers)
     rows = []
     for p in papers:
         k = p["key"]
@@ -98,7 +138,7 @@ def pending(limit):
         if not (k in bench or row or claims):
             continue
         has_numbers = bool(NUMBER.search(text) or (row and NUMBER.search(row.get("effect_summary") or "")))
-        rank = (k not in bench, row is None, not has_numbers, -len(claims), -(p.get("cited_by") or 0))
+        rank = (k in clairic, k not in bench, row is None, not has_numbers, -len(claims), -(p.get("cited_by") or 0))
         rows.append((rank, p, row, claims))
     rows.sort(key=lambda t: t[0])
     out = []
@@ -109,6 +149,7 @@ def pending(limit):
             "evidence_table": ({"study_id": row["study_id"], "effect_summary": row["effect_summary"],
                                 "setting": row["setting"], "outcome": row["outcome"]} if row else None),
             "jev_claims": claims,
+            "clairic_points": (clairic.get(k) or {}).get("points"),
         })
     sys.path.insert(0, str(ROOT / "research" / "scripts"))
     import merge_datapoints as md
@@ -119,7 +160,8 @@ def pending(limit):
                          "evidence_table effect_summary) that contains the number. Set implied:true "
                          "only when you converted the number (e.g. 0.7% over 10 years -> 0.07 pp/yr) "
                          "and say how in `derivation`. Report only numbers the text states; "
-                         "no outside knowledge."),
+                         "no outside knowledge. `clairic_points` are Clairic's automatic reading: "
+                         "your record replaces them, so keep the correct ones."),
         "claims": md.CLAIMS, "measures": md.MEASURES, "units": md.UNITS,
         "papers": out,
     }, ensure_ascii=False, indent=1))
@@ -132,7 +174,7 @@ def gaps():
     published = assess.published_keys(papers)
     ev = evidence_by_paper(papers)
     stances = latest(datastore.read_jsonl(PAPER_STANCES))
-    points = latest(datastore.read_jsonl(STORE))
+    points = all_records(papers)
     out = []
     for p in papers:
         k = p["key"]
@@ -148,14 +190,16 @@ def gaps():
 
 
 def claim_points(claim):
-    papers = {p["key"]: p for p in datastore.read_jsonl(PAPERS)}
+    plist = datastore.read_jsonl(PAPERS)
+    papers = {p["key"]: p for p in plist}
     out = []
-    for k, rec in latest(datastore.read_jsonl(STORE)).items():
+    for k, rec in all_records(plist).items():
         for x in rec.get("points") or []:
             if x["claim"] == claim:
                 p = papers.get(k) or {}
                 out.append({"key": k, "title": p.get("title"), "date": p.get("date"),
-                            "venue": p.get("venue"), "source": p.get("source"), **x})
+                            "venue": p.get("venue"), "source": p.get("source"),
+                            "extracted_by": rec["source"], "run_id": rec.get("run_id"), **x})
     out.sort(key=lambda r: r.get("date") or "")
     print(json.dumps(out, ensure_ascii=False, indent=1))
 
