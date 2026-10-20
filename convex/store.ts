@@ -140,11 +140,12 @@ export const list = internalQuery({
 // Rebuild the public site from the stores. The daily run no longer pushes data
 // to git, so nothing else would redeploy Render: `python3 scripts/store.py
 // rebuild` calls this at the end of every run. Needs RENDER_DEPLOY_HOOK_URL
-// (Render dashboard: the static site's Settings, Deploy Hook) on the deployment.
+// (or RENDER_DEPLOY_HOOK; Render dashboard: the static site's Settings,
+// Deploy Hook) on the deployment.
 export const rebuildSite = internalAction({
   args: {},
   handler: async () => {
-    const hook = process.env.RENDER_DEPLOY_HOOK_URL;
+    const hook = process.env.RENDER_DEPLOY_HOOK_URL || process.env.RENDER_DEPLOY_HOOK;
     if (!hook) return { ok: false, reason: "RENDER_DEPLOY_HOOK_URL is not set on this deployment" };
     const res = await fetch(hook, { method: "POST" });
     return { ok: res.ok, status: res.status };
