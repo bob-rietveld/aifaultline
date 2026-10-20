@@ -1,21 +1,21 @@
 # Paper assessments — validity & usefulness
 
-_Generated 2026-10-19 by `research/scripts/assess.py` — do not edit by hand._
+_Generated 2026-10-20 by `research/scripts/assess.py` — do not edit by hand._
 
-463 papers assessed; 15 carry an AI appraisal (`research/data/paper_appraisals.jsonl`), the rest are rule-based.
+471 papers assessed; 20 carry an AI appraisal (`research/data/paper_appraisals.jsonl`), the rest are rule-based.
 See the model description in `research/PLAN.md` (Decision models).
 
-**Publish gate:** 309 papers published to the site and digests, 154 held back (low priority, or no abstract to assess). Held papers stay in the store and are re-evaluated every run.
+**Publish gate:** 313 papers published to the site and digests, 158 held back (low priority, or no abstract to assess). Held papers stay in the store and are re-evaluated every run.
 
 ## Decisions
 
 | Decision | Papers | Meaning |
 |---|---:|---|
-| Core evidence | 23 | Strong design and directly useful for the debate — lead with it. |
-| Supporting evidence | 84 | Sound enough and relevant — use alongside core studies. |
+| Core evidence | 22 | Strong design and directly useful for the debate — lead with it. |
+| Supporting evidence | 86 | Sound enough and relevant — use alongside core studies. |
 | Use with caution | 88 | Relevant to the debate, but the design carries limited weight — cite with its caveats. |
-| Background | 112 | Solid but only loosely tied to the debate — context, not evidence for a claim. |
-| Low priority | 138 | Weak fit and limited design weight — kept in the collection, not surfaced. |
+| Background | 115 | Solid but only loosely tied to the debate — context, not evidence for a claim. |
+| Low priority | 142 | Weak fit and limited design weight — kept in the collection, not surfaced. |
 | Needs review | 18 | No abstract in the store — the model has too little to assess. |
 
 ## Calibration against the core benchmark
@@ -46,17 +46,17 @@ See the model description in `research/PLAN.md` (Decision models).
 | Design | Papers |
 |---|---:|
 | Randomized controlled trial | 13 |
-| Quasi-experiment (DiD, IV, RDD, natural experiment) | 14 |
-| Experiment (randomization not stated) | 31 |
+| Quasi-experiment (DiD, IV, RDD, natural experiment) | 13 |
+| Experiment (randomization not stated) | 32 |
 | Meta-analysis / systematic review | 8 |
-| Observational study (panel or large-sample data) | 43 |
-| Simulation, projection or exposure model | 74 |
+| Observational study (panel or large-sample data) | 44 |
+| Simulation, projection or exposure model | 75 |
 | Survey / cross-sectional | 21 |
 | Qualitative / case study | 23 |
-| Theory / formal model | 27 |
+| Theory / formal model | 28 |
 | Narrative review | 10 |
-| Dataset, index or tool | 1 |
-| Commentary / policy discussion | 198 |
+| Dataset, index or tool | 2 |
+| Commentary / policy discussion | 202 |
 
 ## Held back (top 25 by usefulness)
 
@@ -88,7 +88,7 @@ See the model description in `research/PLAN.md` (Decision models).
 | [Towards an Agent-First Web: Redesigning the Web for AI Agents](https://arxiv.org/abs/2606.19116v1) | Commentary / policy discussion | 34 | 40 | rules |
 | [Writing Code vs. Shipping Code: Productivity Effects Across Generations of AI Coding Tools](https://www.nber.org/papers/w35275) | Commentary / policy discussion | 44 | 40 | rules |
 
-## Core evidence (top 23)
+## Core evidence (top 22)
 
 | Paper | Design | Validity | Usefulness | Basis |
 |---|---|---:|---:|---|
@@ -100,7 +100,6 @@ See the model description in `research/PLAN.md` (Decision models).
 | [Macroeconomic productivity gains from Artificial Intelligence in G7 economies](https://doi.org/10.1787/a5319ab5-en) | Simulation, projection or exposure model | 62 | 92 | rules+appraisal+benchmark |
 | [Miracle or Myth? Assessing the macroeconomic productivity gains from Artificial Intelligence](https://doi.org/10.1787/b524a072-en) | Simulation, projection or exposure model | 76 | 90 | rules+appraisal+benchmark |
 | [Scenarios for the Transition to AGI](http://arxiv.org/abs/2403.12107) | Theory / formal model | 45 | 90 | rules+appraisal+benchmark |
-| [The Shift to Agentic AI: Evidence from Codex](https://arxiv.org/abs/2606.26959v1) | Quasi-experiment (DiD, IV, RDD, natural experiment) | 71 | 84 | rules |
 | [THE ASYMMETRIC IMPACT OF GENERATIVE ARTIFICIAL INTELLIGENCE ON THE RETURNS TO COGNITIVE LABOR: A QUASI-EXPERIMENTAL STUDY OF HIGH-SKILLED FREELANCE MARKETS](https://doi.org/10.34218/ijeco_03_01_003) | Quasi-experiment (DiD, IV, RDD, natural experiment) | 75 | 82 | rules |
 | [Machines of Mind: The Case for an AI-Powered Productivity Boom](https://www.brookings.edu/articles/machines-of-mind-the-case-for-an-ai-powered-productivity-boom/) | Simulation, projection or exposure model | 52 | 75 | rules+benchmark |
 | [The Impact of Artificial Intelligence as a General-Purpose Technology on Economic Growth and Structural Transformation: An Innovation Ecosystem Perspective](https://doi.org/10.3390/economies14070239) | Meta-analysis / systematic review | 72 | 72 | rules |
