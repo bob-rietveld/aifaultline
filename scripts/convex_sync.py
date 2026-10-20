@@ -309,7 +309,11 @@ def main():
                      if p.get("key")]
     counts["screenPapers"] = len(screen_papers)
     # papers with an abstract, for Clairic's data-point extraction (convex/clairic.ts)
-    clairic_papers = [{"key": p["key"], "abstract": p["abstract"]} for p in screen_papers if p["abstract"]]
+    # published papers first: the free Workers AI tier runs out after ~100 calls a
+    # day, and an errored call is retried on the next sync
+    published = {r.get("key") for r in tables["papers"]}
+    clairic_papers = sorted(({"key": p["key"], "abstract": p["abstract"]} for p in screen_papers if p["abstract"]),
+                            key=lambda r: r["key"] not in published)
     counts["clairicPapers"] = len(clairic_papers)
     stance_checks = stance_check_records(
         build.load_jsonl(ROOT / "research" / "data" / "papers.jsonl"),

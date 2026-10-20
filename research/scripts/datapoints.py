@@ -72,6 +72,12 @@ def clairic_records(papers):
             rec = out.setdefault(x["key"], {"key": x["key"], "points": [], "source": "clairic",
                                             "run_id": x["run_id"], "extracted": x.get("extracted")})
             rec["points"].append({f: x[f] for f in POINT_FIELDS if x.get(f) is not None})
+    # convex/clairic.ts (fieldset v2) also rejects zeros and one number given
+    # for several fields; apply that to older runs too
+    for rec in out.values():
+        vals = [x["value"] for x in rec["points"]]
+        rec["points"] = [x for x in rec["points"] if x["value"] != 0 and vals.count(x["value"]) == 1]
+    out = {k: r for k, r in out.items() if r["points"]}
     texts = md.source_texts(papers)
     for k in list(out):
         if md.validate({"key": k, "points": out[k]["points"]}, texts):
