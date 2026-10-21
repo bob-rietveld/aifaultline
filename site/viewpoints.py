@@ -337,8 +337,10 @@ def timeline(points, root, slugs, refs=None, spec="growth"):
         if spec == "pace":
             vals += [x0, x1]  # the forecast-made line must fit
         lo, hi = min(vals), max(vals)
+        if spec != "pace":
+            lo = 0
         step = nice_step(max(hi - lo, 1))
-        ymin = 0 if spec != "pace" else math.floor(lo / step) * step
+        ymin = math.floor(lo / step) * step
         ymax = math.ceil(hi / step) * step
         if ymax == hi:
             ymax += step
@@ -346,6 +348,7 @@ def timeline(points, root, slugs, refs=None, spec="growth"):
         ticks = [ymin + i * step for i in range(int(round((ymax - ymin) / step)) + 1)]
     sx = lambda v: L + (v - x0) / (x1 - x0) * (W - L - R)  # noqa: E731
     sy = lambda v: T + (f(ymax) - f(v)) / (f(ymax) - f(ymin)) * (H - T - B)  # noqa: E731
+    fmt = (lambda v: str(int(round(v)))) if spec == "pace" else fmt_num  # noqa: E731
     parts = []
     groups = defaultdict(list)
     for _, p, x, ref in rows:
@@ -357,12 +360,12 @@ def timeline(points, root, slugs, refs=None, spec="growth"):
                 parts.append(f'<rect class="band" x="{L}" width="{W - R - L}" y="{sy(q3):.1f}" '
                              f'height="{sy(q1) - sy(q3):.1f}"/>'
                              f'<text x="{W - R + 8}" y="{(sy(q1) + sy(q3)) / 2 + 4:.1f}">{GROUP_NAMES[g]}: '
-                             f'{fmt_num(q1)}–{fmt_num(q3)}</text>')
+                             f'{fmt(q1)}–{fmt(q3)}</text>')
     for v in ticks:
         y = sy(v)
         parts.append(f'<line class="grid" x1="{L}" x2="{W - R}" y1="{y:.1f}" y2="{y:.1f}"/>'
                      f'<text x="{L - 8}" y="{y + 4:.1f}" text-anchor="end">'
-                     f'{int(v) if spec == "pace" else fmt_num(v)}</text>')
+                     f'{fmt(v)}</text>')
     for yr in range(math.ceil(x0), int(x1) + 1):
         x = sx(yr)
         parts.append(f'<line class="axis" x1="{x:.1f}" x2="{x:.1f}" y1="{H - B}" y2="{H - B + 5}"/>'
@@ -384,7 +387,7 @@ def timeline(points, root, slugs, refs=None, spec="growth"):
                    f'y1="{sy(x["high"]):.1f}" y2="{sy(x["low"]):.1f}"/>')
         group = forecaster(p, ref, x)
         name = (ref or {}).get("chart_name") or short_name(p)
-        if x.get("subgroup") in SUBGROUP_GROUP:
+        if x.get("subgroup") in SUBGROUP_GROUP and GROUP_ONE[group].lower() not in name.lower():
             name = f'{name}, {GROUP_ONE[group]}'
         tw = 7 * len(name)
         label = ""
@@ -424,7 +427,7 @@ def timeline(points, root, slugs, refs=None, spec="growth"):
     return (f'<figure class="vp-figure"><h3>{esc(sp["title"])}</h3>'
             f'<p>{sp["note"].format(n=len(rows), s=n_src)}</p>'
             f'<div class="vp-scroll"><svg class="vp-svg" viewBox="0 0 {W} {H}" role="img" aria-label="'
-            f'{esc(sp["aria"], quote=True)}, from {fmt_num(lo_v)} to {fmt_num(hi_v)}">{"".join(parts)}</svg></div>'
+            f'{esc(sp["aria"], quote=True)}, from {fmt(lo_v)} to {fmt(hi_v)}">{"".join(parts)}</svg></div>'
             f'{key}</figure>')
 
 
@@ -554,9 +557,9 @@ def forecast_refs(papers):
         return {}
     out = {}
     for p in papers:
-        r = references.for_paper(p, refs)
-        if r:
-            out[p["key"]] = r
+        rows = references.all_for_paper(p, refs)
+        if rows:  # the row that names the source for a chart, when a list has one
+            out[p["key"]] = next((r for r in rows if r.get("chart_name")), rows[0])
     return out
 
 
