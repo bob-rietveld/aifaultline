@@ -17,7 +17,7 @@ from datetime import date, datetime, timezone
 from pathlib import Path
 
 MAX_AGE_DAYS = 2       # daily pipelines: one missed day is tolerated
-PAPER_MAX_AGE_DAYS = 9  # weekly living-paper run: tolerates one slipped Monday
+PAPER_MAX_AGE_DAYS = 9  # living paper: reported only (no scheduled run updates it)
 NETWORK_MAX_AGE_DAYS = 9  # network graph is rebuilt weekly
 NEWS_MAX_AGE_DAYS = 3  # daily, but lenient while the news pipeline beds in
 CLAIM_NOTES_MAX_AGE_DAYS = 16  # claim notes are refreshed roughly biweekly
@@ -92,7 +92,6 @@ def main():
         ("paper pipeline (research/data/decisions.csv)", t.get("research/data/decisions.csv"), MAX_AGE_DAYS, True),
         ("news pipeline (news/ASSESSMENT.md)", t.get("news/ASSESSMENT.md"), NEWS_MAX_AGE_DAYS, True),
         ("network graph (network/graph.json)", t.get("network/graph.json"), NETWORK_MAX_AGE_DAYS, True),
-        ("living paper (research/paper/state.json)", last_paper_update(), PAPER_MAX_AGE_DAYS, True),
         ("claim notes (content/data/claim_notes.jsonl)", t.get("content/data/claim_notes.jsonl"), CLAIM_NOTES_MAX_AGE_DAYS, False),
     ]
     for name, last, max_age, required in checks:
@@ -108,6 +107,15 @@ def main():
         print(f"{status}: {name} last updated {last} ({age} day(s) ago)")
         if age > max_age:
             failures.append(f"{name}: last update {last} is {age} days old (max {max_age})")
+
+    # the living paper is a hand-run manuscript in git: no scheduled session
+    # updates it, so its age is reported but never fails the check
+    last = last_paper_update()
+    if last is not None:
+        age = (TODAY - last).days
+        status = "OK" if age <= PAPER_MAX_AGE_DAYS else "NOTE"
+        print(f"{status}: living paper (research/paper/state.json) last updated "
+              f"{last} ({age} day(s) ago; not scheduled, reported only)")
 
     if failures:
         print("\nData freshness check FAILED — the daily pipeline(s) may be dead:", file=sys.stderr)
