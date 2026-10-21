@@ -570,9 +570,19 @@ table.db td.nowrap { white-space: nowrap; }
 .md p { margin: 8px 0; }
 .md hr { border: 0; border-top: 1px solid var(--grid); margin: 24px 0; }
 
-footer { margin: 96px 0 48px; padding-top: 24px; border-top: 1px solid var(--grid);
-  font-size: 14px; color: var(--ink-2); max-width: var(--measure); }
-.footer-rss { margin: 12px 0 0; }
+footer { margin: 96px 0 48px; padding-top: 32px; border-top: 1px solid var(--grid);
+  font-size: 14px; color: var(--ink-2); }
+.foot-cols { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px 24px; }
+.foot-cols h2 { margin: 0 0 12px; font-size: 12px; font-weight: 600; text-transform: uppercase;
+  letter-spacing: .05em; color: var(--ink-2); border: 0; padding: 0; }
+.foot-cols ul { list-style: none; margin: 0; padding: 0; }
+.foot-cols li { margin: 0 0 8px; }
+.foot-cols a { color: var(--ink-1); text-decoration-color: var(--grid); }
+.foot-cols a:hover { color: var(--accent); text-decoration-color: currentColor; }
+.foot-cols .rss { margin-left: 8px; font-size: 12px; color: var(--ink-2); }
+.foot-note { margin: 40px 0 0; max-width: var(--measure); }
+.foot-note a { color: var(--ink-2); }
+@media (max-width: 720px) { .foot-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 .ai-chip { display: inline-flex; align-items: center; font-size: 12px; line-height: 20px;
   padding: 0 8px; border-radius: var(--pill); border: 1px dashed var(--border-control);
@@ -895,7 +905,7 @@ def signup_html(heading="Get the weekly briefing"):
     Works without JS as a plain form post; with JS it answers inline."""
     if not BACKEND_URL:
         return ""
-    return f"""<section class="signup">
+    return f"""<section class="signup" id="newsletter">
 <h2>{esc(heading)}</h2>
 <p>One email a week: the new research, news and coded positions, with a short
 AI-written overview. Confirm by email; unsubscribe in one click.</p>
@@ -942,15 +952,42 @@ browser sends Do Not Track or Global Privacy Control, nothing is logged at all.<
 """
 
 
-def footer_rss(root):
-    """RSS line in every footer: the builder plus one ready-made feed per
-    debate question (served by the backend, so only with it)."""
-    if not BACKEND_URL:
-        return ""
-    feeds = " · ".join(f'<a href="{esc(feed_url(question=k))}">{esc(v)}</a>'
-                       for k, v in QUESTION_LABELS.items())
-    return (f'<p class="footer-rss">RSS feeds: <a href="{esc(feed_url())}">Everything</a> · '
-            f'{feeds} · <a href="{root}/sources/rss/">Build your own feed</a></p>')
+def footer_html(root):
+    """Footer on every page: four calm columns (the five questions, each with
+    its RSS feed; explore; data; subscribe) and a one-line about note. The
+    feeds, API and newsletter are served by the backend, so only with it."""
+    li = lambda href, label, extra="": f'<li><a href="{href}">{label}</a>{extra}</li>'
+    questions = "".join(
+        li(f"{root}/debate/{k}/", esc(v),
+           f'<a class="rss" href="{esc(feed_url(question=k))}" '
+           f'aria-label="RSS feed: {esc(v)}">RSS</a>' if BACKEND_URL else "")
+        for k, v in QUESTION_LABELS.items())
+    explore = "".join(li(f"{root}/{h}", l) for h, l in [
+        ("research/", "Research"), ("news/", "News"), ("sources/", "Sources"),
+        ("authors/", "Authors"), ("authors/network/", "Network")])
+    data = li(f"{root}/data/", "Downloads")
+    if BACKEND_URL:
+        data += li(f"{root}/data/api/", "API &amp; MCP")
+    data += li("https://github.com/bob-rietveld/wemustactnow", "Source code")
+    subscribe = ""
+    if BACKEND_URL:
+        subscribe = (f'<div><h2>Subscribe</h2><ul>'
+                     + li(f"{root}/index.html#newsletter", "Weekly email")
+                     + li(esc(feed_url()), "RSS: everything")
+                     + li(f"{root}/sources/rss/", "Build your own feed")
+                     + "</ul></div>")
+    return f"""<footer>
+<div class="foot-cols">
+<div><h2>The five questions</h2><ul>{questions}</ul></div>
+<div><h2>Explore</h2><ul>{explore}</ul></div>
+<div><h2>Data</h2><ul>{data}</ul></div>
+{subscribe}
+</div>
+<p class="foot-note">An unofficial field guide to the debate around the
+<a href="https://wemustactnow.ai">wemustactnow.ai</a> open letter, updated daily by an automated
+pipeline. Editorial content is AI-written, evidence-cited and labeled.
+<a href="{root}/about/">About and methods</a></p>
+</footer>"""
 
 
 def page(title, active, body, root=".."):
@@ -970,14 +1007,7 @@ def page(title, active, body, root=".."):
 <main id="main" tabindex="-1">
 {body}
 </main>
-<footer>An unofficial field guide to the debate around the
-<a href="https://wemustactnow.ai">wemustactnow.ai</a> open letter. Data is updated daily by an
-automated pipeline. Editorial content is AI-written, evidence-cited and labeled.
-<a href="{root}/about/">About and methods</a> ·
-<a href="{root}/data/">Data downloads</a> ·
-{f'<a href="{root}/data/api/">API &amp; MCP</a> ·' if BACKEND_URL else ""}
-<a href="https://github.com/bob-rietveld/wemustactnow">Source and data on GitHub</a>
-{footer_rss(root)}</footer>
+{footer_html(root)}
 </div>
 {ux.scripts(root)}
 </body>
