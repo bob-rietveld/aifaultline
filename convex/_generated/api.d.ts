@@ -9,6 +9,8 @@
  */
 
 import type * as analytics from "../analytics.js";
+import type * as ask from "../ask.js";
+import type * as askEval from "../askEval.js";
 import type * as clairic from "../clairic.js";
 import type * as content from "../content.js";
 import type * as crons from "../crons.js";
@@ -30,6 +32,8 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   analytics: typeof analytics;
+  ask: typeof ask;
+  askEval: typeof askEval;
   clairic: typeof clairic;
   content: typeof content;
   crons: typeof crons;
@@ -74,4 +78,5 @@ export declare const components: {
   resend: import("@convex-dev/resend/_generated/component.js").ComponentApi<"resend">;
   rateLimiter: import("@convex-dev/rate-limiter/_generated/component.js").ComponentApi<"rateLimiter">;
   jevex: import("@mbilskilets/jevex/_generated/component.js").ComponentApi<"jevex">;
+  agent: import("@convex-dev/agent/_generated/component.js").ComponentApi<"agent">;
 };

@@ -61,6 +61,27 @@ on the deployment; `npx convex run clairic:status` shows the backfill.
 Cited `paper_key`s in profiles, stances and claims carry the `title` and `url`
 the site prints, plus `published` (whether `/api/papers/<key>` has the record).
 
+Ask the guide (`ask.ts`, added 2026-10-21) answers visitors' questions on
+`/search/` and the question pages. `POST /api/ask {question, thread?, page?}`
+streams newline-delimited JSON events (`start`, `status`, `text`, `done` with
+the checked answer and its numbered sources). The agent (`@convex-dev/agent`,
+`anthropic/claude-opus-5.5` via the Convex AI Gateway, ZDR routing) has three
+tools: `search_guide` (vector search over the private `askEmbeddings` table
+fused with the full-text index, published records only, in the public API's
+shapes), `get_debate` (claim note and stance counts with their denominator) and
+`decline`. After the answer every cited ref must be a record retrieved in that
+conversation and still published; unknown refs are dropped, and an answer with
+none left becomes "no evidence". Switches and limits: `ASK_ENABLED=1` (off by
+default; `GET /api/ask/status` tells the site), `ASK_DAILY_BUDGET_USD` (default
+15, counted from the gateway's reported cost in `askBudget`), `ASK_MODEL`, rate
+limits per visitor (daily-rotating anonymous hash, never stored) and overall.
+Questions and answers are kept in the private `asks` table indefinitely;
+`npx convex run ask:recent` lists them, `ask:usage` the daily spend.
+Embeddings refresh after every `/sync/finish` and daily at 06:15 UTC; the
+gateway can't be called with a CLI deploy key, so start a run with
+`npx convex run ask:kickEmbeds` (it schedules the action). The evaluation set:
+`npx convex run askEval:start '{"set":"eval-<date>"}'`.
+
 The downloads on the site's `/data/` page (added 2026-10-20 at Bob's request) are
 built in Convex by `exports.ts` from the published mirror only (the API's own
 record shapes, so no scores or private tables) and kept in Convex file storage,

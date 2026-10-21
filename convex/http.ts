@@ -6,6 +6,8 @@
 //                        GET  /export/, /export/<papers|authors>.<csv|json>  (downloads)
 //                        GET  /rss?question=&type=&category=&source=&region=&topic=  (feeds.ts)
 //                        POST /mcp                      (MCP server)
+//   ask the guide        POST /api/ask {question, thread?, page?}  (ask.ts; streams NDJSON events)
+//                        POST /api/ask/rate {ask, helpful}, GET /api/ask/status
 //   newsletter           POST /newsletter/subscribe     (site signup form)
 //                        GET  /newsletter/confirm, GET+POST /newsletter/unsubscribe
 //                        POST /resend-webhook           (Resend delivery events)
@@ -18,7 +20,8 @@
 import { httpRouter } from "convex/server";
 import { api, internal } from "./_generated/api";
 import { httpAction } from "./_generated/server";
-import { apiActivity, mcpActivities, track } from "./analytics";
+import { apiActivity, callerId, mcpActivities, track } from "./analytics";
+import { checkLimits, enabled as askEnabled, LIMITS, MODEL, runAsk, type AskEvent } from "./ask";
 import { EXPORT_FILES } from "./exports";
 import { invalidFilters, renderRss } from "./feeds";
 import { handleMcp, mcpToolNames } from "./mcp";
@@ -60,6 +63,77 @@ for (const path of ["/api/", "/export/", "/rss", "/mcp", "/newsletter/subscribe"
     handler: httpAction(async () => new Response(null, { status: 204, headers: CORS })),
   } as any);
 }
+
+// ----------------------------------------------------------- ask the guide
+
+// The answer streams back as newline-delimited JSON events (ask.ts: AskEvent),
+// read with fetch() by the site's inline script: no client library needed.
+http.route({
+  path: "/api/ask/status",
+  method: "GET",
+  handler: httpAction(async () => json({ enabled: askEnabled(), maxChars: LIMITS.maxChars }, 200,
+    { "Cache-Control": "no-store" })),
+});
+http.route({
+  path: "/api/ask",
+  method: "POST",
+  handler: httpAction(async (ctx, req) => {
+    const headers = { ...CORS, "Cache-Control": "no-store" };
+    const body: any = await req.json().catch(() => null);
+    const question = typeof body?.question === "string" ? body.question.trim() : "";
+    const thread = typeof body?.thread === "string" && body.thread ? body.thread.slice(0, 64) : undefined;
+    const page = typeof body?.page === "string" ? body.page.slice(0, 40) : undefined;
+    const refuse = async (reason: string, status: number, extra: Record<string, unknown> = {}) => {
+      await track(ctx, req, "visitor", [{ activity: "refused_question", features: { reason, page: page ?? "" } }]);
+      return Response.json({ error: reason, ...extra }, { status, headers });
+    };
+    if (!askEnabled()) return refuse("disabled", 503);
+    if (question.length < 3 || question.length > LIMITS.maxChars) return refuse("bad_question", 400);
+    const limited = await checkLimits(ctx, await callerId(req));
+    if (limited) return refuse(limited.reason, 429, { retryAfter: limited.retryAfter });
+
+    await track(ctx, req, "visitor", [{ activity: "asked_question", features: {
+      question: question.slice(0, 200), page: page ?? "", follow_up: Boolean(thread) } }]);
+    const { readable, writable } = new TransformStream();
+    const writer = writable.getWriter();
+    const enc = new TextEncoder();
+    const emit = async (e: AskEvent) => { await writer.write(enc.encode(JSON.stringify(e) + "\n")); };
+    void (async () => {
+      try {
+        const r = await runAsk(ctx, { question, thread, page }, emit);
+        const answered = r.outcome === "answered";
+        await track(ctx, req, "visitor", [{
+          activity: answered ? "answered_question" : "refused_question",
+          features: answered
+            ? { debate_questions: r.debateQuestions.join(","), n_citations: r.cited, n_papers: r.papers,
+                n_news: r.news, cached: r.cached, model: MODEL, input_tokens: r.inputTokens,
+                output_tokens: r.outputTokens, cost_usd: Math.round(r.costUsd * 10000) / 10000,
+                latency_ms: r.latencyMs, first_text_ms: r.firstTextMs, follow_up: Boolean(thread), page: page ?? "" }
+            : { reason: r.outcome, debate_questions: r.debateQuestions.join(","), page: page ?? "" },
+        }]);
+      } catch (e) {
+        console.error("ask failed", e);
+        await emit({ type: "done", outcome: "error", answer: "Something went wrong while answering. Please try again.",
+          sources: [], ask: null, thread: null, turnsLeft: 0 }).catch(() => {});
+      } finally {
+        await writer.close().catch(() => {});
+      }
+    })();
+    return new Response(readable, { status: 200, headers: { ...headers, "Content-Type": "application/x-ndjson; charset=utf-8" } });
+  }),
+});
+http.route({
+  path: "/api/ask/rate",
+  method: "POST",
+  handler: httpAction(async (ctx, req) => {
+    const body: any = await req.json().catch(() => null);
+    if (typeof body?.ask !== "string" || typeof body?.helpful !== "boolean") {
+      return json({ error: "need ask and helpful" }, 400);
+    }
+    const ok = await ctx.runMutation(internal.ask.rate, { askId: body.ask.slice(0, 64), helpful: body.helpful });
+    return json({ ok }, ok ? 200 : 404, { "Cache-Control": "no-store" });
+  }),
+});
 
 // ---------------------------------------------------------------- read API
 
@@ -489,6 +563,8 @@ http.route({
     await ctx.runMutation(internal.sync.finishRun, { runId: b.runId, counts: { ...b.counts, unpublished } });
     // rebuild the downloads from what was just published (the cron covers days without a sync)
     await ctx.scheduler.runAfter(0, internal.exports.refresh, {});
+    // and embed new or changed records for Ask the guide
+    await ctx.scheduler.runAfter(0, internal.ask.embedPending, {});
     return { unpublished };
   }),
 });

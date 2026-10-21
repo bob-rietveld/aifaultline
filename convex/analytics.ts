@@ -26,7 +26,7 @@ export const capture = internalAction({
   },
 });
 
-async function callerId(req: Request) {
+export async function callerId(req: Request) {
   const ip = req.headers.get("CF-Connecting-IP") ||
     req.headers.get("X-Forwarded-For")?.split(",")[0].trim() || "";
   const day = new Date().toISOString().slice(0, 10);

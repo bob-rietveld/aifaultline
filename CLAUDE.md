@@ -66,6 +66,21 @@ itself, opinionated only about curation. Six subsystems:
    served at `/export/*`) and linked from `/data/`. New stores and records
    go to Convex too. See `convex/README.md`.
 
+8. **Ask the guide** (`convex/ask.ts`, added 2026-10-21 at Bob's request;
+   plan in the project's `ask-agent/plan.md`) — visitors ask a question on
+   `/search/` or a question page; `POST /api/ask` runs the Convex Agent
+   component with Claude Opus 5.5 through the Convex AI Gateway (Bob's choice),
+   grounded in the published papers and news (vector index in the private
+   `askEmbeddings` table, refreshed after every sync, plus the full-text
+   index), and streams back an answer whose citations the server checks
+   against the records retrieved and still published. Only the five debate
+   questions are answered; everything else is declined. Off unless the Convex
+   env `ASK_ENABLED=1` (the UI stays hidden otherwise); limits: 5 questions per
+   10 minutes and 30 a day per visitor, 300 answers and `ASK_DAILY_BUDGET_USD`
+   (default 15) a day overall. Every question and answer is kept indefinitely
+   in the private `asks` table (Bob, 2026-10-21), without any caller id.
+   Evaluation set: `convex/askEval.ts`.
+
 Everything is rebuilt into `_site/` by `site/build.py` from the Convex stores
 and hosted on Render (`render.yaml`, https://wemustactnow.onrender.com) on
 every deploy of `main` and after every daily run (`store.py rebuild`). The
@@ -480,6 +495,7 @@ Paths below that hold data are store names in Convex (see "Data stores").
 | `site/build.py` | static site generator → `_site/` |
 | `site/viewpoints.py` | the question pages' data section: one Cunningham-style timeline per question (`TIMELINES`: growth, jobs at risk, the year AI could match humans, support for rules; 2026-10-21) and, for inequality, lower- vs higher-skilled effects side by side (`pairs()`, points with `subgroup`); also growth-forecast timeline, dot plots, from `datapoints.all_records`, marks green `--gain` / red `--loss` by whether the number shows a productivity gain (time saved counts; Bob, 2026-10-20, the one colour exception besides stance colours), papers by Jev-coded side; the growth timeline groups forecasts as economists (circles) or AI insiders (diamonds) with each group's middle half shaded, dates/groups/names from the references store (Cunningham's grouping, 2026-10-21) |
 | `convex/` | Convex backend: schema, mirror ingest, search/API (`content.ts`), MCP server (`mcp.ts`), newsletter (`newsletter.ts`), routes (`http.ts`); see `convex/README.md` |
+| `convex/ask.ts`, `convex/askEval.ts` | Ask the guide: agent, retrieval, citation check, limits; the fixed 50-question evaluation set |
 | `scripts/store.py`, `convex/store.ts` | the data stores in Convex: Python client (read/write/diff, CLI) and its internal functions |
 | `scripts/convex_sync.py` | mirrors the published content into Convex (stdlib; `--dry-run` to inspect); each record carries its source, source category and debate questions for the feeds |
 | `convex/feeds.ts` | tailored RSS feeds at `/rss` (question, type, category, source, region, topic), built on the site at `/sources/rss/` |

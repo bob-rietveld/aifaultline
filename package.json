@@ -9,10 +9,14 @@
     "typecheck": "tsc -p convex --noEmit"
   },
   "dependencies": {
+    "@convex-dev/agent": "^0.7.8",
+    "@convex-dev/ai-sdk-provider": "^0.3.0",
     "@convex-dev/rate-limiter": "^0.4.2",
     "@convex-dev/resend": "^0.2.9",
     "@mbilskilets/jevex": "^0.1.2",
-    "convex": "^1.47.0"
+    "ai": "^7.0.148",
+    "convex": "^1.47.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^22.20.5",

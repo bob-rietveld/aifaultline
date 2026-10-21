@@ -247,6 +247,63 @@ export default defineSchema({
     updatedAt: v.number(),
   }).index("by_store", ["store"]),
 
+  // ---- Ask the guide (convex/ask.ts; private: never in the API, MCP or exports) ----
+  // one embedding per published paper and news item, for the agent's retrieval.
+  // Kept apart from the mirror rows, which the sync replaces wholesale.
+  askEmbeddings: defineTable({
+    kind: v.union(v.literal("paper"), v.literal("news")),
+    key: v.string(),
+    hash: v.string(),
+    embedding: v.array(v.float64()),
+  })
+    .index("by_kind_key", ["kind", "key"])
+    .vectorIndex("by_embedding", { vectorField: "embedding", dimensions: 1536, filterFields: ["kind"] }),
+
+  // every question asked and how it was answered, kept indefinitely (Bob,
+  // 2026-10-21). No IP, no caller id: only the question and the answer.
+  asks: defineTable({
+    question: v.string(),
+    threadId: v.optional(v.string()),
+    turn: v.number(),
+    page: v.optional(v.string()),
+    outcome: v.string(),
+    answer: v.optional(v.string()),
+    // the model's text before citations were checked, when it differs
+    rawAnswer: v.optional(v.string()),
+    // the numbered sources shown under the answer (JSON), for cache replays
+    sourcesJson: v.optional(v.string()),
+    debateQuestions: v.optional(v.array(v.string())),
+    cited: v.optional(v.array(v.string())),
+    dropped: v.optional(v.array(v.string())),
+    retrieved: v.optional(v.array(v.string())),
+    model: v.optional(v.string()),
+    inputTokens: v.optional(v.number()),
+    outputTokens: v.optional(v.number()),
+    costUsd: v.optional(v.number()),
+    latencyMs: v.optional(v.number()),
+    firstTextMs: v.optional(v.number()),
+    cached: v.optional(v.boolean()),
+    helpful: v.optional(v.boolean()),
+    eval: v.optional(v.string()),
+    at: v.number(),
+  })
+    .index("by_threadId", ["threadId"])
+    .index("by_at", ["at"]),
+
+  // one row per UTC day: answers given and dollars spent (the daily budget)
+  askBudget: defineTable({
+    day: v.string(),
+    answers: v.number(),
+    costUsd: v.number(),
+  }).index("by_day", ["day"]),
+
+  // identical first questions within 24 h are answered from here
+  askCache: defineTable({
+    hash: v.string(),
+    askId: v.id("asks"),
+    at: v.number(),
+  }).index("by_hash", ["hash"]),
+
   // ---- newsletter (private: never exported, never in the API or MCP) ----
   subscribers: defineTable({
     email: v.string(),

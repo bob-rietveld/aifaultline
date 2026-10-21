@@ -12,4 +12,7 @@ crons.daily("refresh downloads", { hourUTC: 6, minuteUTC: 0 }, internal.exports.
 // `store.py rebuild` didn't happen (no-op until RENDER_DEPLOY_HOOK_URL is set)
 crons.daily("rebuild site", { hourUTC: 6, minuteUTC: 30 }, internal.store.rebuildSite, {});
 
+// 06:15 UTC: embed records for Ask the guide that the sync's own run missed
+crons.daily("ask embeddings", { hourUTC: 6, minuteUTC: 15 }, internal.ask.embedPending, {});
+
 export default crons;
