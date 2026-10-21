@@ -44,13 +44,14 @@ research/
 ├── README.md              ← database index (auto-generated)
 ├── seeds.json             ← seed institutions + authors (from signatures)
 ├── seeds_extra.json       ← curated seed authors (survives seeds.json regen)
-├── references/*.json      ← curated reference lists from reviewed papers
+│   (curated reference lists: the research/data/references.jsonl store, references.py)
 ├── data/papers.jsonl      ← append-only paper database
 ├── digests/YYYY-MM-DD.md  ← one digest per day
 └── scripts/
     ├── build_seeds.py     ← signatures → seeds.json
     ├── collect.py         ← sources → papers.jsonl (dedupe, score, theme)
-    ├── fetch_references.py← references/*.json → papers.jsonl (curated backfill)
+    ├── references.py      ← curated reference lists in Convex (ls / add)
+    ├── fetch_references.py← a reference list → papers.jsonl (curated backfill)
     ├── merge_summaries.py ← agent summaries → papers.jsonl
     └── digest.py          ← papers.jsonl → daily digest + README index
 ```
@@ -58,8 +59,8 @@ research/
 ### Curated reference backfills
 
 When a review paper's bibliography is worth capturing, extract it into
-`references/<slug>.json` and run
-`python3 research/scripts/fetch_references.py research/references/<slug>.json`.
+a scratch JSON, add it with `python3 research/scripts/references.py add <list> <file>`, and run
+`python3 research/scripts/fetch_references.py <list>`.
 Each entry is resolved against OpenAlex (DOI → arXiv id → title search with
 first-author/year checks); works outside scholarly indexes (consultancy and
 bank reports) become `source: "manual"` records. Curated records bypass the
@@ -241,7 +242,7 @@ CS method papers and general AI-governance papers that mention productivity
 or regulation. So Jev alone is not enough; both must say in. Published after
 the pass: 168 papers (was 171), 139 news items (was 194).
 
-**Core benchmark & calibration.** `references/*.json` files marked
+**Core benchmark & calibration.** Reference lists in the references store marked
 `"benchmark": "core"` (currently `ai_growth_forecasts.json`, the owner's
 core set of 16 macro AI-growth forecasts, 2023-2025) are always decided
 **core**; the model's own decision is kept as `model_decision` and

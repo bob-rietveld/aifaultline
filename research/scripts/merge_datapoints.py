@@ -14,8 +14,10 @@ Validation (a file with ANY invalid record is rejected whole):
   - claim, measure and unit are frozen enums (extend them, don't bypass them);
   - value, low and high are numbers with low <= value <= high;
   - quote is verbatim (whitespace- and case-insensitive) from the paper's
-    abstract or its row in the living paper's evidence table — no source
-    text, no data point;
+    abstract, its row in the living paper's evidence table, or, for a paper
+    ingested from a curated reference list, that reference's own words and
+    its verbatim full-text excerpts (research/scripts/references.py) — no
+    source text, no data point;
   - unless implied is true (with a derivation), the value or the low/high
     numbers appear in the quote.
 
@@ -38,6 +40,8 @@ STORE = ROOT / "research" / "data" / "paper_datapoints.jsonl"
 EVIDENCE = ROOT / "research" / "paper" / "evidence_table.csv"
 sys.path.insert(0, str(ROOT / "scripts"))
 import store as datastore  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import references  # noqa: E402
 
 # network/scripts/build_network.py: CLAIMS
 CLAIMS = ["productivity", "jobs", "inequality", "regulation", "pace"]
@@ -100,6 +104,11 @@ def source_texts(papers):
             k = k or by_title.get(re.sub(r"[^a-z0-9]+", " ", (r.get("title") or "").lower()).strip())
             if k:
                 texts[k].append(r.get("effect_summary") or "")
+    refs = references.load()
+    for p in papers:
+        ref = references.for_paper(p, refs)
+        if ref:
+            texts[p["key"]] += [ref.get("abstract") or ""] + [x["quote"] for x in ref.get("excerpts") or []]
     return texts
 
 

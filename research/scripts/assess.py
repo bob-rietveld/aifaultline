@@ -74,10 +74,11 @@ DECISIONS_CSV = ROOT / "research" / "data" / "decisions.csv"
 EXPLAINERS = ROOT / "research" / "data" / "paper_explainers.jsonl"
 EVIDENCE_TABLE = ROOT / "research" / "paper" / "evidence_table.csv"
 REPORT = ROOT / "research" / "ASSESSMENT.md"
-REFERENCES = ROOT / "research" / "references"
 sys.path.insert(0, str(ROOT / "scripts"))
 import store as datastore  # noqa: E402  (the stores live in Convex: scripts/store.py)
 import debate  # noqa: E402  (scripts/debate.py: the five debate questions)
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import references  # noqa: E402  (the curated reference lists, in Convex)
 
 # ------------------------------------------------------------ frozen enums --
 
@@ -130,7 +131,7 @@ OUTLET_STRENGTH = {
 
 # Research institutions and official bodies: their working papers and
 # reports are not journal peer-reviewed but go through institutional review
-# (calibrated against the benchmark set in research/references/).
+# (calibrated against the benchmark set in the references store).
 INSTITUTIONAL_RE = re.compile(
     r"\b(imf|oecd|bis\b|ecb|european central bank|federal reserve|central bank|"
     r"banque de france|bank of england|world bank|nber|brookings|"
@@ -373,18 +374,17 @@ def _norm_title(t):
 
 
 def benchmark_keys():
-    """Store keys of the hand-picked benchmark papers — reference lists in
-    research/references/ marked {"benchmark": "core"}. They calibrate the
-    model and are always decided core (see assess_paper)."""
+    """Store keys of the hand-picked benchmark papers — reference lists in the
+    research/data/references.jsonl store (references.py) marked
+    benchmark "core". They calibrate the model and are always decided core
+    (see assess_paper)."""
     want_dois, want_titles = set(), set()
-    for path in sorted(REFERENCES.glob("*.json")):
-        spec = json.loads(path.read_text(encoding="utf-8"))
-        if spec.get("benchmark") != "core":
+    for ref in references.load():
+        if ref.get("benchmark") != "core":
             continue
-        for ref in spec.get("references", []):
-            if ref.get("doi"):
-                want_dois.add(ref["doi"].lower())
-            want_titles.add(_norm_title(ref.get("title")))
+        if ref.get("doi"):
+            want_dois.add(ref["doi"].lower())
+        want_titles.add(_norm_title(ref.get("title")))
     keys = set()
     for p in _jsonl(PAPERS):
         if (p.get("doi") or "").lower() in want_dois or \
@@ -794,7 +794,7 @@ def write_report(papers, assessments, published):
     if bench:
         hit = sum(1 for a in bench if a["model_decision"] == "core")
         out += ["", "## Calibration against the core benchmark", "",
-                f"{len(bench)} hand-picked core papers (`research/references/*.json` "
+                f"{len(bench)} hand-picked core papers (the `research/data/references.jsonl` store, "
                 f"marked `\"benchmark\": \"core\"`) are always decided core. "
                 f"The model reaches core on its own for **{hit} of {len(bench)}**; "
                 "the rest show where the rubric and the benchmark disagree.", "",

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Backfill a curated reference list into the paper database.
 
-Reads a references JSON file (see research/references/*.json), looks each
+Reads a reference list from the Convex store (research/scripts/references.py,
+store research/data/references.jsonl), looks each
 work up on OpenAlex — by DOI when given, else by title search with a
 first-author/year sanity check, else by arXiv id — and appends the records
 to research/data/papers.jsonl in the collector's schema. Works that no
@@ -10,16 +11,16 @@ stored as `source: "manual"` records built from the reference entry itself.
 
 Curated references bypass the relevance-score gate (`force=True`): a work
 cited by a paper we track is in scope by definition. Records are tagged
-with `curated: <file stem>` so they can be told apart from collector finds.
+with `curated: <list name>` so they can be told apart from collector finds.
 
 Usage:
-  python3 research/scripts/fetch_references.py research/references/ai_productivity_review.json
+  python3 research/scripts/references.py add ai_growth_forecasts <refs.json>  # new entries
+  python3 research/scripts/fetch_references.py ai_growth_forecasts
 
 Dedupe follows collect.py exactly (DOI key + normalized-title key), so
 re-running is safe and never duplicates or overwrites.
 """
 import argparse
-import json
 import sys
 import time
 import urllib.parse
@@ -31,6 +32,7 @@ from collect import (  # noqa: E402
     STORE, datastore, dedupe_key, fetch, invert_abstract, load_seeds, load_store,
     norm_name, norm_title, score_and_enrich, title_key,
 )
+import references  # noqa: E402
 
 
 def openalex_to_record(w):
@@ -132,18 +134,23 @@ def manual_record(ref):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("references", help="path to a references JSON file")
+    ap.add_argument("list", help=f"reference list name (one of {', '.join(references.lists()) or 'none yet'})")
     args = ap.parse_args()
 
-    ref_path = Path(args.references)
-    spec = json.loads(ref_path.read_text())
+    refs = references.load(args.list)
+    if not refs:
+        raise SystemExit(f"no reference list {args.list!r} in the store")
     store, titles = load_store()
     seed_authors, seed_insts = load_seeds()
     today = date.today().isoformat()
 
     added = skipped = 0
     rows = []
-    for ref in spec["references"]:
+    for ref in refs:
+        if title_key(ref["title"]) in titles:  # known title: skip the lookup
+            print(f"have    {ref['title'][:70]}")
+            skipped += 1
+            continue
         w = lookup_openalex(ref)
         rec = openalex_to_record(w) if w else manual_record(ref)
         via = rec["source"]
@@ -157,7 +164,7 @@ def main():
         rec["key"] = key
         rec["collected"] = today
         rec["summary"] = None
-        rec["curated"] = ref_path.stem
+        rec["curated"] = args.list
         store[key] = rec
         titles.add(tkey)
         titles.add(title_key(ref["title"]))

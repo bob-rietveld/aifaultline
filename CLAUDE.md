@@ -112,9 +112,11 @@ STORE_DIR=<dir> python3 ...               # run any script against such an expor
 
 Never re-add data files to git, and never write a pipeline output to a file:
 add a store name and use `scripts/store.py`. Code and hand-maintained config
-stay in git (`research/seeds_extra.json`, `research/references/*.json`,
-`content/letter.md`, and the living paper's manuscript under
-`research/paper/`). Inputs a session writes for a merge script (e.g.
+stay in git (`research/seeds_extra.json`, `content/letter.md`, and the living paper's manuscript under
+`research/paper/`). The curated reference lists, including the core
+growth-forecast benchmark set, are rows in the `research/data/references.jsonl`
+store (Bob, 2026-10-21: "no json"; `research/scripts/references.py ls|add`,
+ingested with `fetch_references.py <list>`). Inputs a session writes for a merge script (e.g.
 `summaries.json`) go to the scratchpad, not the repo.
 
 ## Hard conventions (do not break)
@@ -157,7 +159,7 @@ stay in git (`research/seeds_extra.json`, `research/references/*.json`,
   same way, as are the paper decision models
   (`research/scripts/assess.py`: DESIGNS, criterion weights, tier cuts,
   decision matrix, plus the always-core benchmark set in
-  `research/references/*.json` marked `"benchmark": "core"`) and the appraisal enums
+  the `research/data/references.jsonl` store marked `"benchmark": "core"`) and the appraisal enums
   (`research/scripts/merge_appraisals.py`: ratings, RED_FLAGS) and the
   scope-screen verdicts (`assess.py: SCREEN_VERDICTS`, in/out) and the five
   debate questions (`scripts/debate.py: QUESTIONS`). Stances
@@ -298,7 +300,8 @@ date; `datapoints.py --claim <claim>` prints them, and `--gaps` lists
 published productivity evidence missing from the living paper's table.
 
 Clairic first pass (`convex/clairic.ts`, added 2026-10-20 at Bob's request):
-on every sync each paper with a new or changed abstract gets one call to
+on every sync each paper with a new or changed abstract (plus, for a curated
+forecast, the verbatim full-text excerpts on its reference row) gets one call to
 Cloudflare Workers AI's Clairic model (`@cf/cloudflare/clairic`, Convex env
 `CF_ACCOUNT_ID` / `CF_TOKEN`), which returns typed numbers with a confidence
 each. Every call is traced in `research/data/clairic_runs.jsonl` (exact
@@ -437,6 +440,7 @@ Paths below that hold data are store names in Convex (see "Data stores").
 | `research/data/paper_screens.jsonl` | per-paper Claude scope screen: debate questions + in/out + reason (append-only; "out" holds a paper) |
 | `news/data/screens.jsonl`, `news/data/jev_screens.jsonl` | the same two scope screens (Claude, Jev) for news items |
 | `research/data/paper_stances.jsonl` | Jev's coding of each paper's finding on the five claims, written by `convex/jevCoding.ts` only (append-only, latest wins) |
+| `research/data/references.jsonl` | curated reference lists (`ai_growth_forecasts`, the core benchmark set from Tom Cunningham's "Forecasts of AI & Economic Growth", with forecaster group economist/ai_insider, chart name and verbatim full-text excerpts; `ai_productivity_review`), via `research/scripts/references.py` (append-only, latest row per ref_id wins) |
 | `research/data/paper_datapoints.jsonl` | per-paper numbers for the debate charts (claim, measure, unit, value/range, horizon, region, verbatim quote), via `merge_datapoints.py` (append-only) |
 | `research/data/clairic_runs.jsonl` | one row per Clairic call: exact request, input sha256, model, fieldset, full response, so each run replays (written by `convex/clairic.ts` only) |
 | `research/data/clairic_datapoints.jsonl` | one row per number Clairic extracted, traced to its run (`run_id`), with quote span, confidence and accepted/reason (written by `convex/clairic.ts` only) |
@@ -462,7 +466,7 @@ Paths below that hold data are store names in Convex (see "Data stores").
 | `briefing/PLAN.md` | weekly briefing plan (assembly, lede merge, caps) |
 | `briefing/briefings/` | one markdown briefing per ISO week (generated + merged lede) |
 | `site/build.py` | static site generator → `_site/` |
-| `site/viewpoints.py` | the question pages' data section: growth-forecast timeline, dot plots, from `datapoints.all_records`, marks green `--gain` / red `--loss` by whether the number shows a productivity gain (time saved counts; Bob, 2026-10-20, the one colour exception besides stance colours), papers by Jev-coded side |
+| `site/viewpoints.py` | the question pages' data section: growth-forecast timeline, dot plots, from `datapoints.all_records`, marks green `--gain` / red `--loss` by whether the number shows a productivity gain (time saved counts; Bob, 2026-10-20, the one colour exception besides stance colours), papers by Jev-coded side; the growth timeline groups forecasts as economists (circles) or AI insiders (diamonds) with each group's middle half shaded, dates/groups/names from the references store (Cunningham's grouping, 2026-10-21) |
 | `convex/` | Convex backend: schema, mirror ingest, search/API (`content.ts`), MCP server (`mcp.ts`), newsletter (`newsletter.ts`), routes (`http.ts`); see `convex/README.md` |
 | `scripts/store.py`, `convex/store.ts` | the data stores in Convex: Python client (read/write/diff, CLI) and its internal functions |
 | `scripts/convex_sync.py` | mirrors the published content into Convex (stdlib; `--dry-run` to inspect) |

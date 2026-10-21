@@ -30,6 +30,8 @@ sys.path.insert(0, str(ROOT / "site"))
 import build  # noqa: E402  (reuses the site's loaders, slugs and publish gates)
 sys.path.insert(0, str(ROOT / "network" / "scripts"))
 from build_network import CLAIMS as CLAIM_STATEMENTS  # noqa: E402
+sys.path.insert(0, str(ROOT / "research" / "scripts"))
+import references  # noqa: E402  (the curated reference lists: full-text excerpts for Clairic)
 
 CHUNK = 50
 
@@ -311,9 +313,17 @@ def main():
     # papers with an abstract, for Clairic's data-point extraction (convex/clairic.ts)
     # published papers first: the free Workers AI tier runs out after ~100 calls a
     # day, and an errored call is retried on the next sync
+    # a curated forecast's verbatim full-text excerpts (references.py) are read
+    # with its abstract, since some state their number only in the full text
     published = {r.get("key") for r in tables["papers"]}
-    clairic_papers = sorted(({"key": p["key"], "abstract": p["abstract"]} for p in screen_papers if p["abstract"]),
-                            key=lambda r: r["key"] not in published)
+    refs = references.load()
+    clairic_papers = []
+    for p in build.load_jsonl(ROOT / "research" / "data" / "papers.jsonl"):
+        ref = references.for_paper(p, refs) if p.get("key") else None
+        text = " ".join([(p.get("abstract") or "")[:3000]] + [x["quote"] for x in (ref or {}).get("excerpts") or []])
+        if p.get("key") and text.strip():
+            clairic_papers.append({"key": p["key"], "abstract": text.strip()})
+    clairic_papers.sort(key=lambda r: r["key"] not in published)
     counts["clairicPapers"] = len(clairic_papers)
     stance_checks = stance_check_records(
         build.load_jsonl(ROOT / "research" / "data" / "papers.jsonl"),

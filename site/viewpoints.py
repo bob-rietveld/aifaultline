@@ -44,7 +44,8 @@ CSS = """
 .vp-svg .gain { fill: var(--gain); stroke: var(--gain); }
 .vp-svg .loss { fill: var(--loss); stroke: var(--loss); }
 .vp-svg .flat { fill: var(--ink-2); stroke: var(--ink-2); }
-.vp-svg circle.lab { fill: var(--page); stroke-width: 2.5; }
+.vp-svg circle.lab, .vp-svg rect.lab { fill: var(--page); stroke-width: 2.5; }
+.vp-svg rect.band { fill: var(--grid); stroke: none; opacity: 0.6; }
 .vp-svg .rng { stroke-width: 2; }
 .vp-svg a:hover .vp-lab, .vp-svg a:focus .vp-lab { text-decoration: underline; }
 .vp-key { display: flex; flex-wrap: wrap; gap: 16px; font-size: 12px; color: var(--ink-2); margin: 8px 0 0; }
@@ -53,6 +54,9 @@ CSS = """
 .vp-key i.gain { background: var(--gain); }
 .vp-key i.loss { background: var(--loss); }
 .vp-key i.lab { background: var(--page); border: 2px solid var(--ink-2); }
+.vp-key i.econ { background: var(--ink-2); }
+.vp-key i.insider { background: var(--ink-2); border-radius: 0; transform: rotate(45deg) scale(0.85); }
+.vp-key i.band { background: var(--grid); border-radius: 0; width: 16px; }
 .vp-rows { display: grid; gap: 12px; margin: 16px 0 0; }
 .vp-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 4px 16px;
   align-items: center; }
@@ -208,24 +212,60 @@ def collect(claim, records, papers_by_key):
     return out
 
 
-def timeline(points, root, slugs):
-    """Growth forecasts by publication date, log scale, like Cunningham's chart."""
-    rows = [(year_of(p), p, x) for p, x, _ in points if x["unit"] == "pp_per_year" and x["value"] > 0]
-    rows = [r for r in rows if r[0]]
+GROUP_NAMES = {"economist": "Economists", "ai_insider": "AI insiders"}
+
+
+def forecaster(p, ref):
+    """Cunningham's grouping: from the curated reference row, else AI labs'
+    own research counts as AI insiders and everything else as economists."""
+    if ref and ref.get("forecaster") in GROUP_NAMES:
+        return ref["forecaster"]
+    return "ai_insider" if is_lab(p) else "economist"
+
+
+def quartiles(vals):
+    v = sorted(vals)
+    q = lambda f: v[min(len(v) - 1, max(0, round(f * (len(v) - 1))))]  # noqa: E731
+    return q(0.25), q(0.75)
+
+
+def timeline(points, root, slugs, refs=None):
+    """Growth forecasts by publication date, log scale, like Cunningham's chart:
+    economists as circles, AI insiders as diamonds, each group's middle half
+    shaded. A curated reference row (research/scripts/references.py) supplies
+    the forecast's date, its group and, where the byline misleads, its name."""
+    refs = refs or {}
+    rows = []
+    for p, x, _ in points:
+        ref = refs.get(p["key"])
+        yr = year_of(ref) if ref and ref.get("date") else year_of(p)
+        if x["unit"] == "pp_per_year" and x["value"] > 0 and yr:
+            rows.append((yr, p, x, ref))
     if len(rows) < 3:
         return ""
-    W, H, L, R, T, B = 880, 440, 56, 150, 36, 40
+    W, H, L, R, T, B = 880, 480, 56, 150, 36, 40
     x0 = math.floor(min(r[0] for r in rows) - 0.25)
     x1 = max(r[0] for r in rows) + 0.5
-    ymin, ymax = 0.01, 10.0
-    lo = max(ymin, min(min(x.get("low") or x["value"], x["value"]) for _, _, x in rows))
-    hi = min(ymax, max(max(x.get("high") or x["value"], x["value"]) for _, _, x in rows))
+    ymin, ymax = 0.01, 100.0
+    lo = max(ymin, min(min(x.get("low") or x["value"], x["value"]) for _, _, x, _ in rows))
+    hi = min(ymax, max(max(x.get("high") or x["value"], x["value"]) for _, _, x, _ in rows))
     ymin = 10 ** math.floor(math.log10(lo))
     ymax = 10 ** math.ceil(math.log10(hi))
     sx = lambda v: L + (v - x0) / (x1 - x0) * (W - L - R)
     sy = lambda v: T + (math.log10(ymax) - math.log10(max(ymin, min(ymax, v)))) / (
         math.log10(ymax) - math.log10(ymin)) * (H - T - B)
     parts = []
+    groups = defaultdict(list)
+    for _, p, x, ref in rows:
+        groups[forecaster(p, ref)].append(x["value"])
+    for g in ("economist", "ai_insider"):  # each group's middle half, shaded, labelled at the right
+        if len(groups[g]) >= 3:
+            q1, q3 = quartiles(groups[g])
+            if q3 > q1:
+                parts.append(f'<rect class="band" x="{L}" width="{W - R - L}" y="{sy(q3):.1f}" '
+                             f'height="{sy(q1) - sy(q3):.1f}"/>'
+                             f'<text x="{W - R + 8}" y="{(sy(q1) + sy(q3)) / 2 + 4:.1f}">{GROUP_NAMES[g]}: '
+                             f'{fmt_num(q1)}–{fmt_num(q3)}</text>')
     t = ymin
     while t <= ymax * 1.0001:
         for m in (1, 3):
@@ -242,38 +282,49 @@ def timeline(points, root, slugs):
     parts.append(f'<line class="axis" x1="{L}" x2="{W - R}" y1="{H - B}" y2="{H - B}"/>')
     parts.append(f'<text x="4" y="{T - 20}" text-anchor="start">pp a year</text>')
     # every marker is an obstacle, so a label never sits on another point
-    placed = [(sx(yr) - 6, sy(x["value"]) - 6, sx(yr) + 6, sy(x["value"]) + 6) for yr, _, x in rows]
-    for yr, p, x in sorted(rows, key=lambda r: (r[0], -r[2]["value"])):
+    placed = [(sx(yr) - 6, sy(x["value"]) - 6, sx(yr) + 6, sy(x["value"]) + 6) for yr, _, x, _ in rows]
+    for yr, p, x, ref in sorted(rows, key=lambda r: (r[0], -r[2]["value"])):
         cx, cy = sx(yr), sy(x["value"])
         cls = direction(x) or "flat"
         rng = ""
         if x.get("low") is not None and x.get("high") is not None and x["low"] != x["high"]:
             rng = (f'<line class="rng {cls}" x1="{cx:.1f}" x2="{cx:.1f}" '
                    f'y1="{sy(x["high"]):.1f}" y2="{sy(x["low"]):.1f}"/>')
-        name = short_name(p)
+        name = (ref or {}).get("chart_name") or short_name(p)
         tw = 7 * len(name)
         label = ""
         for dy in (4, -10, 18, -24, 32):
             box = (cx + 9, cy + dy - 11, cx + 9 + tw, cy + dy + 3)
-            if box[2] > W:
+            if box[2] > W - R:
                 box = (cx - 9 - tw, box[1], cx - 9, box[3])
             if all(box[2] < b[0] or box[0] > b[2] or box[3] < b[1] or box[1] > b[3] for b in placed):
                 placed.append(box)
                 label = f'<text class="vp-lab" x="{box[0]:.1f}" y="{box[3] - 3:.1f}">{esc(name)}</text>'
                 break
-        tip = f'{name}: {fmt_value(x)}. {x["label"]}. “{x["quote"]}”'
+        group = forecaster(p, ref)
+        implied = " Implied: " + x["derivation"] if x.get("implied") and x.get("derivation") else ""
+        tip = f'{name} ({GROUP_NAMES[group].lower()[:-1]}): {fmt_value(x)}. {x["label"]}. “{x["quote"]}”{implied}'
         href = paper_url(root, p, slugs)
-        parts.append(f'<a href="{esc(href, quote=True)}"><title>{esc(tip)}</title>{rng}'
-                     f'<circle class="{cls}{" lab" if is_lab(p) else ""}" cx="{cx:.1f}" cy="{cy:.1f}" r="5"/>{label}</a>')
-    key = key_html([(p, x) for _, p, x in rows])
+        mcls = f'{cls}{" lab" if is_lab(p) else ""}'
+        mark = (f'<rect class="{mcls}" x="{cx - 4.5:.1f}" y="{cy - 4.5:.1f}" width="9" height="9" '
+                f'transform="rotate(45 {cx:.1f} {cy:.1f})"/>' if group == "ai_insider" else
+                f'<circle class="{mcls}" cx="{cx:.1f}" cy="{cy:.1f}" r="5"/>')
+        parts.append(f'<a href="{esc(href, quote=True)}"><title>{esc(tip)}</title>{rng}{mark}{label}</a>')
+    key = key_html([(p, x) for _, p, x, _ in rows])
+    key = key.replace('<p class="vp-key">', '<p class="vp-key"><span><i class="econ"></i>Economists</span>'
+                      '<span><i class="insider"></i>AI insiders</span>'
+                      '<span><i class="band"></i>Shaded: the middle half of each group</span>', 1)
+    n_src = len({p["key"] for _, p, _, _ in rows})
     return (f'<figure class="vp-figure"><h3>Forecasts of AI’s effect on growth</h3>'
             f'<p>Each point is one estimate of extra growth a year from AI, by the date it was published; '
-            f'bars show the author’s own range. {len(rows)} estimates from '
-            f'{len({p["key"] for _, p, _ in rows})} sources. Measures (GDP, TFP, labour productivity), regions '
-            f'and horizons differ, so read the spread, not a single number. Log scale.</p>'
+            f'bars show the author’s own range. {len(rows)} estimates from {n_src} sources, grouped as in '
+            f'Tom Cunningham’s <a href="https://tecunningham.github.io/posts/2025-10-19-forecasts-of-AI-growth.html">'
+            f'Forecasts of AI &amp; Economic Growth</a>: economists and AI insiders. Measures (GDP, TFP, labour '
+            f'productivity), regions and horizons differ, and a few are converted from a level or a survey '
+            f'(the tooltip says how), so read the spread, not a single number. Log scale.</p>'
             f'<div class="vp-scroll"><svg class="vp-svg" viewBox="0 0 {W} {H}" role="img" aria-label="Forecasts of extra annual '
-            f'growth from AI by publication date, from {fmt_num(min(x["value"] for _, _, x in rows))} to '
-            f'{fmt_num(max(x["value"] for _, _, x in rows))} percentage points a year">{"".join(parts)}</svg></div>'
+            f'growth from AI by publication date, from {fmt_num(min(x["value"] for _, _, x, _ in rows))} to '
+            f'{fmt_num(max(x["value"] for _, _, x, _ in rows))} percentage points a year">{"".join(parts)}</svg></div>'
             f'{key}</figure>')
 
 
@@ -343,6 +394,22 @@ def sides(claim, papers, stances, root, slugs, stance_bar, fmt_date, ai_link):
             f'<div class="vp-sides">{"".join(cols)}</div>')
 
 
+def forecast_refs(papers):
+    """paper key -> its curated reference row (date, group, chart name), read
+    from the Convex references store; empty when it can't be read."""
+    try:
+        import references
+        refs = references.load()
+    except Exception:  # noqa: BLE001  (the chart still draws, ungrouped dates and names)
+        return {}
+    out = {}
+    for p in papers:
+        r = references.for_paper(p, refs)
+        if r:
+            out[p["key"]] = r
+    return out
+
+
 def section(claim, records, papers, stances, root, slugs, stance_bar, fmt_date, ai_link):
     """Everything above the claim note on a question page: the viewpoint charts
     and the papers by side. Returns (css, charts_html, sides_html)."""
@@ -351,7 +418,7 @@ def section(claim, records, papers, stances, root, slugs, stance_bar, fmt_date, 
     growth = points
     if claim == "pace":  # how fast is the growth question: show the same forecasts
         growth = points + [t for t in collect("productivity", records, by_key) if t[1]["unit"] == "pp_per_year"]
-    charts = [timeline(growth, root, slugs)]
+    charts = [timeline(growth, root, slugs, forecast_refs(papers))]
     if not charts[0]:  # too few forecasts for the timeline: list them as dots
         g = [t for t in points if t[1]["unit"] == "pp_per_year"]
         if g:
