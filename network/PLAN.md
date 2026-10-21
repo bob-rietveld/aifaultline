@@ -310,7 +310,9 @@ original `added` date.
 stores per-node `degree`, `pagerank`/`pr_rank` (weighted, d = 0.85),
 `betweenness`/`bt_rank` (Brandes, unweighted hops), `steps` (hops to the
 PageRank #1, the map's "Erdős number") and `cluster` (Leiden on modularity,
-resolution 1.0, best of 10 fixed seeds; clusters under 3 people get none),
+resolution 1.0, best of 10 fixed seeds; clusters of 3 or fewer people get none
+since 2026-10-21, and each shown cluster carries an AI-written topic label from
+`network/data/cluster_labels.jsonl`, see CLAUDE.md),
 plus a graph-level `netstats` block. `site/build.py` computes them itself if
 an older graph.json lacks them. The site renders them on `/authors/network/`
 (tiles, color-by-cluster, degrees-of-separation path finder, top-10 lists,

@@ -135,7 +135,7 @@ ingested with `fetch_references.py <list>`). Inputs a session writes for a merge
   `news/data/screens.jsonl`, `news/data/jev_screens.jsonl`,
   `news/data/articles.jsonl`,
   `network/data/works.jsonl`, `network/data/stances.jsonl`,
-  `network/data/people.jsonl`, and everything under
+  `network/data/people.jsonl`, `network/data/cluster_labels.jsonl`, and everything under
   `content/data/` are never rewritten or re-collected: records
   are keyed and deduped on ingest, entries that vanish upstream are flagged
   (`active: false`), never deleted, and enrichments (classifications,
@@ -352,7 +352,18 @@ python3 network/scripts/merge_stances.py <stances.json>
 python3 network/scripts/export_graph.py             # → network/graph.json (+ network stats,
                                                     #   + a row in netstats_history.csv)
 python3 network/scripts/graph_stats.py --check      # must print "ok"
+python3 network/scripts/graph_stats.py --pending-labels  # clusters without a topic label (JSON)
+# → name each by the topic of its members' joint papers {cluster, label (1-5 words),
+#   evidence: [>= 2 joint-paper titles]}, never by person or rank, then:
+python3 network/scripts/merge_cluster_labels.py <labels.json>
 ```
+
+Clusters are the Leiden groups of more than 3 people (Bob, 2026-10-21:
+smaller ones are not shown). Their labels on `/authors/network/` are
+AI-written and stored with the members they were written for, so a label
+follows its group when the weekly rebuild renumbers clusters (matched by
+member overlap >= 0.5, `graph_stats.match_labels`); an unlabelled cluster
+shows as "Cluster N" until the next run names it.
 
 The network statistics (PageRank, betweenness, steps from the centre, Leiden
 clusters) are recomputed by `export_graph.py` every week and again by
@@ -457,6 +468,7 @@ Paths below that hold data are store names in Convex (see "Data stores").
 | `network/PLAN.md` | author-network graph & visualization plan + implementation notes |
 | `network/data/works.jsonl` | seed authors' OpenAlex back-catalog (edge evidence, append-only) |
 | `network/data/stances.jsonl` | (author, claim) stances with evidence, dated (append-only) |
+| `network/data/cluster_labels.jsonl` | AI-written topic label per co-authorship cluster, with its members and >= 2 joint papers as evidence, via `merge_cluster_labels.py` (append-only; matched to today's clusters by member overlap) |
 | `network/data/people.jsonl` | researcher profiles: role, bio, links, sources (append-only, feeds `/authors/<id>/`) |
 | `network/data/netstats_history.csv` | one row per network export: size, main web, average steps, centre, clusters, modularity (derived, tracks change over time) |
 | `network/graph.json` | exported graph consumed by `/authors/network/`, incl. per-node network stats + `netstats` (generated) |

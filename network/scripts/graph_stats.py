@@ -16,7 +16,14 @@ Per node:
   steps         co-author hops to the centre (the PageRank #1); None when
                 not connected to it — the map's "Erdős number"
   cluster       Leiden community id (1 = largest); None for researchers in
-                groups smaller than MIN_CLUSTER
+                groups of MIN_CLUSTER - 1 or fewer (Bob, 2026-10-21: only
+                clusters of more than 3 people)
+
+Each cluster in netstats carries its "top" members and, once a session has
+written one (--pending-labels → merge_cluster_labels.py), a topic "label"
+read from network/data/cluster_labels.jsonl. Cluster numbers change when the
+graph does, so a stored label is matched to today's cluster by membership
+(best Jaccard overlap >= LABEL_MATCH), not by number.
 
 Communities use the Leiden algorithm (Traag, Waltman & van Eck 2019,
 "From Louvain to Leiden: guaranteeing well-connected communities") on
@@ -25,6 +32,7 @@ reproducible run to run on the same graph.
 
   python3 network/scripts/graph_stats.py          # print a summary
   python3 network/scripts/graph_stats.py --check  # sanity checks (CI, scheduled runs)
+  python3 network/scripts/graph_stats.py --pending-labels  # clusters lacking a label (JSON)
 
 export_graph.py also appends one row per run to network/data/netstats_history.csv.
 """
@@ -41,7 +49,8 @@ DAMPING = 0.85
 RESOLUTION = 1.0
 THETA = 0.01          # Leiden refinement randomness
 SEEDS = range(1, 11)
-MIN_CLUSTER = 3
+MIN_CLUSTER = 4       # clusters of more than 3 people (Bob, 2026-10-21)
+LABEL_MATCH = 0.5     # Jaccard overlap for a stored label to name today's cluster
 
 
 # ----------------------------------------------------------------- basics --
@@ -374,6 +383,7 @@ import store as datastore  # noqa: E402  (the stores live in Convex: scripts/sto
 
 HISTORY = _ROOT / "network" / "data" / "netstats_history.csv"
 GRAPH = _ROOT / "network" / "graph.json"
+LABELS = _ROOT / "network" / "data" / "cluster_labels.jsonl"
 HISTORY_FIELDS = ["date", "nodes", "edges", "components", "giant", "isolated",
                   "avg_steps", "diameter", "centre", "max_steps", "clusters", "modularity"]
 
@@ -392,6 +402,77 @@ def append_history(day, n_nodes, n_edges, ns):
     w.writeheader()
     w.writerows(rows)
     datastore.write_text(HISTORY, f.getvalue())
+
+
+def members(per_node):
+    """{cluster id: set of node ids}."""
+    out = defaultdict(set)
+    for v, m in per_node.items():
+        if m.get("cluster"):
+            out[m["cluster"]].add(v)
+    return out
+
+
+def match_labels(netstats, per_node, rows):
+    """Name each cluster from the stored labels (network/data/cluster_labels.jsonl,
+    append-only, latest row wins on ties): the row whose member set overlaps the
+    cluster best, if that Jaccard is >= LABEL_MATCH and no larger cluster took
+    it first. Sets c["label"] (and c["label_written"]) in place."""
+    mem = members(per_node)
+    used = set()
+    for c in netstats["clusters"]:
+        c.pop("label", None)
+        c.pop("label_written", None)
+        cur, best, bj = mem.get(c["id"], set()), None, 0.0
+        for i, r in enumerate(rows):
+            if i in used:
+                continue
+            old = set(r.get("members") or [])
+            j = len(cur & old) / len(cur | old) if cur | old else 0.0
+            if j >= LABEL_MATCH and j >= bj:
+                best, bj = i, j
+        if best is not None:
+            used.add(best)
+            c["label"] = rows[best]["label"]
+            c["label_written"] = rows[best].get("written")
+    return netstats
+
+
+def load_labels():
+    return datastore.read_jsonl(LABELS)
+
+
+def joint_papers(cluster_members, links):
+    """Papers written together by two members of the cluster: {title: url}."""
+    out = {}
+    for l in links:
+        if l["a"] in cluster_members and l["b"] in cluster_members:
+            for p in l.get("papers") or []:
+                if p.get("title"):
+                    out.setdefault(p["title"], p.get("url"))
+    return out
+
+
+def pending_labels(g, limit=None):
+    """Clusters with no stored label, with what a session needs to name them
+    by their shared research topic: members, institutions, joint papers."""
+    per, ns = compute(g["nodes"], g["links"])
+    match_labels(ns, per, load_labels())
+    nodes = {n["id"]: n for n in g["nodes"]}
+    mem = members(per)
+    out = []
+    for c in ns["clusters"]:
+        if c.get("label"):
+            continue
+        ids = sorted(mem[c["id"]], key=lambda v: per[v]["pr_rank"])
+        out.append({
+            "cluster": c["id"],
+            "size": c["size"],
+            "members": [{"id": v, "name": nodes[v]["name"], "inst": nodes[v].get("inst")}
+                        for v in ids],
+            "joint_papers": sorted(joint_papers(mem[c["id"]], g["links"])),
+        })
+    return out[:limit] if limit else out
 
 
 def check(nodes, links):
@@ -419,6 +500,9 @@ def check(nodes, links):
 
 def main():
     g = datastore.read_json(GRAPH)
+    if "--pending-labels" in sys.argv:
+        print(json.dumps(pending_labels(g), ensure_ascii=False, indent=1))
+        return
     if "--check" in sys.argv:
         problems = check(g["nodes"], g["links"])
         for p in problems:
@@ -426,10 +510,12 @@ def main():
         print("network stats check:", "failed" if problems else "ok")
         sys.exit(1 if problems else 0)
     per, ns = compute(g["nodes"], g["links"])
+    match_labels(ns, per, load_labels())
     names = {n["id"]: n["name"] for n in g["nodes"]}
     print({k: v for k, v in ns.items() if k != "clusters"})
-    for c in ns["clusters"][:12]:
-        print(f'  cluster {c["id"]:>2}: {c["size"]:>3}  ' + ", ".join(names[v] for v in c["top"]))
+    for c in ns["clusters"]:
+        print(f'  cluster {c["id"]:>2}: {c["size"]:>3}  {c.get("label") or "(no label)"}: '
+              + ", ".join(names[v] for v in c["top"]))
     top = sorted(per, key=lambda v: per[v]["pr_rank"])[:5]
     print("PageRank top:", [names[v] for v in top])
 

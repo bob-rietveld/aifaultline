@@ -2766,6 +2766,7 @@ G.links.forEach(function (l) {
 var claim = 'productivity', sigOnly = false, showIso = false, colorBy = 'stance';
 var NS = G.netstats || {}, CLUSTERS = {};
 (NS.clusters || []).forEach(function (c) { CLUSTERS[c.id] = c; });
+function clusterName(id) { var c = CLUSTERS[id]; return c && c.label ? c.label : 'Cluster ' + id; }
 var pathEdges = null;   // {"a|b": 1} for the degrees-of-separation chain
 var selected = null, hovered = null, matchSet = null;
 var PROFILED = JSON.parse(document.getElementById('profiled').textContent);
@@ -2959,6 +2960,32 @@ function render() {
     var lx = p.x + radius(n) * view.k + 4;
     ctx.strokeText(n.name, lx, p.y); ctx.fillText(n.name, lx, p.y);
   });
+  if (colorBy === 'cluster' && !selected) clusterLabels();
+}
+// cluster names at the middle of each coloured cluster (or the isolated one)
+function clusterLabels() {
+  var sum = {};
+  vis.forEach(function (n) {
+    if (!n.cluster || n.cluster > 8 || (activeCluster && n.cluster !== activeCluster)) return;
+    var s = sum[n.cluster] || (sum[n.cluster] = {x: 0, y: 0, k: 0});
+    s.x += n.x; s.y += n.y; s.k++;
+  });
+  ctx.font = '600 14px system-ui, sans-serif';
+  ctx.textAlign = 'center'; ctx.globalAlpha = 1; ctx.lineWidth = 4;
+  ctx.strokeStyle = colors.surface; ctx.fillStyle = colors.ink1;
+  var placed = [];   // nudge a label up or down until it clears the ones already drawn
+  Object.keys(sum).sort(function (a, b) { return a - b; }).forEach(function (id) {
+    var s = sum[id];
+    if (s.k < 4) return;
+    var p = toScreen({x: s.x / s.k, y: s.y / s.k}), t = clusterName(+id);
+    var w = ctx.measureText(t).width / 2 + 4, y = p.y;
+    for (var i = 1; i < 40 && placed.some(function (q) {
+           return Math.abs(q.x - p.x) < q.w + w && Math.abs(q.y - y) < 18; }); i++)
+      y = p.y + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 18;
+    placed.push({x: p.x, y: y, w: w});
+    ctx.strokeText(t, p.x, y); ctx.fillText(t, p.x, y);
+  });
+  ctx.textAlign = 'start';
 }
 var labelMin = 8, matchCount = 0, follow = null;
 
@@ -3038,7 +3065,7 @@ function tip(n, p) {
   el.innerHTML = '<div class="n">' + esc(n.name) + '</div>' +
     (n.inst ? '<div class="m">' + esc(n.inst) + '</div>' : '') +
     '<div class="m">' + (colorBy === 'cluster'
-      ? (n.cluster ? 'Cluster ' + n.cluster : 'not in a cluster')
+      ? (n.cluster ? esc(clusterName(n.cluster)) : 'not in a cluster')
       : (s ? esc(SHORT[claim]) + ': ' + PHRASE[s.stance] : 'position not yet reviewed')) +
     '</div>';
   el.style.display = 'block';
@@ -3066,7 +3093,7 @@ function netLine(n) {
   else if (n.steps != null) bits.push(n.steps + ' step' + (n.steps === 1 ? '' : 's') +
                                      ' from ' + esc(centreName()));
   else bits.push('not connected to ' + esc(centreName()));
-  if (n.cluster) bits.push('<a href="#" data-cl="' + n.cluster + '">cluster ' + n.cluster + '</a>');
+  if (n.cluster) bits.push('<a href="#" data-cl="' + n.cluster + '">' + esc(clusterName(n.cluster)) + '</a>');
   return '<div class="meta">' + bits.join(' · ') + '</div>';
 }
 function select(n) {
@@ -3662,7 +3689,9 @@ def _in_the_network(node, nodes, netstats, aid, name):
         st = node["steps"]
         bits.append(f'{st} step{"" if st == 1 else "s"} from {esc(centre.get("name") or "")}')
     if node.get("cluster"):
-        bits.append(f'<a href="../network/#cluster={node["cluster"]}">cluster {node["cluster"]}</a>')
+        c = next((c for c in netstats.get("clusters") or [] if c["id"] == node["cluster"]), {})
+        bits.append(f'<a href="../network/#cluster={node["cluster"]}">cluster: '
+                    f'{esc(c.get("label") or node["cluster"])}</a>')
     return (f'<h2>In the network</h2><p class="small">{" · ".join(bits)}.</p>'
             f'<p class="small muted">Measured on this map only, which grows out of the letter\'s '
             f'signatories; <a href="../network/#about">what these numbers mean</a>. '
@@ -3704,20 +3733,23 @@ def build_network_page(graph, profiled_ids):
         f'<div class="tile"><div class="label">{esc(l)}</div><div class="value">{esc(v)}</div>'
         f'<div class="ctx">{esc(c)}</div></div>' for l, v, c in tiles) + "</div>"
 
+    def cname_of(c):
+        return c.get("label") or f'Cluster {c["id"]}'
+
     chips = "".join(
-        f'<button class="net-chip" data-cl="{c["id"]}" title="Cluster {c["id"]}: {c["size"]} researchers">'
-        f'<span class="dot" style="background:var(--cl{c["id"]})"></span>{c["id"]} · '
-        f'{esc(", ".join((nodes.get(t) or {}).get("name", t).split()[-1] for t in c["top"][:2]))}</button>'
+        f'<button class="net-chip" data-cl="{c["id"]}" title="{esc(cname_of(c))}: {c["size"]} researchers">'
+        f'<span class="dot" style="background:var(--cl{c["id"]})"></span>{esc(cname_of(c))}</button>'
         for c in clusters[:8])
     rows = []
     for c in clusters:
         dot = (f'<span class="dot" style="background:var(--cl{c["id"]})"></span>'
                if c["id"] <= 8 else '<span class="dot" style="background:var(--unknown)"></span>')
         rows.append(
-            f'<tr id="cluster-{c["id"]}"><td class="nowrap">{dot} <a href="#" data-cl="{c["id"]}">'
-            f'Cluster {c["id"]}</a></td><td class="nowrap">{c["size"]}</td>'
+            f'<tr id="cluster-{c["id"]}"><td>{dot} <a href="#" data-cl="{c["id"]}">'
+            f'{esc(cname_of(c))}</a></td><td class="nowrap">{c["size"]}</td>'
             f'<td>{", ".join(who(t) for t in c["top"])}</td></tr>')
     in_clusters = sum(c["size"] for c in clusters)
+    min_cl = ns.get("method", {}).get("min_cluster", 4)
 
     claim_opts = "".join(
         f'<option value="{esc(cid)}"{" selected" if cid == "productivity" else ""}>'
@@ -3813,10 +3845,11 @@ with a paper for each step. The map's own "Erdős number" counts steps from
 </div>
 
 <h2 id="clusters">Clusters</h2>
-<p class="small muted">{len(clusters)} groups that write more with each other than with the rest,
-found by the Leiden algorithm ({in_clusters} of {total} researchers; the rest sit in groups of fewer
-than {ns.get("method", {}).get("min_cluster", 3)}). Each is named by number and its three most
-central members, not by topic. Click one to isolate it on the map.</p>
+<p class="small muted">{len(clusters)} groups of more than {min_cl - 1} people who write more with
+each other than with the rest, found by the Leiden algorithm ({in_clusters} of {total} researchers;
+smaller groups are not shown). Each is named after the topic of the papers its members wrote
+together: an <a href="../../about/">AI-written</a> label, checked against those papers' titles, that
+describes the papers, not the people. Click one to isolate it on the map.</p>
 <div class="table-scroll"><table class="db net-clusters">
 <thead><tr><th>Cluster</th><th>People</th><th>Most central members</th></tr></thead>
 <tbody>{"".join(rows)}</tbody></table></div>
@@ -4249,6 +4282,7 @@ def main():
     graph = datastore.read_json(ROOT / "network" / "graph.json")
     if graph:  # recompute every build (<1 s) so the stats always match the graph
         per_node, graph["netstats"] = graph_stats.compute(graph["nodes"], graph["links"])
+        graph_stats.match_labels(graph["netstats"], per_node, graph_stats.load_labels())
         for n in graph["nodes"]:
             n.update(per_node[n["id"]])
 
