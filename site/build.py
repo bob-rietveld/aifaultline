@@ -1815,6 +1815,25 @@ SOURCES_CSS = """
 .src-note { font-size: 14px; color: var(--ink-2); margin: 0 0 16px; max-width: var(--measure); }
 .src-row .t a { text-decoration: none; }
 .src-row .t a:hover { text-decoration: underline; }
+/* Mosaic of source tiles: columns filled shortest-first by the script below
+   (masonry, no library); one column on phones. */
+.src-mosaic { display: flex; gap: 16px; align-items: flex-start; }
+.src-col { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+.src-tile { border: 1px solid var(--grid); border-radius: var(--radius); padding: 16px;
+  background: var(--surface-1); transition: border-color .15s; }
+.src-tile:hover { border-color: var(--accent); }
+.src-tile .kicker { font-size: 12px; color: var(--ink-2); margin: 0 0 4px; text-transform: uppercase;
+  letter-spacing: .04em; }
+.src-tile h3 { font-size: 16px; font-weight: 600; line-height: 1.35; margin: 0; }
+.src-tile h3 a { text-decoration: none; }
+.src-tile h3 a:hover { text-decoration: underline; }
+.src-tile .meta { font-size: 14px; color: var(--ink-2); margin: 4px 0 0; }
+.src-tile ul { list-style: none; margin: 12px 0 0; padding: 12px 0 0; border-top: 1px solid var(--grid); }
+.src-tile li { font-size: 14px; line-height: 1.4; margin: 0 0 8px; }
+.src-tile li:last-child { margin: 0; }
+.src-tile li a { color: var(--ink-1); text-decoration-color: var(--grid); }
+.src-tile li a:hover { color: var(--accent); text-decoration-color: currentColor; }
+.src-tile .more { font-size: 14px; margin: 12px 0 0; }
 .src-follow { font-size: 14px; margin: 8px 0 24px; }
 .feed-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 24px;
   margin: 24px 0; max-width: 720px; }
@@ -1861,8 +1880,11 @@ def build_sources(papers, news, slugs):
 
     sources = []
     for s, rows in by_src.items():
+        # the newest three items, linked from the index (one level up from a source page)
+        latest = [{"t": r["t"], "u": r["u"].removeprefix("../") if r["u"].startswith("../../") else r["u"]}
+                  for r in rows[:3]]
         sources.append({"s": s, "n": rows[0]["src"], "c": rows[0]["c"], "count": len(rows),
-                        "kinds": kinds_line(rows), "last": iso_day(rows[0]["d"])})
+                        "kinds": kinds_line(rows), "last": iso_day(rows[0]["d"]), "l": latest})
     sources.sort(key=lambda r: (r["n"].endswith("not recorded"), -r["count"], r["n"].casefold()))
     cat_counts = {c: sum(1 for r in sources if r["c"] == c) for c in SOURCE_CATEGORIES}
 
@@ -1885,7 +1907,7 @@ it. Open a source to see everything from it.</p>
   <input type="search" id="q" placeholder="Find a source…" aria-label="Find a source">
 </div>
 <p class="count-line" id="count"></p>
-<div id="list"></div>
+<div id="list" class="src-mosaic"></div>
 <nav class="pager" id="pager" aria-label="Pages of sources"></nav>
 {follow}
 <script id="data" type="application/json">{embed_json(sources)}</script>
@@ -1893,7 +1915,7 @@ it. Open a source to see everything from it.</p>
 {LIST_JS}
 var DATA = JSON.parse(document.getElementById('data').textContent);
 var CATS = {embed_json(SOURCE_CATEGORIES)}, NOTES = {embed_json(SOURCE_CATEGORY_NOTES)};
-var PER = 25, page = urlPage(), filtered = DATA;
+var PER = 24, page = urlPage(), filtered = DATA, cols = 0;
 var $ = function (id) {{ return document.getElementById(id); }};
 var btns = [].slice.call(document.querySelectorAll('.src-cats button'));
 var cat = new URLSearchParams(location.search).get('cat') || '';
@@ -1911,12 +1933,19 @@ function apply() {{
 function render() {{
   var pages = Math.max(1, Math.ceil(filtered.length / PER));
   if (page > pages) page = pages;
-  $('list').innerHTML = filtered.slice((page - 1) * PER, page * PER).map(function (r) {{
-    return '<article class="paper src-row">' +
-      '<p class="kicker">' + esc(CATS[r.c]) + '</p>' +
-      '<h3 class="t"><a href="' + esc(r.s) + '/">' + esc(r.n) + '</a></h3>' +
-      '<p class="meta">' + esc(r.kinds + (r.last ? ' · latest ' + fmtDate(r.last) : '')) + '</p></article>';
-  }}).join('');
+  var tiles = filtered.slice((page - 1) * PER, page * PER).map(function (r) {{
+    var el = document.createElement('article');
+    el.className = 'src-tile';
+    el.innerHTML = '<p class="kicker">' + esc(CATS[r.c]) + '</p>' +
+      '<h3><a href="' + esc(r.s) + '/">' + esc(r.n) + '</a></h3>' +
+      '<p class="meta">' + esc(r.kinds + (r.last ? ' · latest ' + fmtDate(r.last) : '')) + '</p>' +
+      '<ul>' + r.l.map(function (i) {{
+        return '<li>' + (i.u ? '<a href="' + esc(i.u) + '">' + esc(i.t) + '</a>' : esc(i.t)) + '</li>';
+      }}).join('') + '</ul>' +
+      (r.count > r.l.length ? '<p class="more"><a href="' + esc(r.s) + '/">All ' + r.count + ' items</a></p>' : '');
+    return el;
+  }});
+  layout(tiles);
   var items = filtered.reduce(function (a, r) {{ return a + r.count; }}, 0);
   var from = (page - 1) * PER + 1, to = Math.min(page * PER, filtered.length);
   $('count').textContent = filtered.length
@@ -1925,6 +1954,24 @@ function render() {{
     : 'No sources match.';
   $('pager').innerHTML = pagerHtml(filtered.length, page, PER);
 }}
+// masonry: each tile goes into the currently shortest column, so the tiles
+// read roughly left to right and the columns end close together
+function colCount() {{ var w = $('list').clientWidth; return w >= 880 ? 3 : w >= 560 ? 2 : 1; }}
+var current = [];
+function layout(tiles) {{
+  var list = $('list');
+  current = tiles;
+  cols = colCount();
+  list.innerHTML = '';
+  var cs = [];
+  for (var i = 0; i < cols; i++) {{ var c = document.createElement('div'); c.className = 'src-col'; list.appendChild(c); cs.push(c); }}
+  tiles.forEach(function (t) {{
+    var best = cs[0];
+    cs.forEach(function (c) {{ if (c.offsetHeight < best.offsetHeight) best = c; }});
+    best.appendChild(t);
+  }});
+}}
+window.addEventListener('resize', function () {{ if (colCount() !== cols) layout(current); }});
 btns.forEach(function (b) {{
   b.addEventListener('click', function () {{
     cat = b.dataset.cat; page = 1;
