@@ -79,7 +79,7 @@ it the build is unchanged.
 at `/paper/`), `/authors/` (added 2026-10-18 at the owner's request: a
 searchable directory of every researcher on the co-authorship map, a
 Network sub-tab at `/authors/network/` with the map and network statistics,
-and profiles at `/authors/<id>/`, linked from the debate pages), `/news/`, `/sources/` (added 2026-10-19 at the owner's request: every published paper and news item grouped by publisher, AI labs first; names normalised in `site/build.py: SOURCE_ALIASES`), `/about/` (which carries the letter), and `/data/` (added to the menu
+and profiles at `/authors/<id>/`, linked from the debate pages), `/news/`, `/sources/` (added 2026-10-19 at the owner's request: every published paper and news item grouped by publisher, names normalised in `site/build.py: SOURCE_ALIASES`; since 2026-10-21 sources sit in fixed categories, `SOURCE_CATEGORIES`: AI labs, journals and working papers, news outlets, newsletters, podcasts, with item counts, a page per source at `/sources/<slug>/`, and an RSS feed builder at `/sources/rss/` for feeds served by Convex at `/rss`, `convex/feeds.ts`, filterable by debate question, type, category, source, region and topic), `/about/` (which carries the letter), and `/data/` (added to the menu
 2026-10-20 at the owner's request: Data > Download, the CSV/JSON exports served
 from Convex, and Data > API & MCP at `/data/api/`, formerly `/agents/`, which
 redirects), plus `/search/` (added 2026-10-19 at the owner's request, served by
@@ -469,7 +469,8 @@ Paths below that hold data are store names in Convex (see "Data stores").
 | `site/viewpoints.py` | the question pages' data section: growth-forecast timeline, dot plots, from `datapoints.all_records`, marks green `--gain` / red `--loss` by whether the number shows a productivity gain (time saved counts; Bob, 2026-10-20, the one colour exception besides stance colours), papers by Jev-coded side; the growth timeline groups forecasts as economists (circles) or AI insiders (diamonds) with each group's middle half shaded, dates/groups/names from the references store (Cunningham's grouping, 2026-10-21) |
 | `convex/` | Convex backend: schema, mirror ingest, search/API (`content.ts`), MCP server (`mcp.ts`), newsletter (`newsletter.ts`), routes (`http.ts`); see `convex/README.md` |
 | `scripts/store.py`, `convex/store.ts` | the data stores in Convex: Python client (read/write/diff, CLI) and its internal functions |
-| `scripts/convex_sync.py` | mirrors the published content into Convex (stdlib; `--dry-run` to inspect) |
+| `scripts/convex_sync.py` | mirrors the published content into Convex (stdlib; `--dry-run` to inspect); each record carries its source, source category and debate questions for the feeds |
+| `convex/feeds.ts` | tailored RSS feeds at `/rss` (question, type, category, source, region, topic), built on the site at `/sources/rss/` |
 | `scripts/newsletter_issue.py` | assembles the week's newsletter issue and stores it as a Convex draft |
 | `render.yaml`, `site/render_build.sh` | Render static-site hosting (build.py + Quarto) |
 | `.agents/skills/hallmark/` | vendored `hallmark` design skill (installed via `npx skills add nutlope/hallmark`; symlinked from `.claude/skills/hallmark`) |
