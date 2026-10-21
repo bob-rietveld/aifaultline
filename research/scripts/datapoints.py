@@ -165,10 +165,12 @@ def pending(limit):
                          "horizon, region, label, and a verbatim quote from the abstract (or the "
                          "evidence_table effect_summary) that contains the number. Set implied:true "
                          "only when you converted the number (e.g. 0.7% over 10 years -> 0.07 pp/yr) "
-                         "and say how in `derivation`. Report only numbers the text states; "
+                         "and say how in `derivation`. Set `subgroup` when the text gives the "
+                         "number for one group of several (e.g. novice vs experienced workers, "
+                         "the public vs AI experts). Report only numbers the text states; "
                          "no outside knowledge. `clairic_points` are Clairic's automatic reading: "
                          "your record replaces them, so keep the correct ones."),
-        "claims": md.CLAIMS, "measures": md.MEASURES, "units": md.UNITS,
+        "claims": md.CLAIMS, "measures": md.MEASURES, "units": md.UNITS, "subgroups": md.SUBGROUPS,
         "papers": out,
     }, ensure_ascii=False, indent=1))
 

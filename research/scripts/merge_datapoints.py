@@ -4,7 +4,7 @@
 Input files contain JSON: a list of
   {"key", "points": [{"claim", "measure", "unit", "value", "low"?, "high"?,
                       "horizon"?, "region"?, "label", "quote",
-                      "implied"?, "derivation"?}, ...]}
+                      "implied"?, "derivation"?, "subgroup"?}, ...]}
 or {"key", "none": true} for a paper that reports no usable number, written by
 the scheduled session from `datapoints.py --pending`. This script only
 validates and appends.
@@ -19,7 +19,9 @@ Validation (a file with ANY invalid record is rejected whole):
     its verbatim full-text excerpts (research/scripts/references.py) — no
     source text, no data point;
   - unless implied is true (with a derivation), the value or the low/high
-    numbers appear in the quote.
+    numbers appear in the quote;
+  - subgroup, when one source gives the number for several groups (lower- vs
+    higher-skilled workers, the public vs AI experts), is one of SUBGROUPS.
 
 Append-only and dated: re-merging a key appends a new record and the latest
 one wins. Every record is labeled "ai_generated": true.
@@ -61,6 +63,8 @@ MEASURES = {
     "exposure": "share of jobs or tasks exposed to AI",
     "adoption": "share of workers or firms using AI",
     "inequality": "an inequality measure (gaps, Gini, premia)",
+    "capability": "when AI matches or outperforms humans (a forecast year)",
+    "support": "share of survey respondents backing AI rules or worried they fall short",
     "other": "anything else; say what in the label",
 }
 # how to read the number
@@ -71,6 +75,15 @@ UNITS = {
     "share_pct": "a share, in percent",
     "sd": "standard deviations",
     "multiple": "a multiple (e.g. 10 = ten times)",
+    "year": "a calendar year (e.g. 2047 for a forecast that AI matches humans by 2047)",
+}
+# optional: whose number it is, when one source reports it for several groups
+# (a study's lower- vs higher-skilled workers, a survey's public vs AI experts)
+SUBGROUPS = {
+    "lower_skilled": "less experienced or lower-performing workers",
+    "higher_skilled": "more experienced or higher-performing workers",
+    "public": "the general public",
+    "ai_experts": "AI researchers or experts",
 }
 MAX_POINTS = 12
 
@@ -108,7 +121,8 @@ def source_texts(papers):
     for p in papers:
         ref = references.for_paper(p, refs)
         if ref:
-            texts[p["key"]] += [ref.get("abstract") or ""] + [x["quote"] for x in ref.get("excerpts") or []]
+            texts[p["key"]] += [r.get("abstract") or "" for r in references.all_for_paper(p, refs)] + [
+                x["quote"] for x in references.excerpts(p, refs)]
     return texts
 
 
@@ -157,11 +171,13 @@ def validate(rec, texts):
                 errs.append(f"{w}: implied=true needs a derivation")
         elif q and not any(f in q for n in nums.values() for f in number_forms(n)):
             errs.append(f"{w}: no reported number appears in the quote (set implied with a derivation)")
+        if p.get("subgroup") is not None and p["subgroup"] not in SUBGROUPS:
+            errs.append(f"{w}: subgroup {p['subgroup']!r} (one of {sorted(SUBGROUPS)})")
         for f in ("horizon", "region"):
             if p.get(f) is not None and (not isinstance(p[f], str) or len(p[f]) > 60):
                 errs.append(f"{w}: {f} must be a short string")
         extra = set(p) - {"claim", "measure", "unit", "value", "low", "high", "horizon", "region",
-                          "label", "quote", "implied", "derivation"}
+                          "label", "quote", "implied", "derivation", "subgroup"}
         if extra:
             errs.append(f"{w}: unknown fields {sorted(extra)}")
     return errs
@@ -188,7 +204,7 @@ def main(paths):
             out["none"] = True
         else:
             out["points"] = [{f: p[f] for f in ("claim", "measure", "unit", "value", "low", "high", "horizon",
-                                                 "region", "label", "quote", "implied", "derivation")
+                                                 "region", "label", "quote", "implied", "derivation", "subgroup")
                               if p.get(f) is not None} for p in r["points"]]
         rows.append(out)
     datastore.append_jsonl(STORE, rows)

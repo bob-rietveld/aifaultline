@@ -51,7 +51,10 @@ const num = (instructions: string, unit: string) => ({
 
 // Bump FIELDSET whenever a field or the acceptance rules change: every paper
 // is then extracted again (older runs stay in the trace; the latest wins).
-export const FIELDSET = "v2"; // v2: same request as v1, stricter acceptance
+// v2: same request as v1, stricter acceptance; v3 (2026-10-21): jobs at risk,
+// forecast year for human-level AI, support for AI rules (the jobs, pace and
+// regulation charts)
+export const FIELDSET = "v3";
 const FIELDS: Record<string, Field> = {
   gdp_growth_pp_per_year: {
     claim: "productivity", measure: "gdp", unit: "pp_per_year", label: "Extra annual GDP growth from AI",
@@ -97,6 +100,23 @@ const FIELDS: Record<string, Field> = {
   exposure_share_pct: {
     claim: "jobs", measure: "exposure", unit: "share_pct", label: "Share of jobs or tasks exposed to AI",
     spec: num("Share of jobs, tasks or workers exposed to AI, in percent.", "percent"),
+  },
+  jobs_at_risk_share_pct: {
+    claim: "jobs", measure: "employment", unit: "share_pct", label: "Share of jobs at high risk or displaced by AI",
+    spec: num("Share of jobs or workers at high risk of automation, or expected to be displaced by AI, in " +
+      "percent (not merely exposed).", "percent"),
+  },
+  human_level_ai_year: {
+    claim: "pace", measure: "capability", unit: "year", label: "Forecast year AI matches humans",
+    spec: { type: "number", decimals: 0, unit: "calendar year",
+      instructions: "The calendar year (four digits) by which AI is forecast to match or outperform humans " +
+        "at all tasks, e.g. a survey's 50% year. Null if the text does not state a year." },
+  },
+  support_rules_share_pct: {
+    claim: "regulation", measure: "support", unit: "share_pct",
+    label: "Share backing AI rules or worried they fall short",
+    spec: num("Share of survey respondents who support rules or regulation for AI, or worry the government " +
+      "will not go far enough, in percent.", "percent"),
   },
   adoption_share_pct: {
     claim: "pace", measure: "adoption", unit: "share_pct", label: "Share of workers or firms using AI",

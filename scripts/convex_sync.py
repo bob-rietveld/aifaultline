@@ -319,11 +319,12 @@ def main():
     refs = references.load()
     clairic_papers = []
     for p in build.load_jsonl(ROOT / "research" / "data" / "papers.jsonl"):
-        ref = references.for_paper(p, refs) if p.get("key") else None
-        text = " ".join([(p.get("abstract") or "")[:3000]] + [x["quote"] for x in (ref or {}).get("excerpts") or []])
+        ex = references.excerpts(p, refs) if p.get("key") else []
+        text = " ".join([(p.get("abstract") or "")[:3000]] + [x["quote"] for x in ex])
         if p.get("key") and text.strip():
-            clairic_papers.append({"key": p["key"], "abstract": text.strip()})
-    clairic_papers.sort(key=lambda r: r["key"] not in published)
+            clairic_papers.append({"key": p["key"], "abstract": text.strip(), "curated": bool(ex)})
+    # curated forecasts first (they feed the question-page charts), then published
+    clairic_papers.sort(key=lambda r: (not r.pop("curated"), r["key"] not in published))
     counts["clairicPapers"] = len(clairic_papers)
     stance_checks = stance_check_records(
         build.load_jsonl(ROOT / "research" / "data" / "papers.jsonl"),

@@ -10,11 +10,14 @@ entry the lists used to hold in research/references/*.json:
   venue_hint, url, doi, arxiv, abstract (the source's own words, for works no
   scholarly index carries)
 
-plus, for the growth-forecast set (Tom Cunningham, "Forecasts of AI &
-Economic Growth"):
+plus, for the per-question forecast sets (growth: Tom Cunningham, "Forecasts
+of AI & Economic Growth"; jobs, pace, inequality, regulation built the same
+way, 2026-10-21):
 
-  forecaster   "economist" | "ai_insider" (Cunningham's grouping; the chart
-               groups by it)
+  forecaster   who made the forecast or answered the survey (FORECASTERS:
+               Cunningham's economist / ai_insider, plus ai_researcher for
+               surveys of AI researchers and public for public opinion); the
+               question pages' charts group by it
   chart_name   the name the growth chart prints, when the byline misleads
   excerpts     [{quote, url}]: verbatim sentences from the full text or the
                source page, for numbers the abstract does not state; a data
@@ -37,7 +40,7 @@ STORE = ROOT / "research" / "data" / "references.jsonl"
 sys.path.insert(0, str(ROOT / "scripts"))
 import store as datastore  # noqa: E402
 
-FORECASTERS = {"economist", "ai_insider"}
+FORECASTERS = {"economist", "ai_insider", "ai_researcher", "public"}
 FIELDS = {"title", "first_author", "authors", "year", "date", "venue_hint", "url", "doi", "arxiv",
           "abstract", "forecaster", "chart_name", "excerpts", "benchmark"}
 
@@ -62,15 +65,25 @@ def lists():
     return sorted({r["list"] for r in load()})
 
 
-def for_paper(p, refs=None):
-    """The reference row a paper record was ingested from (by DOI, else title)."""
+def all_for_paper(p, refs=None):
+    """Every reference row for a paper record (by DOI, else title): a work can
+    sit on several lists, e.g. a growth forecast that also dates AGI."""
     refs = load() if refs is None else refs
     doi = (p.get("doi") or "").lower()
     t = norm_title(p.get("title"))
-    for r in refs:
-        if (doi and (r.get("doi") or "").lower() == doi) or norm_title(r.get("title")) == t:
-            return r
-    return None
+    return [r for r in refs
+            if (doi and (r.get("doi") or "").lower() == doi) or norm_title(r.get("title")) == t]
+
+
+def for_paper(p, refs=None):
+    """The first reference row a paper record was ingested from, or None."""
+    rows = all_for_paper(p, refs)
+    return rows[0] if rows else None
+
+
+def excerpts(p, refs=None):
+    """The verbatim excerpts of every reference row for a paper."""
+    return [x for r in all_for_paper(p, refs) for x in r.get("excerpts") or []]
 
 
 def validate(r):
