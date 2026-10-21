@@ -84,5 +84,16 @@ class SiteTests(unittest.TestCase):
         self.assertIn('net-viewport',text)
         self.assertRegex(text,r'\.net-viewport \.net-card\s*\{\s*position:\s*static')
         self.assertIn('.au-grid',text)
+    def test_ask_box_is_hidden_until_the_backend_enables_it(self):
+        # Ask the guide (convex/ask.ts): on /search/ and every question page, hidden by
+        # default so the pages read the same while ASK_ENABLED is off or without JS
+        search=(ROOT/'_site/search/index.html').read_text()
+        if 'data-api=""' in search:self.skipTest('built without a backend')
+        self.assertRegex(search,r'<section class="ask" id="ask" hidden[^>]*data-page="search"')
+        self.assertIn('data-ask-trigger hidden',search)
+        for claim in ('productivity','jobs','inequality','regulation','pace'):
+            text=(ROOT/'_site/debate'/claim/'index.html').read_text()
+            self.assertRegex(text,r'<section class="ask" id="ask" hidden[^>]*data-page="'+claim+'"')
+            self.assertIn('/api/ask/status',text)
 
 if __name__=='__main__':unittest.main()

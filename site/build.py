@@ -444,6 +444,25 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 0;
   letter-spacing: .05em; margin-right: 6px; }
 .search-page .snip { color: var(--ink-2); font-size: 14px; margin-top: 4px; max-width: var(--measure); }
 
+/* Ask the guide (convex/ask.ts): a streamed, cited answer in plain prose,
+   its sources as ruled rows. Hidden until the backend says it's on. */
+.ask[hidden], .ask [hidden] { display: none !important; }
+.ask { margin: 24px 0 32px; max-width: var(--measure); }
+.ask form { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0 0; }
+.ask input[type=text] { flex: 1 1 16em; font-size: 16px; height: 48px; }
+.search-page form button.btn { background: none; color: var(--accent);
+  border: 1px solid var(--border-ghost); }
+.search-page form button.btn:hover { background: none; border-color: var(--accent); }
+.ask .ask-q { font-size: 22px; font-weight: 300; margin: 24px 0 8px; }
+.ask .ask-answer p { margin: 0 0 12px; }
+.ask .ask-answer sup a { text-decoration: none; padding: 0 1px; }
+.ask .ask-sources { list-style: none; padding: 0; margin: 16px 0;
+  border-top: 1px solid var(--grid); counter-reset: src; }
+.ask .ask-sources li { padding: 12px 0; border-bottom: 1px solid var(--grid); font-size: 14px; }
+.ask .ask-sources .n { display: inline-block; min-width: 2em; color: var(--ink-2); }
+.ask .kind { font-size: 12px; color: var(--ink-3); text-transform: uppercase; letter-spacing: .05em; margin-right: 6px; }
+.ask .ask-rate { display: flex; gap: 8px; align-items: center; font-size: 14px; color: var(--ink-2); }
+
 /* Tile: a big number on a plain rule, no box. */
 .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
   gap: 24px; margin: 24px 0; }
@@ -2722,7 +2741,7 @@ def build_debate(claim_notes, stance_latest, graph, papers, papers_by_key, evide
 <h1>{esc(CLAIM_QUESTIONS[c])}</h1>
 <p class="sub">The claim, as coded: <em>“{esc(claim_texts.get(c, c))}”</em></p>
 <style>{vp_css}</style>
-<nav class="ux-jumps" aria-label="Debate sections"><a href="#viewpoints">The numbers</a><a href="#overview">The argument</a><a href="#papers">Papers</a><a href="#researchers">Researchers</a></nav>
+<nav class="ux-jumps" aria-label="Debate sections"><a href="#viewpoints">The numbers</a><a href="#overview">The argument</a><a href="#papers">Papers</a><a href="#researchers">Researchers</a>{'<a href="#ask" hidden>Ask</a>' if BACKEND_URL else ''}</nav>
 <section id="viewpoints" class="vp-section"><h2>What the studies estimate</h2>{vp_charts}</section>
 <section id="overview" class="ux-reading">{note_html}</section>
 <section id="papers" class="vp-section"><h2>Where the papers point</h2>{vp_sides or '<p class="muted">No papers coded for this question yet.</p>'}</section>
@@ -2732,6 +2751,7 @@ def build_debate(claim_notes, stance_latest, graph, papers, papers_by_key, evide
 evidence, which is neither agreement nor neutrality.</p>
 {stance_bar({s: len(v) for s, v in groups.items()}, n_nodes)}
 {who_html}
+{ask_html("../..", c)}
 """
         (cd / "index.html").write_text(
             page(f"{CLAIM_QUESTIONS[c]} · AI & the Economy", "debate", body, root="../.."),
@@ -4147,6 +4167,136 @@ SEARCH_JS = r"""
 """
 
 
+# Ask the guide: posts the question to the backend's /api/ask and renders the
+# streamed answer (newline-delimited JSON events, convex/ask.ts). Citations
+# arrive as [n] after the server has checked them; sources are ruled rows.
+ASK_JS = r"""
+(function(){
+  var API = %s;
+  if (!API || !window.fetch || !window.TextDecoder) return;
+  function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function local(url, root){
+    try { var u = new URL(url), i = u.pathname.search(/\/(research|authors|debate)\//);
+      return i >= 0 ? root + u.pathname.slice(i) : url; } catch (e) { return url; }
+  }
+  function track(a, f){ window.__track && window.__track(a, f); }
+  function paras(t){ return t.split(/\n\s*\n/).map(function(p){ return '<p>' + p + '</p>'; }).join(''); }
+  var KIND = {paper: 'Research', news: 'News', claim: 'Debate'};
+  var boxes = document.querySelectorAll('.ask');
+  if (!boxes.length) return;
+  fetch(API + '/api/ask/status').then(function(r){ return r.json(); }).then(function(d){
+    if (d && d.enabled) boxes.forEach(setup);
+  }).catch(function(){});
+
+  function setup(box){
+    var root = box.getAttribute('data-root') || '..', page = box.getAttribute('data-page') || '';
+    var form = box.querySelector('form'), input = form && form.querySelector('input'),
+        from = box.getAttribute('data-from') ? document.querySelector(box.getAttribute('data-from')) : null,
+        trigger = document.querySelector('[data-ask-trigger]');
+    box.hidden = false;
+    document.querySelectorAll('a[href="#ask"]').forEach(function(a){ a.hidden = false; });
+    if (trigger && from) { trigger.hidden = false; trigger.addEventListener('click', function(){
+      var q = (from.value || '').trim(); if (q.length >= 3) ask(q, null); }); }
+    if (form) form.addEventListener('submit', function(e){ e.preventDefault();
+      var q = input.value.trim(); if (q.length >= 3) { ask(q, null); input.value = ''; } });
+
+    function ask(question, thread){
+      var turn = document.createElement('section');
+      turn.className = 'ask-turn';
+      turn.innerHTML = '<h2 class="ask-q"></h2><p class="small muted ask-status" role="status">Reading the guide…</p>'
+        + '<div class="ask-answer" aria-live="polite"></div>';
+      turn.querySelector('.ask-q').textContent = question;
+      var out = box.querySelector('.ask-out');
+      if (!thread) out.innerHTML = '';
+      out.appendChild(turn);
+      var status = turn.querySelector('.ask-status'), ans = turn.querySelector('.ask-answer'), raw = '';
+      var body = {question: question, page: page}; if (thread) body.thread = thread;
+      fetch(API + '/api/ask', {method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(body)}).then(function(r){
+        if (r.status === 429) { status.textContent = 'You have asked several questions in a short time. Please wait a few minutes and try again.'; return; }
+        if (!r.ok || !r.body) { status.textContent = 'Asking is not available right now. The search results still work.'; return; }
+        var reader = r.body.getReader(), dec = new TextDecoder(), buf = '';
+        function pump(){ return reader.read().then(function(x){
+          if (x.done) return;
+          buf += dec.decode(x.value, {stream: true});
+          var lines = buf.split('\n'); buf = lines.pop();
+          lines.forEach(function(l){ if (l.trim()) handle(JSON.parse(l)); });
+          return pump(); }); }
+        return pump();
+      }).catch(function(){ status.textContent = 'The answer was interrupted. Please try again.'; });
+
+      function handle(e){
+        if (e.type === 'status') status.textContent = e.text;
+        else if (e.type === 'text') {
+          raw += e.text; status.textContent = 'Writing…';
+          ans.innerHTML = paras(esc(raw.replace(/\[[PND]-[a-z0-9,; PND-]*\]?/g, '')));
+        } else if (e.type === 'done') done(e);
+      }
+      function done(e){
+        var srcs = e.sources || [];
+        var text = esc(e.answer).replace(/\[(\d+)\]/g, function(_, n){
+          return '<sup><a href="#ask-' + (e.ask || 'x') + '-' + n + '" data-n="' + n + '">' + n + '</a></sup>'; });
+        ans.innerHTML = paras(text);
+        if (e.outcome !== 'answered') { status.textContent = ''; status.hidden = true; return; }
+        var np = srcs.filter(function(s){ return s.type === 'paper'; }).length,
+            nn = srcs.filter(function(s){ return s.type === 'news'; }).length;
+        status.innerHTML = '<a class="ai-chip" href="' + root + '/about/">AI-written</a> answer from '
+          + np + (np === 1 ? ' paper' : ' papers') + ' and ' + nn + ' news ' + (nn === 1 ? 'item' : 'items')
+          + ' in this guide. Check the sources.';
+        var list = document.createElement('ol'); list.className = 'ask-sources';
+        list.innerHTML = srcs.map(function(s, i){
+          var href = s.type === 'news' ? s.url : local(s.url, root);
+          return '<li id="ask-' + (e.ask || 'x') + '-' + (i + 1) + '"><span class="n">' + (i + 1) + '</span>'
+            + '<span class="kind">' + KIND[s.type] + '</span> <a href="' + esc(href) + '" data-pos="' + (i + 1)
+            + '" data-type="' + s.type + '"' + (s.type === 'news' ? ' rel="noopener"' : '') + '>' + esc(s.title) + '</a>'
+            + (s.meta ? ' <span class="muted">' + esc(s.meta) + '</span>' : '') + '</li>'; }).join('');
+        list.addEventListener('click', function(ev){ var a = ev.target.closest('a[data-pos]');
+          if (a) track('clicked_answer_citation', {position: +a.getAttribute('data-pos'), type: a.getAttribute('data-type'), page: page}); });
+        turn.appendChild(list);
+        if (e.ask) {
+          var rate = document.createElement('p'); rate.className = 'ask-rate';
+          rate.innerHTML = 'Was this useful? <button type="button" class="btn" data-h="1">Yes</button><button type="button" class="btn" data-h="0">No</button>';
+          rate.addEventListener('click', function(ev){ var b = ev.target.closest('button'); if (!b) return;
+            var helpful = b.getAttribute('data-h') === '1';
+            fetch(API + '/api/ask/rate', {method: 'POST', headers: {'Content-Type': 'application/json'},
+              body: JSON.stringify({ask: e.ask, helpful: helpful})}).catch(function(){});
+            track('rated_answer', {helpful: helpful, page: page});
+            rate.textContent = 'Thanks for the feedback.'; });
+          turn.appendChild(rate);
+        }
+        if (e.thread && e.turnsLeft > 0) {
+          var f = document.createElement('form'); f.className = 'ask-follow';
+          f.innerHTML = '<input type="text" maxlength="400" aria-label="Ask a follow-up question" placeholder="Ask a follow-up ('
+            + e.turnsLeft + ' left)"><button type="submit" class="btn">Ask</button>';
+          f.addEventListener('submit', function(ev){ ev.preventDefault(); var q = f.querySelector('input').value.trim();
+            if (q.length >= 3) { f.remove(); ask(q, e.thread); } });
+          turn.appendChild(f);
+        }
+      }
+    }
+  }
+})();
+"""
+
+
+def ask_html(root, page="", from_input=""):
+    """The Ask the guide box: hidden until the backend reports it's enabled,
+    so pages read the same with it switched off or without JavaScript."""
+    if not BACKEND_URL:
+        return ""
+    form = ("" if from_input else
+            '<form><input type="text" maxlength="400" aria-label="Ask a question about this debate" '
+            'placeholder="e.g. What do experiments find?"><button type="submit" class="btn primary">Ask</button></form>')
+    intro = ("" if from_input else
+             '<h2>Ask the guide</h2><p class="small muted">An AI agent answers from the papers and news '
+             'published here, and cites each one. It only covers the five debate questions.</p>')
+    return (f'<section class="ask" id="ask" hidden data-root="{root}" data-page="{esc(page)}"'
+            f'{f" data-from={chr(34)}{from_input}{chr(34)}" if from_input else ""}>{intro}{form}'
+            f'<div class="ask-out"></div></section>'
+            f'<script>{ASK_JS % json.dumps(BACKEND_URL)}</script>')
+
+
 def build_search():
     """/search/: one box over papers, news, authors and the debate, answered
     live by the Convex backend's full-text index (published content only)."""
@@ -4168,8 +4318,10 @@ claim on the site.</p>
 <form id="sf" role="search" action="./">
 <input type="search" name="q" aria-label="Search" placeholder="e.g. productivity call centers">
 <button type="submit">Search</button>
+<button type="button" class="btn" data-ask-trigger hidden>Ask the guide</button>
 <div class="filters">{boxes}</div>
 </form>
+{ask_html("..", "search", "#sf input[name=q]")}
 <p class="small muted" id="st" role="status"></p>
 <ol id="results"></ol>
 <noscript><p>Search needs JavaScript. Browse <a href="../research/">research</a>,
