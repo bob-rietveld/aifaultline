@@ -572,6 +572,7 @@ table.db td.nowrap { white-space: nowrap; }
 
 footer { margin: 96px 0 48px; padding-top: 24px; border-top: 1px solid var(--grid);
   font-size: 14px; color: var(--ink-2); max-width: var(--measure); }
+.footer-rss { margin: 12px 0 0; }
 
 .ai-chip { display: inline-flex; align-items: center; font-size: 12px; line-height: 20px;
   padding: 0 8px; border-radius: var(--pill); border: 1px dashed var(--border-control);
@@ -941,13 +942,24 @@ browser sends Do Not Track or Global Privacy Control, nothing is logged at all.<
 """
 
 
+def footer_rss(root):
+    """RSS line in every footer: the builder plus one ready-made feed per
+    debate question (served by the backend, so only with it)."""
+    if not BACKEND_URL:
+        return ""
+    feeds = " · ".join(f'<a href="{esc(feed_url(question=k))}">{esc(v)}</a>'
+                       for k, v in QUESTION_LABELS.items())
+    return (f'<p class="footer-rss">RSS feeds: <a href="{esc(feed_url())}">Everything</a> · '
+            f'{feeds} · <a href="{root}/sources/rss/">Build your own feed</a></p>')
+
+
 def page(title, active, body, root=".."):
     return f"""<!doctype html>
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{esc(title)}</title>
-<link rel="icon" href="{FAVICON}">
+<link rel="icon" href="{FAVICON}">{f'{chr(10)}<link rel="alternate" type="application/rss+xml" title="AI &amp; the Economy" href="{esc(feed_url())}">' if BACKEND_URL else ""}
 <style id="site-style">{BASE_CSS}
 {(Path(__file__).parent / "ux.css").read_text()}</style>
 <script>{THEME_JS}</script>{analytics_html()}
@@ -964,7 +976,8 @@ automated pipeline. Editorial content is AI-written, evidence-cited and labeled.
 <a href="{root}/about/">About and methods</a> ·
 <a href="{root}/data/">Data downloads</a> ·
 {f'<a href="{root}/data/api/">API &amp; MCP</a> ·' if BACKEND_URL else ""}
-<a href="https://github.com/bob-rietveld/wemustactnow">Source and data on GitHub</a></footer>
+<a href="https://github.com/bob-rietveld/wemustactnow">Source and data on GitHub</a>
+{footer_rss(root)}</footer>
 </div>
 {ux.scripts(root)}
 </body>
