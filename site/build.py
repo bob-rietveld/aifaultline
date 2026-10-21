@@ -1621,6 +1621,8 @@ def source_name(raw, venue=False):
     raw = re.sub(r"\s+", " ", (raw or "").strip())
     if not raw:
         return ""
+    if re.match(r"(?i)https?://", raw):  # an outlet recorded as its URL
+        raw = re.sub(r"(?i)^https?://(www\.)?", "", raw).split("/")[0]
     key = raw.casefold().removeprefix("www.")
     if key in SOURCE_ALIASES:
         return SOURCE_ALIASES[key]
@@ -1648,127 +1650,399 @@ def paper_source(p):
     return source_name(p.get("venue"), venue=True) or "Venue not recorded"
 
 
+# Source categories for /sources/ and the RSS feeds, in display order. The
+# sync sends each published record's source, category and debate questions
+# to Convex (scripts/convex_sync.py), so the feeds (convex/feeds.ts) filter on
+# exactly what these pages show.
+SOURCE_CATEGORIES = {
+    "labs": "AI labs",
+    "research": "Journals and working papers",
+    "news": "News outlets",
+    "newsletters": "Newsletters",
+    "podcasts": "Podcasts",
+}
+SOURCE_CATEGORY_NOTES = {
+    "labs": "Research by AI labs and institutes, published on their own sites and not peer reviewed.",
+    "research": "Academic journals, working-paper series such as NBER, and preprint servers such as arXiv.",
+    "news": "Newspapers, magazines and news sites.",
+    "newsletters": "Newsletters written by the economists and researchers in this guide.",
+    "podcasts": "Podcast shows and episodes with the researchers in this guide.",
+}
+QUESTION_LABELS = {"productivity": "Productivity", "jobs": "Jobs", "inequality": "Inequality",
+                   "regulation": "Regulation", "pace": "Pace"}
+REGION_LABELS = {"us": "US", "eu": "EU", "global": "Global"}
+
+
+def source_slug(name):
+    return re.sub(r"[^a-z0-9]+", "-", name.casefold()).strip("-") or "source"
+
+
+def news_source(a):
+    return source_name(a.get("show") or a.get("outlet")) or "Outlet not recorded"
+
+
+def item_sources(papers, news):
+    """{("paper" | "news", key): (source name, slug, category)} for every item.
+    A source sits in one category: AI labs whenever it publishes lab research
+    here (its news coverage files under it too), else its items' usual kind."""
+    raw = {}
+    for p in papers:
+        raw[("paper", p.get("key"))] = (paper_source(p), "labs" if p.get("lab") else "research")
+    for a in news:
+        sid = str(a.get("source_id") or "")
+        cat = ("podcasts" if a.get("kind") == "podcast"
+               else "newsletters" if sid.startswith("rss:substack-") else "news")
+        raw[("news", a.get("key"))] = (news_source(a), cat)
+    counts, names = defaultdict(lambda: defaultdict(int)), {}
+    for name, cat in raw.values():
+        counts[name.casefold()][cat] += 1
+        names.setdefault(name.casefold(), name)
+    cats = {k: "labs" if c.get("labs") else max(c, key=lambda x: (c[x], x == "research"))
+            for k, c in counts.items()}
+    slugs, used = {}, set()
+    for k in sorted(names, key=lambda k: (-sum(counts[k].values()), k)):
+        s = base = source_slug(names[k])
+        i = 2
+        while s in used or s == "rss":
+            s, i = f"{base}-{i}", i + 1
+        used.add(s)
+        slugs[k] = s
+    return {item: (names[n.casefold()], slugs[n.casefold()], cats[n.casefold()])
+            for item, (n, _) in raw.items()}
+
+
+def item_questions():
+    """{("paper" | "news", key): [debate question keys]} from the latest
+    debate-scoped Claude screen, or Jev's where Claude has none (benchmarks and
+    cited papers publish without a screen)."""
+    import debate
+    out = {}
+    for kind, mod in (("paper", assess), ("news", news_assess)):
+        claude = debate.latest_scoped(load_optional_jsonl(mod.SCREENS))
+        jev = debate.latest_scoped(load_optional_jsonl(mod.JEV_SCREENS))
+        for key in set(claude) | set(jev):
+            qs = (claude.get(key) or {}).get("questions") or (jev.get(key) or {}).get("questions") or []
+            out[(kind, key)] = [q for q in debate.QUESTIONS if q in qs]
+    return out
+
+
+def source_items(papers, news, slugs):
+    """Every published item as the /sources/ pages and the feed builder use it."""
+    srcs, qs = item_sources(papers, news), item_questions()
+    items = []
+    for p in papers:
+        name, sslug, cat = srcs[("paper", p.get("key"))]
+        authors = [a.get("name", "") for a in (p.get("authors") or [])]
+        slug = slugs.get(p.get("key"))
+        items.append({
+            "t": p.get("title") or "", "d": str(p.get("date") or ""),
+            "u": f"../../research/p/{slug}/" if slug else (p.get("url") or ""),
+            "k": "paper", "by": ", ".join(authors[:3]) + (" et al." if len(authors) > 3 else ""),
+            "src": name, "s": sslug, "c": cat, "q": qs.get(("paper", p.get("key")), []),
+            "sum": p.get("summary") or "", "r": "", "tp": ""})
+    for a in news:
+        name, sslug, cat = srcs[("news", a.get("key"))]
+        items.append({
+            "t": a.get("title") or "", "d": str(a.get("date") or ""), "u": a.get("url") or "",
+            "k": "podcast" if a.get("kind") == "podcast" else "news", "by": "",
+            "src": name, "s": sslug, "c": cat, "q": qs.get(("news", a.get("key")), []),
+            "sum": a.get("summary") or (a.get("description") or "")[:400],
+            "r": a.get("region") or "global", "tp": a.get("topic") or ""})
+    return items
+
+
+def iso_day(d):
+    """Sortable date: '2026-10-16', or the year/month of 'July 2026'."""
+    m = re.match(r"\d{4}-\d{2}(-\d{2})?", d or "")
+    if m:
+        return m.group()
+    y = re.search(r"\d{4}", d or "")
+    mo = next((i for i, n in enumerate(MONTHS, 1) if n.casefold() in (d or "").casefold()), 0)
+    return f"{y.group()}-{mo:02d}" if y else ""
+
+
+def feed_url(**params):
+    q = urllib.parse.urlencode({k: v for k, v in params.items() if v})
+    return f"{BACKEND_URL}/rss" + (f"?{q}" if q else "")
+
+
+SOURCES_CSS = """
+<style>
+.src-cats { display: flex; gap: 8px; flex-wrap: wrap; margin: 24px 0 8px; }
+.src-note { font-size: 14px; color: var(--ink-2); margin: 0 0 16px; max-width: var(--measure); }
+.src-row .t a { text-decoration: none; }
+.src-row .t a:hover { text-decoration: underline; }
+.src-follow { font-size: 14px; margin: 8px 0 24px; }
+.feed-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 24px;
+  margin: 24px 0; max-width: 720px; }
+@media (max-width: 720px) { .feed-form { grid-template-columns: 1fr; } }
+.feed-form label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: var(--ink-2); }
+.feed-form select { width: 100%; }
+.feed-out { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; max-width: 720px; }
+.feed-out input { flex: 1 1 320px; min-width: 0; font-size: 14px; }
+.feed-list { margin: 0; padding: 0; list-style: none; max-width: 720px; }
+.feed-list li { padding: 12px 0; border-bottom: 1px solid var(--grid); display: flex;
+  gap: 16px; justify-content: space-between; flex-wrap: wrap; }
+.feed-list li:first-child { border-top: 1px solid var(--grid); }
+.feed-list .muted { font-size: 14px; }
+</style>
+"""
+
+
 def build_sources(papers, news, slugs):
-    """/sources/: every published paper and news item grouped by publisher."""
+    """/sources/: every source by category, one page per source with its items,
+    and (with the backend) the RSS feed builder at /sources/rss/."""
     d = OUT / "sources"
     d.mkdir(parents=True, exist_ok=True)
-    groups = defaultdict(list)
-    names = {}
-    labs = {source_name(p["lab"]).casefold() for p in papers if p.get("lab")}
+    items = source_items(papers, news, slugs)
+    by_src = defaultdict(list)
+    for it in items:
+        by_src[it["s"]].append(it)
+    for rows in by_src.values():
+        rows.sort(key=lambda r: iso_day(r["d"]), reverse=True)
 
-    def add(name, item):
-        k = name.casefold()
-        names.setdefault(k, name)
-        groups[k].append(item)
+    def kinds_line(rows):
+        n = defaultdict(int)
+        for r in rows:
+            n[r["k"]] += 1
+        words = {"paper": ("paper", "papers"), "news": ("news item", "news items"),
+                 "podcast": ("episode", "episodes")}
+        return ", ".join(f"{n[k]} {words[k][n[k] != 1]}" for k in ("paper", "news", "podcast") if n[k])
 
-    for p in papers:
-        slug = slugs.get(p.get("key"))
-        authors = [a.get("name", "") for a in (p.get("authors") or [])]
-        by = ", ".join(authors[:3]) + (" et al." if len(authors) > 3 else "")
-        add(paper_source(p), {
-            "t": p.get("title") or "", "d": str(p.get("date") or ""),
-            "u": f"../research/p/{slug}/" if slug else (p.get("url") or ""),
-            "kind": "Research", "by": by, "src": paper_source(p)})
-    for a in news:
-        outlet = source_name(a.get("show") or a.get("outlet"))
-        add(outlet or "Outlet not recorded", {
-            "t": a.get("title") or "", "d": str(a.get("date") or ""),
-            "u": a.get("url") or "",
-            "kind": "Podcast" if a.get("kind") == "podcast" else "News", "by": "",
-            "src": outlet})
+    def links_note(rows):
+        has_paper = any(r["k"] == "paper" for r in rows)
+        has_other = any(r["k"] != "paper" for r in rows)
+        return " ".join(x for x in (
+            "Research links go to the paper's overview page." if has_paper else "",
+            "News and podcast links go to the original." if has_other else "") if x)
 
-    def sort_key(k):  # AI labs first, then biggest first; unrecorded venues last
-        return (k not in labs, names[k].endswith("not recorded"), -len(groups[k]),
-                names[k].casefold())
+    sources = []
+    for s, rows in by_src.items():
+        sources.append({"s": s, "n": rows[0]["src"], "c": rows[0]["c"], "count": len(rows),
+                        "kinds": kinds_line(rows), "last": iso_day(rows[0]["d"])})
+    sources.sort(key=lambda r: (r["n"].endswith("not recorded"), -r["count"], r["n"].casefold()))
+    cat_counts = {c: sum(1 for r in sources if r["c"] == c) for c in SOURCE_CATEGORIES}
 
-    order = sorted(groups, key=sort_key)
-    # Each source shows its latest few items; the rest are one click away on
-    # the research or news list, filtered to that source (no fold-outs).
-    PREVIEW = 5
-    blocks = []
-    for k in order:
-        items = sorted(groups[k], key=lambda r: r["d"], reverse=True)
-        kinds = sorted({r["kind"] for r in items})
-        rows = []
-        for r in items[:PREVIEW]:
-            title = (f'<a href="{esc(r["u"])}">{esc(r["t"])}</a>' if r["u"] else esc(r["t"]))
-            meta = " · ".join(x for x in (r["kind"], r["by"], fmt_date(r["d"][:10])) if x)
-            rows.append(f'<div class="paper"><p class="t">{title}</p>'
-                        f'<p class="meta">{esc(meta)}</p></div>')
-        more = ""
-        if len(items) > PREVIEW:
-            links = []
-            n_res = sum(1 for r in items if r["kind"] == "Research")
-            n_news = len(items) - n_res
-            src_res = next((r["src"] for r in items if r["kind"] == "Research"), "")
-            src_news = next((r["src"] for r in items if r["kind"] != "Research"), "")
-            if n_res:
-                links.append(f'<a href="../research/?source={urllib.parse.quote(src_res)}">'
-                             + (f'All {n_res} papers' if n_res > 1 else 'The paper') + '</a>')
-            if n_news and src_news:
-                links.append(f'<a href="../news/?q={urllib.parse.quote(src_news)}">'
-                             + (f'All {n_news} news items' if n_news > 1 else 'The news item') + '</a>')
-            more = f'<p class="src-more">{" · ".join(links)}</p>' if links else ""
-        if not blocks or (k not in labs and order[order.index(k) - 1] in labs):
-            label = "AI labs and institutes" if k in labs else "Research series, journals and news outlets"
-            blocks.append(('</div>' if blocks else '')
-                          + f'<p class="src-group label">{label}</p><div class="src-grid">')
-        sid = re.sub(r"[^a-z0-9]+", "-", k).strip("-") or "source"
-        n = len(items)
-        blocks.append(
-            f'<section class="src" id="{esc(sid)}" data-name="{esc(names[k].casefold())}" '
-            f'data-kinds="{esc(" ".join(kinds))}">'
-            f'<h2>{esc(names[k])} <span class="muted small">{n} item{"s" if n != 1 else ""}'
-            f' · {esc(", ".join(kinds))}</span></h2>'
-            f'{"".join(rows[:PREVIEW])}{more}</section>')
-
+    rss = bool(BACKEND_URL)
+    buttons = [f'<button type="button" class="ux-filter" data-cat="" aria-pressed="true">'
+               f'All sources {len(sources)}</button>']
+    buttons += [f'<button type="button" class="ux-filter" data-cat="{c}" aria-pressed="false">'
+                f'{esc(label)} {cat_counts[c]}</button>'
+                for c, label in SOURCE_CATEGORIES.items() if cat_counts[c]]
+    follow = ('<p class="src-follow">Follow any source, category or debate question in your '
+              'feed reader: <a href="rss/">build an RSS feed</a>.</p>') if rss else ""
     body = f"""
 <h1>Sources</h1>
-<p class="sub">Every paper and news item on this site, grouped by who published it:
-AI labs, research series, journals, news outlets, newsletters and podcasts.
-Research links go to the paper's overview page; news links go to the original.</p>
-<style>
-.src-grid {{ display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: 48px; row-gap: 48px; margin: 24px 0 0; }}
-@media (max-width: 720px) {{ .src-grid {{ grid-template-columns: 1fr; }} }}
-.src-group {{ margin: 72px 0 0; }}
-.src h2 {{ margin: 0 0 12px; }}
-.src h2 .small {{ font-weight: 400; margin-left: 8px; letter-spacing: 0; }}
-.src .paper {{ padding: 12px 0; }}
-.src-more {{ font-size: 14px; margin: 12px 0 0; }}
-</style>
+<p class="sub">Every paper, news item and podcast episode on this site, grouped by who published
+it. Open a source to see everything from it.</p>
+{SOURCES_CSS}
+<div class="src-cats" role="group" aria-label="Category">{"".join(buttons)}</div>
+<p class="src-note" id="note"></p>
 <div class="controls">
   <input type="search" id="q" placeholder="Find a source…" aria-label="Find a source">
-  <select id="kind" aria-label="Kind">
-    <option value="">Research and news</option>
-    <option value="Research">Research</option>
-    <option value="News">News</option>
-    <option value="Podcast">Podcasts</option>
-  </select>
 </div>
-<p class="count-line" id="count">{len(order)} sources · {len(papers)} papers · {len(news)} news items</p>
-<div id="sources">{"".join(blocks)}{"</div>" if blocks else ""}</div>
+<p class="count-line" id="count"></p>
+<div id="list"></div>
+<nav class="pager" id="pager" aria-label="Pages of sources"></nav>
+{follow}
+<script id="data" type="application/json">{embed_json(sources)}</script>
 <script>
-(function () {{
-  var q = document.getElementById('q'), kind = document.getElementById('kind'),
-      count = document.getElementById('count'), base = count.textContent,
-      secs = [].slice.call(document.querySelectorAll('.src'));
-  function apply() {{
-    var t = q.value.trim().toLowerCase(), k = kind.value, n = 0;
-    secs.forEach(function (s) {{
-      var ok = (!t || s.dataset.name.indexOf(t) !== -1) &&
-               (!k || s.dataset.kinds.split(' ').indexOf(k) !== -1);
-      s.hidden = !ok; if (ok) n++;
-    }});
-    [].forEach.call(document.querySelectorAll('.src-group'), function (g) {{ g.hidden = !!(t || k); }});
-    count.textContent = (t || k) ? n + ' of ' + secs.length + ' sources match' : base;
-  }}
-  q.addEventListener('input', apply); kind.addEventListener('input', apply);
-}})();
+{LIST_JS}
+var DATA = JSON.parse(document.getElementById('data').textContent);
+var CATS = {embed_json(SOURCE_CATEGORIES)}, NOTES = {embed_json(SOURCE_CATEGORY_NOTES)};
+var PER = 25, page = urlPage(), filtered = DATA;
+var $ = function (id) {{ return document.getElementById(id); }};
+var btns = [].slice.call(document.querySelectorAll('.src-cats button'));
+var cat = new URLSearchParams(location.search).get('cat') || '';
+if (!CATS[cat]) cat = '';
+function esc(s) {{ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }}
+function apply() {{
+  var t = $('q').value.trim().toLowerCase();
+  btns.forEach(function (b) {{ b.setAttribute('aria-pressed', String(b.dataset.cat === cat)); }});
+  $('note').textContent = cat ? NOTES[cat] : 'AI labs, journals and working-paper series, news outlets, newsletters and podcasts.';
+  filtered = DATA.filter(function (r) {{
+    return (!cat || r.c === cat) && (!t || r.n.toLowerCase().indexOf(t) !== -1);
+  }});
+  render();
+}}
+function render() {{
+  var pages = Math.max(1, Math.ceil(filtered.length / PER));
+  if (page > pages) page = pages;
+  $('list').innerHTML = filtered.slice((page - 1) * PER, page * PER).map(function (r) {{
+    return '<article class="paper src-row">' +
+      '<p class="kicker">' + esc(CATS[r.c]) + '</p>' +
+      '<h3 class="t"><a href="' + esc(r.s) + '/">' + esc(r.n) + '</a></h3>' +
+      '<p class="meta">' + esc(r.kinds + (r.last ? ' · latest ' + fmtDate(r.last) : '')) + '</p></article>';
+  }}).join('');
+  var items = filtered.reduce(function (a, r) {{ return a + r.count; }}, 0);
+  var from = (page - 1) * PER + 1, to = Math.min(page * PER, filtered.length);
+  $('count').textContent = filtered.length
+    ? filtered.length + ' source' + (filtered.length === 1 ? '' : 's') + ' · ' + items + ' item' + (items === 1 ? '' : 's') +
+      (filtered.length > PER ? ' · showing ' + from + '–' + to : '')
+    : 'No sources match.';
+  $('pager').innerHTML = pagerHtml(filtered.length, page, PER);
+}}
+btns.forEach(function (b) {{
+  b.addEventListener('click', function () {{
+    cat = b.dataset.cat; page = 1;
+    var u = new URL(location.href);
+    if (cat) u.searchParams.set('cat', cat); else u.searchParams.delete('cat');
+    u.searchParams.delete('page'); history.replaceState(null, '', u);
+    if (window.__track) window.__track('filtered_sources', {{category: cat || 'all'}});
+    apply();
+  }});
+}});
+$('q').addEventListener('input', function () {{ page = 1; setUrlPage(1); apply(); }});
+bindPager($('pager'), $('count'), function (p) {{ page = p; render(); }});
+apply();
 </script>
 """
     (d / "index.html").write_text(
         page("Sources · AI & the Economy", "sources", body), encoding="utf-8")
+
+    for src in sources:
+        rows = by_src[src["s"]]
+        sd = d / src["s"]
+        sd.mkdir(parents=True, exist_ok=True)
+        follow = (f'<p class="src-follow"><a href="{esc(feed_url(source=src["s"]))}">RSS feed for '
+                  f'{esc(src["n"])}</a> · <a href="../rss/?source={esc(src["s"])}">narrow it down by '
+                  f'question or type</a></p>') if rss else ""
+        body = f"""
+<p class="kicker"><a href="../">Sources</a> · <a href="../?cat={src["c"]}">{esc(SOURCE_CATEGORIES[src["c"]])}</a></p>
+<h1>{esc(src["n"])}</h1>
+<p class="sub">{esc(src["kinds"])} on this site{", newest first" if len(rows) > 1 else ""}.
+{links_note(rows)} Summaries are {ai_chip("../..")}.</p>
+{SOURCES_CSS}
+{follow}
+<p class="count-line" id="count"></p>
+<div id="list"></div>
+<nav class="pager" id="pager" aria-label="Pages of items"></nav>
+<script id="data" type="application/json">{embed_json(rows)}</script>
+<script>
+{LIST_JS}
+var DATA = JSON.parse(document.getElementById('data').textContent);
+var QL = {embed_json(QUESTION_LABELS)}, KL = {{paper: 'Research', news: 'News', podcast: 'Podcast'}};
+var PER = 25, page = urlPage();
+var $ = function (id) {{ return document.getElementById(id); }};
+function esc(s) {{ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }}
+function render() {{
+  var pages = Math.max(1, Math.ceil(DATA.length / PER));
+  if (page > pages) page = pages;
+  $('list').innerHTML = DATA.slice((page - 1) * PER, page * PER).map(function (r) {{
+    var kicker = [KL[r.k]].concat(r.q.map(function (q) {{ return QL[q]; }})).join(' · ');
+    return '<article class="paper">' +
+      '<p class="kicker">' + esc(kicker) + '</p>' +
+      '<h3 class="t">' + (r.u ? '<a href="' + esc(r.u) + '">' + esc(r.t) + '</a>' : esc(r.t)) + '</h3>' +
+      '<p class="meta">' + esc([r.by, fmtDate(r.d)].filter(Boolean).join(' · ')) + '</p>' +
+      (r.sum ? '<p class="desc">' + esc(r.sum) + '</p>' : '') + '</article>';
+  }}).join('');
+  var from = (page - 1) * PER + 1, to = Math.min(page * PER, DATA.length);
+  $('count').textContent = DATA.length + ' item' + (DATA.length === 1 ? '' : 's') +
+    (DATA.length > PER ? ' · showing ' + from + '–' + to : '');
+  $('pager').innerHTML = pagerHtml(DATA.length, page, PER);
+}}
+bindPager($('pager'), $('count'), function (p) {{ page = p; render(); }});
+render();
+</script>
+"""
+        (sd / "index.html").write_text(
+            page(f"{src['n']} · Sources · AI & the Economy", "sources", body, root="../.."),
+            encoding="utf-8")
+
+    if rss:
+        build_feed_builder(items, sources)
+
+
+def build_feed_builder(items, sources):
+    """/sources/rss/: pick a question, type, category, source, region or topic
+    and get a feed URL served by the Convex backend (convex/feeds.ts)."""
+    d = OUT / "sources" / "rss"
+    d.mkdir(parents=True, exist_ok=True)
+    opt = lambda v, label: f'<option value="{esc(v)}">{esc(label)}</option>'
+    q_opts = "".join(opt(k, v) for k, v in CLAIM_QUESTIONS.items())
+    c_opts = "".join(opt(k, v) for k, v in SOURCE_CATEGORIES.items()
+                     if any(s["c"] == k for s in sources))
+    s_opts = "".join(
+        f'<optgroup label="{esc(label)}">' + "".join(
+            opt(s["s"], s["n"]) for s in sorted(sources, key=lambda s: s["n"].casefold()) if s["c"] == c)
+        + "</optgroup>"
+        for c, label in SOURCE_CATEGORIES.items() if any(s["c"] == c for s in sources))
+    topics = sorted({it["tp"] for it in items if it["tp"]})
+    t_opts = "".join(opt(t, t) for t in topics)
+    r_opts = "".join(opt(k, v) for k, v in REGION_LABELS.items())
+    # the counts behind "N items match right now": just the filterable fields
+    slim = [{"k": it["k"], "s": it["s"], "c": it["c"], "q": it["q"], "r": it["r"], "tp": it["tp"]}
+            for it in items]
+    ready = [("Everything on the site", feed_url())]
+    ready += [(f"{QUESTION_LABELS[k]}: {v}", feed_url(question=k)) for k, v in CLAIM_QUESTIONS.items()]
+    ready += [(f"All {SOURCE_CATEGORIES[c][0].lower() + SOURCE_CATEGORIES[c][1:]}", feed_url(category=c))
+              for c in SOURCE_CATEGORIES if any(s["c"] == c for s in sources)]
+    ready_html = "".join(
+        f'<li><span>{esc(label)}</span><a href="{esc(u)}">RSS feed</a></li>' for label, u in ready)
+    body = f"""
+<p class="kicker"><a href="../">Sources</a></p>
+<h1>RSS feeds</h1>
+<p class="sub">Follow new research, news and podcast episodes in your feed reader. Choose what you
+want to follow, then copy the feed address into any RSS reader (Feedly, Inoreader, NetNewsWire,
+Thunderbird, Outlook…). Each feed lists the 50 newest matching items and updates daily.</p>
+{SOURCES_CSS}
+<form class="feed-form" id="feed" onsubmit="return false">
+  <label>Debate question<select id="question"><option value="">All five questions</option>{q_opts}</select></label>
+  <label>Type<select id="type"><option value="">Research, news and podcasts</option>
+    <option value="paper">Research</option><option value="news">News</option>
+    <option value="podcast">Podcasts</option></select></label>
+  <label>Category<select id="category"><option value="">All categories</option>{c_opts}</select></label>
+  <label>Source<select id="source"><option value="">All sources</option>{s_opts}</select></label>
+  <label>Region (news)<select id="region"><option value="">All regions</option>{r_opts}</select></label>
+  <label>Topic (news)<select id="topic"><option value="">All topics</option>{t_opts}</select></label>
+</form>
+<p class="count-line" id="count"></p>
+<div class="feed-out">
+  <input type="text" id="url" readonly aria-label="Feed address">
+  <button type="button" class="ux-filter" id="copy">Copy address</button>
+  <a href="#" id="open">Open feed</a>
+</div>
+<h2 style="margin-top:48px">Ready-made feeds</h2>
+<ul class="feed-list">{ready_html}</ul>
+<p class="small muted" style="margin-top:24px">Every source page also has its own feed.
+Summaries in the feeds are {ai_chip("../..")}. Feeds are served by the same backend as the
+<a href="../../data/api/">API</a>.</p>
+<script id="data" type="application/json">{embed_json(slim)}</script>
+<script>
+var DATA = JSON.parse(document.getElementById('data').textContent);
+var BASE = {embed_json(BACKEND_URL + "/rss")};
+var F = ['question', 'type', 'category', 'source', 'region', 'topic'];
+var $ = function (id) {{ return document.getElementById(id); }};
+var init = new URLSearchParams(location.search);
+F.forEach(function (f) {{ var v = init.get(f); if (v && $(f).querySelector('option[value="' + CSS.escape(v) + '"]')) $(f).value = v; }});
+function apply() {{
+  var p = new URLSearchParams(), v = {{}};
+  F.forEach(function (f) {{ v[f] = $(f).value; if (v[f]) p.set(f, v[f]); }});
+  var url = BASE + (p.toString() ? '?' + p : '');
+  $('url').value = url; $('open').href = url;
+  var n = DATA.filter(function (r) {{
+    return (!v.question || r.q.indexOf(v.question) !== -1) && (!v.type || r.k === v.type) &&
+      (!v.category || r.c === v.category) && (!v.source || r.s === v.source) &&
+      (!v.region || r.r === v.region) && (!v.topic || r.tp === v.topic);
+  }}).length;
+  $('count').textContent = n
+    ? n + ' item' + (n === 1 ? '' : 's') + ' on the site match today' + (n > 50 ? '; the feed carries the 50 newest' : '') + '.'
+    : 'Nothing on the site matches this combination yet; the feed will fill as new items arrive.';
+  var u = new URL(location.href); u.search = p.toString(); history.replaceState(null, '', u);
+}}
+F.forEach(function (f) {{ $(f).addEventListener('input', apply); }});
+$('copy').addEventListener('click', function () {{
+  var done = function () {{ $('copy').textContent = 'Copied'; setTimeout(function () {{ $('copy').textContent = 'Copy address'; }}, 1500); }};
+  if (navigator.clipboard) navigator.clipboard.writeText($('url').value).then(done, function () {{ $('url').select(); }});
+  else {{ $('url').select(); document.execCommand('copy'); done(); }}
+  if (window.__track) window.__track('copied_feed_url', {{url: $('url').value}});
+}});
+apply();
+</script>
+"""
+    (d / "index.html").write_text(
+        page("RSS feeds · Sources · AI & the Economy", "sources", body, root="../.."),
+        encoding="utf-8")
 
 
 # The downloads served by the Convex backend (convex/exports.ts, EXPORT_FILES):

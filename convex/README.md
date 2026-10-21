@@ -19,7 +19,7 @@ Convex
              subscribers, issues, deliveries            (newsletter, private)
              exports                                    (CSV/JSON downloads in file storage)
   store.ts   internal functions behind scripts/store.py (no public route)
-  http.ts    /api/*  /export/*  /mcp  /newsletter/*  /sync/*  /resend-webhook
+  http.ts    /api/*  /export/*  /rss  /mcp  /newsletter/*  /sync/*  /resend-webhook
   crons.ts   daily 06:00 UTC: rebuild the downloads
 ```
 
@@ -85,6 +85,7 @@ the plan and not built yet.
 | `GET /api/claims`, `/api/claims/<id>` | public | the five claims, claim notes, stance counts with denominator |
 | `GET /api/letter`, `/api/status`, `/api/openapi.json` | public | letter, last sync, API description |
 | `GET /export/`, `/export/{papers,authors}.{csv,json}` | public | downloads of the annotated papers and researcher profiles (manifest, files) |
+| `GET /rss?question=&type=&category=&source=&region=&topic=&limit=` | public | RSS 2.0 feed of the newest matching published items (`feeds.ts`; comma lists match any value; built on the site at `/sources/rss/`) |
 | `POST /mcp` | public | MCP server (streamable HTTP, stateless, read-only tools) |
 | `POST /newsletter/subscribe` | public | signup form (JSON or form post; rate limited, honeypot) |
 | `GET /newsletter/confirm?token=` | public | double opt-in confirmation |

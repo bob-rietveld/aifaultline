@@ -13,6 +13,7 @@ import type * as clairic from "../clairic.js";
 import type * as content from "../content.js";
 import type * as crons from "../crons.js";
 import type * as exports from "../exports.js";
+import type * as feeds from "../feeds.js";
 import type * as http from "../http.js";
 import type * as jev from "../jev.js";
 import type * as jevCoding from "../jevCoding.js";
@@ -33,6 +34,7 @@ declare const fullApi: ApiFromModules<{
   content: typeof content;
   crons: typeof crons;
   exports: typeof exports;
+  feeds: typeof feeds;
   http: typeof http;
   jev: typeof jev;
   jevCoding: typeof jevCoding;

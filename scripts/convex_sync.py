@@ -51,7 +51,20 @@ def text(*parts):
     return "\n".join(out)
 
 
-def paper_records(papers, slugs, explainers):
+def feed_fields(papers, news):
+    """Each published item's source, category and debate questions, exactly as
+    /sources/ groups them; the RSS feeds (convex/feeds.ts) filter on these."""
+    pub_p = build.assess.published_keys(papers)
+    pub_n = build.news_assess.published_keys(news)
+    srcs = build.item_sources([p for p in papers if p.get("key") in pub_p],
+                              [a for a in news if a.get("key") in pub_n])
+    qs = build.item_questions()
+    return {item: {"source_name": name, "source_slug": slug, "source_category": cat,
+                   "questions": qs.get(item, [])}
+            for item, (name, slug, cat) in srcs.items()}
+
+
+def paper_records(papers, slugs, explainers, feeds=None):
     published = build.assess.published_keys(papers)
     out = []
     for p in papers:
@@ -59,6 +72,7 @@ def paper_records(papers, slugs, explainers):
         if not key or key not in published:
             continue
         data = {k: v for k, v in p.items() if k not in DROP_PAPER}
+        data.update((feeds or {}).get(("paper", key), {}))
         ex = explainers.get(key)
         if ex:
             data["explainer"] = {k: ex.get(k) for k in
@@ -76,7 +90,7 @@ def paper_records(papers, slugs, explainers):
     return out
 
 
-def article_records(news):
+def article_records(news, feeds=None):
     published = build.news_assess.published_keys(news)
     out = []
     for a in news:
@@ -87,7 +101,8 @@ def article_records(news):
             "key": key, "title": a.get("title") or key, "kind": a.get("kind") or "article",
             "topic": a.get("topic") or None, "region": a.get("region") or None,
             "date": (a.get("date") or "")[:10] or None,
-            "data": {k: v for k, v in a.items() if k not in DROP_ARTICLE},
+            "data": {**{k: v for k, v in a.items() if k not in DROP_ARTICLE},
+                     **(feeds or {}).get(("news", key), {})},
             "searchText": text(a.get("title"), a.get("outlet"), a.get("show"), a.get("topic"),
                                a.get("region"), a.get("summary"), a.get("description"),
                                a.get("people")),
@@ -228,9 +243,10 @@ def collect():
     works = build.load_optional_jsonl(ROOT / "network" / "data" / "works.jsonl")
     refs = {p["key"]: {"title": p.get("title") or p["key"], "url": p.get("url") or "",
                        "published": p["key"] in published} for p in works + papers if p.get("key")}
+    feeds = feed_fields(papers, news)
     return {
-        "papers": paper_records(papers, slugs, explainers),
-        "articles": article_records(news),
+        "papers": paper_records(papers, slugs, explainers, feeds),
+        "articles": article_records(news, feeds),
         "people": people_records(people, stance_latest, refs),
         "claims": claim_records(claim_notes, stance_latest, graph, refs),
         "pages": page_records(),

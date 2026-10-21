@@ -4,6 +4,7 @@
 //                              /api/news, /api/authors[/<id>], /api/claims[/<id>],
 //                              /api/letter, /api/status, /api/openapi.json
 //                        GET  /export/, /export/<papers|authors>.<csv|json>  (downloads)
+//                        GET  /rss?question=&type=&category=&source=&region=&topic=  (feeds.ts)
 //                        POST /mcp                      (MCP server)
 //   newsletter           POST /newsletter/subscribe     (site signup form)
 //                        GET  /newsletter/confirm, GET+POST /newsletter/unsubscribe
@@ -19,6 +20,7 @@ import { api, internal } from "./_generated/api";
 import { httpAction } from "./_generated/server";
 import { apiActivity, mcpActivities, track } from "./analytics";
 import { EXPORT_FILES } from "./exports";
+import { invalidFilters, renderRss } from "./feeds";
 import { handleMcp, mcpToolNames } from "./mcp";
 import { resend } from "./newsletter";
 
@@ -50,7 +52,7 @@ const tail = (req: Request, prefix: string) =>
 const num = (s: string | null) => (s && /^\d+$/.test(s) ? Number(s) : undefined);
 const opt = (s: string | null) => (s ? s : undefined);
 
-for (const path of ["/api/", "/export/", "/mcp", "/newsletter/subscribe"]) {
+for (const path of ["/api/", "/export/", "/rss", "/mcp", "/newsletter/subscribe"]) {
   const route = path.endsWith("/") ? { pathPrefix: path } : { path };
   http.route({
     ...route,
@@ -201,9 +203,52 @@ http.route({
         "/api/claims/{id}": get("One claim with its claim note and coded positions", [pth("id")]),
         "/api/letter": get("The open letter text and labeled summary"),
         "/api/status": get("When the content was last synced"),
+        "/rss": {
+          get: {
+            summary: "RSS 2.0 feed of the newest published items, filtered (comma lists match any value)",
+            parameters: [
+              q("question", "productivity, jobs, inequality, regulation or pace"),
+              q("type", "paper, news or podcast"),
+              q("category", "labs, research, news, newsletters or podcasts"),
+              q("source", "source slug, as in /sources/<slug>/ on the site"),
+              q("region", "us, eu or global (news only)"), q("topic", "news topic"),
+              q("limit", "max items (1-100, default 50)"),
+            ],
+            responses: { "200": { description: "application/rss+xml" } },
+          },
+        },
         "/export/": get("The downloadable exports: file names, URLs, record counts, sizes, dates"),
         "/export/{file}": get("One export file: papers.csv, papers.json, authors.csv or authors.json",
           [pth("file")]),
+      },
+    });
+  }),
+});
+
+// ---------------------------------------------------------------- RSS feeds
+
+// tailored feeds built on the site at /sources/rss/ (convex/feeds.ts)
+http.route({
+  path: "/rss",
+  method: "GET",
+  handler: apiAction(async (ctx, req) => {
+    const p = params(req);
+    const f = {
+      question: opt(p.get("question")), type: opt(p.get("type")),
+      category: opt(p.get("category")), source: opt(p.get("source")),
+      region: opt(p.get("region")), topic: opt(p.get("topic")), limit: num(p.get("limit")),
+    };
+    const bad = invalidFilters(f);
+    if (bad.length) {
+      return new Response(`Unknown feed filter: ${bad.join("; ")}\n`, {
+        status: 400, headers: { ...CORS, "Content-Type": "text/plain; charset=utf-8" },
+      });
+    }
+    const items = await ctx.runQuery(api.feeds.feedItems, f);
+    return new Response(renderRss(items, f, req.url), {
+      headers: {
+        ...CORS, "Content-Type": "application/rss+xml; charset=utf-8",
+        "Cache-Control": "public, max-age=900",
       },
     });
   }),
