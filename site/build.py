@@ -450,9 +450,18 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 0;
 .ask { margin: 24px 0 32px; max-width: var(--measure); }
 .ask form { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0 0; }
 .ask input[type=text] { flex: 1 1 16em; font-size: 16px; height: 48px; }
-.search-page form button.btn { background: none; color: var(--accent);
-  border: 1px solid var(--border-ghost); }
-.search-page form button.btn:hover { background: none; border-color: var(--accent); }
+.search-page .modes { display: inline-flex; margin: 24px 0 0; border: 1px solid var(--border-control);
+  border-radius: var(--radius); overflow: hidden; }
+.search-page .modes[hidden] { display: none; }
+.search-page .modes button { background: none; color: var(--ink-1); border: 0; border-radius: 0;
+  height: var(--control-h); padding: 0 16px; }
+.search-page .modes button + button { border-left: 1px solid var(--border-control); }
+.search-page .modes button:hover { background: var(--accent-soft); }
+.search-page .modes button[aria-pressed="true"] { background: var(--ink-1); color: var(--page); }
+.search-page .modes + form { margin-top: 12px; }
+.search-page .mode-help { flex-basis: 100%; margin: 0; }
+.search-page [data-search-only][hidden] { display: none; }
+.search-page .ask { margin-top: 0; }
 .ask .ask-q { font-size: 22px; font-weight: 300; margin: 24px 0 8px; }
 .ask .ask-answer p { margin: 0 0 12px; }
 .ask .ask-answer sup a { text-decoration: none; padding: 0 1px; }
@@ -4132,6 +4141,7 @@ SEARCH_JS = r"""
   function types(){ return [].slice.call(f.querySelectorAll('input[name=t]:checked'))
     .map(function(x){ return x.value; }); }
   function run(push){
+    if (f.getAttribute('data-mode') === 'ask') return;  // Ask the guide handles the box (ASK_JS)
     var q = f.q.value.trim(), t = types(), my = ++seq;
     var qs = new URLSearchParams({q: q}); if (t.length < 4) qs.set('type', t.join(','));
     if (push) history.replaceState(null, '', '?' + qs.toString());
@@ -4192,14 +4202,48 @@ ASK_JS = r"""
   function setup(box){
     var root = box.getAttribute('data-root') || '..', page = box.getAttribute('data-page') || '';
     var form = box.querySelector('form'), input = form && form.querySelector('input'),
-        from = box.getAttribute('data-from') ? document.querySelector(box.getAttribute('data-from')) : null,
-        trigger = document.querySelector('[data-ask-trigger]');
+        modes = document.querySelector('[data-ask-modes]');
     box.hidden = false;
     document.querySelectorAll('a[href="#ask"]').forEach(function(a){ a.hidden = false; });
-    if (trigger && from) { trigger.hidden = false; trigger.addEventListener('click', function(){
-      var q = (from.value || '').trim(); if (q.length >= 3) ask(q, null); }); }
+    // /search/: one box, two clearly named modes. Search lists matching records;
+    // Ask writes a cited answer. The mode sets the button, placeholder and help line.
+    if (modes) setupModes(modes);
     if (form) form.addEventListener('submit', function(e){ e.preventDefault();
       var q = input.value.trim(); if (q.length >= 3) { ask(q, null); input.value = ''; } });
+
+    function setupModes(modes){
+      var sf = document.getElementById(modes.getAttribute('data-ask-modes')),
+          q = sf.querySelector('input[name=q]'), go = sf.querySelector('button[type=submit]'),
+          help = document.getElementById('mode-help'), hide = document.querySelectorAll('[data-search-only]');
+      var TEXT = {
+        search: {go: 'Search', ph: 'Keywords, e.g. productivity call centers',
+          help: 'Search lists the papers, news, researchers and debates that match your words.'},
+        ask: {go: 'Ask', ph: 'A full question, e.g. Does AI raise wages for low-paid workers?',
+          help: 'Ask gives a short AI-written answer that cites the papers and news it used. It covers the five debate questions only.'}
+      };
+      modes.hidden = false;
+      var sub = document.querySelector('.search-page .sub');
+      if (sub) sub.textContent = 'Search finds the published papers, news, researchers and debates by keyword. '
+        + 'Ask the guide answers a question in a few paragraphs, citing what it used.';
+      function set(mode, user){
+        sf.setAttribute('data-mode', mode);
+        modes.querySelectorAll('button').forEach(function(b){ b.setAttribute('aria-pressed', String(b.getAttribute('data-mode') === mode)); });
+        go.textContent = TEXT[mode].go; q.placeholder = TEXT[mode].ph; help.textContent = TEXT[mode].help;
+        q.setAttribute('aria-label', mode === 'ask' ? 'Ask a question' : 'Search');
+        hide.forEach(function(el){ el.hidden = mode === 'ask'; });
+        box.querySelector('.ask-out').hidden = mode !== 'ask';
+        var u = new URL(location.href);
+        if (mode === 'ask') u.searchParams.set('mode', 'ask'); else u.searchParams.delete('mode');
+        history.replaceState(null, '', u);
+        if (user) { track('switched_search_mode', {mode: mode}); q.focus(); }
+      }
+      modes.addEventListener('click', function(e){ var b = e.target.closest('button[data-mode]'); if (b) set(b.getAttribute('data-mode'), true); });
+      sf.addEventListener('submit', function(e){
+        if (sf.getAttribute('data-mode') !== 'ask') return;
+        e.preventDefault(); var v = q.value.trim(); if (v.length >= 3) ask(v, null);
+      });
+      set(new URLSearchParams(location.search).get('mode') === 'ask' ? 'ask' : 'search', false);
+    }
 
     function ask(question, thread){
       var turn = document.createElement('section');
@@ -4280,19 +4324,20 @@ ASK_JS = r"""
 """
 
 
-def ask_html(root, page="", from_input=""):
+def ask_html(root, page="", modes_for=""):
     """The Ask the guide box: hidden until the backend reports it's enabled,
     so pages read the same with it switched off or without JavaScript."""
     if not BACKEND_URL:
         return ""
-    form = ("" if from_input else
+    # on /search/ the page's own box asks (modes_for = the search form's id)
+    form = ("" if modes_for else
             '<form><input type="text" maxlength="400" aria-label="Ask a question about this debate" '
-            'placeholder="e.g. What do experiments find?"><button type="submit" class="btn primary">Ask</button></form>')
-    intro = ("" if from_input else
-             '<h2>Ask the guide</h2><p class="small muted">An AI agent answers from the papers and news '
-             'published here, and cites each one. It only covers the five debate questions.</p>')
-    return (f'<section class="ask" id="ask" hidden data-root="{root}" data-page="{esc(page)}"'
-            f'{f" data-from={chr(34)}{from_input}{chr(34)}" if from_input else ""}>{intro}{form}'
+            'placeholder="Type a full question"><button type="submit" class="btn primary">Ask</button></form>')
+    intro = ("" if modes_for else
+             '<h2>Ask the guide</h2><p class="small muted">Type a question and get a short AI-written answer '
+             'that cites the papers and news it used. It covers the five debate questions only. To find '
+             f'papers or news by keyword, <a href="{root}/search/">search</a> instead.</p>')
+    return (f'<section class="ask" id="ask" hidden data-root="{root}" data-page="{esc(page)}">{intro}{form}'
             f'<div class="ask-out"></div></section>'
             f'<script>{ASK_JS % json.dumps(BACKEND_URL)}</script>')
 
@@ -4315,18 +4360,22 @@ def build_search():
 <h1>Search</h1>
 <p class="sub">Every published paper, news item, podcast episode, researcher profile and debate
 claim on the site.</p>
+<div class="modes" data-ask-modes="sf" role="group" aria-label="Search or ask" hidden>
+<button type="button" data-mode="search" aria-pressed="true">Search</button>
+<button type="button" data-mode="ask" aria-pressed="false">Ask the guide</button>
+</div>
 <form id="sf" role="search" action="./">
-<input type="search" name="q" aria-label="Search" placeholder="e.g. productivity call centers">
+<input type="search" name="q" aria-label="Search" placeholder="Keywords, e.g. productivity call centers">
 <button type="submit">Search</button>
-<button type="button" class="btn" data-ask-trigger hidden>Ask the guide</button>
-<div class="filters">{boxes}</div>
+<p class="small muted mode-help" id="mode-help">Search lists the papers, news, researchers and debates that match your words.</p>
+<div class="filters" data-search-only>{boxes}</div>
 </form>
-{ask_html("..", "search", "#sf input[name=q]")}
-<p class="small muted" id="st" role="status"></p>
-<ol id="results"></ol>
+{ask_html("..", "search", "sf")}
+<p class="small muted" id="st" role="status" data-search-only></p>
+<ol id="results" data-search-only></ol>
 <noscript><p>Search needs JavaScript. Browse <a href="../research/">research</a>,
 <a href="../news/">news</a> and <a href="../authors/">authors</a> instead.</p></noscript>
-<p class="small muted">Agents can use the same search through the
+<p class="small muted" data-search-only>Agents can use the same search through the
 <a href="../data/api/">API and MCP server</a>.</p>
 </div>
 <script>{SEARCH_JS % json.dumps(BACKEND_URL)}</script>"""
