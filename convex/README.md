@@ -65,22 +65,30 @@ Ask the guide (`ask.ts`, added 2026-10-21) answers visitors' questions on
 `/search/` and the question pages. `POST /api/ask {question, thread?, page?}`
 streams newline-delimited JSON events (`start`, `status`, `text`, `done` with
 the checked answer and its numbered sources). The agent (`@convex-dev/agent`,
-`anthropic/claude-opus-5.5` via the Convex AI Gateway, ZDR routing) has three
+`anthropic/claude-opus-5.5` via the Convex AI Gateway, ZDR routing) has five
 tools: `search_guide` (vector search over the private `askEmbeddings` table
 fused with the full-text index, published records only, in the public API's
-shapes), `get_debate` (claim note and stance counts with their denominator) and
-`decline`. After the answer every cited ref must be a record retrieved in that
+shapes), `get_debate` (claim note and stance counts with their denominator),
+`get_numbers` (every published number on one debate question), `add_figure`
+and `decline`. Tables and charts (added 2026-10-22 at Bob's request): each
+published paper carries its checked data points in `data.points`
+(`convex_sync.py: point_fields`, the numbers the question pages chart, each
+with its verbatim quote); the model picks numbers by id (`V-…`) and the server
+builds the figure from the stored numbers, so a chart or table can only show
+what a cited source states. Figures arrive in `done.figures` and sit where the
+answer's `[F1]` marker is; the model may also write one small Markdown table
+for non-numeric comparisons, its refs checked like any others. After the answer every cited ref must be a record retrieved in that
 conversation and still published; unknown refs are dropped, and an answer with
 none left becomes "no evidence". Switches and limits: `ASK_ENABLED=1` (off by
 default; `GET /api/ask/status` tells the site), `ASK_DAILY_BUDGET_USD` (default
 15, counted from the gateway's reported cost in `askBudget`), `ASK_MODEL`, rate
 limits per visitor (daily-rotating anonymous hash, never stored) and overall.
 Questions and answers are kept in the private `asks` table indefinitely;
-`npx convex run ask:recent` lists them, `ask:usage` the daily spend.
+`npx convex run ask:recent` lists them (with any tool `errors`), `ask:usage` the daily spend.
 Embeddings refresh after every `/sync/finish` and daily at 06:15 UTC; the
 gateway can't be called with a CLI deploy key, so start a run with
 `npx convex run ask:kickEmbeds` (it schedules the action). The evaluation set:
-`npx convex run askEval:start '{"set":"eval-<date>"}'`.
+`npx convex run askEval:start '{"set":"eval-<date>"}'` (or pass `items` to run your own questions).
 
 The downloads on the site's `/data/` page (added 2026-10-20 at Bob's request) are
 built in Convex by `exports.ts` from the published mirror only (the API's own

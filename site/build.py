@@ -471,6 +471,39 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 0;
 .ask .ask-sources .n { display: inline-block; min-width: 2em; color: var(--ink-2); }
 .ask .kind { font-size: 12px; color: var(--ink-3); text-transform: uppercase; letter-spacing: .05em; margin-right: 6px; }
 .ask .ask-rate { display: flex; gap: 8px; align-items: center; font-size: 14px; color: var(--ink-2); }
+/* Tables and charts in an answer: ruled, no boxes; a chart is a dot per
+   number on one scale (green gain / red loss, as on the question pages).
+   Every number is a source's own, with its quote on hover or tap. */
+.ask .ask-fig { margin: 16px 0 20px; border-top: 1px solid var(--grid); padding-top: 12px; }
+.ask .ask-fig figcaption { font-size: 12px; text-transform: uppercase; letter-spacing: .05em;
+  color: var(--ink-2); margin: 0 0 8px; }
+.ask .ask-fig .note { font-size: 12px; color: var(--ink-2); margin: 8px 0 0; }
+.ask .ask-tablewrap { overflow-x: auto; }
+.ask .ask-answer table { width: 100%; border-collapse: collapse; font-size: 14px; margin: 0 0 12px; }
+.ask .ask-answer th { text-align: left; font-weight: 400; font-size: 12px; color: var(--ink-2);
+  border-bottom: 1px solid var(--border-control); padding: 6px 12px 6px 0; vertical-align: bottom; }
+.ask .ask-answer td { border-bottom: 1px solid var(--grid); padding: 8px 12px 8px 0; vertical-align: top;
+  line-height: 1.4; }
+.ask .ask-answer td.num { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ask .ask-answer td span { display: block; color: var(--ink-2); font-size: 12px; }
+.ask .ask-chart { display: grid; gap: 10px; }
+.ask .ask-chart .r { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 4px 16px;
+  align-items: center; }
+.ask .ask-chart .t { font-size: 14px; line-height: 1.4; }
+.ask .ask-chart .t span { display: block; color: var(--ink-2); font-size: 12px; }
+.ask .ask-chart .trk { position: relative; height: 16px; }
+.ask .ask-chart .base { position: absolute; left: 0; right: 0; top: 7px; height: 1px; background: var(--grid); }
+.ask .ask-chart .zero { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--border-control); }
+.ask .ask-chart .rng { position: absolute; top: 7px; height: 2px; background: var(--ink-2); }
+.ask .ask-chart .dot { position: absolute; top: 3px; width: 10px; height: 10px; margin-left: -5px;
+  border-radius: 50%; background: var(--ink-2); }
+.ask .ask-chart .gain { background: var(--gain); }
+.ask .ask-chart .loss { background: var(--loss); }
+.ask .ask-chart .t .v.gain { background: none; color: var(--gain); }
+.ask .ask-chart .t .v.loss { background: none; color: var(--loss); }
+.ask .ask-chart .t .v { display: inline; }
+.ask .ask-chart .scale { display: flex; justify-content: space-between; font-size: 12px; color: var(--ink-2); }
+@media (max-width: 640px) { .ask .ask-chart .r { grid-template-columns: 1fr; } }
 
 /* Tile: a big number on a plain rule, no box. */
 .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
@@ -4182,7 +4215,7 @@ SEARCH_JS = r"""
 # arrive as [n] after the server has checked them; sources are ruled rows.
 ASK_JS = r"""
 (function(){
-  var API = %s;
+  var API = %s;  // the backend URL, filled in by build.py
   if (!API || !window.fetch || !window.TextDecoder) return;
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
     return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
@@ -4191,7 +4224,77 @@ ASK_JS = r"""
       return i >= 0 ? root + u.pathname.slice(i) : url; } catch (e) { return url; }
   }
   function track(a, f){ window.__track && window.__track(a, f); }
-  function paras(t){ return t.split(/\n\s*\n/).map(function(p){ return '<p>' + p + '</p>'; }).join(''); }
+  // the answer's blocks: paragraphs, small Markdown tables, and [F1] markers
+  // where a figure goes (figures not placed in the text follow it)
+  function blocks(t, figs, sup){
+    var used = {};
+    var html = t.split(/\n\s*\n/).map(function(b){
+      b = b.trim(); if (!b) return '';
+      var m = b.match(/^\[(F\d)\]$/);
+      if (m) { if (figs && figs[m[1]]) { used[m[1]] = 1; return figs[m[1]]; } return ''; }
+      var lines = b.split('\n');
+      if (lines.length >= 2 && lines.every(function(l){ return /^\s*\|.*\|\s*$/.test(l); })) return table(lines, sup);
+      return '<p>' + sup(esc(b)) + '</p>';
+    }).join('');
+    for (var k in (figs || {})) if (!used[k]) html += figs[k];
+    return html;
+  }
+  function table(lines, sup){
+    var rows = lines.filter(function(l){ return !/^\s*\|[\s:|-]+\|\s*$/.test(l); }).map(function(l){
+      return l.trim().replace(/^\||\|$/g, '').split('|').map(function(c){ return sup(esc(c.trim())); }); });
+    if (!rows.length) return '';
+    var head = rows.shift();
+    return '<div class="ask-tablewrap"><table><thead><tr>' + head.map(function(c){ return '<th>' + c + '</th>'; }).join('')
+      + '</tr></thead><tbody>' + rows.map(function(r){ return '<tr>' + r.map(function(c){ return '<td>' + c + '</td>'; }).join('') + '</tr>'; }).join('')
+      + '</tbody></table></div>';
+  }
+  // numbers as on the question pages (site/viewpoints.py: fmt_value)
+  var SUF = {pp_per_year: ' pp a year', pct_level: '%', pct_change: '%', share_pct: '%', sd: ' SD', multiple: '×', year: ''};
+  function num(x){ var a = Math.abs(x), s = a >= 100 ? Math.round(x).toLocaleString('en') : String(+x.toPrecision(a >= 10 ? 3 : (a < 1 ? 2 : 3)));
+    return s.replace('-', '−'); }
+  function val(p){
+    var signed = {pp_per_year: 1, pct_level: 1, pct_change: 1}[p.unit] && p.value > 0 ? '+' : '';
+    var v = signed + num(p.value) + (SUF[p.unit] == null ? '' : SUF[p.unit]);
+    if (p.low != null && p.high != null && p.low !== p.high) v += ' (' + num(p.low) + ' to ' + num(p.high) + ')';
+    return v;
+  }
+  function figure(f, tag){
+    var note = 'Each number as its source states it; hover or tap for the sentence it comes from.';
+    var body;
+    if (f.kind === 'chart') {
+      var vals = [];
+      f.points.forEach(function(p){ vals.push(p.value); if (p.low != null) vals.push(p.low); if (p.high != null) vals.push(p.high); });
+      var yr = f.unit === 'year', lo = Math.min.apply(null, yr ? vals : vals.concat(0)), hi = Math.max.apply(null, yr ? vals : vals.concat(0));
+      if (hi === lo) { hi = lo + 1; }
+      var step = Math.pow(10, Math.floor(Math.log10(hi - lo))) / 2;
+      lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step) * step;
+      var pos = function(x){ return ((x - lo) / (hi - lo) * 100).toFixed(1); };
+      var pts = f.points.slice().sort(function(a, b){ return a.value - b.value; });
+      body = '<div class="ask-chart">' + pts.map(function(p){
+        var d = p.direction || '', rng = '';
+        if (p.low != null && p.high != null && p.low !== p.high) {
+          var a = +pos(Math.min(p.low, p.high)), b = +pos(Math.max(p.low, p.high));
+          rng = '<span class="rng ' + d + '" style="left:' + a + '%;width:' + (b - a).toFixed(1) + '%"></span>';
+        }
+        return '<div class="r" title="' + esc(p.who + ': “' + p.quote + '”') + '"><div class="t">' + esc(p.label)
+          + '<span>' + esc(p.who) + tag(p.n) + ' · <span class="v ' + d + '">' + esc(val(p)) + '</span>'
+          + (p.horizon ? ' · ' + esc(p.horizon) : '') + '</span></div>'
+          + '<div class="trk" role="img" aria-label="' + esc(val(p)) + '"><span class="base"></span>'
+          + (yr ? '' : '<span class="zero" style="left:' + pos(0) + '%"></span>') + rng
+          + '<span class="dot ' + d + '" style="left:' + pos(p.value) + '%"></span></div></div>'; }).join('')
+        + '<div class="r"><div></div><div class="scale"><span>' + esc(num(lo) + (yr ? '' : SUF[f.unit] || ''))
+        + '</span><span>' + esc(num(hi) + (yr ? '' : SUF[f.unit] || '')) + '</span></div></div></div>';
+      if (pts.some(function(p){ return p.direction; })) note += ' Green: a productivity gain (time saved included); red: none, or a loss.';
+    } else {
+      body = '<div class="ask-tablewrap"><table><thead><tr><th>Estimate</th><th>Number</th><th>Source</th></tr></thead><tbody>'
+        + f.points.map(function(p){
+          var ctx = [p.horizon, p.region].filter(Boolean).join(' · ');
+          return '<tr title="' + esc('“' + p.quote + '”') + '"><td>' + esc(p.label) + (ctx ? '<span>' + esc(ctx) + '</span>' : '')
+            + '</td><td class="num">' + esc(val(p)) + '</td><td>' + esc(p.who) + tag(p.n) + '</td></tr>'; }).join('')
+        + '</tbody></table></div>';
+    }
+    return '<figure class="ask-fig"><figcaption>' + esc(f.title) + '</figcaption>' + body + '<p class="note">' + note + '</p></figure>';
+  }
   var KIND = {paper: 'Research', news: 'News', claim: 'Debate'};
   var boxes = document.querySelectorAll('.ask');
   if (!boxes.length) return;
@@ -4274,14 +4377,16 @@ ASK_JS = r"""
         if (e.type === 'status') status.textContent = e.text;
         else if (e.type === 'text') {
           raw += e.text; status.textContent = 'Writing…';
-          ans.innerHTML = paras(esc(raw.replace(/\[[PND]-[a-z0-9,; PND-]*\]?/g, '')));
+          ans.innerHTML = blocks(raw.replace(/\[[PND]-[a-z0-9,; PND-]*\]?/g, ''), null, function(x){ return x; });
         } else if (e.type === 'done') done(e);
       }
       function done(e){
         var srcs = e.sources || [];
-        var text = esc(e.answer).replace(/\[(\d+)\]/g, function(_, n){
-          return '<sup><a href="#ask-' + (e.ask || 'x') + '-' + n + '" data-n="' + n + '">' + n + '</a></sup>'; });
-        ans.innerHTML = paras(text);
+        var tag = function(n){ return '<sup><a href="#ask-' + (e.ask || 'x') + '-' + n + '" data-n="' + n + '">' + n + '</a></sup>'; };
+        var sup = function(h){ return h.replace(/\[(\d+)\]/g, function(_, n){ return tag(n); }); };
+        var figs = {};
+        (e.figures || []).forEach(function(f){ figs[f.id] = figure(f, tag); });
+        ans.innerHTML = blocks(e.answer, figs, sup);
         if (e.outcome !== 'answered') { status.textContent = ''; status.hidden = true; return; }
         var np = srcs.filter(function(s){ return s.type === 'paper'; }).length,
             nn = srcs.filter(function(s){ return s.type === 'news'; }).length;
@@ -4339,7 +4444,7 @@ def ask_html(root, page="", modes_for=""):
              f'papers or news by keyword, <a href="{root}/search/">search</a> instead.</p>')
     return (f'<section class="ask" id="ask" hidden data-root="{root}" data-page="{esc(page)}">{intro}{form}'
             f'<div class="ask-out"></div></section>'
-            f'<script>{ASK_JS % json.dumps(BACKEND_URL)}</script>')
+            f'<script>{ASK_JS.replace("%s", json.dumps(BACKEND_URL), 1)}</script>')
 
 
 def build_search():

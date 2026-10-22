@@ -272,9 +272,13 @@ export default defineSchema({
     rawAnswer: v.optional(v.string()),
     // the numbered sources shown under the answer (JSON), for cache replays
     sourcesJson: v.optional(v.string()),
+    // the tables and charts shown with the answer (JSON), for cache replays
+    figuresJson: v.optional(v.string()),
     debateQuestions: v.optional(v.array(v.string())),
     cited: v.optional(v.array(v.string())),
     dropped: v.optional(v.array(v.string())),
+    // tool failures during the answer (e.g. the search was unavailable)
+    errors: v.optional(v.array(v.string())),
     retrieved: v.optional(v.array(v.string())),
     model: v.optional(v.string()),
     inputTokens: v.optional(v.number()),

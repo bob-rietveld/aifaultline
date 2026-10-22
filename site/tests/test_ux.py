@@ -95,5 +95,21 @@ class SiteTests(unittest.TestCase):
             text=(ROOT/'_site/debate'/claim/'index.html').read_text()
             self.assertRegex(text,r'<section class="ask" id="ask" hidden[^>]*data-page="'+claim+'"')
             self.assertIn('/api/ask/status',text)
+        # answers can carry tables and charts drawn from the sources' own numbers
+        self.assertIn("figure(f, tag)",search)
+        self.assertIn('.ask .ask-chart',search)
+
+    def test_synced_paper_numbers_carry_their_quote(self):
+        # convex_sync.point_fields: Ask the guide's tables and charts only show these
+        sys.path.insert(0,str(ROOT/'scripts'))
+        try:import convex_sync
+        except SystemExit:self.skipTest('no data store configured')
+        import build
+        papers=build.load_jsonl(ROOT/'research'/'data'/'papers.jsonl')
+        pts=[x for v in convex_sync.point_fields(papers).values() for x in v]
+        if not pts:self.skipTest('no data points yet')
+        for x in pts:
+            self.assertTrue(x['quote'] and isinstance(x['value'],(int,float)) and x['unit'] and x['label'])
+            self.assertNotIn('score',x)
 
 if __name__=='__main__':unittest.main()
