@@ -32,6 +32,8 @@ sys.path.insert(0, str(ROOT / "network" / "scripts"))
 from build_network import CLAIMS as CLAIM_STATEMENTS  # noqa: E402
 sys.path.insert(0, str(ROOT / "research" / "scripts"))
 import references  # noqa: E402  (the curated reference lists: full-text excerpts for Clairic)
+import datapoints  # noqa: E402  (the per-paper numbers behind the question-page charts)
+import viewpoints  # noqa: E402  (site/: forecaster groups and gain/loss direction)
 
 CHUNK = 50
 
@@ -64,7 +66,35 @@ def feed_fields(papers, news):
             for item, (name, slug, cat) in srcs.items()}
 
 
-def paper_records(papers, slugs, explainers, feeds=None):
+POINT_FIELDS = datapoints.POINT_FIELDS + ("subgroup",)
+
+
+def point_fields(papers):
+    """paper key -> the numbers the question pages chart for it (validated, each
+    with its verbatim quote), plus who made the estimate and whether it shows a
+    productivity gain, exactly as site/viewpoints.py draws them. Ask the guide
+    (convex/ask.ts) builds its tables and charts from these, never from the
+    model's own numbers."""
+    recs = datapoints.all_records(papers)
+    refs = viewpoints.forecast_refs(papers)
+    out = {}
+    for p in papers:
+        rec = recs.get(p.get("key"))
+        if not rec:
+            continue
+        ref = refs.get(p["key"])
+        pts = []
+        for x in rec.get("points") or []:
+            y = {k: x[k] for k in POINT_FIELDS if x.get(k) is not None}
+            y["group"] = viewpoints.forecaster(p, ref, x)
+            y["direction"] = viewpoints.direction(x)
+            pts.append(y)
+        if pts:
+            out[p["key"]] = pts
+    return out
+
+
+def paper_records(papers, slugs, explainers, feeds=None, points=None):
     published = build.assess.published_keys(papers)
     out = []
     for p in papers:
@@ -73,6 +103,8 @@ def paper_records(papers, slugs, explainers, feeds=None):
             continue
         data = {k: v for k, v in p.items() if k not in DROP_PAPER}
         data.update((feeds or {}).get(("paper", key), {}))
+        if (points or {}).get(key):
+            data["points"] = points[key]
         ex = explainers.get(key)
         if ex:
             data["explainer"] = {k: ex.get(k) for k in
@@ -245,7 +277,7 @@ def collect():
                        "published": p["key"] in published} for p in works + papers if p.get("key")}
     feeds = feed_fields(papers, news)
     return {
-        "papers": paper_records(papers, slugs, explainers, feeds),
+        "papers": paper_records(papers, slugs, explainers, feeds, point_fields(papers)),
         "articles": article_records(news, feeds),
         "people": people_records(people, stance_latest, refs),
         "claims": claim_records(claim_notes, stance_latest, graph, refs),

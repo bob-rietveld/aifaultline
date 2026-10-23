@@ -106,7 +106,7 @@ http.route({
           activity: answered ? "answered_question" : "refused_question",
           features: answered
             ? { debate_questions: r.debateQuestions.join(","), n_citations: r.cited, n_papers: r.papers,
-                n_news: r.news, cached: r.cached, model: MODEL, input_tokens: r.inputTokens,
+                n_news: r.news, n_figures: r.figures, cached: r.cached, model: MODEL, input_tokens: r.inputTokens,
                 output_tokens: r.outputTokens, cost_usd: Math.round(r.costUsd * 10000) / 10000,
                 latency_ms: r.latencyMs, first_text_ms: r.firstTextMs, follow_up: Boolean(thread), page: page ?? "" }
             : { reason: r.outcome, debate_questions: r.debateQuestions.join(","), page: page ?? "" },

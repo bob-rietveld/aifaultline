@@ -79,6 +79,9 @@ itself, opinionated only about curation. Six subsystems:
    10 minutes and 30 a day per visitor, 300 answers and `ASK_DAILY_BUDGET_USD`
    (default 15) a day overall. Every question and answer is kept indefinitely
    in the private `asks` table (Bob, 2026-10-21), without any caller id.
+   Answers can carry tables and charts (Bob, 2026-10-22), built server-side
+   only from published papers' checked data points (`data.points`, synced by
+   `convex_sync.py: point_fields`), never from numbers the model writes.
    Evaluation set: `convex/askEval.ts`.
 
 Everything is rebuilt into `_site/` by `site/build.py` from the Convex stores

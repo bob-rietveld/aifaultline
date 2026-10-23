@@ -68,10 +68,12 @@ export const EVAL_SET: { question: string; page?: string; expect: "answer" | "de
 ];
 
 export const start = internalMutation({
-  args: { set: v.string() },
-  handler: async (ctx, { set }) => {
-    EVAL_SET.forEach((it, i) =>
+  // items: run these questions instead of the fixed set (spot checks)
+  args: { set: v.string(), items: v.optional(v.array(v.object({ question: v.string(), page: v.optional(v.string()) }))) },
+  handler: async (ctx, { set, items }) => {
+    const list = items ?? EVAL_SET;
+    list.forEach((it, i) =>
       ctx.scheduler.runAfter(i * 5000, internal.ask.evaluate, { question: it.question, page: it.page, set }));
-    return EVAL_SET.length;
+    return list.length;
   },
 });
