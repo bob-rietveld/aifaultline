@@ -31,7 +31,7 @@ def configure(papers, news, graph, people, stances, notes, explainers, slugs, re
           'authors':[by_name[normalize_name(a['name'])] for a in p.get('authors') or [] if normalize_name(a.get('name','')) in by_name],
           'date':p.get('date') or '', 'venue':p.get('venue') or p.get('source') or '', 'summary':p.get('summary') or '',
           'abstract':p.get('abstract') or '', 'theme':p.get('theme') or '',
-          'explainer':{k:ex.get(k) or '' for k in ('question','approach','findings','limitations')}})
+          'explainer':{k:ex.get(k) or '' for k in ('question','approach','findings','limitations','method_type')}})
     for n in nodes:
         aid=n['id']; bio=people.get(aid) or {}; positions=[]
         for claim, question in questions.items():
@@ -58,7 +58,8 @@ def search_html(hero=False,quiet=False):
     intro=('<div class="ux-eyebrow">A guide to AI &amp; the economy</div><h1>Understand what AI is changing.<br>Follow the evidence.</h1><p class="sub">A research guide to AI’s impact on jobs, productivity and inequality. Explore the studies, understand researchers’ perspectives, and see where the evidence is still unsettled.</p>') if hero else ''
     # quiet: the calm home hero leaves out the suggestions and help line
     extra='' if quiet else '<div class="ux-suggestions">Try <button type="button" data-query="jobs">Jobs</button><button type="button" data-query="productivity">Productivity</button><button type="button" data-query="Acemoglu">Acemoglu</button></div><p class="small muted" id="ux-search-help">Search the published papers, news, researchers and five debates in this guide. Summaries are AI-written and link to their sources.</p>'
-    return f'''<section class="ux-hero">{intro}<form class="ux-search" role="search"><label for="ux-query">What would you like to understand?</label><div class="ux-search-field"><input id="ux-query" name="q" type="search" placeholder="Topic, paper or researcher" aria-describedby="ux-search-help" autocomplete="off"><button type="submit">Search</button></div></form>{extra}</section><section id="ux-results" hidden aria-label="Search results"></section><noscript><p>Search needs JavaScript. Browse the collections below instead.</p></noscript>'''
+    root='.' if hero else '..'
+    return f'''<section class="ux-hero">{intro}<form class="ux-search" role="search" data-canonical action="{root}/search/"><label for="ux-query">What would you like to understand?</label><div class="ux-search-field"><input id="ux-query" name="q" type="search" placeholder="Topic, paper or researcher" {'aria-describedby="ux-search-help"' if not quiet else ''} autocomplete="off"><button type="submit">Search</button></div></form>{extra}<p class="hero-paths"><a href="{root}/index.html#h-questions">Start with a question</a><a href="{root}/research/">Browse all research</a></p></section><section id="ux-results" hidden aria-label="Search results"></section>'''
 
 def charts(root='.',claim=None):
     """Evidence figures (productivity only): observed task results and model

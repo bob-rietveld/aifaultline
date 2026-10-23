@@ -222,6 +222,27 @@ def collect(claim, records, papers_by_key):
     return out
 
 
+def source_table(points, root, slugs):
+    """A keyboard-readable alternative to hover/tap-only chart citations."""
+    if not points:
+        return ""
+    rows = []
+    for paper, point, _ in points:
+        context = " · ".join(str(point[k]) for k in ("region", "horizon") if point.get(k))
+        rows.append('<tr><th scope="row"><a href="' + esc(paper_url(root, paper, slugs), quote=True)
+                    + '">' + esc(paper.get("title") or "Source") + '</a></th><td>'
+                    + esc(point.get("label") or "") + '<p class="small muted">'
+                    + esc(context or "Region and horizon not recorded") + '</p></td><td>'
+                    + esc(fmt_value(point)) + '</td><td>' + esc(point.get("quote") or "") + '</td></tr>')
+    return ('<h3 id="source-numbers">Read the source numbers</h3>'
+            '<p class="small muted">Each row retains its own definition, population and horizon. '
+            'Rows are not a pooled estimate; a shared percentage unit does not make them comparable.</p>'
+            '<div class="table-scroll" tabindex="0" role="region" aria-label="Source numbers and quotations">'
+            '<table class="db"><thead><tr><th scope="col">Source</th><th scope="col">What it measures</th>'
+            '<th scope="col">Reported value</th><th scope="col">Source quotation</th></tr></thead><tbody>'
+            + ''.join(rows) + '</tbody></table></div>')
+
+
 GROUP_NAMES = {"economist": "Economists", "ai_insider": "AI insiders", "ai_researcher": "AI researchers",
                "public": "The public"}
 GROUP_ONE = {"economist": "economist", "ai_insider": "AI insider", "ai_researcher": "AI researchers",
@@ -601,5 +622,5 @@ def section(claim, records, papers, stances, root, slugs, stance_bar, fmt_date, 
     else:
         lede = ('<p class="vp-lede">No numbers have been extracted for this question yet. Papers are read '
                 'every day; until then, the papers below show where the findings point.</p>')
-    return (CSS, lede + charts,
+    return (CSS, lede + charts + source_table(points, root, slugs),
             sides(claim, papers, stances, root, slugs, stance_bar, fmt_date, ai_link))

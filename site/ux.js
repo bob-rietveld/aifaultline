@@ -32,7 +32,7 @@ async function loadPaper(id){
  const p=await get('/api/papers/'+encodeURIComponent(id));if(!p)return null;
  const names=new Set((p.authors||[]).map(norm));
  const people=(await authorList()).filter(a=>names.has(norm(a.name)));
- return {kind:'paper',id:p.id,title:p.title,path:local(p.url),url:p.source_url,by:(p.authors||[]).join(', '),date:p.year||'',venue:p.venue,summary:p.summary,abstract:p.abstract,explainer:p.explainer||{},people};
+ return {kind:'paper',id:p.id,title:p.title,path:local(p.url),url:p.source_url,by:(p.authors||[]).join(', '),date:p.year||'',venue:p.venue,lab:p.lab_report,summary:p.summary,abstract:p.abstract,explainer:p.explainer||{},people};
 }
 async function loadAuthor(id){
  const [a,claims]=await Promise.all([get('/api/authors/'+encodeURIComponent(id)),claimList()]);if(!a)return null;
@@ -50,11 +50,13 @@ function shell(content){
 function renderPanel(){
  const r=stack[stack.length-1], labels={agree:'Agrees',lean_agree:'Leans toward agreement',mixed:'Mixed',lean_disagree:'Leans toward disagreement',disagree:'Disagrees',unknown:'Not documented'};
  let content='<div class="ux-eyebrow">'+esc(r.kind==='author'?'Researcher':r.kind==='paper'?'Paper overview':'Source overview')+'</div><h2 id="ux-panel-title" tabindex="-1">'+esc(r.title)+'</h2><p class="small muted">'+esc([r.by,r.date,r.venue].filter(Boolean).join(' · '))+'</p>';
+ if(r.url&&safe(r.url))content+='<p class="actions"><a class="ux-primary" href="'+esc(safe(r.url))+'" target="_blank" rel="noopener" data-no-preview>Read original source</a>'+(r.path?'<a href="'+esc(r.path)+'" data-no-preview>Full '+(r.kind==='author'?'profile':'overview')+'</a>':'')+'</p>';
+ else if(r.path)content+='<p><a href="'+esc(r.path)+'" data-no-preview>Full profile</a></p>';
  if(r.summary)content+='<section><h3>'+(r.kind==='author'?'About this researcher':'Summary')+'</h3><p>'+esc(r.summary)+'</p><p class="small muted">AI-written from cited sources.</p></section>';
  if(r.kind==='paper'&&!r.partial){
   const ex=r.explainer||{};Object.entries({question:'The question',approach:'How it was studied',findings:'What it finds',limitations:'Limitations'}).forEach(([k,label])=>{if(ex[k])content+='<section><h3>'+label+'</h3><p>'+esc(ex[k])+'</p></section>'});
   if(!r.summary&&!ex.findings)content+='<p class="ux-preview-note">A summary is not available for this record. Read the abstract or original source for its findings.</p>';
-  if(r.abstract)content+='<section><h3>Abstract</h3><p>'+esc(r.abstract)+'</p></section>';
+  if(r.abstract)content+='<section><h3>'+(r.lab?'Source excerpt':'Abstract')+'</h3><p>'+esc(r.abstract)+'</p></section>';
   if(r.people&&r.people.length)content+='<section><h3>Authors in this guide</h3>'+r.people.map(a=>'<button class="ux-author-link" data-author="'+esc(a.id)+'">'+esc(a.name)+'</button>').join('')+'</section>';
  }
  if(r.kind==='author'){
@@ -63,8 +65,6 @@ function renderPanel(){
   if(r.sources.length)content+='<section><h3>Profile sources</h3>'+r.sources.map(sourceButton).join('')+'</section>';
  }
  if(r.partial)content+='<p class="ux-preview-note">This work is cited in the guide. A detailed summary is not available in the current collection.</p>';
- if(r.url&&safe(r.url))content+='<p><a class="ux-primary" href="'+esc(safe(r.url))+'" target="_blank" rel="noopener" data-no-preview>Read original source</a></p>';
- if(r.path)content+='<p><a href="'+esc(r.path)+'" data-no-preview>Open full '+(r.kind==='author'?'profile':'overview')+'</a></p>';
  shell(content);
 }
 // load(): a promise of a record; fallback: where to go if it can't be loaded
@@ -95,18 +95,34 @@ if(cfg.api)document.addEventListener('click',e=>{
  if(t.dataset.author){e.preventDefault();return open(loadAuthor(t.dataset.author),t)}
  if(t.dataset.paper){e.preventDefault();return open(loadPaper(t.dataset.paper),t)}
  if(t.dataset.source){e.preventDefault();return open(Promise.resolve({kind:'paper',title:t.dataset.title,url:t.dataset.source,partial:true}),t)}
- if(t.matches('a')&&!t.closest('.site-nav,.ux-jumps')&&!t.hasAttribute('download')){
+ if(t.matches('a[data-preview]')&&!t.closest('.site-nav,.ux-jumps')&&!t.hasAttribute('download')){
   const page=target(t.href);
   if(page){e.preventDefault();open(page.kind==='paper'?loadPaper(page.id):loadAuthor(page.id),t,t.href)}
   else if(safe(t.href)&&!t.href.startsWith(base.href)&&t.closest('[data-cited-sources],.net-card .ev')){e.preventDefault();open(Promise.resolve({kind:'paper',title:t.textContent,url:t.href,partial:true}),t)}
  }
 });
+// A full overview can return to the exact collection URL and position.
+try {
+ document.addEventListener('click',e=>{
+  const link=e.target.closest('a');if(!link||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+  if(document.querySelector('.discovery-controls')&&target(link.href)?.kind==='paper'&&!link.hasAttribute('data-preview'))
+   sessionStorage.setItem('guide-reading-origin',JSON.stringify({url:location.href,scroll:scrollY}));
+ });
+ const previous=JSON.parse(sessionStorage.getItem('guide-reading-origin')||'null');
+ if(previous&&target(location.href)?.kind==='paper'){
+  const u=new URL(previous.url);if(u.origin===location.origin&&u.pathname===new URL('research/',base).pathname){
+   const back=document.querySelector('.back a');if(back){back.href=u.href;back.textContent='Back to your results';back.addEventListener('click',()=>sessionStorage.setItem('guide-restore-scroll',JSON.stringify(previous)));}
+  }
+ }
+ const restore=JSON.parse(sessionStorage.getItem('guide-restore-scroll')||'null');
+ if(restore&&restore.url===location.href){sessionStorage.removeItem('guide-restore-scroll');requestAnimationFrame(()=>scrollTo(0,Math.max(0,Number(restore.scroll)||0)));}
+}catch(_) { /* Reading stays available when storage is blocked. */ }
 // Label form controls consistently and keep each directory's state in the URL.
 const main=document.querySelector('main');
 if(main){
  main.querySelectorAll('input:not([type=hidden]):not([type=checkbox]),select').forEach(el=>{if(!el.labels?.length&&!el.hasAttribute('aria-label'))el.setAttribute('aria-label',el.placeholder||({theme:'Filter by theme',source:'Filter by source',sort:'Sort results',region:'Filter by region',topic:'Filter by topic'})[el.id]||el.id||'Filter')});
  main.querySelectorAll('[id*=count]').forEach(el=>el.setAttribute('role','status'));
- const controls=[...main.querySelectorAll('.controls input[id],.controls select[id],.au-search input[id]')];
+ const controls=[...main.querySelectorAll('.controls:not(.discovery-controls) input[id],.controls:not(.discovery-controls) select[id]')];
  const params=new URLSearchParams(location.search);
  controls.forEach(el=>{if(params.has(el.id)){if(el.type==='checkbox')el.checked=params.get(el.id)==='1';else el.value=params.get(el.id);el.dispatchEvent(new Event('input',{bubbles:true}))}});
  controls.forEach(el=>el.addEventListener('input',()=>{const u=new URL(location.href);controls.forEach(c=>{const value=c.type==='checkbox'?(c.checked?'1':''):c.value;if(value)u.searchParams.set(c.id,value);else u.searchParams.delete(c.id)});history.replaceState(null,'',u)}));
@@ -115,7 +131,9 @@ if(main){
 }
 // Hero search: full-text search through the Convex API.
 const form=document.querySelector('.ux-search'), input=document.getElementById('ux-query'), resultBox=document.getElementById('ux-results');
-if(form&&!cfg.api){
+if(form?.hasAttribute('data-canonical')){
+ form.addEventListener('submit',e=>{e.preventDefault();const u=new URL('search/',base);u.searchParams.set('q',input.value.trim());location.href=u.href;});
+}else if(form&&!cfg.api){
  form.hidden=true;document.querySelector('.ux-suggestions')?.setAttribute('hidden','');
  const helper=document.getElementById('ux-search-help');if(helper)helper.textContent='Search is not available in this build. Browse the collections below.';
 }else if(form){
