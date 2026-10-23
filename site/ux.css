@@ -153,7 +153,7 @@ main pre { max-width: 100%; overflow: auto; }
 .question-answer { max-width: var(--measure); margin: 24px 0; }
 .question-answer h2 { font-size: 22px; }
 .question-reading { padding: 16px 0; border-block: 1px solid var(--grid); margin: 24px 0; }
-.question-reading .latest p { margin: 4px 0 12px; }
+.question-reading .latest p { display: block; margin: 4px 0 12px; }
 .question-reading .latest li { display: block; }
 .question-reading .latest a { display: inline-block; }
 .question-link { white-space: nowrap; }
