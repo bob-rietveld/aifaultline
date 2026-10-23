@@ -267,6 +267,23 @@ python3 research/scripts/datapoints.py --pending  # published papers lacking cha
 python3 research/scripts/merge_datapoints.py <datapoints.json>
 ```
 
+Reader picks (added 2026-10-23 at Bob's request): links Bob saves in his
+Refader bookmark manager (the REFADER MCP connector) are a source. Each daily
+run lists the bookmarks saved since the newest `refader` row in the
+references store (`list_bookmarks`, newest first), keeps the papers, reports
+and articles that bear on one of the five debate questions, and ingests them:
+
+```bash
+python3 research/scripts/references.py ls refader        # what is already in
+python3 research/scripts/references.py add refader <refs.json>   # scratch input
+python3 research/scripts/fetch_references.py refader     # → papers.jsonl
+```
+
+Unlike the other reference lists these are not `curated`: they are tagged
+`found_via: "refader"` and need both scope screens like any collector find
+(`fetch_references.py: SCREENED_LISTS`). Off-topic bookmarks (products,
+funding calls, CS methods) are skipped and never stored.
+
 Summary quota: ~10/day until the backlog clears, prioritizing papers cited in
 the living paper's evidence table or referenced by paths/claim pages, then
 top-scored.

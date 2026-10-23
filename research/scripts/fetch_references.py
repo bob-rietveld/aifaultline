@@ -13,6 +13,11 @@ Curated references bypass the relevance-score gate (`force=True`): a work
 cited by a paper we track is in scope by definition. Records are tagged
 with `curated: <list name>` so they can be told apart from collector finds.
 
+Reader picks (SCREENED_LISTS: `refader`, links Bob saves in his Refader
+bookmark manager, added 2026-10-23) skip the score gate on ingest too, but
+are tagged `found_via: <list>` instead of `curated`, so they still need both
+debate-scope screens (Claude and Jev) to publish, like any collector find.
+
 Usage:
   python3 research/scripts/references.py add ai_growth_forecasts <refs.json>  # new entries
   python3 research/scripts/fetch_references.py ai_growth_forecasts
@@ -33,6 +38,9 @@ from collect import (  # noqa: E402
     norm_name, norm_title, score_and_enrich, title_key,
 )
 import references  # noqa: E402
+
+# lists whose works must still pass the scope screens before they publish
+SCREENED_LISTS = {"refader"}
 
 
 def openalex_to_record(w):
@@ -164,7 +172,10 @@ def main():
         rec["key"] = key
         rec["collected"] = today
         rec["summary"] = None
-        rec["curated"] = args.list
+        if args.list in SCREENED_LISTS:
+            rec["found_via"] = args.list
+        else:
+            rec["curated"] = args.list
         store[key] = rec
         titles.add(tkey)
         titles.add(title_key(ref["title"]))
