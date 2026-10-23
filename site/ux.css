@@ -131,3 +131,63 @@ main pre { max-width: 100%; overflow: auto; }
   .net-viewport .net-card { position: static; width: auto; max-width: none; max-height: none; margin: 8px 0 0; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+/* Question-led discovery. Reuses the existing palette and type scale. */
+.site-nav .row { max-width: 1120px; gap: 16px; }
+.site-nav .items { gap: 16px; }
+.nav-mobile-search { display: none; font-size: 14px; white-space: nowrap; }
+.hero-paths { display: flex; gap: 24px; flex-wrap: wrap; font-size: 14px; }
+.discovery-controls { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin: 24px 0 12px; }
+.discovery-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; font-size: 14px; color: var(--ink-2); }
+.discovery-query { grid-column: span 3; }
+.discovery-field input, .discovery-field select { width: 100%; min-width: 0; }
+.controls .discovery-field input[type=search] { flex: none; min-height: 40px; }
+.discovery-controls .chk { align-self: end; min-height: 40px; }
+.discovery-result h2.t { font-size: 16px; line-height: 1.4; font-weight: 600; margin: 0 0 8px; }
+.discovery-result .desc { margin: 8px 0; }
+.discovery-result .meta { margin: 8px 0; }
+.discovery-actions { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; font-size: 14px; }
+.discovery-actions a, .discovery-actions button { min-height: 32px; display: inline-flex; align-items: center; }
+.discovery-actions .ux-preview-trigger { margin: 0; }
+.excerpt-label { color: var(--ink-2); }
+.question-answer { max-width: var(--measure); margin: 24px 0; }
+.question-answer h2 { font-size: 22px; }
+.question-reading { padding: 16px 0; border-block: 1px solid var(--grid); margin: 24px 0; }
+.question-reading .latest p { display: block; margin: 4px 0 12px; }
+.question-reading .latest li { display: block; }
+.question-reading .latest a { display: inline-block; }
+.question-link { white-space: nowrap; }
+.related-coverage { padding: 8px 0 0 16px; border-left: 2px solid var(--grid); margin-top: 16px; }
+.related-coverage li { font-size: 14px; margin: 8px 0; }
+.comparison { border-block: 1px solid var(--grid); padding: 16px 0; margin: 24px 0; scroll-margin-top: 100px; }
+.comparison[hidden] { display: none; }
+.comparison h2 { margin-top: 0; }
+.comparison table { border-collapse: collapse; min-width: 640px; table-layout: fixed; width: 100%; }
+.comparison td, .comparison th { text-align: left; vertical-align: top; border-bottom: 1px solid var(--grid); padding: 12px; font-size: 14px; overflow-wrap: anywhere; }
+.comparison th:first-child { width: 112px; }
+.comparison-jump { position: fixed; right: 20px; bottom: 20px; z-index: 8; padding: 12px 20px; background: var(--page); border: 1px solid var(--accent); border-radius: var(--radius); font-size: 14px; }
+.search-page #results { padding: 0; list-style: none; }
+.search-page #results h2 { font-size: 16px; line-height: 1.4; font-weight: 600; margin: 0 0 8px; }
+.search-page #results .snip { font-size: 14px; max-width: var(--measure); margin: 8px 0; }
+.search-page #sf > label { flex-basis: 100%; font-size: 14px; }
+.search-page #sf input[type=search] { min-width: 0; }
+.search-page .modes { margin-top: 8px; }
+.search-page .search-question { margin: 24px 0; padding: 16px 0; border-block: 1px solid var(--grid); }
+@media (max-width: 1080px) {
+  .nav-mobile-search { display: inline-flex; align-items: center; min-height: 40px; margin-left: auto; }
+  .site-nav .nav-toggle { margin-left: 0; }
+  .site-nav .row { gap: 8px; }
+}
+@media (max-width: 600px) {
+  body[data-section="research"] main > h1, body[data-section="news"] main > h1,
+  body[data-section="search"] main h1 { margin-top: 24px; }
+  .discovery-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 20px; }
+  .discovery-query { grid-column: 1 / -1; }
+  .discovery-note { font-size: 12px; }
+  .site-nav .brand { font-size: 14px; }
+  .site-nav .nav-toggle { padding: 0 8px; }
+}
+@media (max-width: 360px) {
+  .site-nav .brand { flex-basis: 100%; }
+  .nav-mobile-search { margin-left: 0; margin-right: auto; }
+}

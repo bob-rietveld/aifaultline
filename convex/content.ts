@@ -115,6 +115,7 @@ export const search = query({
     q: v.string(),
     types: v.optional(v.array(v.string())),
     limit: v.optional(v.number()),
+    cursor: v.optional(v.string()),
     theme: v.optional(v.string()),
     topic: v.optional(v.string()),
     region: v.optional(v.string()),
@@ -129,32 +130,44 @@ export const search = query({
     );
     if (!q) return { query: q, results: [] };
     const groups: any[][] = [];
+    let nextCursor: string | null = null;
+    // Convex allows one paginated query per function. A single selected type
+    // can continue; mixed results remain a bounded overview of each index.
+    async function read<T>(index: {
+      take(n: number): Promise<T[]>;
+      paginate(options: { numItems: number; cursor: string | null }): Promise<{ page: T[]; isDone: boolean; continueCursor: string }>;
+    }): Promise<T[]> {
+      if (wanted.size !== 1) return index.take(limit);
+      const page = await index.paginate({ numItems: limit, cursor: args.cursor || null });
+      nextCursor = page.isDone ? null : page.continueCursor;
+      return page.page;
+    }
     if (wanted.has("paper")) {
-      const docs = await ctx.db.query("papers").withSearchIndex("search", (s) => {
+      const docs = await read(ctx.db.query("papers").withSearchIndex("search", (s) => {
         let x = s.search("searchText", q).eq("published", true);
         if (args.theme) x = x.eq("theme", args.theme);
         return x;
-      }).take(limit);
+      }));
       groups.push(docs.map((d) => paperOut(d)));
     }
     if (wanted.has("news")) {
-      const docs = await ctx.db.query("articles").withSearchIndex("search", (s) => {
+      const docs = await read(ctx.db.query("articles").withSearchIndex("search", (s) => {
         let x = s.search("searchText", q).eq("published", true);
         if (args.topic) x = x.eq("topic", args.topic);
         if (args.region) x = x.eq("region", args.region);
         if (args.kind) x = x.eq("kind", args.kind);
         return x;
-      }).take(limit);
+      }));
       groups.push(docs.map((d) => articleOut(d)));
     }
     if (wanted.has("author")) {
-      const docs = await ctx.db.query("people").withSearchIndex("search", (s) =>
-        s.search("searchText", q).eq("published", true)).take(limit);
+      const docs = await read(ctx.db.query("people").withSearchIndex("search", (s) =>
+        s.search("searchText", q).eq("published", true)));
       groups.push(docs.map((d) => personOut(d)));
     }
     if (wanted.has("claim")) {
-      const docs = await ctx.db.query("claims").withSearchIndex("search", (s) =>
-        s.search("searchText", q).eq("published", true)).take(limit);
+      const docs = await read(ctx.db.query("claims").withSearchIndex("search", (s) =>
+        s.search("searchText", q).eq("published", true)));
       groups.push(docs.map((d) => claimOut(d)));
     }
     // each group is relevance-ordered; interleave so one type can't crowd out the rest
@@ -162,7 +175,7 @@ export const search = query({
     for (let i = 0; results.length < limit && groups.some((g) => i < g.length); i++) {
       for (const g of groups) if (i < g.length && results.length < limit) results.push(g[i]);
     }
-    return { query: q, results };
+    return { query: q, results, nextCursor };
   },
 });
 

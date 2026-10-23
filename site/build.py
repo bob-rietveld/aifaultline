@@ -79,6 +79,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import store as datastore  # noqa: E402  (every data store lives in Convex: scripts/store.py)
 
 import ux
+import discovery
 import viewpoints  # noqa: E402  (question-page charts from the per-paper data points)
 
 esc = html.escape
@@ -896,6 +897,7 @@ ANALYTICS_JS = r"""
 
 
 NAV_ITEMS = [
+    ("Questions", "index.html#h-questions", "debate"),
     ("Research", "research/", "research"),
     ("Authors", "authors/", "authors"),
     ("News", "news/", "news"),
@@ -945,6 +947,7 @@ def nav_html(active, root):
         '<nav class="site-nav"><div class="row">'
         f'<a class="brand" href="{root}/index.html" title="AI &amp; the Economy — a field guide">✊ AI &amp; the Economy</a>'
         f'<div class="items" id="site-menu">{"".join(items)}{search_form_html(root)}</div>'
+        f'<a class="nav-mobile-search" href="{root}/search/">Search</a>'
         '<button class="nav-toggle" aria-expanded="false" aria-controls="site-menu" '
         'onclick="__toggleNav(this)">Menu</button>'
         '<button class="theme-btn" onclick="__toggleTheme()" title="Switch light/dark" '
@@ -1138,144 +1141,32 @@ def md_to_html(text):
 # ------------------------------------------------------------- sections ---
 
 
+def publication_meta(p):
+    vt, _, _ = venue_type(p.get("source"), p.get("venue"))
+    labels = {"working-paper": "Working paper", "preprint": "Preprint", "lab-research": "Institute report or article",
+              "industry-report": "Report or commentary", "journal": "Journal publication",
+              "conference": "Conference publication", "book": "Book", "registry": "Registry", "unknown": "Publication type unknown"}
+    review = "Not peer reviewed" if vt in ("working-paper", "preprint", "lab-research") else "Peer-review status not verified"
+    return labels.get(vt, "Publication"), review
+
+
 def build_research(papers, slugs):
-    slim = []
+    questions = item_questions()
+    records = []
+    explainers = {r["id"]: r.get("explainer") or {} for r in ux.RECORDS if r["kind"] == "paper"}
     for p in sorted(papers, key=lambda p: -(p.get("score") or 0)):
-        seed_authors = p.get("seed_authors") or []
-        slim.append({
-            "k": slugs.get(p.get("key")) or "",
-            "t": p.get("title") or "",
-            "au": [a.get("name", "") for a in (p.get("authors") or [])][:12],
-            "ap": [ux.author_path(a.get("name", "")) for a in (p.get("authors") or [])][:12],
-            "sa": seed_authors,
-            "si": p.get("seed_institutions") or [],
-            "d": p.get("date") or "",
-            "v": p.get("venue") or "",
-            "u": p.get("url") or (("https://doi.org/" + p["doi"]) if p.get("doi") else ""),
-            "s": paper_source(p),
-            "lab": p.get("source") == "lab",
-            "th": p.get("theme") or "Other",
-            "c": p.get("cited_by") or 0,
-            "sum": p.get("summary") or "",
-            "ab": (p.get("abstract") or "")[:1200],
-        })
-    body = f"""
-<h1>Research</h1>
-<p class="sub">Papers on AI's impact on the economy, productivity and policy, collected
-daily from OpenAlex, arXiv, NBER and the AI labs' own research, and seeded from the
-wemustactnow.ai signatories' universities and authors. Summaries are {ai_chip()}.
-Raw files are on the <a href="../data/">data page</a>; the evidence synthesis is
-<a href="../paper/">the living paper</a>.</p>
-
-<div class="controls">
-  <input type="search" id="q" placeholder="Search title, author, venue, abstract…">
-  <select id="theme"><option value="">All themes</option></select>
-  <select id="source"><option value="">All sources</option></select>
-  <select id="sort">
-    <option value="newest">Newest first</option>
-    <option value="cites">Most cited</option>
-    <option value="score">Most relevant</option>
-  </select>
-  <label class="chk"><input type="checkbox" id="seedonly"> Signatory authors only</label>
-</div>
-<p class="count-line" id="count"></p>
-<div id="list"></div>
-<nav class="pager" id="pager" aria-label="Pages of papers"></nav>
-
-<script id="data" type="application/json">{embed_json(slim)}</script>
-<script>
-{LIST_JS}
-var DATA = JSON.parse(document.getElementById('data').textContent);
-var PER = 25, page = urlPage(), filtered = DATA;
-var $ = function (id) {{ return document.getElementById(id); }};
-function esc(s) {{ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }}
-function clip(s, n) {{ s = String(s || ''); return s.length > n ? s.slice(0, s.lastIndexOf(' ', n) > n * 0.7 ? s.lastIndexOf(' ', n) : n) + '…' : s; }}
-
-function fillSelect(id, key) {{
-  var counts = {{}};
-  DATA.forEach(function (r) {{ counts[r[key]] = (counts[r[key]] || 0) + 1; }});
-  var sel = $(id);
-  Object.keys(counts).sort().forEach(function (v) {{
-    var o = document.createElement('option');
-    o.value = v; o.textContent = v + ' (' + counts[v] + ')';
-    sel.appendChild(o);
-  }});
-}}
-fillSelect('theme', 'th'); fillSelect('source', 's');
-
-function apply() {{
-  var q = $('q').value.trim().toLowerCase(),
-      th = $('theme').value, src = $('source').value,
-      seed = $('seedonly').checked, sort = $('sort').value;
-  filtered = DATA.filter(function (r) {{
-    if (th && r.th !== th) return false;
-    if (src && r.s !== src) return false;
-    if (seed && !r.sa.length) return false;
-    if (q) {{
-      var hay = (r.t + ' ' + r.au.join(' ') + ' ' + r.v + ' ' + r.ab).toLowerCase();
-      if (hay.indexOf(q) === -1) return false;
-    }}
-    return true;
-  }});
-  var cmp = {{
-    newest: function (a, b) {{ return (Date.parse(b.d) || 0) - (Date.parse(a.d) || 0); }},
-    cites: function (a, b) {{ return b.c - a.c; }},
-    score: function (a, b) {{ return DATA.indexOf(a) - DATA.indexOf(b); }}
-  }}[sort];
-  filtered.sort(cmp);
-  render();
-}}
-
-function authorsHtml(r) {{
-  var max = 6, list = r.au.slice(0, max).map(function (a, i) {{
-    return r.ap[i] ? '<a href="../' + esc(r.ap[i]) + '">' + esc(a) + '</a>' : esc(a);
-  }});
-  return list.join(', ') + (r.au.length > max ? ' et al.' : '');
-}}
-
-function render() {{
-  var pages = Math.max(1, Math.ceil(filtered.length / PER));
-  if (page > pages) page = pages;
-  var htmlOut = filtered.slice((page - 1) * PER, page * PER).map(function (r) {{
-    var kicker = [r.th, r.s !== r.v ? r.s : '', fmtDate(r.d)].filter(Boolean);
-    if (r.lab) kicker.push('Not peer reviewed');
-    if (r.sa.length) kicker.push('Signatory author');
-    var who = [authorsHtml(r), r.v && !r.lab ? esc(r.v) : '', r.c ? r.c + ' citation' + (r.c === 1 ? '' : 's') : '']
-      .filter(Boolean).join(' · ');
-    var text = r.sum || clip(r.ab, 240);
-    return '<article class="paper">' +
-      '<p class="kicker">' + esc(kicker.join(' · ')) + '</p>' +
-      '<h3 class="t">' + (r.k ? '<a href="p/' + esc(r.k) + '/">' + esc(r.t) + '</a>' : esc(r.t)) + '</h3>' +
-      (who ? '<p class="meta">' + who + '</p>' : '') +
-      (text ? '<p class="desc">' + esc(text) + '</p>' : '') + '</article>';
-  }}).join('');
-  $('list').innerHTML = htmlOut;
-  var active = $('q').value.trim() || $('theme').value || $('source').value || $('seedonly').checked;
-  var from = (page - 1) * PER + 1, to = Math.min(page * PER, filtered.length);
-  $('count').innerHTML = (filtered.length
-      ? (active ? filtered.length + ' of ' + DATA.length + ' papers match' : DATA.length + ' papers') +
-        (filtered.length > PER ? ' · showing ' + from + '–' + to : '')
-      : 'No papers match these filters.') +
-    (active ? ' · <a href="#" id="clear">Clear filters</a>' : '');
-  if (active) $('clear').onclick = function (e) {{
-    e.preventDefault(); $('q').value = ''; $('theme').value = ''; $('source').value = ''; $('seedonly').checked = false;
-    ['q', 'theme', 'source', 'seedonly'].forEach(function (id) {{ $(id).dispatchEvent(new Event('input', {{bubbles: true}})); }});
-    page = 1; setUrlPage(1); apply(); }};
-  $('pager').innerHTML = pagerHtml(filtered.length, page, PER);
-}}
-
-['q', 'theme', 'source', 'sort', 'seedonly'].forEach(function (id) {{
-  $(id).addEventListener('input', function (e) {{ if (e.isTrusted) {{ page = 1; setUrlPage(1); }} apply(); }});
-}});
-bindPager($('pager'), $('count'), function (p) {{ page = p; render(); }});
-apply();
-</script>
-"""
+        publication, review = publication_meta(p)
+        records.append({"id": p["key"], "title": p.get("title") or "", "href": "p/" + slugs[p["key"]] + "/",
+                        "authors": ", ".join(a.get("name", "") for a in (p.get("authors") or [])[:3]),
+                        "date": p.get("date") or "", "source": source_name(paper_source(p), venue=True),
+                        "theme": p.get("theme") or "Other", "questions": questions.get(("paper", p["key"]), []),
+                        "summary": p.get("summary") or "", "abstract": p.get("abstract") or "",
+                        "citations": p.get("cited_by") or 0, "publication": publication, "review": review,
+                        "explainer": explainers.get(p["key"], {})})
     d = OUT / "research"
     d.mkdir(parents=True, exist_ok=True)
-    (d / "index.html").write_text(
-        page("Evidence · AI & the Economy", "research", body), encoding="utf-8"
-    )
+    (d / "index.html").write_text(page("Research · AI & the Economy", "research",
+        discovery.browser(records, "paper", LIST_JS)), encoding="utf-8")
 
 
 # Static "how to read this kind of study" copy per explainer method type —
@@ -1483,8 +1374,7 @@ not the whole literature.</p>"""
         claim_html = ""
         claim = THEME_CLAIM.get(p.get("theme"))
         if claim:
-            claim_html = (f'<p class="lede">Filed under {esc(p.get("theme"))}, so it is part of '
-                          f'the evidence for the debate '
+            claim_html = (f'<p class="lede">Explore the related question: '
                           f'<a href="{root}/debate/{claim}/">{esc(CLAIM_QUESTIONS[claim])}</a></p>')
 
         seed_html = ""
@@ -1516,35 +1406,36 @@ not the whole literature.</p>"""
             f'<span class="small muted">{esc(paper_source(r))}'
             f'{" · " + str(paper_year(r.get("date"))) if paper_year(r.get("date")) else ""}</span></li>'
             for r in related[:4] if r.get("key") in slugs)
-        related_html = (f'<h2>Related papers</h2>'
+        related_html = (f'<h2>More on this topic</h2><p class="small muted">Related by theme, not necessarily by method or conclusion.</p>'
                         f'<ul class="latest">{rel_items}</ul>') if rel_items else ""
 
         summary_html = ""
         if p.get("summary"):
-            summary_html = (f'<h2>Summary {ai_chip(root)}</h2>'
+            summary_html = (f'<h2>Key takeaway {ai_chip(root)}</h2>'
                             f'<p>{esc(p["summary"])}</p>')
         abstract_html = ""
         if p.get("abstract"):
-            abstract_html = f'<h2>Abstract</h2><p class="lede">{esc(p["abstract"])}</p>'
+            abstract_label = 'Source excerpt' if p.get('source') in ('lab', 'manual') else 'Abstract'
+            abstract_html = f'<h2>{abstract_label}</h2><p class="lede">{esc(p["abstract"])}</p>'
 
         flags = [x for x in ("Open access" if p.get("open_access") else "",
                              "Not peer reviewed" if vt == "lab-research" else "") if x]
         flags_html = "".join(f'<span class="small muted">{f}</span>' for f in flags)
         read_link = (f'<p class="actions"><a class="ux-primary" href="{esc(url)}" data-no-preview '
-                     f'target="_blank" rel="noopener">Read the paper</a>{flags_html}</p>'
+                     f'target="_blank" rel="noopener">Read original source</a>{flags_html}</p>'
                      if url else (f'<p class="actions">{flags_html}</p>' if flags else ""))
 
         body = f"""
 <p class="back"><a href="../../">Research</a></p>
 <h1>{esc(title)}</h1>
-<p class="sub">{author_line}{' · ' + esc(p.get("venue")) if p.get("venue") else ''}{' · ' + esc(fmt_date(p.get("date"))) if p.get("date") else ''}</p>
+<p class="sub">{' · '.join(x for x in (author_line, esc(p.get('venue') or ''), esc(fmt_date(p.get('date')))) if x)}</p>
 {read_link}
+{claim_html}
 {summary_html}
 {explainer_html}
 {abstract_html}
 <h2>About this publication</h2>
 <p class="lede"><strong>{esc(vt_label)}.</strong> {esc(vt_note)}</p>
-{claim_html}
 {facts_html}{cites_html}{timeline_html}{seed_html}
 {refs_html}
 {related_html}
@@ -1559,124 +1450,18 @@ not the whole literature.</p>"""
 
 
 def build_news(articles):
+    questions = item_questions()
+    records = []
+    for a in sorted(articles, key=lambda a: -(a.get("score") or 0)):
+        records.append({"id": a["key"], "title": a.get("title") or "", "href": a.get("url") or "",
+                        "source": source_name(a.get("show") or a.get("outlet")), "date": a.get("date") or "",
+                        "questions": questions.get(("news", a["key"]), []), "summary": a.get("summary") or "",
+                        "abstract": a.get("description") or "", "region": {"us":"US", "eu":"EU", "global":"Global"}.get(a.get("region"), "Global"),
+                        "kind": "Podcast" if a.get("kind") == "podcast" else "Article"})
     d = OUT / "news"
     d.mkdir(parents=True, exist_ok=True)
-
-    slim = []
-    for a in sorted(articles, key=lambda a: -(a.get("score") or 0)):
-        slim.append({
-            "t": a.get("title") or "",
-            "u": a.get("url") or "",
-            "o": source_name(a.get("show") or a.get("outlet")) or "",
-            "k": "podcast" if a.get("kind") == "podcast" else "article",
-            "d": a.get("date") or "",
-            "r": a.get("region") or "global",
-            "tp": a.get("topic") or "Other",
-            "sum": a.get("summary") or "",
-            "ds": (a.get("description") or "")[:500],
-        })
-    body = f"""
-<h1>News</h1>
-<p class="sub">News coverage and podcast episodes on AI's impact on jobs, the economy and
-regulation, collected daily from news search, curated feeds and shows, and podcast
-appearances by the researchers profiled here. Each item is checked for relevance and tagged
-by topic and region; summaries are {ai_chip()}.</p>
-
-<div class="controls">
-  <input type="search" id="q" placeholder="Search title, outlet, summary…">
-  <select id="topic"><option value="">All topics</option></select>
-  <select id="region"><option value="">All regions</option></select>
-  <select id="kind"><option value="">Articles &amp; podcasts</option></select>
-  <select id="sort">
-    <option value="newest">Newest first</option>
-    <option value="score">Most relevant</option>
-  </select>
-</div>
-<p class="count-line" id="count"></p>
-<div id="list"></div>
-<nav class="pager" id="pager" aria-label="Pages of news"></nav>
-
-<script id="data" type="application/json">{embed_json(slim)}</script>
-<script>
-{LIST_JS}
-var DATA = JSON.parse(document.getElementById('data').textContent);
-var RLABEL = {{us: 'US', eu: 'EU', global: 'Global'}};
-var KLABEL = {{article: 'Articles', podcast: 'Podcasts'}};
-var PER = 25, page = urlPage(), filtered = DATA;
-var $ = function (id) {{ return document.getElementById(id); }};
-function esc(s) {{ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }}
-
-function fillSelect(id, key, label) {{
-  var counts = {{}};
-  DATA.forEach(function (r) {{ counts[r[key]] = (counts[r[key]] || 0) + 1; }});
-  var sel = $(id);
-  Object.keys(counts).sort().forEach(function (v) {{
-    var o = document.createElement('option');
-    o.value = v; o.textContent = (label ? label[v] : v) + ' (' + counts[v] + ')';
-    sel.appendChild(o);
-  }});
-}}
-fillSelect('topic', 'tp'); fillSelect('region', 'r', RLABEL); fillSelect('kind', 'k', KLABEL);
-
-function apply() {{
-  var q = $('q').value.trim().toLowerCase(),
-      tp = $('topic').value, rg = $('region').value, kd = $('kind').value,
-      sort = $('sort').value;
-  filtered = DATA.filter(function (r) {{
-    if (tp && r.tp !== tp) return false;
-    if (rg && r.r !== rg) return false;
-    if (kd && r.k !== kd) return false;
-    if (q) {{
-      var hay = (r.t + ' ' + r.o + ' ' + r.sum + ' ' + r.ds).toLowerCase();
-      if (hay.indexOf(q) === -1) return false;
-    }}
-    return true;
-  }});
-  var cmp = {{
-    newest: function (a, b) {{ return (Date.parse(b.d) || 0) - (Date.parse(a.d) || 0); }},
-    score: function (a, b) {{ return DATA.indexOf(a) - DATA.indexOf(b); }}
-  }}[sort];
-  filtered.sort(cmp);
-  render();
-}}
-
-function render() {{
-  var pages = Math.max(1, Math.ceil(filtered.length / PER));
-  if (page > pages) page = pages;
-  var htmlOut = filtered.slice((page - 1) * PER, page * PER).map(function (r) {{
-    var kicker = [r.k === 'podcast' ? 'Podcast' : '', r.tp, RLABEL[r.r] || r.r].filter(Boolean).join(' · ');
-    var text = r.sum || r.ds;
-    return '<article class="paper">' +
-      '<p class="kicker">' + esc(kicker) + '</p>' +
-      '<h3 class="t">' + (r.u ? '<a href="' + esc(r.u) + '">' + esc(r.t) + '</a>' : esc(r.t)) + '</h3>' +
-      '<p class="meta">' + esc([r.o, fmtDate(r.d)].filter(Boolean).join(' · ')) + '</p>' +
-      (text ? '<p class="desc">' + esc(text) + '</p>' : '') + '</article>';
-  }}).join('');
-  $('list').innerHTML = htmlOut;
-  var active = $('q').value.trim() || $('topic').value || $('region').value || $('kind').value;
-  var from = (page - 1) * PER + 1, to = Math.min(page * PER, filtered.length);
-  $('count').innerHTML = (filtered.length
-      ? (active ? filtered.length + ' of ' + DATA.length + ' items match' : DATA.length + ' items') +
-        (filtered.length > PER ? ' · showing ' + from + '–' + to : '')
-      : 'No items match these filters.') +
-    (active ? ' · <a href="#" id="clear">Clear filters</a>' : '');
-  if (active) $('clear').onclick = function (e) {{
-    e.preventDefault(); $('q').value = ''; $('topic').value = ''; $('region').value = ''; $('kind').value = '';
-    ['q', 'topic', 'region', 'kind'].forEach(function (id) {{ $(id).dispatchEvent(new Event('input', {{bubbles: true}})); }});
-    page = 1; setUrlPage(1); apply(); }};
-  $('pager').innerHTML = pagerHtml(filtered.length, page, PER);
-}}
-
-['q', 'topic', 'region', 'kind', 'sort'].forEach(function (id) {{
-  $(id).addEventListener('input', function (e) {{ if (e.isTrusted) {{ page = 1; setUrlPage(1); }} apply(); }});
-}});
-bindPager($('pager'), $('count'), function (p) {{ page = p; render(); }});
-apply();
-</script>
-"""
-    (d / "index.html").write_text(
-        page("News · AI & the Economy", "news", body), encoding="utf-8"
-    )
+    (d / "index.html").write_text(page("News · AI & the Economy", "news",
+        discovery.browser(records, "news", LIST_JS)), encoding="utf-8")
 
 
 # Display names for publishers whose raw outlet/venue strings are domains,
@@ -1714,7 +1499,7 @@ SOURCE_ALIASES = {
     "goldman sachs global economics analyst": "Goldman Sachs",
 }
 # Venue prefixes that name the publisher (the rest is the series or issue).
-SOURCE_PREFIXES = {"imf ": "IMF", "ecb ": "European Central Bank",
+SOURCE_PREFIXES = {"nber working paper": "NBER", "oecd ": "OECD", "imf ": "IMF", "ecb ": "European Central Bank",
                    "zenodo": "Zenodo", "doaj": "DOAJ"}
 SMALL_WORDS = {"a", "an", "and", "of", "the", "for", "in", "on", "to", "at", "&"}
 
@@ -1827,6 +1612,18 @@ def item_questions():
         for key in set(claude) | set(jev):
             qs = (claude.get(key) or {}).get("questions") or (jev.get(key) or {}).get("questions") or []
             out[(kind, key)] = [q for q in debate.QUESTIONS if q in qs]
+    # Cited benchmark papers can publish without a scoped screen. Include
+    # their explicit editorial question links, never a theme-derived stance.
+    notes = latest_by(load_optional_jsonl(ROOT / "content/data/claim_notes.jsonl"), "claim")
+    for question, note in notes.items():
+        if question not in CLAIM_QUESTIONS:
+            continue
+        for ref in note.get("sources") or []:
+            key = ref.get("paper_key")
+            if key:
+                values = out.setdefault(("paper", key), [])
+                if question not in values:
+                    values.append(question)
     return out
 
 
@@ -2000,10 +1797,7 @@ function render() {{
     el.innerHTML = '<p class="kicker">' + esc(CATS[r.c]) + '</p>' +
       '<h3><a href="' + esc(r.s) + '/">' + esc(r.n) + '</a></h3>' +
       '<p class="meta">' + esc(r.kinds + (r.last ? ' · latest ' + fmtDate(r.last) : '')) + '</p>' +
-      '<ul>' + r.l.map(function (i) {{
-        return '<li>' + (i.u ? '<a href="' + esc(i.u) + '">' + esc(i.t) + '</a>' : esc(i.t)) + '</li>';
-      }}).join('') + '</ul>' +
-      (r.count > r.l.length ? '<p class="more"><a href="' + esc(r.s) + '/">All ' + r.count + ' items</a></p>' : '');
+      '<p class="more"><a href="' + esc(r.s) + '/">Browse ' + r.count + ' items</a></p>';
     return el;
   }});
   layout(tiles);
@@ -2099,6 +1893,21 @@ render();
         (sd / "index.html").write_text(
             page(f"{src['n']} · Sources · AI & the Economy", "sources", body, root="../.."),
             encoding="utf-8")
+
+    # Keep incoming source URLs working when issue-specific publisher names merge.
+    for paper in papers:
+        raw = paper.get("venue") or ""
+        if not re.match(r"(?i)^(nber working paper \d|oecd )", raw):
+            continue
+        old = source_slug(raw)
+        target = source_slug(paper_source(paper))
+        if old != target and old not in by_src and target in by_src:
+            alias = d / old
+            alias.mkdir(exist_ok=True)
+            (alias / "index.html").write_text(
+                f'<!doctype html><meta charset="utf-8"><title>Source moved</title>'
+                f'<meta http-equiv="refresh" content="0;url=../{target}/">'
+                f'<a href="../{target}/">Browse this publisher</a>', encoding="utf-8")
 
     if rss:
         build_feed_builder(items, sources)
@@ -2732,7 +2541,7 @@ def build_debate(claim_notes, stance_latest, graph, papers, papers_by_key, evide
 
         note_html = ""
         if note:
-            parts = [f'<div class="md">{emd(note.get("summary_md"), "../..")}</div>']
+            parts = []
             if note.get("agree_md"):
                 parts.append(f'<h2 id="arguments">Why researchers support the claim</h2>'
                              f'<div class="md">{emd(note["agree_md"], "../..")}</div>')
@@ -2778,14 +2587,31 @@ def build_debate(claim_notes, stance_latest, graph, papers, papers_by_key, evide
             who.append(f'<h3>{side} <span class="muted">({len(members)})</span></h3>{"".join(rows_)}')
         who_html = "".join(who) or '<p class="muted">No positions coded for this claim yet.</p>'
 
+        summary = emd((note or {}).get("summary_md"), "../..") or '<p>No synthesis is available yet. Explore the cited evidence below.</p>'
+        starters = []
+        published_by_key = {p["key"]: p for p in papers}
+        for ref in (note or {}).get("sources") or []:
+            key = ref.get("paper_key")
+            paper = published_by_key.get(key)
+            if not paper and ref.get("url"):
+                paper = next((p for p in papers if p.get("url") == ref["url"]), None)
+            if paper and paper["key"] not in {p["key"] for p in starters}:
+                starters.append(paper)
+        starting = ''.join(f'<li><a href="../../research/p/{slugs[p["key"]]}/" data-no-preview>{esc(p.get("title") or "")}</a>'
+                           f'<p class="small muted">Cited in this overview · {esc(paper_source(p))} · {esc(fmt_date(p.get("date")))}</p></li>' for p in starters[:3])
+        reading = ('<section class="question-reading"><h2>Start with the cited research</h2><ul class="latest">' + starting + '</ul></section>') if starting else ''
         body = f"""
-<p class="back"><a href="../../">All five questions</a></p>
+<p class="back"><a href="../../index.html#h-questions">All five questions</a></p>
 <h1>{esc(CLAIM_QUESTIONS[c])}</h1>
 <p class="sub">The claim, as coded: <em>“{esc(claim_texts.get(c, c))}”</em></p>
 <style>{vp_css}</style>
-<nav class="ux-jumps" aria-label="Debate sections"><a href="#viewpoints">The numbers</a><a href="#overview">The argument</a><a href="#papers">Papers</a><a href="#researchers">Researchers</a>{'<a href="#ask" hidden>Ask</a>' if BACKEND_URL else ''}</nav>
-<section id="viewpoints" class="vp-section"><h2>What the studies estimate</h2>{vp_charts}</section>
+<section class="question-answer"><h2>The short answer {ai_chip("../..")}</h2>{summary}
+<p class="small muted">A synthesis of the cited research, not a prediction or a representative consensus.</p></section>
+<p class="actions"><a class="ux-primary" href="../../research/?question={c}">Explore the research</a><a href="../../news/?question={c}">Follow the news</a></p>
+<nav class="ux-jumps" aria-label="Debate sections"><a href="#overview">Agreement &amp; uncertainty</a><a href="#papers">Papers</a><a href="#viewpoints">The numbers</a><a href="#researchers">Researchers</a>{'<a href="#ask" hidden>Ask</a>' if BACKEND_URL else ''}</nav>
+{reading}
 <section id="overview" class="ux-reading">{note_html}</section>
+<section id="viewpoints" class="vp-section"><h2>What the studies estimate</h2>{vp_charts}</section>
 <section id="papers" class="vp-section"><h2>Where the papers point</h2>{vp_sides or '<p class="muted">No papers coded for this question yet.</p>'}</section>
 <h2 id="researchers">Researchers behind the positions</h2>
 <p class="small muted">Documented positions only, coded with cited evidence by an AI agent —
@@ -3565,7 +3391,7 @@ AUTHORS_JS = r"""
 (function () {
   var cards = Array.prototype.slice.call(document.querySelectorAll('.au-card'));
   var q = document.getElementById('aq'), prof = document.getElementById('aprof'),
-      sig = document.getElementById('asig'), pager = document.getElementById('apager'),
+      question = document.getElementById('question'), sig = document.getElementById('asig'), pager = document.getElementById('apager'),
       count = document.getElementById('acount'), grid = document.querySelector('.au-grid');
   var PER = 48, page = urlPage(), total = cards.length, hits = cards;
   function norm(s) {
@@ -3577,6 +3403,7 @@ AUTHORS_JS = r"""
     hits = cards.filter(function (c) {
       if (prof.checked && c.dataset.p !== '1') return false;
       if (sig.checked && c.dataset.g !== '1') return false;
+      if (question.value && !c.dataset.questions.split(' ').includes(question.value)) return false;
       return terms.every(function (t) { return c._s.indexOf(t) !== -1; });
     });
     show();
@@ -3587,7 +3414,7 @@ AUTHORS_JS = r"""
     var keep = {};
     hits.slice((page - 1) * PER, page * PER).forEach(function (c) { keep[c.dataset.id] = 1; });
     cards.forEach(function (c) { c.hidden = !keep[c.dataset.id]; });
-    var filtered = norm(q.value).trim() || prof.checked || sig.checked;
+    var filtered = norm(q.value).trim() || prof.checked || sig.checked || question.value;
     var range = hits.length > PER
       ? ' · showing ' + ((page - 1) * PER + 1) + '–' + Math.min(page * PER, hits.length) : '';
     count.textContent = (filtered
@@ -3596,7 +3423,7 @@ AUTHORS_JS = r"""
         ' with a full profile') + range;
     pager.innerHTML = pagerHtml(hits.length, page, PER);
   }
-  [q, prof, sig].forEach(function (el) {
+  [q, prof, sig, question].forEach(function (el) {
     el.addEventListener('input', function (e) { if (e.isTrusted) { page = 1; setUrlPage(1); } apply(); });
   });
   bindPager(pager, count, function (p) { page = p; show(); });
@@ -3772,7 +3599,7 @@ href="https://github.com/bob-rietveld/wemustactnow/issues">Request a correction<
         href = f"{aid}/" if p else f"network/#map={aid}"
         cards.append(
             f'<a class="au-card" href="{href}" data-id="{esc(aid)}" data-p="{1 if p else 0}" '
-            f'data-g="{1 if n.get("sig") else 0}" data-s="{esc(search)}">'
+            f'data-g="{1 if n.get("sig") else 0}" data-questions="{esc(" ".join(c for c in CLAIMS_ORDER if (stance_latest.get((aid, c)) or {}).get("stance") in STANCE_ORDER))}" data-s="{esc(search)}">'
             f'<div class="n">{esc(n.get("name") or aid)}</div>'
             f'<div class="r">{esc(role)}</div>'
             f'<div class="b">{" · ".join(bits)}</div></a>')
@@ -3787,9 +3614,11 @@ have a full profile so far; profiles are {ai_chip()}, built from cited sources o
 <div class="controls au-search">
   <input type="search" id="aq" placeholder="Search by name, institution, country or topic…"
     aria-label="Search authors">
+  {discovery.question_control()}
   <label class="chk"><input type="checkbox" id="aprof"> with a profile</label>
   <label class="chk"><input type="checkbox" id="asig"> signatories only</label>
 </div>
+<p class="small muted">Question filters show researchers with a documented position, not everyone who studies the topic.</p>
 <p class="count-line" id="acount">{len(nodes)} researchers</p>
 <div class="au-grid">{"".join(cards)}</div>
 <nav class="pager" id="apager" aria-label="Pages of researchers"></nav>
@@ -3911,8 +3740,6 @@ def build_network_page(graph, profiled_ids):
 researcher; a line means they have written papers together. Color the map by documented
 position on a question, or by cluster: groups that write mostly with each other.</p>
 
-{tiles_html}
-
 <div id="netroot" class="net-root">
 <div class="net-colorby">
   <span>Color by</span>
@@ -3958,6 +3785,7 @@ position on a question, or by cluster: groups that write mostly with each other.
 <p class="net-note">Drag to pan, scroll to zoom, click a researcher for their positions
 with sources and their place in the network.</p>
 
+{tiles_html}
 <h2>Degrees of separation</h2>
 <p class="small muted">The fewest co-author steps between any two researchers on the map,
 with a paper for each step. The map's own "Erdős number" counts steps from
@@ -4162,50 +3990,44 @@ def build_redirects():
 
 SEARCH_JS = r"""
 (function(){
-  var API = %s, f = document.getElementById('sf'), out = document.getElementById('results'),
-      st = document.getElementById('st'), seq = 0;
-  var KIND = {paper: 'Research', news: 'News', author: 'Author', claim: 'Debate'};
-  function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
-    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
-  function local(url){
-    try { var u = new URL(url), i = u.pathname.search(/\/(research|authors|debate)\//);
-      return i >= 0 ? '..' + u.pathname.slice(i) : url; } catch (e) { return url; }
-  }
-  function types(){ return [].slice.call(f.querySelectorAll('input[name=t]:checked'))
-    .map(function(x){ return x.value; }); }
-  function run(push){
-    if (f.getAttribute('data-mode') === 'ask') return;  // Ask the guide handles the box (ASK_JS)
-    var q = f.q.value.trim(), t = types(), my = ++seq;
-    var qs = new URLSearchParams({q: q}); if (t.length < 4) qs.set('type', t.join(','));
-    if (push) history.replaceState(null, '', '?' + qs.toString());
-    if (!q) { out.innerHTML = ''; st.textContent = ''; return; }
-    st.textContent = 'Searching…';
-    fetch(API + '/api/search?' + qs.toString() + '&limit=30&src=site').then(function(r){ return r.json(); })
-    .then(function(d){
-      if (my !== seq) return;
-      var rs = d.results || [];
-      window.__track && __track('searched', {query: q, types: t.join(','), result_count: rs.length});
-      st.textContent = rs.length ? rs.length + (rs.length === 30 ? '+' : '') + ' results'
-        : 'No results. Try fewer or different words.';
-      out.innerHTML = rs.map(function(r){
-        var meta = [r.year, r.outlet, r.date].filter(Boolean).map(esc).join(' · ');
-        var label = r.type === 'news' && r.kind === 'podcast' ? 'Podcast' : KIND[r.type];
-        return '<li><span class="kind">' + esc(label) + '</span><a href="' + esc(local(r.url)) + '">'
-          + esc(r.title) + '</a>' + (meta ? ' <span class="small muted">' + meta + '</span>' : '')
-          + (r.snippet ? '<div class="snip">' + esc(r.snippet) + '</div>' : '') + '</li>';
+  const API=%s, f=document.getElementById('sf'), out=document.getElementById('results'), st=document.getElementById('st');
+  const kinds={paper:'Research',news:'News & podcasts',author:'Authors',claim:'Questions'};
+  let seq=0, cursor=null, accumulated=[], timer;
+  const more=document.createElement('button');more.type='button';more.className='ux-filter';more.textContent='Next results';more.hidden=true;out.after(more);
+  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const local=url=>{try{const u=new URL(url);if(!/^https?:$/.test(u.protocol))return '';const i=u.pathname.search(/\/(research|authors|debate)\//);return i>=0?'..'+u.pathname.slice(i):u.href;}catch(_){return '';}};
+  const types=()=>[...f.querySelectorAll('input[name=t]:checked')].map(x=>x.value);
+  function restore(){const p=new URLSearchParams(location.search);f.q.value=p.get('q')||'';const t=p.get('type');f.querySelectorAll('input[name=t]').forEach(x=>x.checked=t===null||t.split(',').includes(x.value));run(false);}
+  async function run(push,append=false){
+    if(f.getAttribute('data-mode')==='ask')return;
+    const q=f.q.value.trim(),t=types(),mine=++seq,qs=new URLSearchParams({q,type:t.join(',')});
+    if(push)history.replaceState(null,'','?'+qs);
+    if(!append){cursor=null;accumulated=[];out.innerHTML='';}more.hidden=true;
+    if(!q){st.textContent='Enter a topic, title or researcher’s name.';return;}
+    if(!t.length){st.textContent='Choose at least one result type.';return;}
+    if(append&&cursor)qs.set('cursor',cursor);
+    st.textContent='Searching…';
+    try{
+      const response=await fetch(API+'/api/search?'+qs+'&limit=50&src=site');if(!response.ok)throw new Error('Search failed');
+      const data=await response.json();if(mine!==seq)return;
+      const results=data.results||[];cursor=data.nextCursor||null;accumulated=append?accumulated.concat(results):results;
+      const ordered=[...accumulated].sort((a,b)=>(a.type==='claim'?-1:0)-(b.type==='claim'?-1:0));
+      st.textContent=ordered.length?'Showing '+ordered.length+' results'+(cursor?' · more available':results.length===50?' · select one type to explore further':''):'No matches. Try fewer words or a different result type.';
+      out.innerHTML=ordered.map(r=>{
+        const href=local(r.url);if(!href)return '';
+        const meta=[kinds[r.type],(r.authors||[]).slice(0,3).join(', '),r.venue||r.outlet,r.date?fmtDate(r.date):r.year].filter(Boolean).map(esc).join(' · ');
+        return '<li class="paper'+(r.type==='claim'?' search-question':'')+'"><h2><a data-no-preview href="'+esc(href)+'">'+esc(r.title)+'</a></h2>'
+          +(r.snippet?'<p class="snip">'+esc(r.snippet)+'</p>':'')+'<p class="meta">'+meta+'</p>'
+          +(['paper','author'].includes(r.type)?'<a data-preview class="ux-preview-trigger" href="'+esc(href)+'" aria-label="Quick read: '+esc(r.title)+'">Quick read</a>':'')+'</li>';
       }).join('');
-    }).catch(function(){ if (my === seq) st.textContent = 'Search is unavailable right now.'; });
+      more.hidden=!cursor;
+      if(results.length===50&&!cursor){const route=t.length===1&&t[0]==='news'?'news':t.length===1&&t[0]==='author'?'authors':'research';out.insertAdjacentHTML('beforeend','<li><a href="../'+route+'/?'+(route==='authors'?'aq':'q')+'='+encodeURIComponent(q)+'">Browse the full '+route+' collection with these keywords</a></li>');}
+    }catch(_){if(mine===seq){st.textContent='Search is unavailable. Try again, or browse Research and Questions from the menu.';more.hidden=!cursor;}}
   }
-  var p = new URLSearchParams(location.search), t0 = p.get('type');
-  f.q.value = p.get('q') || '';
-  if (t0) f.querySelectorAll('input[name=t]').forEach(function(x){
-    x.checked = t0.split(',').indexOf(x.value) >= 0; });
-  f.addEventListener('submit', function(e){ e.preventDefault(); run(true); });
-  f.querySelectorAll('input[name=t]').forEach(function(x){
-    x.addEventListener('change', function(){ run(true); }); });
-  var timer; f.q.addEventListener('input', function(){ clearTimeout(timer);
-    timer = setTimeout(function(){ run(true); }, 250); });
-  run(false); f.q.focus();
+  f.addEventListener('submit',e=>{e.preventDefault();clearTimeout(timer);run(true);});
+  f.q.addEventListener('input',()=>{++seq;clearTimeout(timer);timer=setTimeout(()=>run(true),250);});
+  f.querySelectorAll('input[name=t]').forEach(x=>x.addEventListener('change',()=>{clearTimeout(timer);run(true);}));
+  more.addEventListener('click',()=>run(false,true));window.addEventListener('popstate',restore);restore();
 })();
 """
 
@@ -4320,7 +4142,7 @@ ASK_JS = r"""
           help = document.getElementById('mode-help'), hide = document.querySelectorAll('[data-search-only]');
       var TEXT = {
         search: {go: 'Search', ph: 'Keywords, e.g. productivity call centers',
-          help: 'Search lists the papers, news, researchers and debates that match your words.'},
+          help: 'Search across the published collection.'},
         ask: {go: 'Ask', ph: 'A full question, e.g. Does AI raise wages for low-paid workers?',
           help: 'Ask gives a short AI-written answer that cites the papers and news it used. It covers the five debate questions only.'}
       };
@@ -4460,7 +4282,7 @@ def build_search():
     boxes = "".join(
         f'<label><input type="checkbox" name="t" value="{v}" checked> {lbl}</label>'
         for v, lbl in (("paper", "Research"), ("news", "News &amp; podcasts"),
-                       ("author", "Authors"), ("claim", "Debate")))
+                       ("author", "Authors"), ("claim", "Questions")))
     body = f"""<div class="search-page">
 <h1>Search</h1>
 <p class="sub">Every published paper, news item, podcast episode, researcher profile and debate
@@ -4470,9 +4292,9 @@ claim on the site.</p>
 <button type="button" data-mode="ask" aria-pressed="false">Ask the guide</button>
 </div>
 <form id="sf" role="search" action="./">
-<input type="search" name="q" aria-label="Search" placeholder="Keywords, e.g. productivity call centers">
+<label for="guide-search">Search the guide</label><input id="guide-search" type="search" name="q" aria-label="Search" placeholder="Keywords, e.g. productivity call centers">
 <button type="submit">Search</button>
-<p class="small muted mode-help" id="mode-help">Search lists the papers, news, researchers and debates that match your words.</p>
+<p class="small muted mode-help" id="mode-help">Search across the published collection.</p>
 <div class="filters" data-search-only>{boxes}</div>
 </form>
 {ask_html("..", "search", "sf")}
@@ -4483,7 +4305,7 @@ claim on the site.</p>
 <p class="small muted" data-search-only>Agents can use the same search through the
 <a href="../data/api/">API and MCP server</a>.</p>
 </div>
-<script>{SEARCH_JS % json.dumps(BACKEND_URL)}</script>"""
+<script>{LIST_JS}{SEARCH_JS % json.dumps(BACKEND_URL)}</script>"""
     (d / "index.html").write_text(page("Search · AI & the Economy", "search", body),
                                   encoding="utf-8")
 
