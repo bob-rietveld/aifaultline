@@ -63,12 +63,39 @@ def summary_sentence(text, limit=160, source=""):
     return cut[:cut.rfind(" ")].rstrip(" ,;:—") + "…"
 
 
+# Acronyms that keep their case when an all-caps title is shown in Title Case.
+ACRONYMS = {"AI", "US", "USA", "UK", "EU", "OECD", "GDP", "IMF", "ILO", "NBER", "CEO", "IT", "ICT",
+            "LLM", "GPT", "TFP", "R&D", "G7", "G20", "UN", "WEF", "MIT", "AGI", "STEM", "HR"}
+SMALL = {"a", "an", "and", "as", "at", "but", "by", "for", "in", "of", "on", "or", "the", "to", "vs", "with"}
+
+
+def display_title(title):
+    """All-caps titles (some sources shout) in Title Case; acronyms keep their case."""
+    letters = [c for c in title if c.isalpha()]
+    if len(letters) < 8 or any(c.islower() for c in letters):
+        return title
+    words = []
+    for i, w in enumerate(title.split(" ")):
+        first = not i or words[-1].endswith((":", "?", "—"))
+        core = re.sub(r"[^\w&]", "", w).upper()
+        if core in ACRONYMS:
+            words.append(w)
+        elif core.endswith("S") and core[:-1] in ACRONYMS:  # LLMS -> LLMs
+            words.append(w[:-1] + "s")
+        elif not first and w.lower() in SMALL:
+            words.append(w.lower())
+        else:
+            words.append(w[:1] + w[1:].lower())
+    return " ".join(words)
+
+
 def row(title, href, summary="", meta="", questions=(), search="", external=False):
     """One ruled row: a title link, one plain sentence and one grey meta line."""
     attrs = f' data-q="{esc(" ".join(questions))}"' if questions else ""
     if search:
         attrs += f' data-s="{esc(search)}"'
     rel = ' rel="noopener"' if external else ""
+    title = display_title(title)
     t = f'<a class="t" href="{esc(href)}"{rel}>{esc(title)}</a>' if href else f'<span class="t">{esc(title)}</span>'
     return (f'<li{attrs}>{t}' + (f'<p class="s">{esc(summary)}</p>' if summary else "")
             + (f'<p class="meta">{esc(meta)}</p>' if meta else "") + "</li>")

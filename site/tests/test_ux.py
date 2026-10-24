@@ -141,7 +141,11 @@ class SiteTests(unittest.TestCase):
         search=(ROOT/'_site/search/index.html').read_text()
         if 'data-api=""' in search:self.skipTest('built without a backend')
         self.assertRegex(search,r'<section class="ask" id="ask" hidden[^>]*data-page="search"')
-        self.assertIn('data-ask-modes="sf" role="group" aria-label="Search or ask" hidden',search)
+        # one plain field under the search box, answered inline (no modes, no overlay)
+        self.assertIn('<form class="ask-form">',search)
+        self.assertIn('Ask a question',search)
+        for gone in ('data-ask-modes','data-mode=','name="t"'):self.assertNotIn(gone,search)
+        self.assertEqual(search.count('class="btn primary"'),0)
         for claim in ('productivity','jobs','inequality','regulation','pace'):
             text=(ROOT/'_site/debate'/claim/'index.html').read_text()
             self.assertNotIn('class="ask"',text)
@@ -149,6 +153,91 @@ class SiteTests(unittest.TestCase):
         # answers can carry tables and charts drawn from the sources' own numbers
         self.assertIn("figure(f, tag)",search)
         self.assertIn('.ask .ask-chart',search)
+
+    def test_question_pages_follow_the_brief(self):
+        # design brief section 3: answer and positions first, each side with its
+        # papers, one chart titled by a finding, a few researchers, the way on
+        for i,claim in enumerate(('productivity','jobs','inequality','regulation','pace')):
+            text=(ROOT/'_site/debate'/claim/'index.html').read_text()
+            with self.subTest(claim=claim):
+                main=text[text.index('<main'):text.index('</main>')]
+                self.assertLessEqual(len(text.encode()),100_000)
+                self.assertLessEqual(main.count('<h2'),7)
+                self.assertLessEqual(text.count('<a '),60)
+                self.assertIn('>All five questions</a>',main)
+                h2s=re.findall(r'<h2[^>]*>(.*?)</h2>',main,re.S)
+                self.assertTrue(h2s[0].startswith('The short answer'))
+                for h in ('Why some researchers agree','Where they disagree','Researchers'):
+                    self.assertTrue(any(x.startswith(h) for x in h2s),h)
+                # the positions bar sits right under the short answer
+                first=main[:main.index('<h2',main.index('The short answer')+10)]
+                self.assertIn('class="stance-bar"',first)
+                self.assertRegex(first,r'\d+ of the \d+ researchers we follow have a published position')
+                self.assertLessEqual(main.count('<svg'),1)
+                self.assertLessEqual(main.count('class="vp-figure"'),1)
+                for side in ('Why some researchers agree','Where they disagree'):
+                    sec=main[main.index(side):];sec=sec[:sec.index('<h2',10)]
+                    n=sec.count('<li')
+                    self.assertLessEqual(n,3)
+                    if n<3:self.assertRegex(sec,r'Only \d stud|not found a study')
+                for gone in ('claim, as coded','ux-jumps','Explore the research','Follow the news',
+                             'Start with the cited research','data-cited-sources','Where the papers point',
+                             'source-numbers','more in','Hover or tap','class="paper"','living paper',
+                             'class="ask"'):
+                    self.assertNotIn(gone,main)
+                self.assertIn(f'research/?question={claim}',main)
+                self.assertIn('Next question' if i<4 else 'Previous question',main)
+
+    def test_paper_pages_follow_the_brief(self):
+        pages=list((ROOT/'_site/research/p').glob('*/index.html'))
+        pages=[p for p in pages if 'http-equiv="refresh"' not in p.read_text()]
+        self.assertGreater(len(pages),100)
+        for p in pages[:60]:
+            text=p.read_text();main=text[text.index('<main'):text.index('</main>')]
+            with self.subTest(page=p.parent.name):
+                self.assertLessEqual(text.count('class="btn primary"'),1)
+                for gone in ('seed institution','part of why this paper','Citations in context','More on this topic',
+                             'svg-chart','About this publication','<svg'):
+                    self.assertNotIn(gone,main)
+                self.assertIn('class="back"',main)
+        # the related question comes from the paper's own screens, never its theme
+        sys.path.insert(0,str(SITE))
+        import build
+        qs=build.item_questions()
+        for p in pages:
+            text=p.read_text()
+            m=re.search(r'<p class="back"><a href="\.\./\.\./\.\./debate/(\w+)/"',text)
+            if m:
+                keys=[k for (kind,k),v in qs.items() if kind=='paper' and v and v[0]==m[1]]
+                self.assertTrue(keys)
+                break
+
+    def test_profiles_follow_the_brief(self):
+        pages=[p for p in (ROOT/'_site/authors').glob('*/index.html') if 'http-equiv="refresh"' not in p.read_text()]
+        self.assertGreater(len(pages),20)
+        for p in pages:
+            text=p.read_text();main=text[text.index('<main'):text.index('</main>')]
+            with self.subTest(page=p.parent.name):
+                self.assertIn('Where they stand',main)
+                stand=main[main.index('Where they stand'):]
+                stand=re.search(r'<ul class="rows">(.*?)</ul>',stand,re.S)[1]
+                self.assertEqual(stand.count('<li>'),5)
+                for gone in ('Writes with','In the network','works in the co-authorship map','citations across them',
+                             'unknown</span>'):
+                    self.assertNotIn(gone,main)
+                self.assertIn('>All researchers</a>',main)
+                sel=re.search(r'<h2>Selected work</h2><ul class="rows">(.*?)</ul>',main,re.S)
+                if sel:self.assertLessEqual(sel[1].count('<li'),5)
+
+    def test_about_is_prose_and_honest_about_where_data_lives(self):
+        text=(ROOT/'_site/about/index.html').read_text()
+        main=text[text.index('<main'):text.index('</main>')]
+        self.assertIn('<h1>About this guide</h1>',main)
+        self.assertNotIn('public git history',main)
+        self.assertIn('The letter',main)
+        self.assertIn('What it says, in plain language',main)
+        self.assertIn('read for whether it bears on one of the five questions',re.sub(r'\s+',' ',main))
+        for gone in ('<table','<figure','class="btn primary"'):self.assertNotIn(gone,main)
 
     def test_synced_paper_numbers_carry_their_quote(self):
         # convex_sync.point_fields: Ask the guide's tables and charts only show these

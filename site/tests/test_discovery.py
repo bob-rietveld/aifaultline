@@ -77,6 +77,24 @@ class DiscoveryTests(unittest.TestCase):
         self.assertIn("3 of 400 researchers with a published position", bar)
         self.assertNotIn("coded", bar)
 
+    def test_shouted_titles_are_shown_in_title_case(self):
+        self.assertEqual(discovery.display_title("HOW CEOS AND LLMS SEE AI: A SURVEY OF US FIRMS"),
+                         "How CEOs and LLMs See AI: A Survey of US Firms")
+        self.assertEqual(discovery.display_title("Generative AI at Work"), "Generative AI at Work")
+
+    def test_short_answer_skips_the_restated_question(self):
+        md = "Will AI raise productivity? Experiments show gains. The dispute is scale. A third one."
+        self.assertEqual(build.short_answer(md), "Experiments show gains. The dispute is scale.")
+        self.assertEqual(build.note_words("the least settled claim in our network"),
+                         "the least settled question among the researchers we follow")
+
+    def test_chart_title_is_a_finding_from_the_numbers(self):
+        import viewpoints
+        p = {"key": "k", "authors": []}
+        rows = [(2024, p, {"value": v, "unit": "share_pct", "measure": "support"}, None) for v in (60, 70, 80)]
+        self.assertEqual(viewpoints.finding("regulation", rows),
+                         "Every survey here finds more than half of respondents backing rules for AI")
+
 
 if __name__ == "__main__":
     unittest.main()

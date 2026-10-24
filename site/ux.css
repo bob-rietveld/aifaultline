@@ -21,14 +21,14 @@ h2[id], section[id], ol[id] { scroll-margin-top: 72px; }
   cursor: pointer; text-decoration: underline; text-decoration-color: var(--border-ghost);
   text-underline-offset: 3px; }
 
-/* In-page links on question pages. */
-.ux-jumps { display: flex; column-gap: 24px; row-gap: 8px; flex-wrap: wrap; padding: 8px 0;
-  border-block: 1px solid var(--grid); margin: 24px 0; font-size: 14px; }
-.ux-jumps a { white-space: nowrap; }
-
-.question-answer { max-width: var(--measure); margin: 24px 0; }
-.question-reading { padding: 16px 0; border-block: 1px solid var(--grid); margin: 24px 0; }
-.question-reading .latest p { display: block; margin: 8px 0 16px; }
+/* Question pages: the reasons, the researchers line per side, the way on. */
+h2.first { margin-top: 32px; }
+ul.who { list-style: none; padding: 0; margin: 16px 0; max-width: var(--measure); }
+ul.who li { padding: 8px 0; border-top: 1px solid var(--grid); margin: 0; }
+ul.who li:last-child { border-bottom: 1px solid var(--grid); }
+ul.who .stance-badge { margin-right: 8px; }
+.md + .rows, .md + .meta { margin-top: 16px; }
+.qnav { flex-direction: column; gap: 8px; margin-top: 24px; }
 
 main img { max-width: 100%; height: auto; }
 main pre { max-width: 100%; overflow: auto; }
