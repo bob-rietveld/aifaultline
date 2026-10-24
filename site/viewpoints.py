@@ -29,7 +29,7 @@ esc = html.escape
 CSS = """
 .vp-figure { margin: 16px 0 0; max-width: none; }
 .vp-scroll { overflow-x: auto; }
-.vp-svg { width: 100%; min-width: 600px; height: auto; display: block; overflow: visible; }
+.vp-svg { width: 100%; min-width: 480px; height: auto; display: block; overflow: visible; }
 .vp-svg text { font-size: 12px; fill: var(--ink-2); font-family: inherit; }
 .vp-svg .vp-lab { fill: var(--ink-1); }
 .vp-svg .grid { stroke: var(--grid); stroke-width: 1; }
@@ -42,7 +42,10 @@ CSS = """
 .vp-svg .now { stroke-dasharray: 4 4; }
 .vp-key { display: flex; flex-wrap: wrap; gap: 16px; font-size: 14px; color: var(--ink-2); margin: 8px 0 0; }
 .vp-key i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 8px;
-  vertical-align: -1px; background: var(--ink-2); }
+  vertical-align: -1px; background: var(--ink-2); box-sizing: border-box; }
+.vp-key i.gain { background: var(--gain); }
+.vp-key i.loss { background: var(--loss); }
+.vp-key i.hollow { background: transparent; border: 2px solid var(--ink-2); }
 .vp-key i.insider, .vp-key i.higher { border-radius: 0; transform: rotate(45deg) scale(0.85); }
 .vp-key i.researcher { border-radius: 0; }
 .vp-key i.lower { background: var(--page); border: 2px solid var(--ink-2); }
@@ -62,7 +65,9 @@ CSS = """
 .vp-track .dot.lower { background: var(--page); }
 .vp-track .dot.higher { border-radius: 0; transform: rotate(45deg) scale(0.85); }
 .vp-scale { display: flex; justify-content: space-between; font-size: 14px; color: var(--ink-2); }
+.vp-hint { display: none; font-size: 14px; color: var(--ink-2); margin: 8px 0 0; }
 @media (max-width: 640px) { .vp-row { grid-template-columns: 1fr; } }
+@media (max-width: 520px) { .vp-hint { display: block; } }
 """
 
 UNIT_SUFFIX = {"pp_per_year": " points a year", "pct_level": "%", "pct_change": "%", "share_pct": "%",
@@ -216,6 +221,18 @@ CLAIM_CHART = {"productivity": "growth", "jobs": "jobs", "pace": "pace", "regula
                "inequality": "pairs"}
 
 
+# chart tooltips are UI copy: no unexplained units or acronyms (the verbatim
+# quote after them is left as the source wrote it)
+TIP_WORDS = [(r"\bpp\b", "points"), (r"\bTFP\b", "productivity (TFP)"),
+             (r"\bAGI\b", "artificial general intelligence (AGI)")]
+
+
+def plain_words(text):
+    for rx, repl in TIP_WORDS:
+        text = re.sub(rx, repl, text)
+    return text
+
+
 def nice_step(span):
     raw = span / 6
     mag = 10 ** math.floor(math.log10(raw))
@@ -293,10 +310,17 @@ def timeline(points, root, slugs, refs=None, spec="growth"):
     parts.append(f'<line class="axis" x1="{L}" x2="{W - R}" y1="{H - B}" y2="{H - B}"/>')
     parts.append(f'<text x="4" y="{T - 20}" text-anchor="start">{esc(sp["axis"])}</text>')
     # every marker is an obstacle, so a label never sits on another point
-    placed = [(sx(yr) - 6, sy(x["value"]) - 6, sx(yr) + 6, sy(x["value"]) + 6) for yr, _, x, _ in rows]
-    shapes = set()
+    # marks that would sit on top of each other (one survey asking two groups)
+    # are nudged sideways so both stay visible
+    pos = []
     for yr, p, x, ref in sorted(rows, key=lambda r: (r[0], -r[2]["value"])):
         cx, cy = sx(yr), sy(x["value"])
+        while any(abs(cx - ox) < 10 and abs(cy - oy) < 10 for _, ox, oy in pos):
+            cx += 10
+        pos.append(((yr, p, x, ref), cx, cy))
+    placed = [(cx - 6, cy - 6, cx + 6, cy + 6) for _, cx, cy in pos]
+    shapes, classes = set(), set()
+    for (yr, p, x, ref), cx, cy in pos:
         cls = direction(x) or "flat"
         rng = ""
         if x.get("low") is not None and x.get("high") is not None and x["low"] != x["high"]:
@@ -306,7 +330,7 @@ def timeline(points, root, slugs, refs=None, spec="growth"):
         name = (ref or {}).get("chart_name") or short_name(p)
         if x.get("subgroup") in SUBGROUP_GROUP and GROUP_ONE[group].lower() not in name.lower():
             name = f'{name}, {GROUP_ONE[group]}'
-        tw = 7 * len(name)
+        tw = 7.2 * len(name)
         label = ""
         for dy in (4, -10, 18, -24, 32):
             box = (cx + 9, cy + dy - 11, cx + 9 + tw, cy + dy + 3)
@@ -318,8 +342,9 @@ def timeline(points, root, slugs, refs=None, spec="growth"):
                 break
         implied = " Implied: " + x["derivation"] if x.get("implied") and x.get("derivation") else ""
         value = str(int(x["value"])) if x["unit"] == "year" else fmt_value(x)
-        tip = f'{name} ({GROUP_ONE[group]}): {value}. {x["label"]}. “{x["quote"]}”{implied}'
+        tip = plain_words(f'{name} ({GROUP_ONE[group]}): {value}. {x["label"]}.') + f' “{x["quote"]}”{implied}'
         mcls = cls
+        classes.add(cls)
         shape = GROUP_KEY[group]
         shapes.add((shape, group))
         if shape == "insider":
@@ -331,13 +356,20 @@ def timeline(points, root, slugs, refs=None, spec="growth"):
             mark = f'<circle class="{mcls}" cx="{cx:.1f}" cy="{cy:.1f}" r="5"/>'
         # a tooltip only (the brief's link budget): the papers are linked in the rows above
         parts.append(f'<g><title>{esc(tip)}</title>{rng}{mark}{label}</g>')
-    key = "".join(f'<span><i class="{shape}"></i>{GROUP_NAMES[g]}</span>'
+    # the key matches the marks: one colour for all → the shapes in it; a mix
+    # → hollow shapes for the groups plus one swatch per colour
+    one = next(iter(classes)) if len(classes) == 1 else "hollow"
+    key = "".join(f'<span><i class="{shape} {one}"></i>{GROUP_NAMES[g]}</span>'
                   for g in GROUP_NAMES for shape, gg in sorted(shapes) if gg == g)
+    if one == "hollow":
+        key += "".join(f'<span><i class="{c}"></i>{w}</span>' for c, w in
+                       (("gain", "shows a gain"), ("loss", "shows a loss or none")) if c in classes)
     lo_v, hi_v = min(x["value"] for _, _, x, _ in rows), max(x["value"] for _, _, x, _ in rows)
     return (f'<figure class="vp-figure">'
             f'<div class="vp-scroll"><svg class="vp-svg" viewBox="0 0 {W} {H}" role="img" aria-label="'
             f'{esc(sp["aria"], quote=True)}, from {fmt(lo_v)} to {fmt(hi_v)}">{"".join(parts)}</svg></div>'
-            f'<p class="vp-key">{key}</p></figure>'), rows
+            f'<p class="vp-key">{key}</p><p class="vp-hint">Swipe the chart sideways to see earlier years.</p>'
+            f'</figure>'), rows
 
 
 def pairs(points, root, slugs, refs=None):

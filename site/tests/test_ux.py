@@ -64,11 +64,11 @@ class SiteTests(unittest.TestCase):
         qs=re.search(r'<ol class="questions".*?</ol>',h,re.S)[0]
         self.assertEqual(qs.count('<li>'),5)
         self.assertEqual(qs.count('class="stance-bar"'),5)
-        self.assertEqual(len(re.findall(r'\d+ of the \d+ researchers we follow have a published position on this',qs)),5)
+        self.assertEqual(len(re.findall(r'\d+ of the \d+ researchers we follow have a position',qs)),5)
         self.assertIn('A curated group of researchers, not a survey.',h)
         added=h[h.index('<h2>Added recently</h2>'):]
         added=re.search(r'<ul class="rows">.*?</ul>',added,re.S)[0]
-        self.assertLessEqual(added.count('<li'),6)
+        self.assertLessEqual(added.count('<li'),4)
         self.assertEqual(added.count('added '),added.count('<li'))
         for gone in ('ux-search','ux-hero','home-sec','class="label"','<figure'):self.assertNotIn(gone,h)
         self.assertLess(len(h.encode()),50_000)
@@ -125,6 +125,8 @@ class SiteTests(unittest.TestCase):
         self.assertEqual(re.findall(r'class="item[^"]*"[^>]*>([^<]+)<',nav),
                          ['Questions','Research','News','Researchers','About'])
         self.assertIn('class="nav-search"',nav)
+        # keyboard order: the Menu toggle comes before the links it opens
+        self.assertLess(nav.index('class="nav-toggle"'),nav.index('id="site-menu"'))
         for gone in ('subnav','has-sub','theme-btn','__toggleTheme'):self.assertNotIn(gone,self.home)
         foot=re.search(r'<footer>.*?</footer>',self.home,re.S)[0]
         self.assertLessEqual(foot.count('<a '),6)
@@ -223,12 +225,35 @@ class SiteTests(unittest.TestCase):
                 stand=re.search(r'<ul class="rows">(.*?)</ul>',stand,re.S)[1]
                 self.assertEqual(stand.count('<li>'),5)
                 for gone in ('Writes with','In the network','works in the co-authorship map','citations across them',
-                             'unknown</span>'):
+                             'unknown</span>','Heard on'):
                     self.assertNotIn(gone,main)
                 self.assertIn('>All researchers</a>',main)
                 sel=re.search(r'<h2>Selected work</h2><ul class="rows">(.*?)</ul>',main,re.S)
                 if sel:self.assertLessEqual(sel[1].count('<li'),5)
 
+    def test_published_text_is_clean(self):
+        # data hygiene (review, 2026-10-24): no double-escaped entities, no
+        # outlet names as raw domains or in the wrong case, no Google News
+        # redirect links in the lists
+        bad=[]
+        for page in (ROOT/'_site').rglob('*.html'):
+            text=page.read_text();name=str(page.relative_to(ROOT/'_site'))
+            if '&amp;amp;' in text:bad.append((name,'&amp;amp;'))
+            for meta in re.findall(r'<p class="meta">(.*?)</p>',text):
+                if re.search(r'\bBbc\b|\.(?:org|com)(?: ·|$)',meta):bad.append((name,meta))
+        for route in ('index.html','news/index.html'):
+            if 'news.google.com' in (ROOT/'_site'/route).read_text():bad.append((route,'news.google.com'))
+        self.assertEqual(bad,[])
+    def test_lists_page_without_javascript(self):
+        for route in ('research','news'):
+            text=(ROOT/'_site'/route/'index.html').read_text()
+            with self.subTest(route=route):
+                self.assertIn('nth-child(n+21){display:none}',text)
+                self.assertIn('<a href="page/2/">Older</a>',text)
+                two=(ROOT/'_site'/route/'page/2/index.html').read_text()
+                rows=re.search(r'<ul class="rows">(.*?)</ul>',two,re.S)[1]
+                self.assertEqual(rows.count('<li'),20)
+                self.assertIn('>Newer</a>',two)
     def test_about_is_prose_and_honest_about_where_data_lives(self):
         text=(ROOT/'_site/about/index.html').read_text()
         main=text[text.index('<main'):text.index('</main>')]

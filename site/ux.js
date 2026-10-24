@@ -24,6 +24,8 @@ try {
  const restore=JSON.parse(sessionStorage.getItem('guide-restore-scroll')||'null');
  if(restore&&restore.url===location.href){sessionStorage.removeItem('guide-restore-scroll');requestAnimationFrame(()=>scrollTo(0,Math.max(0,Number(restore.scroll)||0)));}
 }catch(_) { /* Reading stays available when storage is blocked. */ }
+// A chart wider than a phone opens on its newest (right-hand) end.
+document.querySelectorAll('.vp-scroll').forEach(el=>{if(el.scrollWidth>el.clientWidth)el.scrollLeft=el.scrollWidth;});
 // Label any unlabelled form control by its placeholder.
 const main=document.querySelector('main');
 if(main)main.querySelectorAll('input:not([type=hidden]):not([type=checkbox]),select').forEach(el=>{if(!el.labels?.length&&!el.hasAttribute('aria-label'))el.setAttribute('aria-label',el.placeholder||el.id||'Filter')});

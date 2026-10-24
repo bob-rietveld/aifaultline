@@ -121,7 +121,8 @@ MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", 
 def fmt_date(date_str):
     """One readable date format site-wide: '16 Oct 2026', or the raw text
     ('July 2026', '2026') when it isn't an ISO date."""
-    m = re.match(r"(\d{4})-(\d{2})(?:-(\d{2}))?", str(date_str or ""))
+    m = re.match(r"(\d{4})-(\d{2})(?:-(\d{2}))?", str(date_str or "")) or \
+        re.fullmatch(r"(\d{4})-(\d{2})()", sort_date(date_str))
     if not m:
         return str(date_str or "")
     y, mo, d = m.group(1), int(m.group(2)), m.group(3)
@@ -294,7 +295,7 @@ main li + li { margin-top: 8px; }
 /* Header: one row, at most 56px, sticky, one hairline. */
 .site-nav { border-bottom: 1px solid var(--grid); background: var(--page);
   position: sticky; top: 0; z-index: 10; }
-.site-nav .row { max-width: 960px; margin: 0 auto; padding: 0 16px; min-height: 56px;
+.site-nav .row { max-width: 960px; margin: 0 auto; padding: 0 16px; min-height: 55px;
   display: flex; align-items: center; gap: 24px; }
 .site-nav .brand { font-weight: 600; color: var(--ink-1); font-size: 16px;
   text-decoration: none; white-space: nowrap; }
@@ -309,13 +310,13 @@ main li + li { margin-top: 8px; }
 .site-nav .nav-toggle { font: inherit; font-size: 14px; cursor: pointer;
   border: 1px solid var(--border-ghost); background: transparent; color: var(--accent);
   border-radius: var(--radius); height: 32px; padding: 0 8px; white-space: nowrap;
-  flex: none; display: none; margin-left: auto; }
+  flex: none; display: none; }
 .site-nav .nav-toggle:hover { border-color: var(--accent); }
-.site-nav .nav-mobile-search { display: none; font-size: 14px; white-space: nowrap; }
+.site-nav .nav-mobile-search { display: none; font-size: 14px; white-space: nowrap; margin-left: auto; }
 @media (max-width: 860px) {
   .site-nav .row { gap: 16px; padding: 8px 16px; flex-wrap: wrap; }
   .site-nav .nav-toggle, .site-nav .nav-mobile-search { display: inline-block; }
-  .site-nav .items { display: none; order: 10; flex: 1 0 100%; align-self: auto;
+  .site-nav .items { display: none; flex: 1 0 100%; align-self: auto;
     flex-direction: column; gap: 0; padding: 8px 0; border-top: 1px solid var(--grid); }
   .site-nav.open .items { display: flex; }
   .site-nav .items a.item { padding: 8px; font-size: 16px; border-bottom: 0; }
@@ -367,7 +368,9 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 0;
 .rows > li[hidden] { display: none; }
 .rows .t, .paper .t, .search-page ol .t { font-size: 16px; font-weight: 600; line-height: 1.4;
   margin: 0; color: var(--ink-1); }
-.rows a.t, .paper .t a, .search-page ol a.t, a.plain { color: var(--ink-1); text-decoration: none; }
+.rows a.t, .paper .t a, .search-page ol a.t { color: var(--ink-1); text-decoration: underline;
+  text-decoration-color: var(--border-ghost); }
+a.plain { color: var(--ink-1); text-decoration: none; }
 .rows a.t:hover, .paper .t a:hover, .search-page ol a.t:hover, a.plain:hover { color: var(--accent);
   text-decoration: underline; text-decoration-color: currentColor; }
 .rows .s, .search-page ol .s { margin: 8px 0 0; }
@@ -726,10 +729,11 @@ def nav_html(active, root):
     return (
         '<nav class="site-nav"><div class="row">'
         f'<a class="brand" href="{root}/index.html" title="AI &amp; the Economy — a field guide">✊ AI &amp; the Economy</a>'
-        f'<div class="items" id="site-menu">{"".join(items)}{search_form_html(root)}</div>'
+        # the toggle comes before the menu it opens, so Tab reaches the links next
         f'<a class="nav-mobile-search" href="{root}/search/">Search</a>'
         '<button class="nav-toggle" aria-expanded="false" aria-controls="site-menu" '
         'onclick="__toggleNav(this)">Menu</button>'
+        f'<div class="items" id="site-menu">{"".join(items)}{search_form_html(root)}</div>'
         '<noscript><style>.site-nav .items{display:flex!important}'
         '.site-nav .nav-toggle{display:none!important}</style></noscript>'
         "</div></nav>"
@@ -901,9 +905,32 @@ ROW_TYPES = {"working-paper": "Working paper", "preprint": "Preprint",
              "registry": "Study registration", "unknown": ""}
 
 
+MONTH_NUMBERS = {m.lower(): i for i, m in enumerate(MONTHS, 1)}
+
+
+def sort_date(date_str):
+    """A sortable 'YYYY-MM-DD' / 'YYYY-MM' / 'YYYY' from an ISO date or the
+    month-only dates some sources give ('September 2026', 'Sep 2026')."""
+    d = str(date_str or "").strip()
+    if re.match(r"\d{4}-\d{2}", d):
+        return d[:10]
+    m = re.fullmatch(r"([A-Za-z]{3})[a-z]*\.?\s+(\d{4})", d)
+    if m and m.group(1).lower() in MONTH_NUMBERS:
+        return f"{m.group(2)}-{MONTH_NUMBERS[m.group(1).lower()]:02d}"
+    m = re.search(r"\d{4}", d)
+    return m.group() if m else ""
+
+
 def newest_first(items):
-    return sorted(items, key=lambda r: ((r.get("date") or "")[:10], r.get("collected") or ""),
+    return sorted(items, key=lambda r: (sort_date(r.get("date")), r.get("collected") or ""),
                   reverse=True)
+
+
+def linkable_news(articles):
+    """News items whose link names the outlet: Google News redirect links
+    (news.google.com/rss/...) hide where a story is from, so they are left
+    out of the lists."""
+    return [a for a in articles if "news.google.com" not in (a.get("url") or "")]
 
 
 def paper_row_meta(p, date=None):
@@ -918,6 +945,27 @@ def news_row_meta(a, date=None):
                                   date if date is not None else fmt_date((a.get("date") or "")[:10])) if x)
 
 
+def reroot(body, prefix):
+    """Prefix every relative href in a body (written for one level) so it
+    works from a page `prefix` deeper."""
+    return re.sub(r'href="(?![a-z]+:|#|/)', 'href="' + prefix, body)
+
+
+def write_list(d, title, active, h1, lead, rows, noun, **kw):
+    """A list page plus its static pages 2..n at page/<n>/ for readers
+    without JavaScript."""
+    d.mkdir(parents=True, exist_ok=True)
+    (d / "index.html").write_text(page(title, active, discovery.list_page(h1, lead, rows, noun, **kw)),
+                                  encoding="utf-8")
+    pk = {k: v for k, v in kw.items() if k in ("prev", "next_")}
+    for n, body in discovery.list_subpages(h1, lead, rows, **pk):
+        sub = d / "page" / str(n)
+        sub.mkdir(parents=True, exist_ok=True)
+        (sub / "index.html").write_text(
+            page(f"{h1}, page {n} · AI & the Economy", active, reroot(body, "../../"), root="../../.."),
+            encoding="utf-8")
+
+
 def build_research(papers, slugs):
     questions = item_questions()
     rows = [discovery.row(
@@ -926,12 +974,10 @@ def build_research(papers, slugs):
         paper_row_meta(p), questions.get(("paper", p["key"]), []),
         search=", ".join(a.get("name", "") for a in (p.get("authors") or [])[:6]))
         for p in newest_first(papers)]
-    d = OUT / "research"
-    d.mkdir(parents=True, exist_ok=True)
-    (d / "index.html").write_text(page("Research · AI & the Economy", "research", discovery.list_page(
-        "Research", 'Studies and reports on AI and the economy, newest first. Summaries are '
-        '<a href="../about/#ai-labels">AI-written</a>.', rows, "research",
-        placeholder="Title, author or keyword")), encoding="utf-8")
+    write_list(OUT / "research", "Research · AI & the Economy", "research",
+               "Research", 'Studies and reports on AI and the economy, newest first. Summaries are '
+               '<a href="../about/#ai-labels">AI-written</a>.', rows, "research",
+               placeholder="Title, author or keyword")
 
 
 # The meta line's type word on a paper page: working papers and preprints say
@@ -973,7 +1019,7 @@ def build_paper_pages(papers, slugs, paper_explainers):
                else f'<p class="next">Back to: <a href="../../">all research</a></p>')
 
         ai = ai_chip(root)
-        summary = (p.get("summary") or "").strip()
+        summary = discovery.strip_label(html.unescape(p.get("summary") or "").strip())
         parts = []
         if summary:
             parts.append(f'<h2>In plain words {ai}</h2><p>{esc(summary)}</p>')
@@ -981,8 +1027,8 @@ def build_paper_pages(papers, slugs, paper_explainers):
         for field, heading in (("question", "What they asked"), ("approach", "How they did it"),
                                ("findings", "What they found"), ("limitations", "Limits")):
             if ex.get(field):
-                parts.append(f'<h2>{heading} {ai}</h2><p>{esc(ex[field])}</p>')
-        abstract = (p.get("abstract") or "").strip()
+                parts.append(f'<h2>{heading} {ai}</h2><p>{esc(html.unescape(ex[field]))}</p>')
+        abstract = discovery.strip_label(html.unescape(p.get("abstract") or "").strip())
         if abstract and abstract != summary:
             heading = "From the source" if p.get("source") in ("lab", "manual") else "Abstract"
             parts.append(f'<h2>{heading}</h2><p>{esc(abstract)}</p>')
@@ -1007,18 +1053,16 @@ def build_paper_pages(papers, slugs, paper_explainers):
 def build_news(articles):
     questions = item_questions()
     rows = []
-    for a in newest_first(articles):
+    for a in newest_first(linkable_news(articles)):
         src = source_name(a.get("show") or a.get("outlet"))
         rows.append(discovery.row(
             a.get("title") or "", a.get("url") or "",
             discovery.summary_sentence(a.get("summary") or a.get("description") or "", source=src),
             news_row_meta(a), questions.get(("news", a["key"]), []), external=True))
-    d = OUT / "news"
-    d.mkdir(parents=True, exist_ok=True)
-    (d / "index.html").write_text(page("News · AI & the Economy", "news", discovery.list_page(
-        "News", "Coverage of AI's effect on jobs, the economy and rules, newest first. Summaries are "
-        '<a href="../about/#ai-labels">AI-written</a>.', rows, "news",
-        placeholder="Title, outlet or keyword")), encoding="utf-8")
+    write_list(OUT / "news", "News · AI & the Economy", "news",
+               "News", "Coverage of AI's effect on jobs, the economy and rules, newest first. Summaries are "
+               '<a href="../about/#ai-labels">AI-written</a>.', rows, "news",
+               placeholder="Title, outlet or keyword")
 
 
 # Display names for publishers whose raw outlet/venue strings are domains,
@@ -1047,6 +1091,10 @@ SOURCE_ALIASES = {
     "the journal news | lohud.com": "The Journal News",
     "federal reserve bank of st. louis": "Federal Reserve Bank of St. Louis",
     "odd lots": "Odd Lots",
+    "mecep.org": "MECEP", "rúv.is": "RÚV", "ruv.is": "RÚV", "euobserver.com": "EUobserver",
+    "ua.news": "UA.News", "layoffs.fyi": "Layoffs.fyi", "economy.ac": "Economy.ac",
+    "ceoworld magazine": "CEOWORLD magazine", "techcrunch": "TechCrunch", "techradar": "TechRadar",
+    "smartcompany": "SmartCompany", "wowt": "WOWT", "the next web": "The Next Web",
     # research venues
     "arxiv (cornell university)": "arXiv", "nber working papers": "NBER",
     "national bureau of economic research": "NBER",
@@ -1078,11 +1126,22 @@ def source_name(raw, venue=False):
                 return name
         # "Marginal Revolution (blog)" → "Marginal Revolution"
         raw = re.sub(r"\s*\([^)]*\)\s*$", "", raw) or raw
+    # a bare domain ("example.org") shows as its name
+    m = re.fullmatch(r"([\w-]+)\.(?:com|org|net|co\.uk)", raw, re.I)
+    if m:
+        raw = m.group(1)
     if raw == raw.lower() and re.search(r"[a-z]", raw):
         words = raw.split(" ")
         raw = " ".join(w if (i and w in SMALL_WORDS) else w[:1].upper() + w[1:]
                        for i, w in enumerate(words))
-    return raw
+    # broadcasters and institutions known by their letters ("Bbc" → "BBC")
+    return re.sub(r"[\w&]+", lambda w: w.group().upper()
+                  if w.group().casefold() in OUTLET_ACRONYMS else w.group(), raw)
+
+
+OUTLET_ACRONYMS = {"bbc", "cbo", "oecd", "imf", "wef", "npr", "cnn", "cnbc", "wsj", "nyt", "abc", "cbs",
+                   "nbc", "pbs", "afp", "edb", "ilo", "nber", "hbr", "kpmg", "bcg", "iza", "cepr",
+                   "ecb", "rsa"}
 
 
 def paper_source(p):
@@ -1251,7 +1310,7 @@ def stance_bar(counts, total=None):
     bar = "".join(f'<span class="{k}" style="flex:{n}"></span>' for k, n, _ in segs if n)
     legend = "".join(f'<span><i class="{k}"></i><b>{n}</b> {lbl}</span>' for k, n, lbl in segs)
     if total is not None:
-        legend += f'<span class="of">{coded} of {total} researchers with a published position</span>'
+        legend += f'<span class="of">{coded} of the {total} researchers we follow have a position</span>'
     label = f"{agree} agree, {mixed} it's complicated, {disagree} disagree"
     return (f'<div class="stance-bar"><div class="bar" role="img" aria-label="{label}">{bar}</div>'
             f'<div class="legend">{legend}</div></div>')
@@ -1362,7 +1421,7 @@ affiliated with the letter's organisers.</p>
 institutes publish themselves, and in papers saved by the editor. Each one is read for whether it bears
 on one of the five questions, and only those that do appear here. Reports from AI labs have not been
 peer reviewed, and say so wherever they are listed. News comes from news search and public feeds,
-screened the same way.</p>
+checked the same way.</p>
 <p>An AI model (Claude) writes the summaries, the short answers, the researcher profiles and the
 explanations of each paper, always from cited sources. Everything it writes is marked
 <a class="ai-chip" href="#ai-labels">AI-written</a>, in the same words everywhere.</p>
@@ -1405,9 +1464,7 @@ def claim_rows(root, claim_notes, stance_latest, graph):
             f'<li><span class="qnum">{i}</span><div>'
             f'<a class="t" href="{root}/debate/{c}/">{esc(CLAIM_QUESTIONS[c])}</a>'
             f'<p class="s">{esc(lead or claim_texts.get(c, ""))}</p>'
-            f'{stance_bar(tally)}'
-            f'<p class="meta">{n} of the {n_nodes} researchers we follow have a published '
-            f'position on this.</p></div></li>')
+            f'{stance_bar(tally, n_nodes)}</div></li>')
     return f'<ol class="questions" id="h-questions">{"".join(rows)}</ol>'
 
 
@@ -1455,20 +1512,46 @@ def surnames(p):
     return out
 
 
-def side_papers(c, note, papers, paper_stances, stance_latest, papers_by_key=None):
-    """Up to three published papers per side (agree / disagree), all chosen by
-    the editorial layer: the papers the question's note cites, placed on the
-    side whose paragraph names their author (else by the AI reading of their
-    finding), then the papers cited as evidence for researchers' positions on
-    that side (a work outside the published set links to its source). Never
-    padded; no paper appears on both sides."""
+def followed_names(graph):
+    """Casefolded full names and 'initial surname' keys of the researchers we follow."""
+    out = set()
+    for n in (graph or {}).get("nodes", []):
+        parts = (n.get("name") or "").casefold().replace(".", " ").split()
+        if len(parts) >= 2:
+            out.add(" ".join(parts))
+            out.add(parts[0][0] + " " + parts[-1])
+    return out
+
+
+def by_followed(p, followed):
+    for a in (p.get("authors") or []):
+        parts = ((a.get("name") if isinstance(a, dict) else str(a)) or "").casefold().replace(".", " ").split()
+        if len(parts) >= 2 and (" ".join(parts) in followed or parts[0][0] + " " + parts[-1] in followed):
+            return True
+    return False
+
+
+def side_papers(c, note, papers, paper_stances, stance_latest, papers_by_key=None, graph=None):
+    """Up to three papers per side (agree / disagree), all chosen by the
+    editorial layer, in this order: papers the question's note cites whose
+    author that side's paragraph names; then the papers cited as evidence for
+    researchers' positions on that side (named researchers first, firm before
+    leaning; a work outside the published set links to its source); then
+    note-cited papers placed by the AI reading of their finding, only when an
+    author is one of the researchers we follow. Never padded; no paper appears
+    on both sides."""
     by_key = {p["key"]: p for p in papers}
     by_url = {p.get("url"): p for p in papers if p.get("url")}
-    agree_txt, dis_txt = (note or {}).get("agree_md") or "", (note or {}).get("disagree_md") or ""
+    texts = {"agree": (note or {}).get("agree_md") or "", "disagree": (note or {}).get("disagree_md") or ""}
+    followed = followed_names(graph)
+    nodes = {n["id"]: n for n in (graph or {}).get("nodes", [])}
 
     def coded(p):
         s = (((paper_stances.get(p["key"]) or {}).get("stances") or {}).get(c) or {})
         return {"supports": "agree", "contradicts": "disagree"}.get(s.get("stance"))
+
+    def named(names, side):
+        return any(re.search(r"\b%s\b" % re.escape(n), texts[side]) for n in names if n)
 
     out, used = {"agree": [], "disagree": []}, set()
 
@@ -1477,25 +1560,52 @@ def side_papers(c, note, papers, paper_stances, stance_latest, papers_by_key=Non
             out[side].append(p)
             used.add(p["key"])
 
-    for ref in (note or {}).get("sources") or []:
-        p = by_key.get(ref.get("paper_key")) or by_url.get(ref.get("url"))
-        if not p or p["key"] in used:
-            continue
+    cited = [by_key.get(ref.get("paper_key")) or by_url.get(ref.get("url"))
+             for ref in (note or {}).get("sources") or []]
+    cited = [p for p in cited if p]
+    later = []
+    for p in cited:
         names = surnames(p)
-        in_a = any(re.search(r"\b%s\b" % re.escape(n), agree_txt) for n in names)
-        in_d = any(re.search(r"\b%s\b" % re.escape(n), dis_txt) for n in names)
-        add(p, "agree" if in_a and not in_d else "disagree" if in_d and not in_a else coded(p))
+        in_a, in_d = named(names, "agree"), named(names, "disagree")
+        if in_a != in_d:
+            add(p, "agree" if in_a else "disagree")
+        else:
+            later.append(p)
     side_of = {"agree": "agree", "lean_agree": "agree", "disagree": "disagree", "lean_disagree": "disagree"}
-    for (aid, cl), r in sorted(stance_latest.items(), key=lambda kv: kv[1].get("stance", "").startswith("lean")):
+    evidence = []
+    for (aid, cl), r in stance_latest.items():
         side = side_of.get(r.get("stance")) if cl == c else None
-        for ev in r.get("evidence") or [] if side else []:
+        if not side:
+            continue
+        surname = ((nodes.get(aid) or {}).get("name") or aid.replace("-", " ")).split()[-1:]
+        rank = (not named(surname, side), r.get("stance", "").startswith("lean"))
+        for ev in r.get("evidence") or []:
             if isinstance(ev, dict):
-                w = by_key.get(ev.get("paper_key")) or by_url.get(ev.get("url"))
-                if not w:
-                    w = (papers_by_key or {}).get(ev.get("paper_key"))
-                    w = w if w and w.get("title") and (w.get("url") or w.get("doi")) else None
-                add(w, side)
+                evidence.append((rank, side, ev))
+    for _, side, ev in sorted(evidence, key=lambda e: e[0]):
+        w = by_key.get(ev.get("paper_key")) or by_url.get(ev.get("url"))
+        if not w:
+            w = (papers_by_key or {}).get(ev.get("paper_key"))
+            w = w if w and w.get("title") and (w.get("url") or w.get("doi")) else None
+        add(w, side)
+    for p in later:
+        if by_followed(p, followed):
+            add(p, coded(p))
     return out
+
+
+# Publisher names shown for a work outside the published set only when they
+# look like a real publisher or series (works records carry whatever the
+# upstream index says, e.g. a blog's tagline).
+KNOWN_VENUE = re.compile(
+    r"(?i)\b(NBER|National Bureau|Journal|Review|Econometrica|Economica|Science|Nature|Proceedings|"
+    r"Brookings|Quarterly|Letters|Annual|Handbook|University|Press|Institute|Bank|Fund|OECD|IMF|"
+    r"Foundation|arXiv|SSRN|Working Papers?|Policy|Economics|Economic|Management|PNAS|Association)\b")
+
+
+def work_venue(p):
+    name = source_name(p.get("venue") or "", venue=True)
+    return name if KNOWN_VENUE.search(name) else ""
 
 
 def paper_rows(ps, slugs, root, published):
@@ -1509,7 +1619,7 @@ def paper_rows(ps, slugs, root, published):
                                       meta=paper_row_meta(p, year)))
         else:
             url = p.get("url") or ("https://doi.org/" + p["doi"] if p.get("doi") else "")
-            meta = " · ".join(x for x in (source_name(p.get("venue") or "", venue=True), year) if x)
+            meta = " · ".join(x for x in (work_venue(p), year) if x)
             rows.append(discovery.row(p.get("title") or "", url, meta=meta, external=True))
     return "".join(rows)
 
@@ -1523,8 +1633,64 @@ def short_side(n):
             f'{"argues" if n == 1 else "argue"} this side.</p>')
 
 
+def profile_affiliation(role_line):
+    """The institution part of a profile's role line ('Director of Research,
+    Harvard Skills Lab' → 'Harvard Skills Lab'; 'Professor at MIT' → 'MIT')."""
+    role = (role_line or "").strip()
+    if " at " in role:
+        return role.rsplit(" at ", 1)[1].strip()
+    if ", " in role:
+        return role.split(", ", 1)[1].strip()
+    return role
+
+
+def link_researchers(html_text, members, nodes, root, limit=4):
+    """Link the first mention of each researcher's surname in a rendered
+    paragraph to their profile: only researchers with a position on this
+    question and a profile page, only surnames no two of them share, and at
+    most `limit` per paragraph (the page's link budget). Text inside tags and
+    existing links is left alone."""
+    by_surname = defaultdict(list)
+    for aid in members:
+        name = (nodes.get(aid) or {}).get("name") or ""
+        if name and (OUT / "authors" / aid).exists():
+            by_surname[name.split()[-1]].append(aid)
+    targets = {sn: ids[0] for sn, ids in by_surname.items() if len(ids) == 1 and len(sn) > 2}
+    if not targets:
+        return html_text
+    # "Del Rio-Chanona", "van Reenen": the particle belongs to the name
+    rx = re.compile(r"(?:\b(?:[Dd](?:el|e|i|a)|[Vv]an|[Vv]on) )?\b(%s)\b"
+                    % "|".join(re.escape(t) for t in sorted(targets, key=len, reverse=True)))
+    done, out, depth = set(), [], 0
+    for part in re.split(r"(<[^>]+>)", html_text):
+        if part.startswith("<"):
+            depth += 1 if re.match(r"<a\b", part) else -1 if part.startswith("</a") else 0
+            out.append(part)
+            continue
+        if depth:
+            out.append(part)
+            continue
+        def sub(m):
+            sn = m.group(1)
+            if sn in done or len(done) >= limit:
+                return m.group(0)
+            done.add(sn)
+            return f'<a href="{root}/authors/{targets[sn]}/">{m.group(0)}</a>'
+        out.append(rx.sub(sub, part))
+    return "".join(out)
+
+
+def drop_stale_none(md, side, count):
+    """Claim notes are refreshed every two weeks, positions weekly: drop a
+    note's 'No researcher ... has a documented disagree position' sentence
+    once the bar above shows one, so the page never contradicts itself."""
+    if not md or not count:
+        return md
+    return re.sub(r"No researcher[^.]*?has a documented %s position[^.]*\.\s*" % side, "", md)
+
+
 def build_debate(claim_notes, stance_latest, graph, papers, papers_by_key, evidence_rows, slugs,
-                 datapoints=None, paper_stances=None):
+                 datapoints=None, paper_stances=None, people=None):
     """One page per question (design brief section 3): the short answer and
     the positions bar above the fold, each side's reasons with three key
     papers, the open questions, one chart titled by its finding, a few
@@ -1559,10 +1725,12 @@ def build_debate(claim_notes, stance_latest, graph, papers, papers_by_key, evide
         answer = short_answer(note.get("summary_md"))
         answer_html = (f'<p>{root_links(md_inline(answer), root)}</p>' if answer else
                        '<p>No short answer has been written for this question yet.</p>')
-        picks = side_papers(c, note, papers, paper_stances or {}, stance_latest, papers_by_key)
+        picks = side_papers(c, note, papers, paper_stances or {}, stance_latest, papers_by_key, graph)
+        coded_ids = [aid for side in members for aid, _ in members[side]]
 
         def block(heading, md, side):
-            text = emd(note_words(md), root) if md else ""
+            md = drop_stale_none(md, side, len(members[side]))
+            text = link_researchers(emd(note_words(md), root), coded_ids, nodes, root) if md else ""
             return (f'<h2>{heading} {ai}</h2>' + (f'<div class="md">{text}</div>' if text else "")
                     + (f'<ul class="rows">{paper_rows(picks[side], slugs, root, published)}</ul>' if picks[side] else "")
                     + short_side(len(picks[side])))
@@ -1590,7 +1758,8 @@ def build_debate(claim_notes, stance_latest, graph, papers, papers_by_key, evide
                 name = esc(node.get("name") or aid)
                 if (OUT / "authors" / aid).exists():
                     name = f'<a href="{root}/authors/{aid}/">{name}</a>'
-                inst = node.get("inst") or ""
+                prof = (people or {}).get(aid) or {}
+                inst = profile_affiliation(prof.get("role_line")) or node.get("inst") or ""
                 names.append(name + (f'<span class="muted">, {esc(inst)}</span>' if inst else ""))
             n = len(ms)
             return (f'<li><span class="stance-badge {side}">{side_word[side]}</span> '
@@ -1598,7 +1767,7 @@ def build_debate(claim_notes, stance_latest, graph, papers, papers_by_key, evide
 
         who = "".join(who_line(k) for k, _ in sides)
         researchers = (f'<h2>Researchers</h2>'
-                       f'<p class="meta">Each bar counts researchers whose published work takes a position; '
+                       f'<p class="meta">Each count is researchers whose published work takes a position; '
                        f'the rest have none on record.</p>'
                        + (f'<ul class="who">{who}</ul>'
                           f'<p><a href="{root}/authors/?question={c}">See all {coded} on Researchers</a></p>'
@@ -1642,11 +1811,6 @@ def build_authors(people, graph, stance_latest, papers, papers_by_key, news=(), 
     authors/<id>/. (The network map was cut on 2026-10-24; it redirects here.)"""
     d = OUT / "authors"
     d.mkdir(parents=True, exist_ok=True)
-    heard_on = defaultdict(list)  # author_id -> published podcast episodes naming them
-    for a in news:
-        if a.get("kind") == "podcast":
-            for aid in a.get("people") or []:
-                heard_on[aid].append(a)
     nodes = {n["id"]: n for n in (graph or {}).get("nodes", [])}
     profiled = [p for p in people.values() if p.get("author_id") in nodes]
     profiled.sort(key=lambda p: (p.get("name") or "").lower())
@@ -1671,8 +1835,8 @@ def build_authors(people, graph, stance_latest, papers, papers_by_key, news=(), 
                 if w.get("key") in published:
                     return (f'<a href="../../research/p/{published[w["key"]]}/">'
                             f'{esc(discovery.display_title(w.get("title") or ""))}</a>')
-                href = w.get("url") or ("https://doi.org/" + w["doi"] if w.get("doi") else "")
-                t = esc(w.get("title") or "Source")
+                href = html.unescape(w.get("url") or ("https://doi.org/" + w["doi"] if w.get("doi") else ""))
+                t = esc(discovery.display_title(w.get("title") or "Source"))
                 return f'<a href="{esc(href)}" rel="noopener">{t}</a>' if href else t
             if ev.get("url"):
                 return f'<a href="{esc(ev["url"])}" rel="noopener">{esc(ev.get("title") or "Source")}</a>'
@@ -1683,9 +1847,10 @@ def build_authors(people, graph, stance_latest, papers, papers_by_key, news=(), 
         node = nodes.get(aid) or {}
         pd = d / aid
         pd.mkdir(parents=True, exist_ok=True)
-        role = p.get("role_line") or ""
-        inst = node.get("inst") or ""
-        meta = " · ".join(esc(x) for x in (role, inst if inst and inst not in role else "") if x)
+        # the profile's own role line names the affiliation; the co-authorship
+        # map's institution (from the latest paper) only when there is none
+        role = p.get("role_line") or node.get("inst") or ""
+        meta = esc(role)
         own = next((l for l in p.get("links") or [] if l.get("url")), None)
         own_html = (f'<p class="meta"><a href="{esc(own["url"])}" rel="noopener">Their own page</a></p>'
                     if own else "")
@@ -1726,13 +1891,6 @@ def build_authors(people, graph, stance_latest, papers, papers_by_key, news=(), 
                                        meta=paper_row_meta(pp, str(paper_year(pp.get("date")) or ""))))
         works_html = f'<h2>Selected work</h2><ul class="rows">{"".join(works[:5])}</ul>' if works else ""
 
-        eps = sorted(heard_on.get(aid, []), key=lambda a: a.get("date") or "", reverse=True)
-        heard_html = ""
-        if eps:
-            a = eps[0]
-            heard_html = (f'<p class="meta">Heard on: <a href="{esc(a.get("url") or "")}" rel="noopener">'
-                          f'{esc(source_name(a.get("show")) or a.get("title") or "")}</a>, '
-                          f'{esc(fmt_date(a.get("date")))}</p>')
 
         body = f"""
 <p class="back"><a href="../">Researchers</a></p>
@@ -1740,12 +1898,11 @@ def build_authors(people, graph, stance_latest, papers, papers_by_key, news=(), 
 <p class="lead">{meta}</p>
 {own_html}
 <h2>Who they are {ai_chip("../..")}</h2>
-<div class="md">{emd(p.get("bio_md"), "../..")}</div>
+<div class="md">{emd(discovery.sentences(p.get("bio_md"), 4), "../..")}</div>
 <h2>Where they stand {ai_chip("../..")}</h2>
-<p class="meta">From what they have published or said in public, with the source; a question without one has no position on record.</p>
+<p class="meta">From what they have published or said in public, with the source; a question without one has no position on record. An outlined label means the source leans that way without saying so outright.</p>
 <ul class="rows">{"".join(rows)}</ul>
 {works_html}
-{heard_html}
 <p class="next"><a href="../">All researchers</a></p>
 <p class="meta">Something wrong? <a href="https://github.com/bob-rietveld/wemustactnow/issues">Request a correction</a>.</p>
 """
@@ -1781,13 +1938,10 @@ def build_authors(people, graph, stance_latest, papers, papers_by_key, news=(), 
             discovery.summary_sentence(role), positions_sentence(aid, stance_latest), coded,
             search=" ".join(filter(None, [n.get("inst"), n.get("country")]))))
 
-    body = discovery.list_page(
-        "Researchers", "The economists and scientists whose published work takes a position "
-        "on the five questions.",
-        rows, "researchers", verb="match", placeholder="Name, institution or country",
-        prev="Previous", next_="Next")
-    (d / "index.html").write_text(
-        page("Researchers · AI & the Economy", "authors", body), encoding="utf-8")
+    write_list(d, "Researchers · AI & the Economy", "authors",
+               "Researchers", "The researchers we follow, and where each stands on the five questions.",
+               rows, "researchers", verb="match", placeholder="Name, institution or country",
+               prev="Previous page", next_="Next page")
 
 
 # Short question names for "Agrees on productivity; it's complicated on jobs".
@@ -1824,14 +1978,14 @@ def build_index(papers, news, graph, claim_notes, stance_latest, slugs):
     date it was added, so an old report never looks new) and the signup."""
     def added(rows):
         return sorted(rows, key=lambda r: (r.get("collected") or r.get("date") or "")[:10],
-                      reverse=True)[:3]
+                      reverse=True)[:2]
 
     recent = [discovery.row(p.get("title") or "", f"research/p/{slugs[p['key']]}/",
                             meta=paper_row_meta(p, "added " + fmt_date((p.get("collected") or "")[:10])))
               for p in added(papers)]
     recent += [discovery.row(a.get("title") or "", a.get("url") or "", external=True,
                              meta="News · " + news_row_meta(a, "added " + fmt_date((a.get("collected") or "")[:10])))
-               for a in added(news)]
+               for a in added(linkable_news(news))]
     body = f"""
 <h1>What will AI do to jobs, pay and growth?</h1>
 <p class="lead">Five questions economists argue about, what the research says, and where they disagree.</p>
@@ -1915,13 +2069,23 @@ SEARCH_JS = r"""
   const local=url=>{try{const u=new URL(url);if(!/^https?:$/.test(u.protocol))return '';const i=u.pathname.search(/\/(research|authors|debate)\//);return i>=0?'..'+u.pathname.slice(i):u.href;}catch(_){return '';}};
   const tries='Try one of the five questions: '+[['productivity','productivity'],['jobs','jobs'],['inequality','inequality'],['regulation','rules'],['pace','pace']].map(([k,l])=>'<a href="../debate/'+k+'/">'+l+'</a>').join(', ')+'.';
   // one plain sentence of at most 160 characters, as in the lists; shouted titles in Title Case
-  const short=t=>{t=String(t||'').replace(/\s+/g,' ').trim();t=t.replace(/^[^.!?]{5,200}\?\s+/,'');const m=t.match(/^.{20,160}?[.!?](?=\s|$)/);if(m)return m[0];if(t.length<=160)return t;const c=t.slice(0,159);return c.slice(0,c.lastIndexOf(' ')).replace(/[ ,;:—]+$/,'')+'…';};
+  // the sentence when it fits, else its first clause with a full stop, else
+  // nothing (never an ellipsis); "<Outlet> reports that X" → "X" for the row's outlet
+  const short=(t,outlet)=>{t=String(t||'').replace(/\s+/g,' ').trim().replace(/^(?:abstract|summary)[:.\s]+(?=[A-Z])/i,'');t=t.replace(/^[^.!?]{5,200}\?\s+/,'');
+    const o=String(outlet||'').toLowerCase().replace(/^the /,''),r=t.match(/^(?:The\s+)?(.{2,40}?)\s+reports\s+that\s+(.+)$/);
+    if(o&&r&&r[1].toLowerCase().replace(/^the /,'')===o)t=r[2].charAt(0).toUpperCase()+r[2].slice(1);
+    const m=t.match(/^.{20,160}?[.!?](?=\s|$)/);if(m)return m[0];if(t.length<=160)return t;
+    const c=t.slice(0,160).match(/^(.{40,}?)(?:[,;:]\s|\s—\s)/);return c?c[1]+'.':'';};
   const title=t=>/[a-z]/.test(t||'')?t:String(t||'').toLowerCase().replace(/(^|[\s:—-])(\S)/g,(m,a,b)=>a+b.toUpperCase()).replace(/\bAi\b/g,'AI');
+  // names in capitals ("CHAU TRAN BAO") and outlets in lower case ("ceoworld magazine")
+  const name=n=>/[a-z]/.test(n||'')?n:String(n||'').toLowerCase().replace(/(^|[\s'-])(\S)/g,(m,a,b)=>a+b.toUpperCase());
+  const outlet=o=>o&&o===o.toLowerCase()?o.replace(/(^|\s)(\S)/g,(m,a,b)=>a+b.toUpperCase()):o;
   function row(r){
     const href=local(r.url);if(!href)return '';
-    const meta=[(r.authors||[]).slice(0,3).join(', '),r.venue||r.outlet,r.date?fmtDate(r.date):r.year].filter(Boolean).map(esc).join(' · ');
+    const src=outlet(r.venue||r.outlet),s=r.snippet?short(r.snippet,r.venue||r.outlet):'';
+    const meta=[(r.authors||[]).slice(0,3).map(name).join(', '),src,r.date?fmtDate(r.date):r.year].filter(Boolean).map(esc).join(' · ');
     return '<li><a class="t" href="'+esc(href)+'"'+(r.type==='news'?' rel="noopener"':'')+'>'+esc(title(r.title))+'</a>'
-      +(r.snippet?'<p class="s">'+esc(short(r.snippet))+'</p>':'')+(meta?'<p class="meta">'+meta+'</p>':'')+'</li>';
+      +(s?'<p class="s">'+esc(s)+'</p>':'')+(meta?'<p class="meta">'+meta+'</p>':'')+'</li>';
   }
   async function run(push){
     const q=f.q.value.trim(),mine=++seq;
@@ -2256,7 +2420,7 @@ def main():
     build_about(sigs, (graph or {}).get("stats", {}).get("nodes") or len((graph or {}).get("nodes", [])))
     build_authors(people, graph, stance_latest, papers, papers_by_key, news, slugs)
     build_debate(claim_notes, stance_latest, graph, papers, papers_by_key, evidence_rows, slugs,
-                 datapoint_records, paper_stances)
+                 datapoint_records, paper_stances, people)
     build_paper_pages(papers, slugs, paper_explainers)
     build_held_paper_stubs(slugs, published)
     build_data()

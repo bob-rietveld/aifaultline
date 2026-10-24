@@ -54,8 +54,13 @@ class DiscoveryTests(unittest.TestCase):
         long = "Workers " + "in many exposed occupations " * 6 + "saw wages fall, while others gained a lot over the decade."
         out = s(long)
         self.assertLessEqual(len(out), 160)
-        self.assertTrue(out.endswith("…"))
-        self.assertFalse(re.search(r"\w…$", out.replace(" …", "")) and out[-2] == " ")
+        # too long: the first clause that fits, as a sentence, never an ellipsis
+        self.assertEqual(out, "")
+        out = s("Exposure to AI lowers regional employment and wages, with the largest losses in "
+                "counties where routine clerical jobs made up a large share of work before 2020 and the decade after.")
+        self.assertEqual(out, "Exposure to AI lowers regional employment and wages.")
+        self.assertEqual(s("Abstract We study call centres. More."), "We study call centres.")
+        self.assertEqual(s("Investments in R&amp;D rise."), "Investments in R&D rise.")
         # "<outlet> reports that" goes only when the subject is the row's own outlet
         self.assertEqual(s("The Guardian reports that jobs fell.", source="The Guardian"), "Jobs fell.")
         self.assertEqual(s("OpenAI reports that jobs fell.", source="The Guardian"),
@@ -72,9 +77,40 @@ class DiscoveryTests(unittest.TestCase):
                          "Agrees on productivity and rules; it's complicated on jobs; disagrees on pace.")
         self.assertEqual(build.positions_sentence("b", st), "No published position yet.")
 
+    def test_newest_first_reads_month_only_dates(self):
+        rows = [{"key": "a", "date": "September 2026"}, {"key": "b", "date": "2026-10-21"},
+                {"key": "c", "date": "May 2026"}, {"key": "d", "date": "2026-07-02"},
+                {"key": "e", "date": "2025"}, {"key": "f", "date": "Jun 2026"}]
+        self.assertEqual([r["key"] for r in build.newest_first(rows)], ["b", "a", "d", "f", "c", "e"])
+        self.assertEqual(build.fmt_date("September 2026"), "Sep 2026")
+
+    def test_outlet_names_are_cleaned(self):
+        self.assertEqual(build.source_name("bbc"), "BBC")
+        self.assertEqual(build.source_name("Mecep.org"), "MECEP")
+        self.assertEqual(build.source_name("example.org"), "Example")
+        self.assertEqual(build.source_name("ceoworld magazine"), "CEOWORLD magazine")
+        self.assertEqual(build.source_name("Us Weekly"), "Us Weekly")
+
+    def test_google_news_redirects_are_not_listed(self):
+        arts = [{"key": "g", "url": "https://news.google.com/rss/articles/x"}, {"key": "o", "url": "https://bbc.co.uk/x"}]
+        self.assertEqual([a["key"] for a in build.linkable_news(arts)], ["o"])
+
+    def test_list_pages_without_javascript(self):
+        rows = [discovery.row(f"Study {i}", f"p/{i}/") for i in range(45)]
+        page1 = discovery.list_page("Research", "Lead.", rows, "research")
+        self.assertIn('nth-child(n+21){display:none}', page1)
+        self.assertIn('<a href="page/2/">Older</a><span>Page 1 of 3</span>', page1)
+        subs = discovery.list_subpages("Research", "Lead.", rows)
+        self.assertEqual([n for n, _ in subs], [2, 3])
+        two = build.reroot(subs[0][1], "../../")
+        self.assertEqual(two.count("<li>"), 20)
+        self.assertIn('href="../../p/20/"', two)
+        self.assertIn('<a href="../.././">Newer</a><a href="../../page/3/">Older</a>', two)
+        self.assertIn('location.replace("../../?page=2")', two)
+
     def test_stance_bar_states_its_denominator_in_words(self):
         bar = build.stance_bar({"agree": 2, "mixed": 1}, 400)
-        self.assertIn("3 of 400 researchers with a published position", bar)
+        self.assertIn("3 of the 400 researchers we follow have a position", bar)
         self.assertNotIn("coded", bar)
 
     def test_shouted_titles_are_shown_in_title_case(self):
