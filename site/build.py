@@ -89,24 +89,6 @@ def load_jsonl(path):
     return datastore.read_jsonl(path)
 
 
-def export_store(path, dest):
-    """Write a store (JSONL rows or a document) to a file under _site/;
-    False when the store is empty."""
-    name = datastore.name_of(path)
-    if name.endswith(".jsonl"):
-        rows = datastore.read_jsonl(name)
-        if not rows:
-            return False
-        Path(dest).write_text("".join(datastore.dumps(r) + "\n" for r in rows),
-                              encoding="utf-8")
-        return True
-    text = datastore.read_text(name)
-    if text is None:
-        return False
-    Path(dest).write_text(text, encoding="utf-8")
-    return True
-
-
 def embed_json(data):
     """JSON safe to inline inside a <script> tag."""
     return json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
@@ -2093,117 +2075,27 @@ How the guide is made is on the <a href="../about/">About</a> page.</p>
         page("Data downloads · AI & the Economy", "data/download", body), encoding="utf-8")
 
 
-def build_data(sigs, papers, graph, news):
-    if BACKEND_URL:
-        return build_downloads()
+# Raw store copies an older build published under data/ (with internal
+# scores). A static host keeps serving files an earlier deploy wrote (Render
+# does), so every build overwrites them with empty files.
+STALE_DATA_FILES = [
+    "signatures.jsonl", "signatures.json", "signatures.csv", "history.csv",
+    "papers.jsonl", "papers.json", "paper_explainers.jsonl", "articles.jsonl",
+    "graph.json", "works.jsonl", "stances.jsonl", "people.jsonl",
+    "glossary.jsonl", "explainers.jsonl", "paths.jsonl", "claim_notes.jsonl",
+    "resources.jsonl",
+]
+
+
+def build_data():
+    """The downloads page (exports are built in Convex); without a backend
+    there is no data page. Never publishes raw stores: they carry scores."""
     d = OUT / "data"
     d.mkdir(parents=True, exist_ok=True)
-    # raw copies
-    export_store(ROOT / "data" / "signatures.jsonl", d / "signatures.jsonl")
-    export_store(ROOT / "data" / "history.csv", d / "history.csv")
-    export_store(ROOT / "research" / "data" / "papers.jsonl", d / "papers.jsonl")
-    research_files = []
-    if export_store(ROOT / "research" / "data" / "paper_explainers.jsonl",
-                    d / "paper_explainers.jsonl"):
-        research_files.append(("paper_explainers.jsonl",
-                               "per-paper structured explainers: question / approach / "
-                               "findings / limitations (AI-written, append-only)"))
-    news_files = []
-    if news:
-        export_store(ROOT / "news" / "data" / "articles.jsonl", d / "articles.jsonl")
-        news_files.append(("articles.jsonl", "news article database, one JSON record per line (canonical)"))
-    network_files = []
-    if graph:
-        (d / "graph.json").write_text(
-            json.dumps(graph, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-        network_files.append(("graph.json", "author network: nodes, co-authorships, stances (feeds the network page)"))
-        for name, desc in [
-            ("works.jsonl", "seed authors' back-catalog works from OpenAlex (edge evidence)"),
-            ("stances.jsonl", "per-author stances on the debate claims, with evidence (append-only)"),
-            ("people.jsonl", "researcher profiles: role, bio, links — sourced, append-only (feeds /authors/)"),
-        ]:
-            if export_store(ROOT / "network" / "data" / name, d / name):
-                network_files.append((name, desc))
-    content_files = []
-    for name, desc in [
-        ("glossary.jsonl", "glossary terms (editorial layer, AI-written, append-only)"),
-        ("explainers.jsonl", "explainer articles with sources (editorial layer, append-only)"),
-        ("paths.jsonl", "persona learning paths and reading lists (editorial layer, append-only)"),
-        ("claim_notes.jsonl", "per-claim state-of-the-debate notes with sources (append-only)"),
-        ("resources.jsonl", "curated external resource directory (append-only)"),
-    ]:
-        if export_store(ROOT / "content" / "data" / name, d / name):
-            content_files.append((name, desc))
-    shutil.copy(ROOT / "research" / "paper" / "evidence_table.csv", d / "evidence_table.csv")
-    # JSON arrays (fetch-friendly)
-    (d / "signatures.json").write_text(
-        json.dumps(sigs, ensure_ascii=False, indent=1), encoding="utf-8")
-    (d / "papers.json").write_text(
-        json.dumps(papers, ensure_ascii=False, indent=1), encoding="utf-8")
-    # CSV for spreadsheet users
-    buf = io.StringIO()
-    w = csv.writer(buf)
-    w.writerow(["id", "name", "affiliation", "source", "first_seen", "active", "category", "country"])
-    for s in sigs:
-        w.writerow([s.get("id"), s.get("name"), s.get("affiliation"), s.get("source"),
-                    s.get("first_seen"), s.get("active"), s.get("category"), s.get("country")])
-    (d / "signatures.csv").write_text(buf.getvalue(), encoding="utf-8")
-
-    def size(name):
-        kb = (d / name).stat().st_size / 1024
-        return f"{kb / 1024:.1f} MB" if kb >= 1024 else f"{max(kb, 1):.0f} KB"
-
-    files = [
-        ("signatures.jsonl", "signature database, one JSON record per line (canonical)"),
-        ("signatures.json", "same records as a single JSON array"),
-        ("signatures.csv", "same records as CSV for spreadsheets"),
-        ("history.csv", "per-run counts: date, on-site, tracked, new, deactivated"),
-        ("papers.jsonl", "research paper database, one JSON record per line (canonical)"),
-        ("papers.json", "same records as a single JSON array"),
-        ("evidence_table.csv", "living paper's coded study database (69+ studies, one row each)"),
-    ] + research_files + news_files + network_files + content_files
-    rows = "".join(
-        f'<tr><td class="nowrap"><a href="{f}">{f}</a></td><td>{esc(desc)}</td>'
-        f'<td class="nowrap muted">{size(f)}</td></tr>'
-        for f, desc in files
-    )
-    body = f"""
-<h1>Data downloads</h1>
-<p class="sub">The full databases behind this site, republished on every update.
-All files are static — fetch them directly from this page's URL path
-(e.g. <code>data/signatures.json</code>). CORS-friendly, no key needed.</p>
-<div class="table-scroll">
-<table class="db">
-<thead><tr><th>File</th><th>Contents</th><th>Size</th></tr></thead>
-<tbody>{rows}</tbody>
-</table>
-</div>
-
-<h2>Signature record schema</h2>
-<p class="small muted">id · name · affiliation · source (featured | public) ·
-first_seen (YYYY-MM-DD) · active (bool) · category (Academia | Industry | Nonprofit |
-Government | Independent | Student | Retired | Unknown) · country</p>
-
-<h2>Paper record schema</h2>
-<p class="small muted">source (openalex | arxiv | nber | manual) · source_id · doi · title ·
-authors[{{name, institutions}}] · abstract · date · venue · url · cited_by ·
-open_access · theme · seed_authors · seed_institutions · score · summary</p>
-
-<h2>Paper explainer record schema</h2>
-<p class="small muted">key (→ papers.jsonl) · question · approach · findings ·
-limitations · method_type (theory | experiment | observational | macro-projection |
-survey | review | policy-analysis | dataset-or-tool | commentary | other) ·
-added · updated · ai_generated</p>
-
-<h2>News article record schema</h2>
-<p class="small muted">source (firecrawl | rss) · source_id · title · url · outlet ·
-description · date · topic (Jobs &amp; Labor | Policy &amp; Regulation | Economy &amp;
-Growth | Business &amp; Industry | Inequality &amp; Society | Other) ·
-region (us | eu | global) · score · collected · summary</p>
-"""
-    (d / "index.html").write_text(
-        page("Data · AI & the Economy", "data", body), encoding="utf-8"
-    )
+    for name in STALE_DATA_FILES:
+        (d / name).write_text("", encoding="utf-8")
+    if BACKEND_URL:
+        build_downloads()
 
 
 # ------------------------------------------------- field-guide sections ---
@@ -4527,7 +4419,7 @@ def main():
     build_paper_pages(papers, slugs, paper_explainers, project_refs)
     build_held_paper_stubs(slugs, published)
     build_paper_placeholder()
-    build_data(sigs, papers, graph, news)
+    build_data()
     build_index(papers, news, graph, claim_notes, stance_latest, slugs)
     build_search()
     build_agents()
