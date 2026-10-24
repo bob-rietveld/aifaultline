@@ -1,0 +1,16 @@
+/* 4px base grid */
+:root {
+  --sp-4: 4px; --sp-8: 8px; --sp-12: 12px; --sp-16: 16px;
+  --sp-24: 24px; --sp-32: 32px; --sp-48: 48px; --sp-64: 64px; --sp-96: 96px;
+
+  --radius-sm: 4px;    /* controls, buttons */
+  --radius-md: 4px;    /* cards (Stripe: 4px everywhere) */
+  --radius-pill: 99px; /* badges */
+
+  --control-h: 40px;   /* buttons, inputs, selects */
+  --wrap-max: 960px;
+  --wrap-gutter: 20px;
+
+  --bw: 1px;
+  /* No shadows, no motion. */
+}

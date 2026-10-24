@@ -1,0 +1,46 @@
+/* Stripe palette (via Refero "Stripe design system"): white canvas, Midnight Ink, Steel/Slate,
+   Frost hairlines, one Indigo accent. Every text colour passes WCAG AA on white. */
+:root {
+  color-scheme: light;
+  --page: #ffffff;            /* Pure White canvas */
+  --surface-1: #ffffff;       /* cards: white on white, frost hairline */
+  --band: #f8fafd;            /* Mist: footer, signup, section banding */
+  --ink-1: #061b31;           /* Midnight Ink · 17.4:1 */
+  --ink-2: #50617a;           /* Steel · 6.3:1 */
+  --ink-3: #64748d;           /* Slate · 4.8:1 on white, labels only */
+  --grid: #e5edf5;            /* Frost: rules, dividers */
+  --border: #e5edf5;          /* Frost: card hairlines */
+  --border-control: #8792a2;  /* 3.0:1 input edges (WCAG 1.4.11) */
+  --border-ghost: #b9b9f9;    /* Lavender: ghost button outline */
+  --accent: #533afd;          /* Indigo Ink · 6.2:1 */
+  --accent-hover: #4330e0;
+  --accent-soft: #e8e9ff;     /* Periwinkle Wash: tag pills, highlights */
+  --on-accent: #ffffff;
+
+  /* Stance scale (data only) — always shown with a text label */
+  --agree: #0570de;
+  --mixed: #c97f00;
+  --disagree: #df1b41;
+  --unknown: #64748d;
+  --on-stance: #ffffff;
+  --on-mixed: #061b31;
+  --focus: var(--accent);
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) {
+    color-scheme: dark;
+    --page: #061b31; --surface-1: #0b2440; --band: #0b2440;
+    --ink-1: #ffffff; --ink-2: #c4d0dc; --ink-3: #a3b3c4;
+    --grid: #1d3a5c; --border: #1d3a5c; --border-control: #6b7c93; --border-ghost: #4b4fa8;
+    --accent: #9a8cff; --accent-hover: #b3a8ff; --accent-soft: rgba(154,140,255,0.18); --on-accent: #061b31;
+    --agree: #7ab8ff; --mixed: #ffb35c; --disagree: #ff8a9a; --unknown: #a3b3c4; --on-stance: #061b31; --on-mixed: #061b31;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #061b31; --surface-1: #0b2440; --band: #0b2440;
+    --ink-1: #ffffff; --ink-2: #c4d0dc; --ink-3: #a3b3c4;
+    --grid: #1d3a5c; --border: #1d3a5c; --border-control: #6b7c93; --border-ghost: #4b4fa8;
+    --accent: #9a8cff; --accent-hover: #b3a8ff; --accent-soft: rgba(154,140,255,0.18); --on-accent: #061b31;
+    --agree: #7ab8ff; --mixed: #ffb35c; --disagree: #ff8a9a; --unknown: #a3b3c4; --on-stance: #061b31; --on-mixed: #061b31;
+}
