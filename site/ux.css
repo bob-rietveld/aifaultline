@@ -1,135 +1,37 @@
-/* Shared interface (search, evidence charts), styled
-   with the design-system tokens from BASE_CSS: the same type sizes (12/14/16/
-   22/32, 48 for the hero only), one Indigo accent for actions, 4px radius,
-   Frost hairlines, no shadows. Charts and lists are ruled sections; boxes only
-   for destinations; nothing is folded away. */
-html { scroll-behavior: smooth; }
+/* Shared interface bits, on the BASE_CSS tokens and scale (14/16/22/32,
+   weights 400/600, 8px spacing, 4px radius, no shadows). */
 main { min-width: 0; }
 h1, h2, h3 { overflow-wrap: anywhere; }
-h2[id], section[id] { scroll-margin-top: 88px; }
-.ux-skip { position: fixed; top: -100px; left: 12px; z-index: 1000; padding: 12px;
+h2[id], section[id], ol[id] { scroll-margin-top: 72px; }
+.ux-skip { position: fixed; top: -100px; left: 16px; z-index: 1000; padding: 8px 16px;
   background: var(--page); }
 .ux-skip:focus { top: 8px; }
 
-/* Labels: 12px uppercase, Slate. Accent stays reserved for actions. */
-.ux-eyebrow, .ux-topic { display: block; text-transform: uppercase; font-size: 12px;
-  letter-spacing: .05em; color: var(--ink-3); font-weight: 600; margin-bottom: 8px; }
-
-/* Hero: the one 48px heading on the site. */
-.ux-hero { padding: 32px 0 24px; max-width: 760px; }
-.ux-hero h1 { font-size: 48px; font-weight: 300; letter-spacing: -0.025em; line-height: 1.05;
-  margin: 8px 0 16px; }
-.ux-hero .sub { max-width: var(--measure); }
-.ux-search label { display: block; font-size: 14px; font-weight: 600; margin: 24px 0 8px; }
-.ux-search-field { display: flex; gap: 8px; max-width: 760px; }
-.ux-search-field input { flex: 1; min-width: 0; width: 100%; height: 48px !important; font-size: 16px; }
-.ux-search button, .ux-primary { display: inline-flex; align-items: center; height: 48px;
+/* The filled button and the ghost button. */
+.ux-primary { display: inline-flex; align-items: center; height: var(--control-h);
   background: var(--accent); color: var(--on-accent); border: 1px solid transparent;
-  border-radius: var(--radius); padding: 0 20px; cursor: pointer; font: inherit; font-size: 14px;
+  border-radius: var(--radius); padding: 0 16px; cursor: pointer; font: inherit; font-size: 16px;
   text-decoration: none; }
-.ux-primary { height: var(--control-h); padding: 0 16px; }
-.ux-search button:hover, .ux-primary:hover { background: var(--accent-hover); color: var(--on-accent); }
-.ux-suggestions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; font-size: 14px;
-  margin: 16px 0; color: var(--ink-2); }
-.ux-search-help { font-size: 14px; color: var(--ink-2); max-width: var(--measure); }
-
-/* Secondary actions: ghost buttons. */
-.ux-suggestions button, .ux-filter {
-  background: transparent; border: 1px solid var(--border-ghost); border-radius: var(--radius);
+.ux-primary:hover { background: var(--accent-hover); color: var(--on-accent); }
+.ux-filter { background: transparent; border: 1px solid var(--border-ghost); border-radius: var(--radius);
   color: var(--accent); font: inherit; font-size: 14px; height: var(--control-h);
   padding: 0 16px; cursor: pointer; white-space: nowrap; }
-.ux-suggestions button { height: 32px; padding: 0 12px; border-radius: var(--pill); }
-.ux-suggestions button:hover, .ux-filter:hover { border-color: var(--accent); }
-.ux-filter[aria-pressed=true] { background: var(--accent-soft); border-color: var(--accent); }
+.ux-filter:hover { border-color: var(--accent); }
 .ux-clear { border: 0; background: none; color: var(--accent); font: inherit; font-size: 14px;
   cursor: pointer; text-decoration: underline; text-decoration-color: var(--border-ghost);
   text-underline-offset: 3px; }
 
-/* Evidence charts: a ruled section, not a box. */
-.ux-chart { margin: 24px 0 40px; padding: 16px 0 0; border-top: 1px solid var(--grid); }
-.ux-chart h3 { margin: 0 0 4px; }
-.ux-chart p { font-size: 14px; color: var(--ink-2); max-width: var(--measure); margin: 4px 0 0; }
-.ux-chart > p:last-child { margin-top: 16px; }
-.ux-chart-track { display: flex; gap: 2px; height: 12px; position: relative; background: var(--band); }
-.ux-chart-track > span { display: block; min-width: 1px; border-radius: 1px; }
-.ux-agree { background: var(--agree); }
-.ux-mixed { background: var(--mixed); }
-.ux-disagree { background: var(--disagree); }
-.ux-estimate, .ux-range { background: var(--accent); }
-.ux-range { position: absolute; top: 2px; height: 8px; }
-.ux-study { margin: 20px 0; }
-.ux-study .ux-chart-track { margin: 8px 0 0; }
-.ux-study strong { font-weight: 600; color: var(--ink-1); }
-
-/* In-page jump links. */
-.ux-jumps { display: flex; column-gap: 24px; row-gap: 8px; flex-wrap: wrap; padding: 12px 0;
+/* In-page links on question pages. */
+.ux-jumps { display: flex; column-gap: 24px; row-gap: 8px; flex-wrap: wrap; padding: 8px 0;
   border-block: 1px solid var(--grid); margin: 24px 0; font-size: 14px; }
 .ux-jumps a { white-space: nowrap; }
 
-/* Search results: a Mist band holding ruled rows. */
-#ux-results { padding: 24px; background: var(--band); margin-bottom: 32px;
-  border: 1px solid var(--border); border-radius: var(--radius); }
-.ux-results-head { display: flex; justify-content: space-between; gap: 16px; align-items: center; }
-.ux-results-head h2 { margin: 0 0 16px; }
-.ux-filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
-.ux-result { display: block; padding: 16px 0; border: 0; border-top: 1px solid var(--grid);
-  width: 100%; text-align: left; background: none; color: var(--ink-1); font: inherit;
-  cursor: pointer; text-decoration: none; }
-.ux-result strong { display: block; font-weight: 600; font-size: 16px; line-height: 1.3; }
-.ux-result:hover strong { color: var(--accent); }
-.ux-result small, .ux-result p { color: var(--ink-2); font-size: 14px; }
-.ux-result small:first-child { color: var(--ink-3); font-size: 12px; text-transform: uppercase;
-  letter-spacing: .05em; }
-.ux-result p { margin: 4px 0; }
-.ux-result .ux-action { font-size: 14px; color: var(--accent); }
-.ux-reading { max-width: var(--measure); }
+.question-answer { max-width: var(--measure); margin: 24px 0; }
+.question-reading { padding: 16px 0; border-block: 1px solid var(--grid); margin: 24px 0; }
+.question-reading .latest p { display: block; margin: 8px 0 16px; }
 
-.controls select { min-width: 0; }
-.tags .badge { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
-.table-scroll { max-width: 100%; overflow-x: auto; }
 main img { max-width: 100%; height: auto; }
 main pre { max-width: 100%; overflow: auto; }
-
-@media (max-width: 720px) {
-  .ux-hero { padding: 8px 0 16px; }
-  .ux-hero h1 { font-size: 32px; letter-spacing: -0.02em; }
-  .ux-search button { padding: 0 16px; }
-  #ux-results { padding: 16px; }
-  .ux-results-head { align-items: flex-start; }
-}
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
-
-/* Question-led discovery. Reuses the existing palette and type scale. */
-.hero-paths { display: flex; gap: 24px; flex-wrap: wrap; font-size: 14px; }
-.discovery-controls { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin: 24px 0 12px; }
-.discovery-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; font-size: 14px; color: var(--ink-2); }
-.discovery-query { grid-column: span 3; }
-.discovery-field input, .discovery-field select { width: 100%; min-width: 0; }
-.controls .discovery-field input[type=search] { flex: none; min-height: 40px; }
-.discovery-result h2.t { font-size: 16px; line-height: 1.4; font-weight: 600; margin: 0 0 8px; }
-.discovery-result .desc { margin: 8px 0; }
-.discovery-result .meta { margin: 8px 0; }
-.discovery-actions { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; font-size: 14px; }
-.discovery-actions a, .discovery-actions button { min-height: 32px; display: inline-flex; align-items: center; }
-.excerpt-label { color: var(--ink-2); }
-.question-answer { max-width: var(--measure); margin: 24px 0; }
-.question-answer h2 { font-size: 22px; }
-.question-reading { padding: 16px 0; border-block: 1px solid var(--grid); margin: 24px 0; }
-.question-reading .latest p { display: block; margin: 4px 0 12px; }
-.question-reading .latest li { display: block; }
-.question-reading .latest a { display: inline-block; }
-.question-link { white-space: nowrap; }
-.search-page #results { padding: 0; list-style: none; }
-.search-page #results h2 { font-size: 16px; line-height: 1.4; font-weight: 600; margin: 0 0 8px; }
-.search-page #results .snip { font-size: 14px; max-width: var(--measure); margin: 8px 0; }
-.search-page #sf > label { flex-basis: 100%; font-size: 14px; }
-.search-page #sf input[type=search] { min-width: 0; }
-.search-page .modes { margin-top: 8px; }
-.search-page .search-question { margin: 24px 0; padding: 16px 0; border-block: 1px solid var(--grid); }
 @media (max-width: 600px) {
-  body[data-section="research"] main > h1, body[data-section="news"] main > h1,
-  body[data-section="search"] main h1 { margin-top: 24px; }
-  .discovery-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 20px; }
-  .discovery-query { grid-column: 1 / -1; }
-  .discovery-note { font-size: 12px; }
+  h1 { margin-top: 32px; }
 }

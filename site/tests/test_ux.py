@@ -55,13 +55,48 @@ class SiteTests(unittest.TestCase):
                 target=page.parent/unquote(u.path)
                 if not target.exists():missing.append((str(page.relative_to(ROOT/'_site')),href))
         self.assertEqual(missing,[])
-    def test_home_keeps_search_and_questions(self):
-        # calm home (Bob, 2026-10-20): search, the five questions, latest; no evidence charts
-        for text in ('ux-search','claim-row','stance-bar','home-sec'):
-            self.assertIn(text,self.home)
-        self.assertEqual(self.home.count('class="claim-row"'),5)
-        self.assertNotIn('<figure class="ux-chart"',self.home)
+    def test_home_is_the_five_questions(self):
+        # design brief (2026-10-24): one h1, one lead, one filled button, five
+        # numbered questions with their denominator, at most 3 + 3 added items
+        h=self.home
+        self.assertIn('<h1>What will AI do to jobs, pay and growth?</h1>',h)
+        self.assertEqual(h.count('class="btn primary"'),1)
+        qs=re.search(r'<ol class="questions".*?</ol>',h,re.S)[0]
+        self.assertEqual(qs.count('<li>'),5)
+        self.assertEqual(qs.count('class="stance-bar"'),5)
+        self.assertEqual(len(re.findall(r'\d+ of the \d+ researchers we follow have a published position on this',qs)),5)
+        self.assertIn('A curated group of researchers, not a survey.',h)
+        added=h[h.index('<h2>Added recently</h2>'):]
+        added=re.search(r'<ul class="rows">.*?</ul>',added,re.S)[0]
+        self.assertLessEqual(added.count('<li'),6)
+        self.assertEqual(added.count('added '),added.count('<li'))
+        for gone in ('ux-search','ux-hero','home-sec','class="label"','<figure'):self.assertNotIn(gone,h)
+        self.assertLess(len(h.encode()),50_000)
         self.assertTrue((ROOT/'_site/search/index.html').exists())
+    def test_lists_share_one_row_pattern(self):
+        # research, news and researchers: a search box and a Question select only,
+        # server-rendered rows (readable without JS), no pipeline counts
+        for route in ('research','news','authors'):
+            text=(ROOT/'_site'/route/'index.html').read_text()
+            with self.subTest(route=route):
+                form=re.search(r'<form class="list-controls".*?</form>',text,re.S)[0]
+                self.assertEqual(re.findall(r'<(?:input|select)[^>]*id="(\w+)"',form),['q','question'])
+                rows=re.search(r'<ul class="rows" id="list".*?</ul>',text,re.S)[0]
+                self.assertGreater(rows.count('<li'),20)
+                for s in re.findall(r'<p class="s">(.*?)</p>',rows):
+                    self.assertLessEqual(len(__import__('html').unescape(s)),160)
+                ui=re.sub(r'<ul class="rows".*?</ul>','',text,flags=re.S)
+                for gone in (' of 201','of 5 positions','id="sort"','Publisher','Theme','Region','"score"','question-link'):
+                    self.assertNotIn(gone,ui)
+                self.assertNotIn('data-score',rows)
+        self.assertIn('Podcast · ',(ROOT/'_site/news/index.html').read_text())
+    def test_css_scale(self):
+        # four type sizes and two weights; 12px only for chart ticks in SVG
+        css=re.search(r'<style id="site-style">(.*?)</style>',self.home,re.S)[1]
+        self.assertEqual(set(re.findall(r'font-size:\s*(\d+)px',css)),{'14','16','22','32'})
+        self.assertTrue(set(re.findall(r'font-weight:\s*(\d+)',css))<={'400','600'})
+        css=re.sub(r'/\*.*?\*/','',css,flags=re.S)
+        for gone in ('--ink-3','--pill','box-shadow','gradient(','text-transform'):self.assertNotIn(gone,css)
     def test_nothing_is_folded_away(self):
         # content is always visible: no <details> fold-outs, long lists are paged
         folded=[str(p.relative_to(ROOT/'_site')) for p in (ROOT/'_site').rglob('*.html')

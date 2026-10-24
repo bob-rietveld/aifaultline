@@ -1,8 +1,8 @@
-"""Shared UX layer: search and charts.
+"""Shared UX layer: the page config tag and ux.js.
 
 The page carries no content payload: ux.js reads the published records from
 the Convex API (`API`, the backend URL) at runtime. RECORDS stays build-side,
-for author links and the charts."""
+for author links."""
 import html
 import json
 import re
@@ -53,33 +53,6 @@ def configure(papers, news, graph, people, stances, notes, explainers, slugs, re
 
 def scripts(root):
     return '<script id="ux-data" type="application/json" data-root="'+html.escape(root,quote=True)+'" data-api="'+html.escape(API,quote=True)+'"></script><script id="ux-script">'+(HERE/'ux.js').read_text()+'</script>'
-
-def search_html(hero=False,quiet=False):
-    intro=('<div class="ux-eyebrow">A guide to AI &amp; the economy</div><h1>Understand what AI is changing.<br>Follow the evidence.</h1><p class="sub">A research guide to AI’s impact on jobs, productivity and inequality. Explore the studies, understand researchers’ perspectives, and see where the evidence is still unsettled.</p>') if hero else ''
-    # quiet: the calm home hero leaves out the suggestions and help line
-    extra='' if quiet else '<div class="ux-suggestions">Try <button type="button" data-query="jobs">Jobs</button><button type="button" data-query="productivity">Productivity</button><button type="button" data-query="Acemoglu">Acemoglu</button></div><p class="small muted" id="ux-search-help">Search the published papers, news, researchers and five debates in this guide. Summaries are AI-written and link to their sources.</p>'
-    root='.' if hero else '..'
-    return f'''<section class="ux-hero">{intro}<form class="ux-search" role="search" data-canonical action="{root}/search/"><label for="ux-query">What would you like to understand?</label><div class="ux-search-field"><input id="ux-query" name="q" type="search" placeholder="Topic, paper or researcher" {'aria-describedby="ux-search-help"' if not quiet else ''} autocomplete="off"><button type="submit">Search</button></div></form>{extra}<p class="hero-paths"><a href="{root}/index.html#h-questions">Start with a question</a><a href="{root}/research/">Browse all research</a></p></section><section id="ux-results" hidden aria-label="Search results"></section>'''
-
-def charts(root='.',claim=None):
-    """Evidence figures (productivity only): observed task results and model
-    projections. Documented positions are shown by build.stance_bar instead."""
-    esc=html.escape
-    if claim and claim!='productivity':return ''
-    bars=[]
-    for r in EVIDENCE:
-        if r.get('study_id') not in ('noy2023','bono2024a'):continue
-        v=float(r['effect_pct'])
-        bars.append(f'<div class="ux-study"><a href="{esc(r["url"],quote=True)}">{esc(r["authors_short"])}, {r["year"]}</a><div class="ux-chart-track"><span class="ux-estimate" style="width:{v/60*100}%"></span></div><p class="small"><strong>{v:.3g}% less time</strong> · {esc(r["setting"])} · {esc(r["publication_status"])}</p></div>')
-    out=f'<figure class="ux-chart"><figcaption><h3>Less time on selected tasks</h3></figcaption><p>Reported reduction in completion time, on a scale of 0 to 60%.</p>{"".join(bars)}<p class="small muted">Two examples, not a pooled average. Tasks, tools and participants differ; these results do not measure whole-economy productivity. <a href="{root}/data/evidence_table.csv">Source: coded evidence table</a></p></figure>'
-    forecasts=[]
-    for r in EVIDENCE:
-        if not r.get('macro_pp_low'):continue
-        low,high=float(r['macro_pp_low']),float(r['macro_pp_high']);value=f'{low:g}' if low==high else f'{low:g} to {high:g}'
-        measure='total factor productivity, annualized from a ten-year estimate' if r['study_id']=='acemoglu2024' else 'labor productivity'
-        forecasts.append(f'<div class="ux-study"><a href="{esc(r["url"],quote=True)}">{esc(r["authors_short"])}, {r["year"]}</a><div class="ux-chart-track"><span class="ux-range" style="left:{low/1.5*98}%;width:{max(.5,(high-low)/1.5*98)}%"></span></div><p class="small"><strong>{value} percentage points a year</strong> · {esc(r["setting"])} · {measure}</p></div>')
-    return out+f'<figure class="ux-chart"><figcaption><h3>Economy-wide forecasts depend on assumptions</h3></figcaption><p>Extra annual productivity growth, on a scale of 0 to 1.5 percentage points.</p>{"".join(forecasts)}<p class="small muted">Three coded estimates, not the full forecast literature. Ranges describe scenarios, not confidence intervals. Geographies and horizons differ; total factor productivity and labor productivity are distinct measures. <a href="{root}/data/evidence_table.csv">Source values and methodology</a></p></figure>'
-
 
 def normalize_name(value):
     return ''.join(c for c in unicodedata.normalize('NFD', value).casefold() if not unicodedata.combining(c))

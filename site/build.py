@@ -253,33 +253,31 @@ FAVICON = (
 )
 
 BASE_CSS = """
-/* Design system rev. 4 ("We Must Act Now design system", Claude Design,
-   2026-10-19; tightened 2026-10-19): Stripe palette and surfaces (white
-   canvas, Midnight Ink, Frost hairlines, one Indigo accent for what can be
-   acted on) with Dieter Rams rules: no shadows, gradients or motion; lists are
-   ruled rows, boxes only for destinations; stance colours only in stance bars
-   and badges, always with a word. Every text colour passes WCAG AA.
-   Rev. 4 keeps it quiet: two text colours (ink and one muted grey; --ink-3
-   is an alias), five type sizes (12 labels, 14 meta, 16 body, 22 section
-   headings, 32 page titles, plus the one 48px hero), no italics in metadata,
-   item titles without underlines until hover, and nothing folded away:
-   no fold-outs, long lists are paged. */
+/* Design system rev. 5, "a plain, calm guide" (design brief, 2026-10-24):
+   the Stripe palette (white canvas, Midnight Ink, Frost hairlines, one Indigo
+   accent for links and the page's single filled button) under Rams's rules.
+   One column; four type sizes (14 meta, 16 body, 22 section headings, 32 page
+   titles; 12 only for chart ticks inside an SVG); two weights (400, 600);
+   spacing from 8 / 16 / 24 / 32 / 48 / 56; 4px radius; no shadows, gradients,
+   pills, cards or uppercase labels. White space and one hairline separate
+   things. Stance colours appear only in stance bars and badges, always next
+   to a word. Every text colour passes WCAG AA; dark mode follows the device. */
 :root {
   color-scheme: light;
   --page:#ffffff; --surface-1:#ffffff; --band:#f8fafd;
-  --ink-1:#061b31; --ink-2:#50617a; --ink-3:#50617a;
+  --ink-1:#061b31; --ink-2:#50617a;
   --grid:#e5edf5; --border:#e5edf5; --border-control:#8792a2; --border-ghost:#b9b9f9;
   --accent:#533afd; --accent-hover:#4330e0; --accent-soft:#e8e9ff; --on-accent:#ffffff;
   --agree:#0570de; --mixed:#c97f00; --disagree:#df1b41; --unknown:#64748d;
   --gain:#16803c; --loss:#df1b41;
   --on-stance:#ffffff; --on-mixed:#061b31;
-  --radius:4px; --pill:99px; --control-h:40px; --measure:68ch;
+  --radius:4px; --control-h:40px; --measure:68ch;
 }
 @media (prefers-color-scheme: dark) {
   :root:where(:not([data-theme="light"])) {
     color-scheme: dark;
     --page:#061b31; --surface-1:#0b2440; --band:#0b2440;
-    --ink-1:#ffffff; --ink-2:#c4d0dc; --ink-3:#c4d0dc;
+    --ink-1:#ffffff; --ink-2:#c4d0dc;
     --grid:#1d3a5c; --border:#1d3a5c; --border-control:#6b7c93; --border-ghost:#4b4fa8;
     --accent:#9a8cff; --accent-hover:#b3a8ff; --accent-soft:rgba(154,140,255,0.18); --on-accent:#061b31;
     --agree:#7ab8ff; --mixed:#ffb35c; --disagree:#ff8a9a; --unknown:#a3b3c4;
@@ -290,11 +288,11 @@ BASE_CSS = """
 :root[data-theme="dark"] {
   color-scheme: dark;
   --page:#061b31; --surface-1:#0b2440; --band:#0b2440;
-  --ink-1:#ffffff; --ink-2:#c4d0dc; --ink-3:#c4d0dc;
+  --ink-1:#ffffff; --ink-2:#c4d0dc;
   --grid:#1d3a5c; --border:#1d3a5c; --border-control:#6b7c93; --border-ghost:#4b4fa8;
   --accent:#9a8cff; --accent-hover:#b3a8ff; --accent-soft:rgba(154,140,255,0.18); --on-accent:#061b31;
   --agree:#7ab8ff; --mixed:#ffb35c; --disagree:#ff8a9a; --unknown:#a3b3c4;
-    --gain:#5fd38a; --loss:#ff8a9a;
+  --gain:#5fd38a; --loss:#ff8a9a;
   --on-stance:#061b31; --on-mixed:#061b31;
 }
 * { box-sizing: border-box; }
@@ -304,31 +302,31 @@ body {
   font-size: 16px; line-height: 1.6; font-feature-settings: "tnum" on;
   -webkit-font-smoothing: antialiased;
 }
-.wrap { max-width: 960px; margin: 0 auto; padding: 0 20px; }
+.wrap { max-width: 960px; margin: 0 auto; padding: 0 16px; }
 a { color: var(--accent); text-decoration: underline; text-decoration-thickness: 1px;
   text-underline-offset: 3px; text-decoration-color: var(--border-ghost); }
 a:hover { text-decoration-color: currentColor; }
 a, code { overflow-wrap: anywhere; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-p { text-wrap: pretty; }
-.md, .paper, .card .d, table.db td { overflow-wrap: break-word; }
-h1, h2 { line-height: 1.2; font-weight: 300; text-wrap: balance; }
-h3 { line-height: 1.35; font-weight: 600; font-size: 16px; margin: 32px 0 8px; }
-h1 { font-size: 32px; letter-spacing: -0.02em; margin: 48px 0 12px; max-width: 24em; }
-h2 { font-size: 22px; letter-spacing: -0.01em; margin: 56px 0 16px; }
-.back { font-size: 14px; margin: 48px 0 -36px; }
+p { margin: 0 0 16px; text-wrap: pretty; }
+.md, .paper, table.db td { overflow-wrap: break-word; }
+h1, h2 { font-weight: 400; text-wrap: balance; }
+h1 { font-size: 32px; line-height: 1.25; margin: 48px 0 16px; max-width: 24em; }
+h2 { font-size: 22px; line-height: 1.3; margin: 56px 0 16px; }
+h3 { font-size: 16px; line-height: 1.4; font-weight: 600; margin: 32px 0 8px; }
+.back { font-size: 14px; margin: 48px 0 -32px; }
 .back a { color: var(--ink-2); text-decoration: none; }
 .back a:hover { color: var(--accent); }
-.label { display: block; font-size: 12px; font-weight: 600; text-transform: uppercase;
-  letter-spacing: .05em; color: var(--ink-2); margin: 0 0 8px; }
+.label { display: block; font-size: 14px; color: var(--ink-2); margin: 0 0 8px; }
+.lead, .sub { color: var(--ink-2); max-width: var(--measure); margin: 0 0 32px; }
 .lede { max-width: var(--measure); }
-.sub { color: var(--ink-2); margin: 0 0 32px; font-size: 16px; max-width: var(--measure); }
 .md p, .md li, main > p, main > ul, main > ol, section > p { max-width: var(--measure); }
-main li + li { margin-top: 4px; }
-.muted { color: var(--ink-3); }
-.small { font-size: 14px; }
+main li + li { margin-top: 8px; }
+.muted { color: var(--ink-2); }
+.small, .meta { font-size: 14px; }
+.meta { color: var(--ink-2); }
 
-/* Header: one row, at most 56px, sticky, one hairline (design brief, 2026-10-24). */
+/* Header: one row, at most 56px, sticky, one hairline. */
 .site-nav { border-bottom: 1px solid var(--grid); background: var(--page);
   position: sticky; top: 0; z-index: 10; }
 .site-nav .row { max-width: 960px; margin: 0 auto; padding: 0 16px; min-height: 56px;
@@ -338,9 +336,10 @@ main li + li { margin-top: 4px; }
 .site-nav .items { display: flex; align-items: stretch; align-self: stretch; gap: 24px;
   flex: 1 1 auto; min-width: 0; }
 .site-nav a.item { display: flex; align-items: center; align-self: stretch;
-  color: var(--ink-1); font-size: 14px; text-decoration: none; white-space: nowrap; }
+  color: var(--ink-1); font-size: 14px; text-decoration: none; white-space: nowrap;
+  border-bottom: 2px solid transparent; }
 .site-nav a.item:hover { color: var(--accent); }
-.site-nav a.item.on { color: var(--accent); box-shadow: inset 0 -2px 0 var(--accent); }
+.site-nav a.item.on { color: var(--accent); border-bottom-color: var(--accent); }
 .site-nav .nav-search { margin-left: auto; display: flex; align-items: center; min-width: 0; }
 .site-nav .nav-toggle { font: inherit; font-size: 14px; cursor: pointer;
   border: 1px solid var(--border-ghost); background: transparent; color: var(--accent);
@@ -354,57 +353,96 @@ main li + li { margin-top: 4px; }
   .site-nav .items { display: none; order: 10; flex: 1 0 100%; align-self: auto;
     flex-direction: column; gap: 0; padding: 8px 0; border-top: 1px solid var(--grid); }
   .site-nav.open .items { display: flex; }
-  .site-nav .items a.item { padding: 8px; font-size: 16px; border-radius: var(--radius); }
-  .site-nav .items a.item.on { box-shadow: inset 2px 0 0 var(--accent); background: var(--accent-soft); }
+  .site-nav .items a.item { padding: 8px; font-size: 16px; border-bottom: 0; }
+  .site-nav .items a.item.on { border-left: 2px solid var(--accent); }
   .site-nav .nav-search { margin: 8px 0 0; }
-  .site-nav .nav-search input { width: 100%; }
+  .site-nav .nav-search input { width: 100%; font-size: 16px; height: var(--control-h); }
 }
 input[type=search], input[type=email], input[type=text]:not(.hp), input:not([type]), select {
-  font: inherit; font-size: 14px; color: var(--ink-1); background: var(--surface-1);
+  font: inherit; font-size: 16px; color: var(--ink-1); background: var(--surface-1);
   border: 1px solid var(--border-control); border-radius: var(--radius);
-  height: var(--control-h); padding: 0 12px; }
-select { padding: 0 8px; }
-input[type=checkbox] { accent-color: var(--accent); width: 18px; height: 18px; margin: 0; }
-.nav-search input { width: 14em; max-width: 100%; height: 36px; }
+  height: var(--control-h); padding: 0 8px; }
+input[type=checkbox] { accent-color: var(--accent); width: 16px; height: 16px; margin: 0; }
+.nav-search input { width: 14em; max-width: 100%; height: 32px; font-size: 14px; }
 input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 0;
   border-color: var(--accent); }
-@media (max-width: 980px) {
-  .nav-search { padding: 6px 8px; }
-  .nav-search input { width: 100%; font-size: 16px; height: var(--control-h); }
-}
-.signup { margin: 64px 0 0; padding: 24px; background: var(--band);
-  border: 1px solid var(--border); border-radius: var(--radius); }
+
+/* Buttons: one filled button per page, everything else a ghost or a link. */
+.signup button, .search-page button, .btn.primary { display: inline-flex; align-items: center;
+  font: inherit; font-size: 16px; font-weight: 400; cursor: pointer; border: 1px solid transparent;
+  background: var(--accent); color: var(--on-accent); border-radius: var(--radius);
+  height: var(--control-h); padding: 0 16px; white-space: nowrap; text-decoration: none; }
+.signup button:hover, .search-page button:hover, .btn.primary:hover { background: var(--accent-hover);
+  color: var(--on-accent); }
+/* the signup ends pages that already have their one filled button */
+.signup button { background: transparent; color: var(--accent); border-color: var(--border-ghost); }
+.signup button:hover { background: transparent; color: var(--accent); border-color: var(--accent); }
+.signup button:disabled, .btn:disabled { opacity: .5; cursor: not-allowed; }
+.btn { font: inherit; font-size: 14px; font-weight: 400; cursor: pointer; color: var(--accent);
+  background: transparent; border: 1px solid var(--border-ghost); border-radius: var(--radius);
+  height: var(--control-h); padding: 0 16px; margin: 16px 0; white-space: nowrap; }
+.btn:hover { border-color: var(--accent); }
+.actions { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; margin: 0 0 32px; }
+.actions .btn, .actions .ux-primary { margin: 0; }
+
+/* Weekly email: the one block that ends home and About. */
+.signup { margin: 56px 0 0; padding-top: 24px; border-top: 1px solid var(--grid); }
 .signup h2 { margin: 0 0 8px; }
 .signup p { color: var(--ink-2); margin: 0 0 16px; max-width: var(--measure); }
 .signup form { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .signup input[type=email] { flex: 1 1 16em; max-width: 24em; }
-.signup button, .search-page button, .btn.primary { font: inherit; font-size: 14px; font-weight: 400;
-  cursor: pointer; border: 1px solid transparent; background: var(--accent);
-  color: var(--on-accent); border-radius: var(--radius); height: var(--control-h);
-  padding: 0 16px; white-space: nowrap; }
-.signup button:hover, .search-page button:hover, .btn.primary:hover { background: var(--accent-hover); }
-.signup button:disabled, .btn:disabled { opacity: .5; cursor: not-allowed; }
 .signup .msg { color: var(--ink-2); flex-basis: 100%; font-size: 14px; }
 .signup .hp { position: absolute; left: -9999px; width: 1px; height: 1px; }
-.search-page form { display: flex; gap: 8px; flex-wrap: wrap; margin: 24px 0 16px; }
-.search-page form .filters { flex-basis: 100%; margin: 4px 0 0; }
-.search-page input[type=search] { flex: 1; font-size: 16px; height: 48px; }
+
+/* One list pattern for papers, news, researchers and search results: a
+   ruled row with a title link, one plain sentence and one grey meta line. */
+.rows, .search-page ol { list-style: none; padding: 0; margin: 0 0 24px; max-width: var(--measure); }
+.rows > li, .search-page ol > li { padding: 16px 0; border-top: 1px solid var(--grid); margin: 0; }
+.rows > li:last-child, .search-page ol > li:last-child { border-bottom: 1px solid var(--grid); }
+.rows > li[hidden] { display: none; }
+.rows .t, .paper .t, .search-page ol .t { font-size: 16px; font-weight: 600; line-height: 1.4;
+  margin: 0; color: var(--ink-1); }
+.rows a.t, .paper .t a, .search-page ol a.t, a.plain { color: var(--ink-1); text-decoration: none; }
+.rows a.t:hover, .paper .t a:hover, .search-page ol a.t:hover, a.plain:hover { color: var(--accent);
+  text-decoration: underline; text-decoration-color: currentColor; }
+.rows .s, .search-page ol .s { margin: 8px 0 0; }
+.rows .meta, .paper .meta, .search-page ol .meta { margin: 8px 0 0; color: var(--ink-2); font-size: 14px; }
+.paper { padding: 16px 0; border-bottom: 1px solid var(--grid); margin: 0; }
+.paper:first-child { border-top: 1px solid var(--grid); }
+.paper .meta a { color: var(--ink-2); }
+.paper .desc { font-size: 14px; color: var(--ink-2); margin: 8px 0 0; max-width: var(--measure); }
+ul.latest { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--grid); }
+ul.latest li { padding: 16px 0; border-bottom: 1px solid var(--grid); margin: 0; }
+.list-controls { display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-end; margin: 0 0 24px;
+  max-width: var(--measure); }
+.list-controls[hidden] { display: none; }
+.field { display: flex; flex-direction: column; gap: 8px; font-size: 14px; color: var(--ink-2); min-width: 0; }
+.field.grow { flex: 1 1 16em; }
+.field input { width: 100%; }
+/* Pager: "Newer" / "Older" links under a list; the page lives in ?page=. */
+.pager { display: flex; gap: 24px; flex-wrap: wrap; align-items: baseline; margin: 0 0 24px; font-size: 16px; }
+.pager span { color: var(--ink-2); font-size: 14px; }
+
+/* Home: the five questions, numbered like a contents list. */
+.questions { list-style: none; padding: 0; margin: 0 0 16px; max-width: var(--measure); }
+.questions > li { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 0 8px;
+  padding: 16px 0; border-top: 1px solid var(--grid); margin: 0; }
+.questions > li:last-child { border-bottom: 1px solid var(--grid); }
+.questions .qnum { color: var(--ink-2); line-height: 1.4; font-variant-numeric: tabular-nums; }
+.questions .t { font-weight: 600; line-height: 1.4; color: var(--ink-1); text-decoration: none; }
+.questions .t:hover { color: var(--accent); text-decoration: underline; }
+.questions .s { margin: 8px 0; }
+.questions .meta { margin: 8px 0 0; }
+
+/* Search and Ask the guide (/search/ only). */
+.search-page form { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 16px; }
+.search-page form .filters { flex-basis: 100%; margin: 8px 0 0; }
+.search-page input[type=search] { flex: 1; min-width: 0; height: 48px; }
+.search-page #sf > label { flex-basis: 100%; font-size: 14px; color: var(--ink-2); }
 .search-page .filters { display: flex; gap: 16px; flex-wrap: wrap; }
 .search-page .filters label { font-size: 14px; color: var(--ink-1); cursor: pointer;
   display: inline-flex; align-items: center; gap: 8px; }
-.search-page ol { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--grid); }
-.search-page li { padding: 16px 0; border-bottom: 1px solid var(--grid); }
-.search-page .kind { font-size: 12px; color: var(--ink-3); text-transform: uppercase;
-  letter-spacing: .05em; margin-right: 6px; }
-.search-page .snip { color: var(--ink-2); font-size: 14px; margin-top: 4px; max-width: var(--measure); }
-
-/* Ask the guide (convex/ask.ts): a streamed, cited answer in plain prose,
-   its sources as ruled rows. Hidden until the backend says it's on. */
-.ask[hidden], .ask [hidden] { display: none !important; }
-.ask { margin: 24px 0 32px; max-width: var(--measure); }
-.ask form { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0 0; }
-.ask input[type=text] { flex: 1 1 16em; font-size: 16px; height: 48px; }
-.search-page .modes { display: inline-flex; margin: 24px 0 0; border: 1px solid var(--border-control);
+.search-page .modes { display: inline-flex; margin: 0 0 16px; border: 1px solid var(--border-control);
   border-radius: var(--radius); overflow: hidden; }
 .search-page .modes[hidden] { display: none; }
 .search-page .modes button { background: none; color: var(--ink-1); border: 0; border-radius: 0;
@@ -412,39 +450,40 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 0;
 .search-page .modes button + button { border-left: 1px solid var(--border-control); }
 .search-page .modes button:hover { background: var(--accent-soft); }
 .search-page .modes button[aria-pressed="true"] { background: var(--ink-1); color: var(--page); }
-.search-page .modes + form { margin-top: 12px; }
 .search-page .mode-help { flex-basis: 100%; margin: 0; }
 .search-page [data-search-only][hidden] { display: none; }
 .search-page .ask { margin-top: 0; }
-.ask .ask-q { font-size: 22px; font-weight: 300; margin: 24px 0 8px; }
-.ask .ask-answer p { margin: 0 0 12px; }
+.ask[hidden], .ask [hidden] { display: none !important; }
+.ask { margin: 24px 0 32px; max-width: var(--measure); }
+.ask form { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0 0; }
+.ask input[type=text] { flex: 1 1 16em; height: 48px; }
+.ask .ask-q { font-size: 22px; font-weight: 400; margin: 24px 0 8px; }
+.ask .ask-answer p { margin: 0 0 16px; }
 .ask .ask-answer sup a { text-decoration: none; padding: 0 1px; }
 .ask .ask-sources { list-style: none; padding: 0; margin: 16px 0;
   border-top: 1px solid var(--grid); counter-reset: src; }
-.ask .ask-sources li { padding: 12px 0; border-bottom: 1px solid var(--grid); font-size: 14px; }
+.ask .ask-sources li { padding: 8px 0; border-bottom: 1px solid var(--grid); font-size: 14px; }
 .ask .ask-sources .n { display: inline-block; min-width: 2em; color: var(--ink-2); }
-.ask .kind { font-size: 12px; color: var(--ink-3); text-transform: uppercase; letter-spacing: .05em; margin-right: 6px; }
+.ask .kind { font-size: 14px; color: var(--ink-2); margin-right: 8px; }
 .ask .ask-rate { display: flex; gap: 8px; align-items: center; font-size: 14px; color: var(--ink-2); }
 /* Tables and charts in an answer: ruled, no boxes; a chart is a dot per
-   number on one scale (green gain / red loss, as on the question pages).
-   Every number is a source's own, with its quote on hover or tap. */
-.ask .ask-fig { margin: 16px 0 20px; border-top: 1px solid var(--grid); padding-top: 12px; }
-.ask .ask-fig figcaption { font-size: 12px; text-transform: uppercase; letter-spacing: .05em;
-  color: var(--ink-2); margin: 0 0 8px; }
-.ask .ask-fig .note { font-size: 12px; color: var(--ink-2); margin: 8px 0 0; }
+   number on one scale. Every number is a source's own, with its quote. */
+.ask .ask-fig { margin: 16px 0 24px; border-top: 1px solid var(--grid); padding-top: 16px; }
+.ask .ask-fig figcaption { font-size: 14px; color: var(--ink-2); margin: 0 0 8px; }
+.ask .ask-fig .note { font-size: 14px; color: var(--ink-2); margin: 8px 0 0; }
 .ask .ask-tablewrap { overflow-x: auto; }
-.ask .ask-answer table { width: 100%; border-collapse: collapse; font-size: 14px; margin: 0 0 12px; }
-.ask .ask-answer th { text-align: left; font-weight: 400; font-size: 12px; color: var(--ink-2);
-  border-bottom: 1px solid var(--border-control); padding: 6px 12px 6px 0; vertical-align: bottom; }
-.ask .ask-answer td { border-bottom: 1px solid var(--grid); padding: 8px 12px 8px 0; vertical-align: top;
+.ask .ask-answer table { width: 100%; border-collapse: collapse; font-size: 14px; margin: 0 0 16px; }
+.ask .ask-answer th { text-align: left; font-weight: 400; font-size: 14px; color: var(--ink-2);
+  border-bottom: 1px solid var(--border-control); padding: 8px 16px 8px 0; vertical-align: bottom; }
+.ask .ask-answer td { border-bottom: 1px solid var(--grid); padding: 8px 16px 8px 0; vertical-align: top;
   line-height: 1.4; }
 .ask .ask-answer td.num { white-space: nowrap; font-variant-numeric: tabular-nums; }
-.ask .ask-answer td span { display: block; color: var(--ink-2); font-size: 12px; }
-.ask .ask-chart { display: grid; gap: 10px; }
-.ask .ask-chart .r { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 4px 16px;
+.ask .ask-answer td span { display: block; color: var(--ink-2); font-size: 14px; }
+.ask .ask-chart { display: grid; gap: 8px; }
+.ask .ask-chart .r { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 8px 16px;
   align-items: center; }
 .ask .ask-chart .t { font-size: 14px; line-height: 1.4; }
-.ask .ask-chart .t span { display: block; color: var(--ink-2); font-size: 12px; }
+.ask .ask-chart .t span { display: block; color: var(--ink-2); font-size: 14px; }
 .ask .ask-chart .trk { position: relative; height: 16px; }
 .ask .ask-chart .base { position: absolute; left: 0; right: 0; top: 7px; height: 1px; background: var(--grid); }
 .ask .ask-chart .zero { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--border-control); }
@@ -456,146 +495,50 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 0;
 .ask .ask-chart .t .v.gain { background: none; color: var(--gain); }
 .ask .ask-chart .t .v.loss { background: none; color: var(--loss); }
 .ask .ask-chart .t .v { display: inline; }
-.ask .ask-chart .scale { display: flex; justify-content: space-between; font-size: 12px; color: var(--ink-2); }
+.ask .ask-chart .scale { display: flex; justify-content: space-between; font-size: 14px; color: var(--ink-2); }
 @media (max-width: 640px) { .ask .ask-chart .r { grid-template-columns: 1fr; } }
 
-/* Tile: a big number on a plain rule, no box. */
-.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-  gap: 24px; margin: 24px 0; }
-.tile { border-top: 1px solid var(--grid); padding: 12px 0 0; }
-.tile .value { font-size: 32px; font-weight: 300; letter-spacing: -0.025em; line-height: 1.03;
-  font-variant-numeric: tabular-nums; }
-.tile .label { font-size: 14px; color: var(--ink-2); margin-top: 8px; }
-.tile .ctx { font-size: 14px; color: var(--ink-3); }
-
-/* Home: calm, clearly separated sections. */
-.home-sec { border-top: 1px solid var(--grid); padding: 56px 0 8px; margin-top: 48px; }
-.home-head { margin-bottom: 32px; }
-.home-head h2 { margin: 0 0 8px; }
-.home-head .sub { margin: 0; }
-.home-sec .cols h3 { margin-top: 0; }
-.home-note { margin-top: 16px; }
-.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-  gap: 0 48px; }
-ul.latest { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--grid); }
-ul.latest li { padding: 12px 0; border-bottom: 1px solid var(--grid); line-height: 1.35; }
-ul.latest li > a { color: var(--ink-1); text-decoration: none; }
-ul.latest li > a:hover { color: var(--accent); text-decoration: underline; }
-ul.latest .small { display: inline-block; margin-top: 4px; }
-
-/* Card: boxes are kept for destinations only. */
-.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
-  gap: 16px; margin: 16px 0; }
-.card { display: flex; flex-direction: column; gap: 8px; background: var(--surface-1);
-  border: 1px solid var(--border); border-radius: var(--radius); padding: 24px;
-  color: inherit; text-decoration: none; }
-.card:hover { border-color: var(--accent); }
-.card .t { font-weight: 600; font-size: 16px; line-height: 1.15; color: var(--ink-1);
-  text-wrap: balance; }
-.card:hover .t { color: var(--accent); }
-.card .d { font-size: 14px; color: var(--ink-2); text-wrap: pretty; }
-.card .foot { margin-top: auto; padding-top: 8px; display: grid; gap: 8px; }
-.card .foot .meta { font-size: 14px; color: var(--ink-3); }
-
-/* Claim rows: the five debate questions, each with its documented positions. */
-.claim-rows { border-top: 1px solid var(--grid); margin: 16px 0 24px; }
-.claim-row { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px 48px;
-  align-items: center; padding: 20px 0; border-bottom: 1px solid var(--grid);
-  color: var(--ink-1); text-decoration: none; }
-.claim-row .claim-text { display: block; min-width: 0; }
-.claim-row .label { margin-bottom: 4px; }
-.claim-row .q { display: block; font-size: 16px; font-weight: 600; line-height: 1.35; }
-.claim-row .a { display: block; font-size: 14px; color: var(--ink-2); margin-top: 4px;
-  max-width: var(--measure); }
-.claim-row:hover .q { color: var(--accent); text-decoration: underline; }
-@media (max-width: 720px) { .claim-row { grid-template-columns: 1fr; gap: 12px; } }
-
-.controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center;
-  margin: 24px 0 16px; }
-.controls input[type=search] { flex: 1 1 100%; min-width: 180px; }
-.controls select { flex: 0 1 auto; max-width: 100%; }
-.controls #source { max-width: 18em; }
-.controls label.chk { font-size: 14px; color: var(--ink-1); display: inline-flex;
-  align-items: center; gap: 8px; min-height: var(--control-h); cursor: pointer; }
-.count-line { font-size: 14px; color: var(--ink-2); margin: 0 0 12px; }
-
 table.db { width: 100%; border-collapse: collapse; font-size: 14px; }
-table.db th { text-align: left; font-size: 12px; color: var(--ink-3);
-  text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600;
+table.db th { text-align: left; font-size: 14px; color: var(--ink-2); font-weight: 600;
   padding: 8px 16px 8px 0; border-bottom: 1px solid var(--grid); white-space: nowrap; }
-table.db td { padding: 12px 16px 12px 0; border-bottom: 1px solid var(--grid);
-  vertical-align: top; }
+table.db td { padding: 8px 16px 8px 0; border-bottom: 1px solid var(--grid); vertical-align: top; }
 table.db td.nowrap { white-space: nowrap; }
-.table-scroll { overflow-x: auto; }
+.table-scroll { max-width: 100%; overflow-x: auto; }
 
-.badge, .badge.gray { display: inline-flex; align-items: center; font-size: 12px; line-height: 20px;
-  padding: 0 8px; border: 1px solid var(--border); border-radius: var(--pill);
-  background: transparent; color: var(--ink-2); white-space: nowrap; vertical-align: baseline; }
-
-.btn { font: inherit; font-size: 14px; font-weight: 400; cursor: pointer; color: var(--accent);
-  background: transparent; border: 1px solid var(--border-ghost); border-radius: var(--radius);
-  height: var(--control-h); padding: 0 16px; margin: 16px 0; white-space: nowrap; }
-.btn:hover { border-color: var(--accent); }
-
-/* Lists of papers, news and people are ruled rows: a muted kicker line
-   (what and when), the title, then who and a plain-text summary. */
-.paper { padding: 20px 0; border-bottom: 1px solid var(--grid); margin: 0; }
-.paper:first-child { border-top: 1px solid var(--grid); }
-.paper .kicker { font-size: 14px; color: var(--ink-2); margin: 0 0 4px; }
-.paper .t { font-weight: 600; font-size: 16px; line-height: 1.35; max-width: var(--measure); margin: 0; }
-.paper .t a, a.plain { color: var(--ink-1); text-decoration: none; }
-.paper .t a:hover, a.plain:hover { color: var(--accent); text-decoration: underline;
-  text-decoration-color: currentColor; }
-.paper .meta { font-size: 14px; color: var(--ink-2); margin: 4px 0 0; max-width: var(--measure); }
-.paper .meta a { color: var(--ink-2); }
-.paper .meta a:hover { color: var(--accent); }
-.paper .desc { font-size: 14px; color: var(--ink-2); margin: 8px 0 0; max-width: var(--measure); }
-.paper .tags { display: flex; gap: 8px; flex-wrap: wrap; align-items: center;
-  margin-top: 8px; font-size: 14px; }
-.paper > .stance-badge + .t, .paper > .stance-badge { margin-top: 0; }
 /* Cited sources: always visible, a small numbered list. */
 .cites { font-size: 14px; color: var(--ink-2); margin: 8px 0 0; max-width: var(--measure); }
-.cites .label { margin: 16px 0 4px; }
+.cites .label { margin: 16px 0 8px; }
 .paper .cites .label { margin-top: 8px; }
-.cites ol { margin: 0; padding-left: 20px; }
-.cites li { margin: 2px 0; }
+.cites ol { margin: 0; padding-left: 24px; }
+.cites li { margin: 0; }
 .cites li::marker { color: var(--ink-2); }
-/* Pager: numbered pages under long lists, instead of "show more". */
-.pager { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; margin: 24px 0 0;
-  font-size: 14px; }
-.pager button { font: inherit; font-size: 14px; min-width: 40px; height: var(--control-h);
-  padding: 0 12px; cursor: pointer; color: var(--accent); background: transparent;
-  border: 1px solid var(--border-ghost); border-radius: var(--radius); }
-.pager button:hover { border-color: var(--accent); }
-.pager button[aria-current] { background: var(--accent); border-color: var(--accent);
-  color: var(--on-accent); cursor: default; }
-.pager .off { color: var(--ink-2); opacity: .5; padding: 0 12px; }
-.pager .gap { color: var(--ink-2); padding: 0 4px; }
 
 .md blockquote { margin: 16px 0; padding: 0 0 0 16px; border-left: 2px solid var(--accent);
-  color: var(--ink-1); font-size: 16px; max-width: var(--measure); }
+  color: var(--ink-1); max-width: var(--measure); }
 .md h1 { font-size: 22px; }
 .md h2 { border-bottom: 1px solid var(--grid); padding-bottom: 8px; }
-.md h3, .md h4 { margin: 24px 0 4px; font-size: 16px; font-weight: 600; }
+.md h3, .md h4 { margin: 24px 0 8px; font-size: 16px; font-weight: 600; }
 .md p { margin: 8px 0; }
 .md hr { border: 0; border-top: 1px solid var(--grid); margin: 24px 0; }
 
 /* Footer: one quiet row of at most six links, no columns. */
-footer { margin: 96px 0 48px; padding-top: 24px; border-top: 1px solid var(--grid);
+footer { margin: 56px 0 48px; padding-top: 24px; border-top: 1px solid var(--grid);
   font-size: 14px; color: var(--ink-2); }
 footer ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 24px; }
+footer li + li { margin-top: 0; }
 footer a { color: var(--ink-2); }
 footer a:hover { color: var(--accent); }
 
-.ai-chip { display: inline-flex; align-items: center; font-size: 12px; line-height: 20px;
-  padding: 0 8px; border-radius: var(--pill); border: 1px dashed var(--border-control);
-  color: var(--ink-2); white-space: nowrap; text-decoration: none; vertical-align: baseline; }
-.ai-chip:hover { color: var(--accent); border-color: var(--accent); }
+/* The AI label: the same plain words everywhere, linked to /about/. */
+.ai-chip { font-size: 14px; font-weight: 400; color: var(--ink-2); white-space: nowrap;
+  vertical-align: baseline; }
+h1 .ai-chip, h2 .ai-chip, h3 .ai-chip { margin-left: 8px; }
+.ai-chip:hover { color: var(--accent); }
 
 /* Stance: firm = filled, leaning = outlined, unknown = dashed outline so it
    never reads as a position. Always labelled in words. */
-.stance-badge { display: inline-flex; align-items: center; font-size: 12px; font-weight: 600;
-  line-height: 20px; padding: 0 8px; border: 1px solid transparent; border-radius: var(--pill);
+.stance-badge { display: inline-flex; align-items: center; font-size: 14px; font-weight: 600;
+  line-height: 24px; padding: 0 8px; border: 1px solid transparent; border-radius: var(--radius);
   white-space: nowrap; font-variant-numeric: tabular-nums; vertical-align: baseline; }
 .stance-badge.agree { background: var(--agree); border-color: var(--agree); color: var(--on-stance); }
 .stance-badge.disagree { background: var(--disagree); border-color: var(--disagree); color: var(--on-stance); }
@@ -605,51 +548,35 @@ footer a:hover { color: var(--accent); }
 .stance-badge.unknown { border: 1px dashed var(--unknown); color: var(--ink-2); }
 
 /* StanceBar: split bar + labelled, numbered legend. */
-.stance-bar { display: grid; gap: 8px; min-width: 180px; }
+.stance-bar { display: grid; gap: 8px; min-width: 180px; max-width: var(--measure); }
 .stance-bar .bar { display: flex; height: 8px; gap: 2px; }
 .stance-bar .bar span { display: block; border-radius: 1px; }
-.stance-bar .legend { display: flex; column-gap: 12px; flex-wrap: wrap; font-size: 14px;
+.stance-bar .legend { display: flex; column-gap: 16px; flex-wrap: wrap; font-size: 14px;
   line-height: 1.5; color: var(--ink-2); font-variant-numeric: tabular-nums; }
-.stance-bar .legend > span { display: inline-flex; align-items: center; gap: 6px; }
+.stance-bar .legend > span { display: inline-flex; align-items: center; gap: 8px; }
 .stance-bar .legend i { width: 8px; height: 8px; border-radius: 1px; }
 .stance-bar .legend b { color: var(--ink-1); font-weight: 600; }
-.stance-bar .legend .of { color: var(--ink-3); }
 .stance-bar .agree { background: var(--agree); }
 .stance-bar .mixed { background: var(--mixed); }
 .stance-bar .disagree { background: var(--disagree); }
 
-/* KeyFact: a number on a plain rule. */
-.keyfacts { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 24px; margin: 16px 0 24px; }
-.keyfact { border-top: 1px solid var(--grid); padding: 12px 0 0; }
-.keyfact .num { font-size: 22px; font-weight: 300; letter-spacing: -0.02em; line-height: 1.03;
-  font-variant-numeric: tabular-nums; }
-.keyfact .what { font-size: 14px; color: var(--ink-2); margin-top: 4px; text-wrap: pretty; }
-
+/* Paper pages: the explainer steps and the facts list. */
 .path-step { display: grid; grid-template-columns: 32px 1fr; gap: 16px; padding: 16px 0;
   border-bottom: 1px solid var(--grid); margin: 0; }
 .path-step .n { width: 32px; height: 32px; border-radius: var(--radius);
-  border: 1px solid var(--border-ghost); color: var(--accent); font-weight: 400;
+  border: 1px solid var(--border-ghost); color: var(--accent);
   display: flex; align-items: center; justify-content: center; font-size: 14px;
   font-variant-numeric: tabular-nums; }
 .path-step > div:last-child { min-width: 0; }
 .path-step .t { font-weight: 600; }
-.path-step .why { font-size: 14px; color: var(--ink-2); margin-top: 4px; max-width: var(--measure); }
-.path-step .min { font-size: 14px; color: var(--ink-3); margin-top: 4px; }
-
+.path-step .why { font-size: 14px; color: var(--ink-2); margin-top: 8px; max-width: var(--measure); }
 .storyboard .path-step { border-bottom: 0; }
-.storyboard .connector { width: 1px; height: 12px; margin-left: 16px; background: var(--grid); }
-/* Note: a Mist band for asides. */
-.venue-note { font-size: 14px; color: var(--ink-2); background: var(--band);
-  border: 1px solid var(--border); border-radius: var(--radius); padding: 16px;
-  margin: 16px 0; max-width: var(--measure); }
+.storyboard .connector { width: 1px; height: 16px; margin-left: 16px; background: var(--grid); }
 .facts { display: grid; grid-template-columns: max-content 1fr; gap: 0 24px; margin: 16px 0;
   font-size: 14px; max-width: var(--measure); border-top: 1px solid var(--grid); }
 .facts dt, .facts dd { margin: 0; padding: 8px 0; border-bottom: 1px solid var(--grid); }
 .facts dt { color: var(--ink-2); }
-.actions { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; margin: 24px 0 0; }
-.actions .ux-primary { margin: 0; }
-.svg-chart { display: block; width: 100%; height: auto; margin: 8px 0 2px;
+.svg-chart { display: block; width: 100%; height: auto; margin: 8px 0;
   color: var(--ink-2); }
 """
 
@@ -859,15 +786,15 @@ def search_form_html(root):
             'aria-label="Search the guide" autocomplete="off"></form>')
 
 
-def signup_html(heading="Get the weekly briefing"):
+def signup_html(heading="Weekly email"):
     """Newsletter signup (double opt-in, handled by the Convex backend).
     Works without JS as a plain form post; with JS it answers inline."""
     if not BACKEND_URL:
         return ""
     return f"""<section class="signup" id="newsletter">
 <h2>{esc(heading)}</h2>
-<p>One email a week: the new research, news and coded positions, with a short
-AI-written overview. Confirm by email; unsubscribe in one click.</p>
+<p>One email a week with the new research, news and researchers' published positions,
+and a short AI-written overview. Confirm by email; unsubscribe in one click.</p>
 <form method="post" action="{BACKEND_URL}/newsletter/subscribe" onsubmit="return __subscribe(this)">
 <input type="email" name="email" required placeholder="you@example.org" aria-label="Email address">
 <input type="text" name="website" tabindex="-1" autocomplete="off" class="hp" aria-hidden="true">
@@ -1010,30 +937,45 @@ def md_to_html(text):
 # ------------------------------------------------------------- sections ---
 
 
-def publication_meta(p):
+# The short type word in a paper row's meta line ("Working paper · NBER · 16
+# Oct 2026"). AI labs' own research keeps its "not peer reviewed" label.
+ROW_TYPES = {"working-paper": "Working paper", "preprint": "Preprint",
+             "lab-research": "Lab report, not peer reviewed", "industry-report": "Report",
+             "journal": "Journal article", "conference": "Conference paper", "book": "Book",
+             "registry": "Study registration", "unknown": ""}
+
+
+def newest_first(items):
+    return sorted(items, key=lambda r: ((r.get("date") or "")[:10], r.get("collected") or ""),
+                  reverse=True)
+
+
+def paper_row_meta(p, date=None):
     vt, _, _ = venue_type(p.get("source"), p.get("venue"))
-    labels = {"working-paper": "Working paper", "preprint": "Preprint", "lab-research": "Institute report or article",
-              "industry-report": "Report or commentary", "journal": "Journal publication",
-              "conference": "Conference publication", "book": "Book", "registry": "Registry", "unknown": "Publication type unknown"}
-    review = "Not peer reviewed" if vt in ("working-paper", "preprint", "lab-research") else "Peer-review status not verified"
-    return labels.get(vt, "Publication"), review
+    return " · ".join(x for x in (ROW_TYPES.get(vt, ""), source_name(paper_source(p), venue=True),
+                                  date if date is not None else fmt_date(p.get("date"))) if x)
+
+
+def news_row_meta(a, date=None):
+    return " · ".join(x for x in ("Podcast" if a.get("kind") == "podcast" else "",
+                                  source_name(a.get("show") or a.get("outlet")),
+                                  date if date is not None else fmt_date((a.get("date") or "")[:10])) if x)
 
 
 def build_research(papers, slugs):
     questions = item_questions()
-    records = []
-    for p in sorted(papers, key=lambda p: -(p.get("score") or 0)):
-        publication, review = publication_meta(p)
-        records.append({"id": p["key"], "title": p.get("title") or "", "href": "p/" + slugs[p["key"]] + "/",
-                        "authors": ", ".join(a.get("name", "") for a in (p.get("authors") or [])[:3]),
-                        "date": p.get("date") or "", "source": source_name(paper_source(p), venue=True),
-                        "theme": p.get("theme") or "Other", "questions": questions.get(("paper", p["key"]), []),
-                        "summary": p.get("summary") or "", "abstract": p.get("abstract") or "",
-                        "citations": p.get("cited_by") or 0, "publication": publication, "review": review})
+    rows = [discovery.row(
+        p.get("title") or "", "p/" + slugs[p["key"]] + "/",
+        discovery.summary_sentence(p.get("summary") or p.get("abstract") or ""),
+        paper_row_meta(p), questions.get(("paper", p["key"]), []),
+        search=", ".join(a.get("name", "") for a in (p.get("authors") or [])[:6]))
+        for p in newest_first(papers)]
     d = OUT / "research"
     d.mkdir(parents=True, exist_ok=True)
-    (d / "index.html").write_text(page("Research · AI & the Economy", "research",
-        discovery.browser(records, "paper", LIST_JS)), encoding="utf-8")
+    (d / "index.html").write_text(page("Research · AI & the Economy", "research", discovery.list_page(
+        "Research", 'Studies and reports on AI and the economy, newest first. Summaries are '
+        '<a href="../about/#ai-labels">AI-written</a>.', rows, "research",
+        placeholder="Title, author or keyword")), encoding="utf-8")
 
 
 # Static "how to read this kind of study" copy per explainer method type —
@@ -1318,17 +1260,19 @@ not the whole literature.</p>"""
 
 def build_news(articles):
     questions = item_questions()
-    records = []
-    for a in sorted(articles, key=lambda a: -(a.get("score") or 0)):
-        records.append({"id": a["key"], "title": a.get("title") or "", "href": a.get("url") or "",
-                        "source": source_name(a.get("show") or a.get("outlet")), "date": a.get("date") or "",
-                        "questions": questions.get(("news", a["key"]), []), "summary": a.get("summary") or "",
-                        "abstract": a.get("description") or "", "region": {"us":"US", "eu":"EU", "global":"Global"}.get(a.get("region"), "Global"),
-                        "kind": "Podcast" if a.get("kind") == "podcast" else "Article"})
+    rows = []
+    for a in newest_first(articles):
+        src = source_name(a.get("show") or a.get("outlet"))
+        rows.append(discovery.row(
+            a.get("title") or "", a.get("url") or "",
+            discovery.summary_sentence(a.get("summary") or a.get("description") or "", source=src),
+            news_row_meta(a), questions.get(("news", a["key"]), []), external=True))
     d = OUT / "news"
     d.mkdir(parents=True, exist_ok=True)
-    (d / "index.html").write_text(page("News · AI & the Economy", "news",
-        discovery.browser(records, "news", LIST_JS)), encoding="utf-8")
+    (d / "index.html").write_text(page("News · AI & the Economy", "news", discovery.list_page(
+        "News", "Coverage of AI's effect on jobs, the economy and rules, newest first. Summaries are "
+        '<a href="../about/#ai-labels">AI-written</a>.', rows, "news",
+        placeholder="Title, outlet or keyword")), encoding="utf-8")
 
 
 # Display names for publishers whose raw outlet/venue strings are domains,
@@ -1558,19 +1502,19 @@ def stance_bar(counts, total=None):
     """Design-system StanceBar: a split bar (agree / it's complicated /
     disagree, leaning positions folded into their side) with a numbered,
     labelled legend. `counts` maps stance -> number; `total` adds the
-    "of N" denominator."""
+    denominator in words."""
     agree = counts.get("agree", 0) + counts.get("lean_agree", 0)
     mixed = counts.get("mixed", 0)
     disagree = counts.get("disagree", 0) + counts.get("lean_disagree", 0)
     coded = agree + mixed + disagree
     if not coded:
-        return '<p class="small muted">No positions coded yet.</p>'
+        return '<p class="meta">No published positions yet.</p>'
     segs = [("agree", agree, "agree"), ("mixed", mixed, "it's complicated"),
             ("disagree", disagree, "disagree")]
     bar = "".join(f'<span class="{k}" style="flex:{n}"></span>' for k, n, _ in segs if n)
     legend = "".join(f'<span><i class="{k}"></i><b>{n}</b> {lbl}</span>' for k, n, lbl in segs)
     if total is not None:
-        legend += f'<span class="of">{coded} of {total} coded</span>'
+        legend += f'<span class="of">{coded} of {total} researchers with a published position</span>'
     label = f"{agree} agree, {mixed} it's complicated, {disagree} disagree"
     return (f'<div class="stance-bar"><div class="bar" role="img" aria-label="{label}">{bar}</div>'
             f'<div class="legend">{legend}</div></div>')
@@ -1734,7 +1678,7 @@ plain-text overview at <a href="../llms.txt">llms.txt</a>. No key needed.</p>
 store only your email address, its confirmation status and dates, use it for nothing but the
 briefing, and never share or publish it. Every email has a one-click unsubscribe link, and
 unsubscribing stops all mail at once.</p>
-{signup_html("Subscribe")}
+{signup_html()}
 """
 
 
@@ -1800,28 +1744,33 @@ are applied as new dated records, and the history stays auditable.</p>
 
 
 def claim_rows(root, claim_notes, stance_latest, graph):
-    """The five debate claims as ruled rows: question, the note's first answer
-    sentence, and the documented positions with their denominator. Shared by
-    the home page and /debate/ so the claims look the same everywhere."""
-    n_nodes = (graph or {}).get("stats", {}).get("nodes", 0)
+    """The five questions as numbered rows: the question, the note's first
+    answer sentence, the published positions, and the denominator in words."""
+    n_nodes = (graph or {}).get("stats", {}).get("nodes", 0) or len((graph or {}).get("nodes", []))
     claim_texts = (graph or {}).get("claims", {})
     rows = []
-    for c in CLAIMS_ORDER:
+    for i, c in enumerate(CLAIMS_ORDER, 1):
         note = claim_notes.get(c) or {}
         sentences = re.split(r"(?<=[.?!])\s+", note.get("summary_md") or "")
         lead = next((x for x in sentences if not x.endswith("?")), "")
-        lead = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", lead).replace("**", "").replace("*", "")
+        # the notes are written for the old "claim" framing; say it in the
+        # site's words (Questions, the researchers we follow)
+        lead = discovery.plain(lead)
+        lead = re.sub(r"\bin our network\b", "among the researchers we follow", lead)
+        lead = discovery.summary_sentence(re.sub(r"\bclaim\b", "question", lead), 140)
         tally = {}
         for (aid, cl), r in stance_latest.items():
             if cl == c and r.get("stance") in STANCE_ORDER:
                 tally[r["stance"]] = tally.get(r["stance"], 0) + 1
+        n = sum(tally.values())
         rows.append(
-            f'<a class="claim-row" href="{root}/debate/{c}/">'
-            f'<span class="claim-text"><span class="label">{esc(c.title())}</span>'
-            f'<span class="q">{esc(CLAIM_QUESTIONS[c])}</span>'
-            f'<span class="a">{esc(lead or claim_texts.get(c, ""))}</span></span>'
-            f'{stance_bar(tally, n_nodes or None)}</a>')
-    return f'<div class="claim-rows">{"".join(rows)}</div>'
+            f'<li><span class="qnum">{i}</span><div>'
+            f'<a class="t" href="{root}/debate/{c}/">{esc(CLAIM_QUESTIONS[c])}</a>'
+            f'<p class="s">{esc(lead or claim_texts.get(c, ""))}</p>'
+            f'{stance_bar(tally)}'
+            f'<p class="meta">{n} of the {n_nodes} researchers we follow have a published '
+            f'position on this.</p></div></li>')
+    return f'<ol class="questions" id="h-questions">{"".join(rows)}</ol>'
 
 
 def build_debate(claim_notes, stance_latest, graph, papers, papers_by_key, evidence_rows, slugs,
@@ -1930,68 +1879,6 @@ evidence, which is neither agreement nor neutrality.</p>
             encoding="utf-8")
 
 
-AUTHORS_CSS = """
-.au-search { margin: 18px 0 8px; }
-.au-search input[type=search] { font-size: 16px; height: 48px; flex: 1 1 320px; }
-.au-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
-  gap: 12px; margin: 8px 0 16px; }
-.au-card { display: grid; gap: 4px; align-content: start; background: var(--surface-1);
-  border: 1px solid var(--border); border-radius: var(--radius); padding: 16px;
-  color: var(--ink-1); text-decoration: none; }
-a.au-card:hover { border-color: var(--accent); }
-a.au-card:hover .n { color: var(--accent); }
-.au-card[hidden] { display: none; }
-.au-card .n { font-weight: 600; font-size: 16px; }
-.au-card .r { font-size: 14px; color: var(--ink-2); }
-.au-card .b { font-size: 14px; color: var(--ink-2); margin-top: 4px; }
-@media (max-width: 600px) { .au-search input[type=search] { flex-basis: 100%; } }
-"""
-
-AUTHORS_JS = r"""
-(function () {
-  var cards = Array.prototype.slice.call(document.querySelectorAll('.au-card'));
-  var q = document.getElementById('aq'), prof = document.getElementById('aprof'),
-      question = document.getElementById('question'), sig = document.getElementById('asig'), pager = document.getElementById('apager'),
-      count = document.getElementById('acount'), grid = document.querySelector('.au-grid');
-  var PER = 48, page = urlPage(), total = cards.length, hits = cards;
-  function norm(s) {
-    return (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-  }
-  cards.forEach(function (c) { c._s = norm(c.dataset.s); });
-  function apply() {
-    var terms = norm(q.value).split(/\s+/).filter(Boolean);
-    hits = cards.filter(function (c) {
-      if (prof.checked && c.dataset.p !== '1') return false;
-      if (sig.checked && c.dataset.g !== '1') return false;
-      if (question.value && !c.dataset.questions.split(' ').includes(question.value)) return false;
-      return terms.every(function (t) { return c._s.indexOf(t) !== -1; });
-    });
-    show();
-  }
-  function show() {
-    var pages = Math.max(1, Math.ceil(hits.length / PER));
-    if (page > pages) page = pages;
-    var keep = {};
-    hits.slice((page - 1) * PER, page * PER).forEach(function (c) { keep[c.dataset.id] = 1; });
-    cards.forEach(function (c) { c.hidden = !keep[c.dataset.id]; });
-    var filtered = norm(q.value).trim() || prof.checked || sig.checked || question.value;
-    var range = hits.length > PER
-      ? ' · showing ' + ((page - 1) * PER + 1) + '–' + Math.min(page * PER, hits.length) : '';
-    count.textContent = (filtered
-      ? hits.length + ' of ' + total + ' researchers match'
-      : total + ' researchers · ' + document.querySelectorAll('.au-card[data-p="1"]').length +
-        ' with a full profile') + range;
-    pager.innerHTML = pagerHtml(hits.length, page, PER);
-  }
-  [q, prof, sig, question].forEach(function (el) {
-    el.addEventListener('input', function (e) { if (e.isTrusted) { page = 1; setUrlPage(1); } apply(); });
-  });
-  bindPager(pager, count, function (p) { page = p; show(); });
-  apply();
-})();
-"""
-
-
 def _plain(text):
     return re.sub(r"[*_`#>\[\]()]", " ", text or "")
 
@@ -2068,7 +1955,7 @@ def build_authors(people, graph, stance_latest, papers, papers_by_key, news=()):
         for pp in recent[:4]:
             url = pp.get("url") or ""
             t = f'<a href="{esc(url)}">{esc(pp.get("title") or "")}</a>' if url else esc(pp.get("title") or "")
-            works.append(f'<li>{t} <br><span class="muted small">In the research collection</span></li>')
+            works.append(f'<li>{t} <br><span class="muted small">In this guide</span></li>')
         works_html = f'<h2>Selected work</h2><ul class="latest">{"".join(works)}</ul>' if works else ""
 
         meta = []
@@ -2132,119 +2019,85 @@ href="https://github.com/bob-rietveld/wemustactnow/issues">Request a correction<
             f'<p>This page has moved: <a href="{target}">continue</a>.</p>',
             encoding="utf-8")
 
-    # directory: every researcher on the map, profiled ones first
+    # directory: the researchers with a profile or a published position,
+    # alphabetical (everyone else on the map has no page and is not listed)
+    listed = sorted((n for n in nodes.values()
+                     if n["id"] in profiled_ids or n_coded(n["id"])),
+                    key=lambda n: (n.get("name") or "").lower())
     people_by_id = {p["author_id"]: p for p in profiled}
-    order = sorted(nodes.values(), key=lambda n: (n["id"] not in profiled_ids,
-                                                  (n.get("name") or "").lower()))
-    cards = []
-    for n in order:
+    rows = []
+    for n in listed:
         aid = n["id"]
         p = people_by_id.get(aid)
         role = (p or {}).get("role_line") or n.get("inst") or ""
-        bits = []
-        if p:
-            bits.append(f"{n_coded(aid)} of 5 positions")
-        else:
-            bits.append("On the map")
-        if n.get("sig"):
-            bits.append("Signatory")
-        if n.get("country") and n.get("country") != "Unknown":
-            bits.append(esc(n["country"]))
-        search = " ".join(filter(None, [
-            n.get("name"), n.get("inst"), role, n.get("sector"), n.get("country"),
-            _plain((p or {}).get("bio_md")), "signatory" if n.get("sig") else ""]))
-        # only profiled researchers have a page; the rest are listed unlinked
-        tag, href = ("a", f' href="{aid}/"') if p else ("div", "")
-        cards.append(
-            f'<{tag} class="au-card"{href} data-id="{esc(aid)}" data-p="{1 if p else 0}" '
-            f'data-g="{1 if n.get("sig") else 0}" data-questions="{esc(" ".join(c for c in CLAIMS_ORDER if (stance_latest.get((aid, c)) or {}).get("stance") in STANCE_ORDER))}" data-s="{esc(search)}">'
-            f'<div class="n">{esc(n.get("name") or aid)}</div>'
-            f'<div class="r">{esc(role)}</div>'
-            f'<div class="b">{" · ".join(bits)}</div></{tag}>')
+        coded = [c for c in CLAIMS_ORDER
+                 if (stance_latest.get((aid, c)) or {}).get("stance") in STANCE_ORDER]
+        rows.append(discovery.row(
+            n.get("name") or aid, f"{aid}/" if p else "",
+            discovery.summary_sentence(role), positions_sentence(aid, stance_latest), coded,
+            search=" ".join(filter(None, [n.get("inst"), n.get("country")]))))
 
-    body = f"""
-<h1>Researchers</h1>
-<p class="sub">The researchers behind the debate: who they are, who they write with, and
-where they stand on the five claims. {len(profiled)} of {len(nodes)} mapped researchers
-have a full profile so far; profiles are {ai_chip()}, built from cited sources only.</p>
-
-<div class="controls au-search">
-  <input type="search" id="aq" placeholder="Search by name, institution, country or topic…"
-    aria-label="Search authors">
-  {discovery.question_control()}
-  <label class="chk"><input type="checkbox" id="aprof"> with a profile</label>
-  <label class="chk"><input type="checkbox" id="asig"> signatories only</label>
-</div>
-<p class="small muted">Question filters show researchers with a documented position, not everyone who studies the topic.</p>
-<p class="count-line" id="acount">{len(nodes)} researchers</p>
-<div class="au-grid">{"".join(cards)}</div>
-<nav class="pager" id="apager" aria-label="Pages of researchers"></nav>
-<script>{LIST_JS}{AUTHORS_JS}</script>
-"""
+    body = discovery.list_page(
+        "Researchers", "The economists and scientists whose published work takes a position "
+        "on the five questions.",
+        rows, "researchers", verb="match", placeholder="Name, institution or country",
+        prev="Previous", next_="Next")
     (d / "index.html").write_text(
-        page("Researchers · AI & the Economy", "authors", body)
-        .replace('<style id="site-style">', '<style id="site-style">' + AUTHORS_CSS, 1),
-        encoding="utf-8")
+        page("Researchers · AI & the Economy", "authors", body), encoding="utf-8")
 
 
-def _latest_list(items, href_of, meta_of, n=5):
-    rows = []
-    for it in items[:n]:
-        url = href_of(it)
-        t = esc(it.get("title") or "")
-        t = f'<a href="{esc(url)}">{t}</a>' if url else t
-        rows.append(f'<li>{t}<br><span class="small muted">{esc(meta_of(it))}</span></li>')
-    return f'<ul class="latest">{"".join(rows)}</ul>' if rows else '<p class="muted">Nothing yet.</p>'
+# Short question names for "Agrees on productivity; it's complicated on jobs".
+QUESTION_SHORT = {"productivity": "productivity", "jobs": "jobs", "inequality": "inequality",
+                  "regulation": "rules", "pace": "pace"}
+
+
+def _and(words):
+    return words[0] if len(words) == 1 else ", ".join(words[:-1]) + " and " + words[-1]
+
+
+def positions_sentence(aid, stance_latest):
+    """A researcher's published positions in the one stance vocabulary
+    (agree / it's complicated / disagree; leaning folds into its side)."""
+    side = {"agree": "agree", "lean_agree": "agree", "mixed": "mixed",
+            "lean_disagree": "disagree", "disagree": "disagree"}
+    groups = {"agree": [], "mixed": [], "disagree": []}
+    for c in CLAIMS_ORDER:
+        s = (stance_latest.get((aid, c)) or {}).get("stance")
+        if s in side:
+            groups[side[s]].append(QUESTION_SHORT[c])
+    parts = [f"{verb} on {_and(groups[k])}" for k, verb in
+             (("agree", "agrees"), ("mixed", "it's complicated"), ("disagree", "disagrees"))
+             if groups[k]]
+    if not parts:
+        return "No published position yet."
+    out = "; ".join(parts) + "."
+    return out[0].upper() + out[1:]
 
 
 def build_index(papers, news, graph, claim_notes, stance_latest, slugs):
-    def newest(rows):
+    """Home (design brief, 2026-10-24): one question as the h1, one lead
+    sentence, one button, the five questions, what was added recently (by the
+    date it was added, so an old report never looks new) and the signup."""
+    def added(rows):
         return sorted(rows, key=lambda r: (r.get("collected") or r.get("date") or "")[:10],
-                      reverse=True)
+                      reverse=True)[:3]
 
-    def paper_href(p):
-        slug = slugs.get(p.get("key"))
-        return f"research/p/{slug}/" if slug else p.get("url")
-
-    latest_papers = _latest_list(
-        newest(papers), paper_href, n=4, meta_of=
-        lambda p: " · ".join(x for x in (paper_source(p), fmt_date(p.get("date"))) if x))
-    latest_news = _latest_list(
-        newest(news), lambda a: a.get("url"),
-        lambda a: " · ".join(x for x in (source_name(a.get("show") or a.get("outlet")),
-                                          fmt_date((a.get("date") or "")[:10])) if x),
-        n=4)
-
-    def section(key, label, heading, intro, content):
-        return (f'<section class="home-sec" aria-labelledby="h-{key}">'
-                f'<header class="home-head"><span class="label">{label}</span>'
-                f'<h2 id="h-{key}">{heading}</h2><p class="sub">{intro}</p></header>'
-                f'{content}</section>')
-
-    # Calm by design (Bob, 2026-10-20): a few clearly separated sections,
-    # each with one label, one heading and one line of context.
-    questions = section(
-        "questions", "The debate", "Five questions",
-        "Where researchers agree and disagree about AI's economic impact. "
-        "Each question has its own page with the evidence and the positions behind it.",
-        claim_rows(".", claim_notes, stance_latest, graph)
-        + '<p class="small muted home-note">Counts are researchers with a documented, cited '
-          'position, out of everyone on the co-authorship map: a curated network, not a '
-          'representative survey.</p>')
-    latest = section(
-        "latest", "Latest", "New in the guide",
-        "Collected and screened daily. Summaries are "
-        '<a href="about/">AI-written and evidence-cited</a>.',
-        f'''<div class="cols">
-  <div><h3>Research</h3>{latest_papers}
-    <p class="small"><a href="research/">All {len(papers):,} papers</a></p></div>
-  <div><h3>News</h3>{latest_news}
-    <p class="small"><a href="news/">All news</a></p></div>
-</div>''')
+    recent = [discovery.row(p.get("title") or "", f"research/p/{slugs[p['key']]}/",
+                            meta=paper_row_meta(p, "added " + fmt_date((p.get("collected") or "")[:10])))
+              for p in added(papers)]
+    recent += [discovery.row(a.get("title") or "", a.get("url") or "", external=True,
+                             meta="News · " + news_row_meta(a, "added " + fmt_date((a.get("collected") or "")[:10])))
+               for a in added(news)]
     body = f"""
-{ux.search_html(hero=True, quiet=True)}
-{questions}
-{latest}
+<h1>What will AI do to jobs, pay and growth?</h1>
+<p class="lead">Five questions economists argue about, what the research says, and where they disagree.</p>
+<p class="actions"><a class="btn primary" href="debate/{CLAIMS_ORDER[0]}/">Start with the first question</a>
+<span>or <a href="about/">read how this guide works</a></span></p>
+{claim_rows(".", claim_notes, stance_latest, graph)}
+<p class="meta">A curated group of researchers, not a survey.</p>
+<h2>Added recently</h2>
+<ul class="rows">{"".join(recent)}</ul>
+<p><a href="research/">All research</a> · <a href="news/">All news</a></p>
 {signup_html()}
 """
     (OUT / "index.html").write_text(
@@ -2333,12 +2186,13 @@ SEARCH_JS = r"""
       st.textContent=ordered.length?'Showing '+ordered.length+' results'+(cursor?' · more available':results.length===50?' · select one type to explore further':''):'No matches. Try fewer words or a different result type.';
       out.innerHTML=ordered.map(r=>{
         const href=local(r.url);if(!href)return '';
-        const meta=[kinds[r.type],(r.authors||[]).slice(0,3).join(', '),r.venue||r.outlet,r.date?fmtDate(r.date):r.year].filter(Boolean).map(esc).join(' · ');
-        return '<li class="paper'+(r.type==='claim'?' search-question':'')+'"><h2><a href="'+esc(href)+'">'+esc(r.title)+'</a></h2>'
-          +(r.snippet?'<p class="snip">'+esc(r.snippet)+'</p>':'')+'<p class="meta">'+meta+'</p></li>';
+        const meta=[(r.authors||[]).slice(0,3).join(', '),r.venue||r.outlet,r.date?fmtDate(r.date):r.year].filter(Boolean).map(esc);
+        meta.unshift('<span class="kind">'+esc(kinds[r.type])+'</span>');
+        return '<li><a class="t" href="'+esc(href)+'">'+esc(r.title)+'</a>'
+          +(r.snippet?'<p class="s">'+esc(r.snippet)+'</p>':'')+'<p class="meta">'+meta.join(' · ')+'</p></li>';
       }).join('');
       more.hidden=!cursor;
-      if(results.length===50&&!cursor){const route=t.length===1&&t[0]==='news'?'news':t.length===1&&t[0]==='author'?'authors':'research';out.insertAdjacentHTML('beforeend','<li><a href="../'+route+'/?'+(route==='authors'?'aq':'q')+'='+encodeURIComponent(q)+'">Browse the full '+route+' collection with these keywords</a></li>');}
+      if(results.length===50&&!cursor){const route=t.length===1&&t[0]==='news'?'news':t.length===1&&t[0]==='author'?'authors':'research';out.insertAdjacentHTML('beforeend','<li><a href="../'+route+'/?q='+encodeURIComponent(q)+'">See every match in '+({research:'Research',news:'News',authors:'Researchers'})[route]+'</a></li>');}
     }catch(_){if(mine===seq){st.textContent='Search is unavailable. Try again, or browse Research and Questions from the menu.';more.hidden=!cursor;}}
   }
   f.addEventListener('submit',e=>{e.preventDefault();clearTimeout(timer);run(true);});
@@ -2434,7 +2288,7 @@ ASK_JS = r"""
     }
     return '<figure class="ask-fig"><figcaption>' + esc(f.title) + '</figcaption>' + body + '<p class="note">' + note + '</p></figure>';
   }
-  var KIND = {paper: 'Research', news: 'News', claim: 'Debate'};
+  var KIND = {paper: 'Research', news: 'News', claim: 'Question'};
   var boxes = document.querySelectorAll('.ask');
   if (!boxes.length) return;
   fetch(API + '/api/ask/status').then(function(r){ return r.json(); }).then(function(d){
@@ -2455,7 +2309,7 @@ ASK_JS = r"""
           help = document.getElementById('mode-help'), hide = document.querySelectorAll('[data-search-only]');
       var TEXT = {
         search: {go: 'Search', ph: 'Keywords, e.g. productivity call centers',
-          help: 'Search across the published collection.'},
+          help: 'Search every published page in the guide.'},
         ask: {go: 'Ask', ph: 'A full question, e.g. Does AI raise wages for low-paid workers?',
           help: 'Ask gives a short AI-written answer that cites the papers and news it used. It covers the five debate questions only.'}
       };
@@ -2581,7 +2435,7 @@ def build_search():
     if not BACKEND_URL:
         d = OUT / "search"
         d.mkdir(parents=True, exist_ok=True)
-        (d / "index.html").write_text(page("Search · AI & the Economy", "", '<h1>Search the guide</h1>' + ux.search_html() + '<p><a href="../research/">Browse research</a> · <a href="../authors/">Browse researchers</a></p>'), encoding="utf-8")
+        (d / "index.html").write_text(page("Search · AI & the Economy", "search", '<h1>Search</h1><p class="lead">Search is not available in this copy of the guide. Browse <a href="../research/">research</a>, <a href="../news/">news</a> or <a href="../authors/">researchers</a> instead.</p>'), encoding="utf-8")
         return
     d = OUT / "search"
     d.mkdir(parents=True, exist_ok=True)
@@ -2591,8 +2445,7 @@ def build_search():
                        ("author", "Researchers"), ("claim", "Questions")))
     body = f"""<div class="search-page">
 <h1>Search</h1>
-<p class="sub">Every published paper, news item, podcast episode, researcher profile and debate
-claim on the site.</p>
+<p class="lead">Find papers, news, podcast episodes, researchers and the five questions in this guide.</p>
 <div class="modes" data-ask-modes="sf" role="group" aria-label="Search or ask" hidden>
 <button type="button" data-mode="search" aria-pressed="true">Search</button>
 <button type="button" data-mode="ask" aria-pressed="false">Ask the guide</button>
@@ -2600,7 +2453,7 @@ claim on the site.</p>
 <form id="sf" role="search" action="./">
 <label for="guide-search">Search the guide</label><input id="guide-search" type="search" name="q" aria-label="Search" placeholder="Keywords, e.g. productivity call centers">
 <button type="submit">Search</button>
-<p class="small muted mode-help" id="mode-help">Search across the published collection.</p>
+<p class="small muted mode-help" id="mode-help">Search every published page in the guide.</p>
 <div class="filters" data-search-only>{boxes}</div>
 </form>
 {ask_html("..")}
