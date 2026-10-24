@@ -1,4 +1,4 @@
-/* Shared reading interface (search, reading panel, evidence charts), styled
+/* Shared interface (search, evidence charts), styled
    with the design-system tokens from BASE_CSS: the same type sizes (12/14/16/
    22/32, 48 for the hero only), one Indigo accent for actions, 4px radius,
    Frost hairlines, no shadows. Charts and lists are ruled sections; boxes only
@@ -34,13 +34,12 @@ h2[id], section[id] { scroll-margin-top: 88px; }
 .ux-search-help { font-size: 14px; color: var(--ink-2); max-width: var(--measure); }
 
 /* Secondary actions: ghost buttons. */
-.ux-suggestions button, .ux-filter, .ux-close, .ux-back {
+.ux-suggestions button, .ux-filter {
   background: transparent; border: 1px solid var(--border-ghost); border-radius: var(--radius);
   color: var(--accent); font: inherit; font-size: 14px; height: var(--control-h);
   padding: 0 16px; cursor: pointer; white-space: nowrap; }
 .ux-suggestions button { height: 32px; padding: 0 12px; border-radius: var(--pill); }
-.ux-suggestions button:hover, .ux-filter:hover, .ux-close:hover,
-.ux-back:hover { border-color: var(--accent); }
+.ux-suggestions button:hover, .ux-filter:hover { border-color: var(--accent); }
 .ux-filter[aria-pressed=true] { background: var(--accent-soft); border-color: var(--accent); }
 .ux-clear { border: 0; background: none; color: var(--accent); font: inherit; font-size: 14px;
   cursor: pointer; text-decoration: underline; text-decoration-color: var(--border-ghost);
@@ -67,30 +66,6 @@ h2[id], section[id] { scroll-margin-top: 88px; }
   border-block: 1px solid var(--grid); margin: 24px 0; font-size: 14px; }
 .ux-jumps a { white-space: nowrap; }
 
-/* Reading panel: a side sheet; the backdrop dims, no shadow. */
-.ux-panel { position: fixed; inset: 0 0 0 auto; margin: 0; width: min(640px, 92vw); height: 100dvh;
-  max-width: none; max-height: none; padding: 0; border: 0; border-left: 1px solid var(--border-control);
-  background: var(--page); color: var(--ink-1); overflow: auto; overscroll-behavior: contain; }
-.ux-panel::backdrop { background: #061b31; opacity: .32; }
-.ux-toolbar { position: sticky; top: 0; z-index: 2; display: flex; align-items: center;
-  justify-content: space-between; gap: 12px; background: var(--page);
-  border-bottom: 1px solid var(--grid); padding: 12px 24px; }
-.ux-toolbar span { font-size: 14px; color: var(--ink-2); }
-.ux-panel-content { padding: 24px 32px; }
-.ux-panel-content h2 { font-size: 22px; font-weight: 300; letter-spacing: -0.01em; line-height: 1.2;
-  margin: 0 0 12px; }
-.ux-panel-content h3 { font-size: 16px; font-weight: 600; }
-.ux-panel-content section { padding: 16px 0; border-bottom: 1px solid var(--grid); }
-.ux-panel-content p { max-width: var(--measure); }
-.ux-panel-content a { overflow-wrap: anywhere; }
-.ux-panel-content .stance-badge { white-space: normal; }
-.ux-panel-footer { padding: 16px 32px; font-size: 14px; color: var(--ink-2); }
-.ux-preview-note { padding: 16px; background: var(--band); border: 1px solid var(--border);
-  border-radius: var(--radius); font-size: 14px; color: var(--ink-2); }
-.ux-preview-source, .ux-author-link { display: block; padding: 8px 0; border: 0; background: none;
-  color: var(--accent); text-align: left; font: inherit; font-size: 14px; cursor: pointer; }
-.ux-preview-trigger { font-size: 14px; margin-left: 8px; white-space: nowrap; }
-
 /* Search results: a Mist band holding ruled rows. */
 #ux-results { padding: 24px; background: var(--band); margin-bottom: 32px;
   border: 1px solid var(--border); border-radius: var(--radius); }
@@ -110,45 +85,32 @@ h2[id], section[id] { scroll-margin-top: 88px; }
 .ux-reading { max-width: var(--measure); }
 
 .controls select { min-width: 0; }
-.site-nav .subnav a { white-space: nowrap; }
 .tags .badge { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
-.quarto-title-meta { display: flex; gap: 32px; color: var(--ink-2); font-size: 14px; }
-.quarto-title-meta-heading { font-size: 12px; }
 .table-scroll { max-width: 100%; overflow-x: auto; }
 main img { max-width: 100%; height: auto; }
 main pre { max-width: 100%; overflow: auto; }
-.net-viewport { position: relative; }
 
 @media (max-width: 720px) {
   .ux-hero { padding: 8px 0 16px; }
   .ux-hero h1 { font-size: 32px; letter-spacing: -0.02em; }
-  .ux-panel { width: 100%; border: 0; }
-  .ux-panel-content { padding: 24px 20px; }
-  .ux-toolbar { padding: 12px 20px; }
   .ux-search button { padding: 0 16px; }
   #ux-results { padding: 16px; }
   .ux-results-head { align-items: flex-start; }
-  .net-viewport .net-card { position: static; width: auto; max-width: none; max-height: none; margin: 8px 0 0; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 
 /* Question-led discovery. Reuses the existing palette and type scale. */
-.site-nav .row { max-width: 1120px; gap: 16px; }
-.site-nav .items { gap: 16px; }
-.nav-mobile-search { display: none; font-size: 14px; white-space: nowrap; }
 .hero-paths { display: flex; gap: 24px; flex-wrap: wrap; font-size: 14px; }
 .discovery-controls { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin: 24px 0 12px; }
 .discovery-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; font-size: 14px; color: var(--ink-2); }
 .discovery-query { grid-column: span 3; }
 .discovery-field input, .discovery-field select { width: 100%; min-width: 0; }
 .controls .discovery-field input[type=search] { flex: none; min-height: 40px; }
-.discovery-controls .chk { align-self: end; min-height: 40px; }
 .discovery-result h2.t { font-size: 16px; line-height: 1.4; font-weight: 600; margin: 0 0 8px; }
 .discovery-result .desc { margin: 8px 0; }
 .discovery-result .meta { margin: 8px 0; }
 .discovery-actions { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; font-size: 14px; }
 .discovery-actions a, .discovery-actions button { min-height: 32px; display: inline-flex; align-items: center; }
-.discovery-actions .ux-preview-trigger { margin: 0; }
 .excerpt-label { color: var(--ink-2); }
 .question-answer { max-width: var(--measure); margin: 24px 0; }
 .question-answer h2 { font-size: 22px; }
@@ -157,15 +119,6 @@ main pre { max-width: 100%; overflow: auto; }
 .question-reading .latest li { display: block; }
 .question-reading .latest a { display: inline-block; }
 .question-link { white-space: nowrap; }
-.related-coverage { padding: 8px 0 0 16px; border-left: 2px solid var(--grid); margin-top: 16px; }
-.related-coverage li { font-size: 14px; margin: 8px 0; }
-.comparison { border-block: 1px solid var(--grid); padding: 16px 0; margin: 24px 0; scroll-margin-top: 100px; }
-.comparison[hidden] { display: none; }
-.comparison h2 { margin-top: 0; }
-.comparison table { border-collapse: collapse; min-width: 640px; table-layout: fixed; width: 100%; }
-.comparison td, .comparison th { text-align: left; vertical-align: top; border-bottom: 1px solid var(--grid); padding: 12px; font-size: 14px; overflow-wrap: anywhere; }
-.comparison th:first-child { width: 112px; }
-.comparison-jump { position: fixed; right: 20px; bottom: 20px; z-index: 8; padding: 12px 20px; background: var(--page); border: 1px solid var(--accent); border-radius: var(--radius); font-size: 14px; }
 .search-page #results { padding: 0; list-style: none; }
 .search-page #results h2 { font-size: 16px; line-height: 1.4; font-weight: 600; margin: 0 0 8px; }
 .search-page #results .snip { font-size: 14px; max-width: var(--measure); margin: 8px 0; }
@@ -173,21 +126,10 @@ main pre { max-width: 100%; overflow: auto; }
 .search-page #sf input[type=search] { min-width: 0; }
 .search-page .modes { margin-top: 8px; }
 .search-page .search-question { margin: 24px 0; padding: 16px 0; border-block: 1px solid var(--grid); }
-@media (max-width: 1080px) {
-  .nav-mobile-search { display: inline-flex; align-items: center; min-height: 40px; margin-left: auto; }
-  .site-nav .nav-toggle { margin-left: 0; }
-  .site-nav .row { gap: 8px; }
-}
 @media (max-width: 600px) {
   body[data-section="research"] main > h1, body[data-section="news"] main > h1,
   body[data-section="search"] main h1 { margin-top: 24px; }
   .discovery-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 20px; }
   .discovery-query { grid-column: 1 / -1; }
   .discovery-note { font-size: 12px; }
-  .site-nav .brand { font-size: 14px; }
-  .site-nav .nav-toggle { padding: 0 8px; }
-}
-@media (max-width: 360px) {
-  .site-nav .brand { flex-basis: 100%; }
-  .nav-mobile-search { margin-left: 0; margin-right: auto; }
 }

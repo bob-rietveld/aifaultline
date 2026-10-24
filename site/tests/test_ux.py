@@ -1,4 +1,4 @@
-"""Regression checks for generated pages, the API-backed UX shell and Quarto integration.
+"""Regression checks for generated pages and the API-backed UX shell.
 Run after `python3 site/build.py`: python3 -m unittest discover -s site/tests -v
 """
 import importlib.util
@@ -13,7 +13,6 @@ SITE=Path(__file__).resolve().parents[1]
 ROOT=SITE.parent
 sys.path.insert(0,str(SITE))
 import ux
-from wrap_paper import wrap
 
 class Links(HTMLParser):
     def __init__(self):super().__init__();self.links=[]
@@ -56,13 +55,6 @@ class SiteTests(unittest.TestCase):
                 target=page.parent/unquote(u.path)
                 if not target.exists():missing.append((str(page.relative_to(ROOT/'_site')),href))
         self.assertEqual(missing,[])
-    def test_quarto_wrapper_keeps_article_and_shared_ui(self):
-        shell='<main id="main">placeholder</main><script id="ux-data">data</script>'
-        manuscript='<main id="quarto-document-content"><h1>Paper</h1><p>Evidence</p><img src="data:image/png;base64,a"></main>'
-        result=wrap(shell,manuscript)
-        self.assertIn('Evidence',result);self.assertIn('data:image/png',result)
-        self.assertIn('ux-data',result);self.assertNotIn('placeholder',result)
-        with self.assertRaises(ValueError):wrap(shell,'<p>Broken render</p>')
     def test_home_keeps_search_and_questions(self):
         # calm home (Bob, 2026-10-20): search, the five questions, latest; no evidence charts
         for text in ('ux-search','claim-row','stance-bar','home-sec'):
@@ -73,28 +65,52 @@ class SiteTests(unittest.TestCase):
     def test_nothing_is_folded_away(self):
         # content is always visible: no <details> fold-outs, long lists are paged
         folded=[str(p.relative_to(ROOT/'_site')) for p in (ROOT/'_site').rglob('*.html')
-                if '<details' in p.read_text() and p.parent.name!='paper']
+                if '<details' in p.read_text()]
         self.assertEqual(folded,[])
         for route in ('research','news'):
             text=(ROOT/'_site'/route/'index.html').read_text()
             self.assertIn('id="pager"',text);self.assertNotIn('Show more',text)
-    def test_network_mobile_css_is_not_lost(self):
-        text=(ROOT/'_site/authors/network/index.html').read_text()
-        self.assertIn('.net-stage canvas',text)
-        self.assertIn('net-viewport',text)
-        self.assertRegex(text,r'\.net-viewport \.net-card\s*\{\s*position:\s*static')
-        self.assertIn('.au-grid',text)
+    def test_removed_sections_redirect(self):
+        # cut on 2026-10-24 (design brief): every old URL is a redirect stub, never a 404,
+        # including each per-source page an earlier deploy may still serve
+        site=ROOT/'_site'
+        for old,new in (('sources','research/'),('sources/rss','about/'),('data','about/'),
+                        ('data/api','about/'),('agents','about/'),('authors/network','authors/'),
+                        ('paper','debate/productivity/'),('network','authors/'),('debate','')):
+            with self.subTest(old=old):
+                text=(site/old/'index.html').read_text()
+                self.assertIn('http-equiv="refresh"',text)
+                self.assertIn('url='+'../'*(old.count('/')+1)+new+'"',text)
+        stubs=[p for p in (site/'sources').glob('*/index.html') if p.parent.name!='rss']
+        self.assertGreater(len(stubs),50)
+        for p in stubs:self.assertIn('url=../../research/"',p.read_text())
+        self.assertTrue((site/'data/evidence_table.csv').exists())
+    def test_header_and_footer_are_one_row(self):
+        nav=re.search(r'<nav class="site-nav">.*?</nav>',self.home,re.S)[0]
+        self.assertEqual(re.findall(r'class="item[^"]*"[^>]*>([^<]+)<',nav),
+                         ['Questions','Research','News','Researchers','About'])
+        self.assertIn('class="nav-search"',nav)
+        for gone in ('subnav','has-sub','theme-btn','__toggleTheme'):self.assertNotIn(gone,self.home)
+        foot=re.search(r'<footer>.*?</footer>',self.home,re.S)[0]
+        self.assertLessEqual(foot.count('<a '),6)
+        self.assertNotIn('<h2',foot)
+    def test_cut_features_are_gone(self):
+        for route in ('index.html','research/index.html','news/index.html','search/index.html'):
+            text=(ROOT/'_site'/route).read_text()
+            with self.subTest(page=route):
+                for gone in ('Quick read','data-preview','savedonly','data-compare','headline groups','ux-panel'):
+                    self.assertNotIn(gone,text)
     def test_ask_box_is_hidden_until_the_backend_enables_it(self):
-        # Ask the guide (convex/ask.ts): on /search/ and every question page, hidden by
-        # default so the pages read the same while ASK_ENABLED is off or without JS
+        # Ask the guide (convex/ask.ts): only on /search/ (2026-10-24), hidden by
+        # default so the page reads the same while ASK_ENABLED is off or without JS
         search=(ROOT/'_site/search/index.html').read_text()
         if 'data-api=""' in search:self.skipTest('built without a backend')
         self.assertRegex(search,r'<section class="ask" id="ask" hidden[^>]*data-page="search"')
         self.assertIn('data-ask-modes="sf" role="group" aria-label="Search or ask" hidden',search)
         for claim in ('productivity','jobs','inequality','regulation','pace'):
             text=(ROOT/'_site/debate'/claim/'index.html').read_text()
-            self.assertRegex(text,r'<section class="ask" id="ask" hidden[^>]*data-page="'+claim+'"')
-            self.assertIn('/api/ask/status',text)
+            self.assertNotIn('class="ask"',text)
+            self.assertNotIn('/api/ask/status',text)
         # answers can carry tables and charts drawn from the sources' own numbers
         self.assertIn("figure(f, tag)",search)
         self.assertIn('.ask .ask-chart',search)

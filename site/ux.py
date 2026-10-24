@@ -1,4 +1,4 @@
-"""Shared UX layer: search, reading panel and charts.
+"""Shared UX layer: search and charts.
 
 The page carries no content payload: ux.js reads the published records from
 the Convex API (`API`, the backend URL) at runtime. RECORDS stays build-side,
@@ -37,7 +37,7 @@ def configure(papers, news, graph, people, stances, notes, explainers, slugs, re
         for claim, question in questions.items():
             s=stances.get((aid,claim)) or {}
             positions.append({'claim':claim,'question':question,'value':s.get('stance') or 'unknown','rationale':s.get('rationale') or '', 'sources':[source(r) for r in s.get('evidence') or []]})
-        records.append({'kind':'author','id':aid,'title':n['name'],'path':'authors/'+aid+'/' if aid in people else 'authors/network/#map='+aid,
+        records.append({'kind':'author','id':aid,'title':n['name'],'path':'authors/'+aid+'/' if aid in people else '',
           'summary':re.sub(r'\[([^]]+)\]\([^)]+\)', r'\1', bio.get('bio_md') or '').replace('**', ''), 'by':bio.get('role_line') or n.get('inst') or '', 'positions':positions,'sources':[source(r) for r in bio.get('sources') or []]})
     CLAIMS=[]
     for claim,question in questions.items():
