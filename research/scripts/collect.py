@@ -8,9 +8,16 @@ Sources:
   - NBER working papers (where many seed economists publish first)
   - AI labs' and adjacent institutes' economic reports and blog posts
     (OpenAI, Anthropic, Google DeepMind, Google Research, Microsoft
-    Research, Amazon Science, Hugging Face, Ai2, Stanford HAI, METR,
-    Epoch AI) via their RSS/Atom feeds or sitemaps; only items on economic outcomes (work, jobs, productivity,
+    Research and its AI Economy Institute, Amazon Science, Hugging Face,
+    Ai2, Stanford HAI, METR, Epoch AI) via their RSS/Atom feeds or
+    sitemaps; only items on economic outcomes (work, jobs, productivity,
     growth…) are kept, customer stories are skipped (source "lab")
+  - economic and policy institutes (Indeed Hiring Lab, CEPR VoxEU, Fed,
+    ECB, BIS, Brookings, Stanford Digital Economy Lab, MIT FutureTech, …;
+    INSTITUTE_FEEDS / INSTITUTE_SITEMAPS): the same, but items must also
+    name AI (source "lab", flagged "institute")
+  - OpenAlex works by authors at OPENALEX_INSTITUTIONS (labs, IMF, OECD,
+    World Bank, ILO, BIS, Fed, ECB, Brookings), newest first
 
 Every candidate must mention both an AI term and an economics term
 (title + abstract). Relevance score combines keyword hits, seed-author and
@@ -128,6 +135,36 @@ OPENALEX_QUERIES = [
     '"GitHub Copilot" productivity developers',
     '"artificial intelligence" "total factor productivity"',
 ]
+# Labs and economic institutes whose researchers publish on AI's economic
+# effects; works by their authors are searched on their own (newest first),
+# so their working papers (IMF WPs, FEDS, BIS, OECD) are not crowded out of
+# the relevance-sorted keyword queries above. OpenAlex institution ids;
+# lineage matching also covers child units.
+OPENALEX_INSTITUTIONS = {
+    "I1290206253": "Microsoft",
+    "I4210113369": "Microsoft Research Asia",
+    "I4210164937": "Microsoft Research (UK)",
+    "I4400600948": "Microsoft Research New England",
+    "I4401726785": "Microsoft Research New York City",
+    "I1291425158": "Google",
+    "I4210090411": "Google DeepMind",
+    "I4210156221": "Allen Institute for AI",
+    "I4210161460": "OpenAI",
+    "I4387930290": "Anthropic",
+    "I1310145890": "International Monetary Fund",
+    "I1288051870": "OECD",
+    "I1334329717": "World Bank",
+    "I55633929": "World Bank Group",
+    "I1285985921": "International Labour Organization",
+    "I52989892": "Bank for International Settlements",
+    "I2802905149": "Federal Reserve Board",
+    "I153515283": "European Central Bank",
+    "I115283149": "Brookings Institution",
+}
+OPENALEX_INSTITUTION_QUERY = (
+    '("artificial intelligence" OR "generative AI" OR "large language models" '
+    'OR automation) AND (productivity OR "labor market" OR employment OR wages '
+    'OR "economic growth" OR inequality)')
 ARXIV_QUERIES = [
     '(cat:econ.GN OR cat:q-fin.EC) AND (abs:"artificial intelligence" OR abs:"language model" OR abs:automation OR abs:"generative AI")',
     'cat:cs.CY AND (abs:productivity OR abs:"labor market" OR abs:economic OR abs:employment OR abs:policy)',
@@ -257,14 +294,18 @@ def invert_abstract(inv):
 
 def collect_openalex(since, until):
     out = []
-    for q in OPENALEX_QUERIES:
+    window = f"from_publication_date:{since},to_publication_date:{until}"
+    searches = [(f"title_and_abstract.search:{q},{window}", "relevance_score:desc")
+                for q in OPENALEX_QUERIES]
+    searches.append((
+        f"title_and_abstract.search:{OPENALEX_INSTITUTION_QUERY},{window},"
+        "authorships.institutions.lineage:" + "|".join(OPENALEX_INSTITUTIONS),
+        "publication_date:desc"))
+    for flt, sort in searches:
         url = (
             "https://api.openalex.org/works?filter="
-            + urllib.parse.quote(
-                f"title_and_abstract.search:{q},"
-                f"from_publication_date:{since},to_publication_date:{until}"
-            )
-            + "&per-page=50&sort=relevance_score:desc"
+            + urllib.parse.quote(flt)
+            + f"&per-page=50&sort={sort}"
             + openalex_auth()
         )
         data = fetch(url)
@@ -398,6 +439,37 @@ LAB_FEEDS = [
     ("Google", "https://blog.google/innovation-and-ai/technology/ai/rss/", None),
     ("Hugging Face", "https://huggingface.co/blog/feed.xml", None),
     ("Amazon Science", "https://www.amazon.science/index.rss", None),
+    ("Microsoft AI Economy Institute",
+     "https://www.microsoft.com/en-us/research/group/aiei/feed/", None),
+    # policy blogs cover much besides AI: True = items must name AI too
+    ("Microsoft", "https://blogs.microsoft.com/on-the-issues/feed/", None, True),
+    ("Google", "https://blog.google/outreach-initiatives/public-policy/rss/", None, True),
+    ("Google DeepMind AI Policy Perspectives",
+     "https://www.aipolicyperspectives.com/feed", None),
+]
+# Economic and policy institutes publish on far more than AI, so their items
+# must also name AI (INSTITUTE_AI_RE) besides an economic outcome. They file
+# under the same "labs" category on /sources/ (labs and institutes, not peer
+# reviewed) but are not marked as AI labs' own research.
+INSTITUTE_FEEDS = [
+    ("Indeed Hiring Lab", "https://www.hiringlab.org/feed/", None),
+    ("CEPR VoxEU", "https://cepr.org/rss/vox-content", None),
+    ("Washington Center for Equitable Growth",
+     "https://equitablegrowth.org/issue/ai-tech-economy/feed/", None),
+    ("Federal Reserve Board", "https://www.federalreserve.gov/feeds/feds.xml", None),
+    ("Federal Reserve Board", "https://www.federalreserve.gov/feeds/feds_notes.xml", None),
+    ("New York Fed Liberty Street Economics",
+     "https://libertystreeteconomics.newyorkfed.org/feed/", None),
+    ("European Central Bank", "https://www.ecb.europa.eu/rss/wppub.html", None),
+    ("European Central Bank", "https://www.ecb.europa.eu/rss/blog.html", None),
+    ("Bank for International Settlements", "https://www.bis.org/doclist/wppubls.rss", None),
+    ("Georgetown CSET", "https://cset.georgetown.edu/feed/", None),
+    ("Institute for Progress", "https://ifp.org/feed/", None),
+    ("Ada Lovelace Institute",
+     "https://www.adalovelaceinstitute.org/feed/?post_type=report", None),
+    ("Pew Research Center", "https://www.pewresearch.org/feed/", None),
+    ("Resolution Foundation", "https://www.resolutionfoundation.org/feed/", None),
+    ("Congressional Budget Office", "https://www.cbo.gov/publications/all/rss.xml", None),
 ]
 # Sites with no feed: walk the sitemap and open pages in the report/blog
 # sections that are not yet stored and whose slug points at economics or
@@ -406,10 +478,37 @@ LAB_FEEDS = [
 LAB_SITEMAPS = [
     # (lab, sitemap url, section re)
     ("Anthropic", "https://www.anthropic.com/sitemap.xml",
-     re.compile(r"anthropic\.com/(research|news)/")),
+     re.compile(r"anthropic\.com/(research|news|institute)/")),
     ("Stanford HAI", "https://hai.stanford.edu/sitemap.xml",
      re.compile(r"hai\.stanford\.edu/(news|research|policy|ai-index)/")),
 ]
+# Institutes with no usable feed. Their sitemaps are large, so a page is
+# opened only when its slug names AI (INSTITUTE_SLUG_RE) and the sitemap says
+# it changed inside the window; a sitemap index is followed into the child
+# sitemaps that match the section re and changed inside the window.
+INSTITUTE_SITEMAPS = [
+    ("Stanford Digital Economy Lab", "https://digitaleconomy.stanford.edu/sitemap_index.xml",
+     re.compile(r"digitaleconomy\.stanford\.edu/(post-sitemap|publication-sitemap|"
+                r"news|publication|research)")),
+    ("Brookings", "https://www.brookings.edu/sitemap_index.xml",
+     re.compile(r"brookings\.edu/articles?(-sitemap|/)")),
+    ("MIT FutureTech", "https://futuretech.mit.edu/sitemap.xml",
+     re.compile(r"futuretech\.mit\.edu/(news|research|publication)")),
+    ("MIT Shaping the Future of Work", "https://shapingwork.mit.edu/sitemap.xml",
+     re.compile(r"shapingwork\.mit\.edu/research")),
+    ("Yale Budget Lab", "https://budgetlab.yale.edu/sitemap.xml",
+     re.compile(r"budgetlab\.yale\.edu/research/")),
+    ("Burning Glass Institute", "https://www.burningglassinstitute.org/sitemap.xml",
+     re.compile(r"burningglassinstitute\.org/(article|research)")),
+    ("Forecasting Research Institute", "https://forecastingresearch.org/sitemap.xml",
+     re.compile(r"forecastingresearch\.org/research")),
+]
+INSTITUTE_SLUG_RE = re.compile(
+    r"/[^/<]*(?<![a-z])(ai|artificial-intelligence|genai|generative|automation|"
+    r"llms?|chatgpt|agents?)(?![a-z])[^/<]*/?$", re.I)
+INSTITUTE_AI_RE = re.compile(
+    r"\bAI\b|\b(?i:artificial intelligence|generative|machine learning|"
+    r"large language models?|LLMs?|automation|chatbots?|chatgpt|AI agents?)\b")
 LAB_SLUG_RE = re.compile(
     r"/[^<]*(econom|labou?r|jobs?|work|productiv|wage|employ|"
     r"occupation|81k)", re.I)
@@ -466,8 +565,8 @@ def _iso(d):
         return ""
 
 
-def _lab_record(lab, title, url, text, pub):
-    return {
+def _lab_record(lab, title, url, text, pub, institute=False):
+    rec = {
         "source": "lab",
         "source_id": url,
         "doi": None,
@@ -475,17 +574,21 @@ def _lab_record(lab, title, url, text, pub):
         "authors": [],
         "abstract": text[:2000],
         "date": pub,
-        "venue": f"{lab} (AI lab research)",
+        "venue": f"{lab} ({'institute research' if institute else 'AI lab research'})",
         "url": url,
         "cited_by": 0,
         "open_access": True,
         "lab": lab,
     }
+    if institute:
+        rec["institute"] = True
+    return rec
 
 
-def _lab_keep(title, text):
+def _lab_keep(title, text, institute=False):
     blob = f"{title} {text[:600]}"
-    return bool(LAB_ECON_RE.search(blob)) and not CORPORATE_RE.search(title)
+    return (bool(LAB_ECON_RE.search(blob)) and not CORPORATE_RE.search(title)
+            and (not institute or bool(INSTITUTE_AI_RE.search(blob))))
 
 
 def _page_date(page):
@@ -496,15 +599,33 @@ def _page_date(page):
     return f"{m.group(3)}-{month:02d}-{int(m.group(2)):02d}"
 
 
-def _collect_sitemap(lab, sitemap, section_re, since, until, known_urls):
+def _sitemap_urls(sitemap, section_re, since, depth=0):
+    """[(url, lastmod)] in a sitemap, following a sitemap index into the
+    child sitemaps that match section_re and changed inside the window."""
+    raw = _fetch_text(sitemap) or ""
+    children = re.findall(r"<sitemap>(.*?)</sitemap>", raw, re.S)
+    entries = children or re.findall(r"<url>(.*?)</url>", raw, re.S)
     out = []
-    raw = _fetch_text(sitemap)
-    for entry in re.findall(r"<url>(.*?)</url>", raw or "", re.S):
+    for entry in entries:
         loc = re.search(r"<loc>([^<]+)</loc>", entry)
-        url = loc.group(1).strip() if loc else ""
+        url = html.unescape(loc.group(1).strip()) if loc else ""
         lastmod = (re.search(r"<lastmod>([^<]+)</lastmod>", entry) or [0, ""])[1][:10]
-        if (not section_re.search(url) or url in known_urls
-                or not (LAB_SLUG_RE.search(url) or lastmod >= since)):
+        if not children:
+            out.append((url, lastmod))
+        elif depth < 2 and section_re.search(url) and (not lastmod or lastmod >= since):
+            out.extend(_sitemap_urls(url, section_re, since, depth + 1))
+    return out
+
+
+def _collect_sitemap(lab, sitemap, section_re, since, until, known_urls, institute=False):
+    out = []
+    for url, lastmod in _sitemap_urls(sitemap, section_re, since):
+        if not section_re.search(url) or url in known_urls:
+            continue
+        if institute:
+            if not (INSTITUTE_SLUG_RE.search(url) and lastmod >= since):
+                continue
+        elif not (LAB_SLUG_RE.search(url) or lastmod >= since):
             continue
         page = _fetch_text(url)
         if not page:
@@ -512,60 +633,70 @@ def _collect_sitemap(lab, sitemap, section_re, since, until, known_urls):
         meta = lambda prop: (re.search(
             r'<meta[^>]+(?:property|name)="%s"[^>]+content="([^"]*)"' % prop, page)
             or [None, ""])[1]
-        title = re.sub(r"\s*\|\s*%s\s*$" % re.escape(lab), "",
+        title = re.sub(r"\s*[|–-]\s*(%s|MIT Stone Center[^|]*)\s*$" % re.escape(lab), "",
                        _strip_html(meta("og:title")))
         text = (_page_text(page)
                 or _strip_html(meta("og:description") or meta("description")))
         pub = _iso(meta("article:published_time")) or _page_date(page)
-        if title and since <= pub <= until and _lab_keep(title, text):
-            out.append(_lab_record(lab, title, url, text, pub))
+        if title and since <= pub <= until and _lab_keep(title, text, institute):
+            out.append(_lab_record(lab, title, url, text, pub, institute))
         time.sleep(0.5)
     print(f"  {lab}: {len(out)} economic items in window")
     return out
 
 
+def _collect_feed(lab, feed, cats, since, until, institute=False, need_ai=False):
+    out = []
+    atom, RSS1 = "{http://www.w3.org/2005/Atom}", "{http://purl.org/rss/1.0/}"
+    raw = _fetch_text(feed)
+    if not raw:
+        return out
+    try:
+        root = ET.fromstring(raw)
+    except ET.ParseError:
+        print(f"  ! {lab}: feed not parseable", file=sys.stderr)
+        return out
+    for it in root.iter():
+        if it.tag.rsplit("}", 1)[-1] not in ("item", "entry"):
+            continue
+        # RSS 2.0, Atom and RSS 1.0 (RDF, e.g. BIS) name the same fields
+        get = lambda name: (it.findtext(name) or it.findtext(atom + name)
+                            or it.findtext(RSS1 + name) or "")
+        title = _strip_html(get("title"))
+        link = get("link").strip()
+        if not link:
+            el = it.find(atom + "link")
+            link = el.get("href", "") if el is not None else ""
+        pub = _iso(get("pubDate") or get("published") or get("updated")
+                   or get("{http://purl.org/dc/elements/1.1/}date"))
+        if not (title and link and since <= pub <= until):
+            continue
+        cat_terms = {(c.text or c.get("term") or "").strip().lower()
+                     for c in it.findall("category") + it.findall(atom + "category")}
+        if cats is not None and not (cat_terms & cats):
+            continue
+        body = (get("description") or get("summary")
+                or get("{http://purl.org/rss/1.0/modules/content/}encoded"))
+        text = _strip_html(body)
+        if not _lab_keep(title, text, institute or need_ai):
+            continue
+        out.append(_lab_record(lab, title, link, text, pub, institute))
+    print(f"  {lab}: {len(out)} economic items in window")
+    time.sleep(1)
+    return out
+
+
 def collect_labs(since, until, known_urls=()):
     out = []
-    atom = "{http://www.w3.org/2005/Atom}"
-    for lab, feed, cats in LAB_FEEDS:
-        raw = _fetch_text(feed)
-        if not raw:
-            continue
-        try:
-            root = ET.fromstring(raw)
-        except ET.ParseError:
-            print(f"  ! {lab}: feed not parseable", file=sys.stderr)
-            continue
-        n = 0
-        for it in root.iter():
-            tag = it.tag.replace(atom, "")
-            if tag not in ("item", "entry"):
-                continue
-            get = lambda name: (it.findtext(name) or it.findtext(atom + name) or "")
-            title = _strip_html(get("title"))
-            link = get("link").strip()
-            if not link:
-                el = it.find(atom + "link")
-                link = el.get("href", "") if el is not None else ""
-            pub = _iso(get("pubDate") or get("published") or get("updated"))
-            if not (title and link and since <= pub <= until):
-                continue
-            cat_terms = {(c.text or c.get("term") or "").strip().lower()
-                         for c in it.findall("category") + it.findall(atom + "category")}
-            if cats is not None and not (cat_terms & cats):
-                continue
-            body = (get("description") or get("summary")
-                    or get("{http://purl.org/rss/1.0/modules/content/}encoded"))
-            text = _strip_html(body)
-            if not _lab_keep(title, text):
-                continue
-            out.append(_lab_record(lab, title, link, text, pub))
-            n += 1
-        print(f"  {lab}: {n} economic items in window")
-        time.sleep(1)
-
+    for lab, feed, cats, *need_ai in LAB_FEEDS:
+        out.extend(_collect_feed(lab, feed, cats, since, until, need_ai=bool(need_ai)))
+    for lab, feed, cats in INSTITUTE_FEEDS:
+        out.extend(_collect_feed(lab, feed, cats, since, until, institute=True))
     for lab, sitemap, section_re in LAB_SITEMAPS:
         out.extend(_collect_sitemap(lab, sitemap, section_re, since, until, known_urls))
+    for lab, sitemap, section_re in INSTITUTE_SITEMAPS:
+        out.extend(_collect_sitemap(lab, sitemap, section_re, since, until, known_urls,
+                                    institute=True))
     return out
 
 

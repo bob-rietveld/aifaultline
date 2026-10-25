@@ -19,7 +19,12 @@ itself, opinionated only about curation. Six subsystems:
    economy/productivity/policy from OpenAlex, arXiv, NBER, and the AI labs'
    own economic research (OpenAI, Anthropic, Google, METR, Epoch AI…) and
    adjacent institutes (Ai2, Stanford HAI), labeled "not peer reviewed" on
-   the site, scores them
+   the site, plus economic and policy institutes (added 2026-10-25 at Bob's
+   request: Microsoft AI Economy Institute, Indeed Hiring Lab, CEPR VoxEU,
+   Fed, ECB, BIS, Brookings, Stanford Digital Economy Lab, MIT FutureTech…,
+   `collect.py: INSTITUTE_FEEDS`, `INSTITUTE_SITEMAPS`, whose items must
+   name AI too, and an OpenAlex watch on `OPENALEX_INSTITUTIONS` such as
+   the IMF, OECD, World Bank and ILO), scores them
    against seed authors/institutions derived from the signatories, and
    produces a daily digest. See `research/PLAN.md`.
 3. **Author network** (`network/`) — a co-authorship graph of the signatory
