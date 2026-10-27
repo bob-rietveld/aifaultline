@@ -79,6 +79,7 @@ import store as datastore  # noqa: E402  (every data store lives in Convex: scri
 
 import ux
 import discovery
+import theme
 import viewpoints  # noqa: E402  (question-page charts from the per-paper data points)
 
 esc = html.escape
@@ -223,63 +224,56 @@ BASE_CSS = """
    the Stripe palette (white canvas, Midnight Ink, Frost hairlines, one Indigo
    accent for links and the page's single filled button) under Rams's rules.
    One column; four type sizes (14 meta, 16 body, 22 section headings, 32 page
-   titles; 12 only for chart ticks inside an SVG); two weights (400, 600);
+   titles; 12 only for chart ticks inside an SVG); two weights (400, 510);
    spacing from 8 / 16 / 24 / 32 / 48 / 56; 4px radius; no shadows, gradients,
    pills, cards or uppercase labels. White space and one hairline separate
    things. Stance colours appear only in stance bars and badges, always next
-   to a word. Every text colour passes WCAG AA; dark mode follows the device. */
-:root {
-  color-scheme: light;
-  --page:#ffffff; --surface-1:#ffffff; --band:#f8fafd;
-  --ink-1:#061b31; --ink-2:#50617a;
-  --grid:#e5edf5; --border:#e5edf5; --border-control:#8792a2; --border-ghost:#b9b9f9;
-  --accent:#533afd; --accent-hover:#4330e0; --accent-soft:#e8e9ff; --on-accent:#ffffff;
-  --agree:#0570de; --mixed:#c97f00; --disagree:#df1b41; --unknown:#64748d;
-  --gain:#16803c; --loss:#df1b41;
-  --on-stance:#ffffff; --on-mixed:#061b31;
-  --radius:4px; --control-h:40px; --measure:68ch;
-}
-@media (prefers-color-scheme: dark) {
-  :root:where(:not([data-theme="light"])) {
-    color-scheme: dark;
-    --page:#061b31; --surface-1:#0b2440; --band:#0b2440;
-    --ink-1:#ffffff; --ink-2:#c4d0dc;
-    --grid:#1d3a5c; --border:#1d3a5c; --border-control:#6b7c93; --border-ghost:#4b4fa8;
-    --accent:#9a8cff; --accent-hover:#b3a8ff; --accent-soft:rgba(154,140,255,0.18); --on-accent:#061b31;
-    --agree:#7ab8ff; --mixed:#ffb35c; --disagree:#ff8a9a; --unknown:#a3b3c4;
-    --gain:#5fd38a; --loss:#ff8a9a;
-    --on-stance:#061b31; --on-mixed:#061b31;
-  }
-}
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --page:#061b31; --surface-1:#0b2440; --band:#0b2440;
-  --ink-1:#ffffff; --ink-2:#c4d0dc;
-  --grid:#1d3a5c; --border:#1d3a5c; --border-control:#6b7c93; --border-ghost:#4b4fa8;
-  --accent:#9a8cff; --accent-hover:#b3a8ff; --accent-soft:rgba(154,140,255,0.18); --on-accent:#061b31;
-  --agree:#7ab8ff; --mixed:#ffb35c; --disagree:#ff8a9a; --unknown:#a3b3c4;
-  --gain:#5fd38a; --loss:#ff8a9a;
-  --on-stance:#061b31; --on-mixed:#061b31;
-}
+   to a word. Every text colour passes WCAG AA; dark mode follows the device.
+   Rev. 6 (2026-10-27), lessons from Linear's design (see site/DESIGN.md):
+   colours generated from three inputs (site/theme.py); chrome recedes so the
+   content leads; hairlines only between rows; headings at weight 510 with
+   tight tracking; tabular figures only where numbers line up; hover states
+   that appear at once and fade out; keyboard shortcuts; whole rows clickable. */
+""" + theme.css() + """
+:root { --radius:4px; --control-h:40px; --measure:68ch;
+  --speed-quick:.1s; --speed:.15s; --ease-out:cubic-bezier(.25,.46,.45,.94); }
 * { box-sizing: border-box; }
+html { scroll-padding-top: 72px; -webkit-text-size-adjust: 100%; }
 body {
   margin: 0; background: var(--page); color: var(--ink-1);
-  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-  font-size: 16px; line-height: 1.6; font-feature-settings: "tnum" on;
-  -webkit-font-smoothing: antialiased;
+  font-family: "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 16px; line-height: 1.6; letter-spacing: -.011em;
+  -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility; -webkit-tap-highlight-color: transparent;
 }
+::selection { background: var(--selection); color: var(--ink-1); }
+html { scrollbar-color: var(--border-control) transparent; }
+/* Numbers line up where they are compared (dates, counts, legends), and
+   nowhere else: tabular spacing on running text widens hyphens and dashes. */
+.meta, .legend, .qnum, .pager, .facts, table, time, .num, .stance-badge, kbd {
+  font-variant-numeric: tabular-nums lining-nums; }
 .wrap { max-width: 960px; margin: 0 auto; padding: 0 16px; }
 a { color: var(--accent); text-decoration: underline; text-decoration-thickness: 1px;
-  text-underline-offset: 3px; text-decoration-color: var(--border-ghost); }
-a:hover { text-decoration-color: currentColor; }
+  text-underline-offset: 3px; text-decoration-color: var(--border-ghost);
+  transition: color var(--speed) var(--ease-out), text-decoration-color var(--speed) var(--ease-out); }
+/* Hover appears at once and fades out (Linear: highlight in 0s, out .15s). */
+a:hover { text-decoration-color: currentColor; transition-duration: 0s; }
+/* Links inside prose read as text with a quiet underline, so a paragraph full
+   of names doesn't compete with the page's one action (Linear: "don't compete
+   for attention you haven't earned"). The accent marks where you can go next. */
+.md a, .lede a, .s a, .cites a { color: var(--ink-1); text-decoration-color: var(--border-control); }
+.md a:hover, .lede a:hover, .s a:hover, .cites a:hover { color: var(--accent); text-decoration-color: currentColor; }
 a, code { overflow-wrap: anywhere; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 p { margin: 0 0 16px; text-wrap: pretty; }
 .md, .paper, table.db td { overflow-wrap: break-word; }
-h1, h2 { font-weight: 400; text-wrap: balance; }
-h1 { font-size: 32px; line-height: 1.25; margin: 48px 0 16px; max-width: 24em; }
-h2 { font-size: 22px; line-height: 1.3; margin: 56px 0 16px; }
-h3 { font-size: 16px; line-height: 1.4; font-weight: 600; margin: 32px 0 8px; }
+/* Headings: medium weight and tight tracking (Linear's titles: 510,
+   -0.022em at display sizes, -0.012em below), so hierarchy comes from size
+   and weight rather than colour or rules. */
+h1, h2, h3 { font-weight: 510; text-wrap: balance; }
+h1 { font-size: 32px; line-height: 1.2; letter-spacing: -.022em; margin: 48px 0 16px; max-width: 24em; }
+h2 { font-size: 22px; line-height: 1.3; letter-spacing: -.014em; margin: 56px 0 16px; }
+h3 { font-size: 16px; line-height: 1.4; margin: 32px 0 8px; }
 .back { font-size: 14px; margin: 48px 0 -32px; }
 .back a { color: var(--ink-2); text-decoration: none; }
 .back a:hover { color: var(--accent); }
@@ -292,54 +286,72 @@ main li + li { margin-top: 8px; }
 .small, .meta { font-size: 14px; }
 .meta { color: var(--ink-2); }
 
-/* Header: one row, at most 56px, sticky, one hairline. */
+/* Header: one row, at most 56px, sticky, one hairline. The chrome recedes
+   (Linear, 2026: navigation "should recede" so the content leads): links in
+   the secondary ink, the current place marked by ink and a quiet tint rather
+   than an accent underline, the search box a soft field with its "/" key. */
 .site-nav { border-bottom: 1px solid var(--grid); background: var(--page);
   position: sticky; top: 0; z-index: 10; }
 .site-nav .row { max-width: 960px; margin: 0 auto; padding: 0 16px; min-height: 55px;
   display: flex; align-items: center; gap: 24px; }
-.site-nav .brand { font-weight: 600; color: var(--ink-1); font-size: 16px;
+.site-nav .brand { font-weight: 510; color: var(--ink-1); font-size: 16px; letter-spacing: -.014em;
   text-decoration: none; white-space: nowrap; }
-.site-nav .items { display: flex; align-items: stretch; align-self: stretch; gap: 24px;
+.site-nav .items { display: flex; align-items: center; gap: 4px;
   flex: 1 1 auto; min-width: 0; }
-.site-nav a.item { display: flex; align-items: center; align-self: stretch;
-  color: var(--ink-1); font-size: 14px; text-decoration: none; white-space: nowrap;
-  border-bottom: 2px solid transparent; }
-.site-nav a.item:hover { color: var(--accent); }
-.site-nav a.item.on { color: var(--accent); border-bottom-color: var(--accent); }
-.site-nav .nav-search { margin-left: auto; display: flex; align-items: center; min-width: 0; }
+.site-nav a.item { display: flex; align-items: center; height: 32px; padding: 0 8px;
+  border-radius: var(--radius); color: var(--ink-2); font-size: 14px; text-decoration: none;
+  white-space: nowrap; transition: color var(--speed) var(--ease-out), background-color var(--speed) var(--ease-out); }
+.site-nav a.item:hover { color: var(--ink-1); background: var(--hover); transition-duration: 0s; }
+.site-nav a.item.on { color: var(--ink-1); background: var(--hover); }
+.site-nav .nav-search { margin-left: auto; display: flex; align-items: center; min-width: 0; position: relative; }
+.site-nav .nav-search kbd { position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+  pointer-events: none; }
+.site-nav .nav-search input:focus + kbd, .site-nav .nav-search input:not(:placeholder-shown) + kbd { display: none; }
 .site-nav .nav-toggle { font: inherit; font-size: 14px; cursor: pointer;
-  border: 1px solid var(--border-ghost); background: transparent; color: var(--accent);
-  border-radius: var(--radius); height: 32px; padding: 0 8px; white-space: nowrap;
+  border: 0; background: transparent; color: var(--ink-1);
+  border-radius: var(--radius); height: 44px; padding: 0 8px; margin-right: -8px; white-space: nowrap;
   flex: none; display: none; }
-.site-nav .nav-toggle:hover { border-color: var(--accent); }
-.site-nav .nav-mobile-search { display: none; font-size: 14px; white-space: nowrap; margin-left: auto; }
+.site-nav .nav-toggle:hover { background: var(--hover); }
+.site-nav .nav-mobile-search { display: none; font-size: 14px; white-space: nowrap; margin-left: auto;
+  color: var(--ink-1); text-decoration: none; line-height: 44px; padding: 0 8px; border-radius: var(--radius); }
+.site-nav .nav-mobile-search:hover { background: var(--hover); }
+kbd { display: inline-block; font: inherit; font-size: 14px; line-height: 20px; min-width: 20px; padding: 0 4px; text-align: center;
+  color: var(--ink-2); border: 1px solid var(--grid); border-radius: var(--radius); background: var(--page); }
 @media (max-width: 860px) {
-  .site-nav .row { gap: 16px; padding: 8px 16px; flex-wrap: wrap; }
+  .site-nav .row { gap: 8px; flex-wrap: wrap; padding: 6px 16px; }
+  .site-nav .nav-toggle:hover, .site-nav .nav-mobile-search:hover { background: transparent; }
+  .site-nav.open .nav-toggle { background: var(--hover); }
   .site-nav .nav-toggle, .site-nav .nav-mobile-search { display: inline-block; }
-  .site-nav .items { display: none; flex: 1 0 100%; align-self: auto;
+  .site-nav .items { display: none; flex: 1 0 100%; align-self: auto; align-items: stretch;
     flex-direction: column; gap: 0; padding: 8px 0; border-top: 1px solid var(--grid); }
   .site-nav.open .items { display: flex; }
-  .site-nav .items a.item { padding: 8px; font-size: 16px; border-bottom: 0; }
-  .site-nav .items a.item.on { border-left: 2px solid var(--accent); }
+  .site-nav .items a.item { height: 44px; padding: 0 8px; font-size: 16px; color: var(--ink-1); }
   .site-nav .nav-search { margin: 8px 0 0; }
   .site-nav .nav-search input { width: 100%; font-size: 16px; height: var(--control-h); }
+  .site-nav .nav-search kbd { display: none; }
 }
 input[type=search], input[type=email], input[type=text]:not(.hp), input:not([type]), select {
   font: inherit; font-size: 16px; color: var(--ink-1); background: var(--surface-1);
   border: 1px solid var(--border-control); border-radius: var(--radius);
-  height: var(--control-h); padding: 0 8px; }
+  height: var(--control-h); padding: 0 8px; transition: border-color var(--speed) var(--ease-out); }
+input::placeholder { color: var(--ink-2); opacity: 1; }
 input[type=checkbox] { accent-color: var(--accent); width: 16px; height: 16px; margin: 0; }
-.nav-search input { width: 14em; max-width: 100%; height: 32px; font-size: 14px; }
-input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 0;
+.nav-search input { width: 14em; max-width: 100%; height: 32px; font-size: 14px; padding-right: 32px;
+  background: var(--band); border-color: var(--grid); }
+.nav-search input:hover { border-color: var(--border-control); }
+input:focus, select:focus { outline: 1px solid var(--accent); outline-offset: 0;
   border-color: var(--accent); }
+input:hover, select:hover { border-color: var(--ink-2); }
 
 /* Buttons: one filled button per page, everything else a ghost or a link. */
 .signup button, .search-page #sf button, .btn.primary { display: inline-flex; align-items: center;
-  font: inherit; font-size: 16px; font-weight: 400; cursor: pointer; border: 1px solid transparent;
+  font: inherit; font-size: 16px; font-weight: 510; cursor: pointer; border: 1px solid transparent;
   background: var(--accent); color: var(--on-accent); border-radius: var(--radius);
-  height: var(--control-h); padding: 0 16px; white-space: nowrap; text-decoration: none; }
+  height: var(--control-h); padding: 0 16px; white-space: nowrap; text-decoration: none;
+  transition: background-color var(--speed) var(--ease-out), border-color var(--speed) var(--ease-out); }
 .signup button:hover, .search-page #sf button:hover, .btn.primary:hover { background: var(--accent-hover);
-  color: var(--on-accent); }
+  color: var(--on-accent); transition-duration: 0s; }
+.btn.primary:active, .signup button:active, .btn:active { transform: translateY(1px); }
 /* the signup ends pages that already have their one filled button */
 .signup button { background: transparent; color: var(--accent); border-color: var(--border-ghost); }
 .signup button:hover { background: transparent; color: var(--accent); border-color: var(--accent); }
@@ -347,7 +359,7 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 0;
 .btn { font: inherit; font-size: 14px; font-weight: 400; cursor: pointer; color: var(--accent);
   background: transparent; border: 1px solid var(--border-ghost); border-radius: var(--radius);
   height: var(--control-h); padding: 0 16px; margin: 16px 0; white-space: nowrap; }
-.btn:hover { border-color: var(--accent); }
+.btn:hover { border-color: var(--accent); transition-duration: 0s; }
 .actions { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; margin: 0 0 32px; }
 .actions .btn, .actions .ux-primary { margin: 0; }
 
@@ -361,26 +373,45 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 0;
 .signup .hp { position: absolute; left: -9999px; width: 1px; height: 1px; }
 
 /* One list pattern for papers, news, researchers and search results: a
-   ruled row with a title link, one plain sentence and one grey meta line. */
+   ruled row with a title link, one plain sentence and one grey meta line.
+   Linear's lists, adapted: the whole row is the target (the title link's
+   hit area covers it), the hover tint appears at once and fades out, j / k
+   walk the rows, and the hairline sits only between rows. */
 .rows, .search-page ol { list-style: none; padding: 0; margin: 0 0 24px; max-width: var(--measure); }
-.rows > li, .search-page ol > li { padding: 16px 0; border-top: 1px solid var(--grid); margin: 0; }
-.rows > li:last-child, .search-page ol > li:last-child { border-bottom: 1px solid var(--grid); }
+.rows > li, .search-page ol > li { position: relative; padding: 16px 8px; margin: 0 -8px;
+  transition: background-color var(--speed) var(--ease-out); }
+/* the hairline keeps the text's edges; only the hover tint reaches past them */
+.rows > li:not([hidden]) ~ li::before, .search-page ol > li + li::before, .questions > li + li::before {
+  content: ""; position: absolute; top: -1px; left: 8px; right: 8px; border-top: 1px solid var(--grid); }
+.rows > li:not([hidden]) ~ li:hover::before, .rows > li:hover + li:not([hidden])::before,
+.rows > li:not([hidden]) ~ li:focus-within::before, .rows > li:focus-within + li:not([hidden])::before,
+.questions > li:hover::before,
+.questions > li:hover + li::before, .search-page ol > li:hover::before,
+.search-page ol > li:hover + li::before { border-color: transparent; }
+.rows > li:has(a.t):hover, .search-page ol > li:has(a.t):hover, .rows > li:focus-within,
+.search-page ol > li:focus-within { background: var(--hover); transition-duration: 0s; }
 .rows > li[hidden] { display: none; }
-.rows .t, .paper .t, .search-page ol .t { font-size: 16px; font-weight: 600; line-height: 1.4;
-  margin: 0; color: var(--ink-1); }
-.rows a.t, .paper .t a, .search-page ol a.t { color: var(--ink-1); text-decoration: underline;
-  text-decoration-color: var(--border-ghost); }
+.rows .t, .paper .t, .search-page ol .t { font-size: 16px; font-weight: 510; line-height: 1.4;
+  margin: 0; color: var(--ink-1); letter-spacing: -.011em; }
+.rows a.t, .search-page ol a.t { color: var(--ink-1); text-decoration: none; }
+.rows a.t::after, .search-page ol a.t::after { content: ""; position: absolute; inset: 0; }
+.rows a.t:focus-visible, .search-page ol a.t:focus-visible { outline: 0; }
+.rows > li:has(a.t:focus-visible), .search-page ol > li:has(a.t:focus-visible) {
+  outline: 2px solid var(--accent); outline-offset: -2px; border-radius: var(--radius); }
+.rows li a:not(.t), .search-page ol li a:not(.t) { position: relative; z-index: 1; }
+.paper .t a { color: var(--ink-1); text-decoration: underline; text-decoration-color: var(--border-ghost); }
 a.plain { color: var(--ink-1); text-decoration: none; }
-.rows a.t:hover, .paper .t a:hover, .search-page ol a.t:hover, a.plain:hover { color: var(--accent);
-  text-decoration: underline; text-decoration-color: currentColor; }
-.rows .s, .search-page ol .s { margin: 8px 0 0; }
-.rows .meta, .paper .meta, .search-page ol .meta { margin: 8px 0 0; color: var(--ink-2); font-size: 14px; }
-.paper { padding: 16px 0; border-bottom: 1px solid var(--grid); margin: 0; }
-.paper:first-child { border-top: 1px solid var(--grid); }
+.rows a.t:hover, .search-page ol a.t:hover { color: var(--ink-1); }
+.paper .t a:hover, a.plain:hover { color: var(--accent); text-decoration: underline; text-decoration-color: currentColor; }
+.rows .s, .search-page ol .s { margin: 4px 0 0; }
+.rows .meta, .paper .meta, .search-page ol .meta { margin: 4px 0 0; color: var(--ink-2); font-size: 14px; }
+.paper { padding: 16px 0; margin: 0; }
+.paper + .paper { border-top: 1px solid var(--grid); }
 .paper .meta a { color: var(--ink-2); }
 .paper .desc { font-size: 14px; color: var(--ink-2); margin: 8px 0 0; max-width: var(--measure); }
-ul.latest { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--grid); }
-ul.latest li { padding: 16px 0; border-bottom: 1px solid var(--grid); margin: 0; }
+ul.latest { list-style: none; padding: 0; margin: 0; }
+ul.latest li { padding: 16px 0; margin: 0; }
+ul.latest li + li { border-top: 1px solid var(--grid); }
 .list-controls { display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-end; margin: 0 0 24px;
   max-width: var(--measure); }
 .list-controls[hidden] { display: none; }
@@ -388,23 +419,28 @@ ul.latest li { padding: 16px 0; border-bottom: 1px solid var(--grid); margin: 0;
 .field.grow { flex: 1 1 16em; }
 .field input { width: 100%; }
 /* Pager: "Newer" / "Older" links under a list; the page lives in ?page=. */
-.pager { display: flex; gap: 24px; flex-wrap: wrap; align-items: baseline; margin: 0 0 24px; font-size: 16px; }
+.pager { display: flex; gap: 24px; flex-wrap: wrap; align-items: baseline; margin: 16px 0 24px; font-size: 16px; }
 .pager span { color: var(--ink-2); font-size: 14px; }
 
 /* Home: the five questions, numbered like a contents list. */
 .questions { list-style: none; padding: 0; margin: 0 0 16px; max-width: var(--measure); }
-.questions > li { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 0 8px;
-  padding: 16px 0; border-top: 1px solid var(--grid); margin: 0; }
-.questions > li:last-child { border-bottom: 1px solid var(--grid); }
-.questions .qnum { color: var(--ink-2); line-height: 1.4; font-variant-numeric: tabular-nums; }
-.questions .t { font-weight: 600; line-height: 1.4; color: var(--ink-1); text-decoration: none; }
-.questions .t:hover { color: var(--accent); text-decoration: underline; }
-.questions .s { margin: 8px 0; }
+.questions > li { position: relative; display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 0 8px;
+  padding: 24px 8px; margin: 0 -8px; transition: background-color var(--speed) var(--ease-out); }
+.questions > li:hover, .questions > li:focus-within { background: var(--hover); transition-duration: 0s; }
+.questions .qnum { color: var(--ink-2); line-height: 1.4; }
+.questions .t { font-weight: 510; font-size: 22px; letter-spacing: -.014em; line-height: 1.3;
+  color: var(--ink-1); text-decoration: none; }
+.questions .t::after { content: ""; position: absolute; inset: 0; }
+.questions .t:focus-visible { outline: 0; }
+.questions > li:has(.t:focus-visible) { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: var(--radius); }
+.questions .qnum { font-size: 22px; line-height: 1.3; }
+.questions .s { margin: 8px 0 16px; color: var(--ink-2); }
 .questions .meta { margin: 8px 0 0; }
 
 /* Search and Ask the guide (/search/ only). */
 .search-page form { display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-end; margin: 0 0 16px; }
 .search-page input[type=search] { flex: 1; min-width: 0; height: 48px; }
+.search-page #sf button, .ask form .btn { height: 48px; margin: 0; }
 .search-page #results h2 { margin: 32px 0 8px; }
 .search-page .ask { margin: 24px 0 0; }
 .search-page .ask-form .btn { margin: 0; }
@@ -416,7 +452,7 @@ ul.latest li { padding: 16px 0; border-bottom: 1px solid var(--grid); margin: 0;
 .ask { margin: 24px 0 32px; max-width: var(--measure); }
 .ask form { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0 0; }
 .ask input[type=text] { flex: 1 1 16em; height: 48px; }
-.ask .ask-q { font-size: 22px; font-weight: 400; margin: 24px 0 8px; }
+.ask .ask-q { font-size: 22px; font-weight: 510; letter-spacing: -.014em; margin: 24px 0 8px; }
 .ask .ask-answer p { margin: 0 0 16px; }
 .ask .ask-answer sup a { text-decoration: none; padding: 0 1px; }
 .ask .ask-sources { list-style: none; padding: 0; margin: 16px 0;
@@ -458,7 +494,7 @@ ul.latest li { padding: 16px 0; border-bottom: 1px solid var(--grid); margin: 0;
 @media (max-width: 640px) { .ask .ask-chart .r { grid-template-columns: 1fr; } }
 
 table.db { width: 100%; border-collapse: collapse; font-size: 14px; }
-table.db th { text-align: left; font-size: 14px; color: var(--ink-2); font-weight: 600;
+table.db th { text-align: left; font-size: 14px; color: var(--ink-2); font-weight: 510;
   padding: 8px 16px 8px 0; border-bottom: 1px solid var(--grid); white-space: nowrap; }
 table.db td { padding: 8px 16px 8px 0; border-bottom: 1px solid var(--grid); vertical-align: top; }
 table.db td.nowrap { white-space: nowrap; }
@@ -472,31 +508,31 @@ table.db td.nowrap { white-space: nowrap; }
 .cites li { margin: 0; }
 .cites li::marker { color: var(--ink-2); }
 
-.md blockquote { margin: 16px 0; padding: 0 0 0 16px; border-left: 2px solid var(--accent);
+.md blockquote { margin: 16px 0; padding: 0 0 0 16px; border-left: 2px solid var(--grid);
   color: var(--ink-1); max-width: var(--measure); }
 .md h1 { font-size: 22px; }
-.md h2 { border-bottom: 1px solid var(--grid); padding-bottom: 8px; }
-.md h3, .md h4 { margin: 24px 0 8px; font-size: 16px; font-weight: 600; }
+.md h2 { margin-top: 32px; }
+.md h3, .md h4 { margin: 24px 0 8px; font-size: 16px; font-weight: 510; }
 .md p { margin: 8px 0; }
 .md hr { border: 0; border-top: 1px solid var(--grid); margin: 24px 0; }
 
 /* Footer: one quiet row of at most six links, no columns. */
-footer { margin: 56px 0 48px; padding-top: 24px; border-top: 1px solid var(--grid);
+footer { margin: 56px 0 48px; padding-top: 24px; border-top: 1px solid var(--grid); max-width: var(--measure);
   font-size: 14px; color: var(--ink-2); }
 footer ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 24px; }
 footer li + li { margin-top: 0; }
-footer a { color: var(--ink-2); }
+footer a { color: var(--ink-2); text-decoration-color: transparent; }
 footer a:hover { color: var(--accent); }
 
 /* The AI label: the same plain words everywhere, linked to /about/. */
 .ai-chip { font-size: 14px; font-weight: 400; color: var(--ink-2); white-space: nowrap;
-  vertical-align: baseline; }
+  vertical-align: baseline; letter-spacing: 0; text-decoration-color: var(--grid); }
 h1 .ai-chip, h2 .ai-chip, h3 .ai-chip { margin-left: 8px; }
 .ai-chip:hover { color: var(--accent); }
 
 /* Stance: firm = filled, leaning = outlined, unknown = dashed outline so it
    never reads as a position. Always labelled in words. */
-.stance-badge { display: inline-flex; align-items: center; font-size: 14px; font-weight: 600;
+.stance-badge { display: inline-flex; align-items: center; font-size: 14px; font-weight: 510;
   line-height: 24px; padding: 0 8px; border: 1px solid transparent; border-radius: var(--radius);
   white-space: nowrap; font-variant-numeric: tabular-nums; vertical-align: baseline; }
 .stance-badge.agree { background: var(--agree); border-color: var(--agree); color: var(--on-stance); }
@@ -508,13 +544,13 @@ h1 .ai-chip, h2 .ai-chip, h3 .ai-chip { margin-left: 8px; }
 
 /* StanceBar: split bar + labelled, numbered legend. */
 .stance-bar { display: grid; gap: 8px; min-width: 180px; max-width: var(--measure); }
-.stance-bar .bar { display: flex; height: 8px; gap: 2px; }
+.stance-bar .bar { display: flex; height: 6px; gap: 2px; }
 .stance-bar .bar span { display: block; border-radius: 1px; }
 .stance-bar .legend { display: flex; column-gap: 16px; flex-wrap: wrap; font-size: 14px;
   line-height: 1.5; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .stance-bar .legend > span { display: inline-flex; align-items: center; gap: 8px; }
 .stance-bar .legend i { width: 8px; height: 8px; border-radius: 1px; }
-.stance-bar .legend b { color: var(--ink-1); font-weight: 600; }
+.stance-bar .legend b { color: var(--ink-1); font-weight: 510; }
 .stance-bar .agree { background: var(--agree); }
 .stance-bar .mixed { background: var(--mixed); }
 .stance-bar .disagree { background: var(--disagree); }
@@ -523,11 +559,11 @@ h1 .ai-chip, h2 .ai-chip, h3 .ai-chip { margin-left: 8px; }
 .path-step { display: grid; grid-template-columns: 32px 1fr; gap: 16px; padding: 16px 0;
   border-bottom: 1px solid var(--grid); margin: 0; }
 .path-step .n { width: 32px; height: 32px; border-radius: var(--radius);
-  border: 1px solid var(--border-ghost); color: var(--accent);
+  border: 1px solid var(--grid); color: var(--ink-2);
   display: flex; align-items: center; justify-content: center; font-size: 14px;
   font-variant-numeric: tabular-nums; }
 .path-step > div:last-child { min-width: 0; }
-.path-step .t { font-weight: 600; }
+.path-step .t { font-weight: 510; }
 .path-step .why { font-size: 14px; color: var(--ink-2); margin-top: 8px; max-width: var(--measure); }
 .storyboard .path-step { border-bottom: 0; }
 .storyboard .connector { width: 1px; height: 16px; margin-left: 16px; background: var(--grid); }
@@ -539,13 +575,55 @@ h1 .ai-chip, h2 .ai-chip, h3 .ai-chip { margin-left: 8px; }
   color: var(--ink-2); }
 """
 
-# The one header script: the mobile "Menu" toggle. Dark mode follows
+# The one header script: the mobile "Menu" toggle, plus keyboard shortcuts
+# (Linear is keyboard-first; a reading guide needs only a few): / or Ctrl/Cmd+K
+# to search (the page's own list filter when it has one), j / k to walk the
+# rows of a list, g then h / q / r / n / p / a to go to a place, Esc to leave a
+# field. Never while typing, never with other modifiers. Dark mode follows
 # prefers-color-scheme only (the theme button was cut on 2026-10-24).
-NAV_JS = """
+NAV_JS = r"""
 window.__toggleNav = function (btn) {
   var open = btn.closest('.site-nav').classList.toggle('open');
   btn.setAttribute('aria-expanded', open ? 'true' : 'false');
 };
+(function () {
+  var g = 0, places = {h: '', q: 'index.html#h-questions', r: 'research/', n: 'news/', p: 'authors/', a: 'about/'};
+  function typing(t) { return t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)); }
+  function search() {
+    var f = document.getElementById('q') || document.querySelector('.search-page input[type=search]') ||
+      document.querySelector('.nav-search input');
+    if (f && f.offsetParent === null) location.href = document.querySelector('.nav-mobile-search').href;
+    else if (f) { f.focus(); f.select(); }
+  }
+  function walk(d) {
+    var links = Array.prototype.filter.call(
+      document.querySelectorAll('main .rows > li > a.t, main .questions a.t, main .search-page ol a.t, #results a.t'),
+      function (a) { return a.offsetParent !== null; });
+    if (!links.length) return;
+    var i = links.indexOf(document.activeElement);
+    i = i < 0 ? (d > 0 ? 0 : links.length - 1) : Math.max(0, Math.min(links.length - 1, i + d));
+    links[i].focus(); links[i].scrollIntoView({block: 'nearest'});
+  }
+  document.addEventListener('keydown', function (e) {
+    if (e.defaultPrevented) return;
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); search(); return; }
+    if (e.key === 'Escape' && typing(e.target)) { e.target.blur(); return; }
+    if (e.metaKey || e.ctrlKey || e.altKey || typing(e.target)) return;
+    if (g) {
+      g = 0;
+      if (e.key in places) {
+        var root = (document.getElementById('ux-data') || {}).getAttribute ?
+          document.getElementById('ux-data').getAttribute('data-root') : '.';
+        location.href = root + '/' + (places[e.key] || 'index.html'); e.preventDefault();
+      }
+      return;
+    }
+    if (e.key === '/') { e.preventDefault(); search(); }
+    else if (e.key === 'j') { e.preventDefault(); walk(1); }
+    else if (e.key === 'k') { e.preventDefault(); walk(-1); }
+    else if (e.key === 'g') { g = 1; setTimeout(function () { g = 0; }, 1200); }
+  });
+})();
 """
 
 # Activity tracking, sent straight to PostHog's capture API by this inline
@@ -743,7 +821,8 @@ def nav_html(active, root):
 def search_form_html(root):
     return (f'<form class="nav-search" role="search" action="{root}/search/">'
             '<input type="search" name="q" placeholder="Search the guide" '
-            'aria-label="Search the guide" autocomplete="off"></form>')
+            'aria-label="Search the guide" autocomplete="off">'
+            '<kbd aria-hidden="true" title="Press / to search">/</kbd></form>')
 
 
 def signup_html(heading="Weekly email"):
@@ -1435,6 +1514,11 @@ the guide's database; the code that builds this site is public on
 work is wrong, please <a href="https://github.com/bob-rietveld/wemustactnow/issues">ask for a
 correction</a>.</p>
 {reuse_about_html()}
+<h2 id="keyboard">Keyboard shortcuts</h2>
+<p>Press <kbd>/</kbd> to search (on a list page it searches that list), <kbd>j</kbd> and
+<kbd>k</kbd> to move through a list and <kbd>Enter</kbd> to open the row, and <kbd>g</kbd> then
+<kbd>h</kbd>, <kbd>q</kbd>, <kbd>r</kbd>, <kbd>n</kbd>, <kbd>p</kbd> or <kbd>a</kbd> to go home, to the
+questions, research, news, researchers (people) or this page. <kbd>Esc</kbd> leaves a search box.</p>
 {analytics_about_html()}
 {newsletter}
 """
@@ -1776,9 +1860,13 @@ def build_debate(claim_notes, stance_latest, graph, papers, papers_by_key, evide
         n_research = sum(1 for p in papers if c in questions.get(("paper", p["key"]), []))
         prev_q = CLAIMS_ORDER[idx - 1] if idx > 0 else None
         next_q = CLAIMS_ORDER[idx + 1] if idx + 1 < len(CLAIMS_ORDER) else None
+        # previous / next as two destinations side by side (Linear's docs end
+        # each page this way): the direction in grey, the question in ink
         nav = "".join(
-            f'<a href="../{q}/">{label}: {esc(CLAIM_QUESTIONS[q])}</a>'
-            for q, label in ((prev_q, "Previous question"), (next_q, "Next question")) if q)
+            f'<a class="{cls}" href="../{q}/"><span class="meta">{label}</span>'
+            f'<span class="t">{esc(CLAIM_QUESTIONS[q])}</span></a>'
+            for q, label, cls in ((prev_q, "Previous question", "prev"), (next_q, "Next question", "next"))
+            if q)
 
         body = f"""
 <p class="back"><a href="{root}/index.html#h-questions">All five questions</a></p>
@@ -1794,7 +1882,7 @@ def build_debate(claim_notes, stance_latest, graph, papers, papers_by_key, evide
 {chart_html}
 {researchers}
 <p class="next"><a href="{root}/research/?question={c}">All research on this question ({n_research})</a></p>
-<nav class="pager qnav" aria-label="Questions">{nav}</nav>
+<nav class="qnav" aria-label="Questions">{nav}</nav>
 """
         (cd / "index.html").write_text(
             page(f"{CLAIM_QUESTIONS[c]} · AI & the Economy", "debate", body, root=root),

@@ -28,7 +28,18 @@ ul.who li { padding: 8px 0; border-top: 1px solid var(--grid); margin: 0; }
 ul.who li:last-child { border-bottom: 1px solid var(--grid); }
 ul.who .stance-badge { margin-right: 8px; }
 .md + .rows, .md + .meta { margin-top: 16px; }
-.qnav { flex-direction: column; gap: 8px; margin-top: 24px; }
+/* Previous / next question: two destinations, the only boxes on the page. */
+.qnav { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 32px 0 0; max-width: var(--measure); }
+.qnav a { display: flex; flex-direction: column; gap: 4px; padding: 16px; border: 1px solid var(--grid);
+  border-radius: var(--radius); text-decoration: none; color: var(--ink-1);
+  transition: border-color var(--speed) var(--ease-out), background-color var(--speed) var(--ease-out); }
+.qnav a:hover { border-color: var(--border-control); background: var(--hover); transition-duration: 0s; }
+.qnav a.next { grid-column: 2; text-align: right; }
+.qnav .meta { margin: 0; }
+.qnav .t { font-weight: 510; line-height: 1.4; }
+@media (max-width: 600px) { .qnav { grid-template-columns: 1fr; } .qnav a.next { grid-column: 1; } }
+ul.who a { color: var(--ink-1); text-decoration-color: var(--border-control); }
+ul.who a:hover { color: var(--accent); text-decoration-color: currentColor; }
 
 main img { max-width: 100%; height: auto; }
 main pre { max-width: 100%; overflow: auto; }
