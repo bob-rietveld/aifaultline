@@ -68,8 +68,10 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import store as datastore  # noqa: E402  (the stores live in Convex: scripts/store.py)
 UA = {"User-Agent": "wemustactnow-research/1.0 (mailto:bob.rietveld@gmail.com)"}
 # Optional: an OpenAlex API key lifts the keyless rate limit (keyless runs
-# from shared cloud IPs often get HTTP 429). Read from the environment only.
-OPENALEX_API_KEY = os.environ.get("OPENALEX_API_KEY", "").strip()
+# from shared cloud IPs often get HTTP 429). Read from the environment only;
+# the project environment names it OPEN_ALEX_KEY.
+OPENALEX_API_KEY = (os.environ.get("OPENALEX_API_KEY")
+                    or os.environ.get("OPEN_ALEX_KEY") or "").strip()
 
 
 def openalex_auth():
