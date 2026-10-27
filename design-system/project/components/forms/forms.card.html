@@ -1,0 +1,24 @@
+<!-- @dsCard group="Components" viewport="760x460" name="Forms" -->
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="../../styles.css">
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" crossorigin></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" crossorigin></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" crossorigin></script>
+<script src="../../ds-loader.js"></script>
+<style>body{padding:24px;background:var(--page)} .lbl{font-size:12px;color:var(--ink-3);text-transform:uppercase;letter-spacing:.05em;margin:20px 0 8px} .lbl:first-child{margin-top:0} .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}</style>
+</head><body><div id="root"></div>
+<script type="text/babel">
+dsReady.then(NS => {
+const { Button, TextInput, Select, Checkbox, FilterBar, Signup } = NS;
+ReactDOM.createRoot(root).render(<div>
+<div className="lbl">Buttons · 40px</div><div className="row"><Button variant="primary">Subscribe</Button><Button>Show 50 more</Button><Button variant="primary" disabled>Subscribe</Button></div>
+<div className="lbl">FilterBar</div>
+<FilterBar count="12 of 309 papers match" onReset={() => {}} style={{marginTop:0}}>
+<TextInput placeholder="Search title, author, venue or abstract" style={{flex:'1 1 220px',width:'auto'}} />
+<Select label="Theme" options={[{value:'',label:'All themes'},{value:'l',label:'Labor & Work'}]} />
+<Select label="Sort" options={[{value:'n',label:'Newest first'},{value:'c',label:'Most cited'}]} />
+<Checkbox label="Signatory authors only" />
+</FilterBar>
+<Signup style={{margin:'16px 0 0'}} />
+</div>);
+});
+</script></body></html>

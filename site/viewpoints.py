@@ -113,7 +113,8 @@ def short_name(p):
 
 
 def is_lab(p):
-    return bool(p.get("lab")) or p.get("source") == "lab"
+    """AI labs' own research (economic institutes' reports are not)."""
+    return (bool(p.get("lab")) or p.get("source") == "lab") and not p.get("institute")
 
 
 def paper_url(root, p, slugs):

@@ -1,0 +1,17 @@
+<!-- @dsCard group="Components" viewport="760x280" name="Navigation" -->
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="../../styles.css">
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" crossorigin></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" crossorigin></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" crossorigin></script>
+<script src="../../ds-loader.js"></script>
+<style>body{padding:24px;background:var(--page)} .lbl{font-size:12px;color:var(--ink-3);text-transform:uppercase;letter-spacing:.05em;margin:20px 0 8px} .lbl:first-child{margin-top:0} .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}</style>
+</head><body><div id="root"></div>
+<script type="text/babel">
+dsReady.then(NS => {
+const { SiteNav, Tabs, Footer } = NS;
+ReactDOM.createRoot(root).render(<div style={{margin:'-24px'}}>
+<SiteNav active="debate" search={false} />
+<div style={{padding:'24px'}}><Tabs tabs={[{id:'d',label:'Directory'},{id:'m',label:'Network map'}]} active="d" /><Footer style={{margin:'16px 0 0'}} /></div>
+</div>);
+});
+</script></body></html>
