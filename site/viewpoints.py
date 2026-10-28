@@ -1,28 +1,22 @@
-"""Question pages built around the extracted numbers (Bob, 2026-10-20).
+"""The one chart on each question page (design brief, 2026-10-24).
 
-For each debate question this renders, from the per-paper data points
-(research/scripts/datapoints.py: session-coded records plus Clairic points
-that pass merge_datapoints.validate()) and Jev's paper coding
-(research/data/paper_stances.jsonl):
+Built from the per-paper data points (research/scripts/datapoints.py:
+session-coded records plus Clairic points that pass merge_datapoints.validate()):
 
-  - a timeline per question in the spirit of Tom Cunningham's "Forecasts of
-    AI & Economic Growth" (TIMELINES): growth forecasts (pp a year, log
-    scale), jobs at risk, the year AI could match humans, support for rules,
-    each estimate by publication date and grouped by who made it;
+  - a timeline in the spirit of Tom Cunningham's "Forecasts of AI & Economic
+    Growth" (TIMELINES) for productivity (growth), jobs (jobs at risk), pace
+    (the year AI could match humans) and regulation (support for rules): each
+    estimate by publication date, grouped by who made it by shape;
   - for inequality, the studies that measured AI's effect separately for less
-    and more experienced workers, side by side (pairs());
-  - dot plots for every other group of comparable numbers (task-level
-    effects, shares, multiples, …);
-    every mark links to its paper and carries its verbatim quote as a tooltip;
-  - the published papers by what they find on the question.
+    and more experienced workers, side by side (pairs()).
 
-Static HTML and inline SVG only (no script, nothing folded away), with the
-site's tokens: ink and one muted grey for text; marks are green (--gain) when
-the number shows a productivity gain, a time saving included, red (--loss)
-when it shows none or a loss, grey when the measure has no productivity
-direction (Bob, 2026-10-20); AI labs' own research gets an open marker. Numbers are shown as reported:
-ranges are the author's, not confidence intervals, and measures, regions and
-horizons differ, which every chart says.
+The chart's title is a finding sentence computed from the numbers drawn
+(finding()), with one plain sentence under it. Every mark links to its paper
+and carries its verbatim quote as a tooltip, an extra: the chart reads without
+hovering. Static HTML and inline SVG only. Marks stay green (--gain) / red
+(--loss) by productivity direction (Bob, 2026-10-20) until he decides on the
+brief's proposal to drop them. convex_sync.py imports forecaster(),
+direction() and forecast_refs() from here.
 """
 import html
 import math
@@ -33,13 +27,9 @@ from datetime import date
 esc = html.escape
 
 CSS = """
-.vp-lede { color: var(--ink-2); font-size: 14px; max-width: var(--measure); }
-.vp-figure { margin: 24px 0 40px; padding: 24px 0; border-top: 1px solid var(--grid);
-  border-bottom: 1px solid var(--grid); }
-.vp-figure h3 { margin: 0 0 4px; }
-.vp-figure > p { margin: 0 0 12px; font-size: 14px; color: var(--ink-2); max-width: var(--measure); }
+.vp-figure { margin: 16px 0 0; max-width: none; }
 .vp-scroll { overflow-x: auto; }
-.vp-svg { width: 100%; min-width: 640px; height: auto; display: block; overflow: visible; }
+.vp-svg { width: 100%; min-width: 480px; height: auto; display: block; overflow: visible; }
 .vp-svg text { font-size: 12px; fill: var(--ink-2); font-family: inherit; }
 .vp-svg .vp-lab { fill: var(--ink-1); }
 .vp-svg .grid { stroke: var(--grid); stroke-width: 1; }
@@ -47,33 +37,23 @@ CSS = """
 .vp-svg .gain { fill: var(--gain); stroke: var(--gain); }
 .vp-svg .loss { fill: var(--loss); stroke: var(--loss); }
 .vp-svg .flat { fill: var(--ink-2); stroke: var(--ink-2); }
-.vp-svg circle.lab, .vp-svg rect.lab { fill: var(--page); stroke-width: 2.5; }
 .vp-svg rect.band { fill: var(--grid); stroke: none; opacity: 0.6; }
 .vp-svg .rng { stroke-width: 2; }
-.vp-svg a:hover .vp-lab, .vp-svg a:focus .vp-lab { text-decoration: underline; }
-.vp-key { display: flex; flex-wrap: wrap; gap: 16px; font-size: 12px; color: var(--ink-2); margin: 8px 0 0; }
-.vp-key i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px;
-  vertical-align: -1px; background: var(--ink-2); }
+.vp-svg .now { stroke-dasharray: 4 4; }
+.vp-key { display: flex; flex-wrap: wrap; gap: 16px; font-size: 14px; color: var(--ink-2); margin: 8px 0 0; }
+.vp-key i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 8px;
+  vertical-align: -1px; background: var(--ink-2); box-sizing: border-box; }
 .vp-key i.gain { background: var(--gain); }
 .vp-key i.loss { background: var(--loss); }
-.vp-key i.lab { background: var(--page); border: 2px solid var(--ink-2); }
-.vp-key i.econ { background: var(--ink-2); }
-.vp-key i.insider { background: var(--ink-2); border-radius: 0; transform: rotate(45deg) scale(0.85); }
-.vp-key i.band { background: var(--grid); border-radius: 0; width: 16px; }
-.vp-key i.researcher { background: var(--ink-2); border-radius: 0; }
-.vp-key i.now { background: none; border-radius: 0; width: 16px; height: 0; border-top: 1px dashed var(--ink-2); }
+.vp-key i.hollow { background: transparent; border: 2px solid var(--ink-2); }
+.vp-key i.insider, .vp-key i.higher { border-radius: 0; transform: rotate(45deg) scale(0.85); }
+.vp-key i.researcher { border-radius: 0; }
 .vp-key i.lower { background: var(--page); border: 2px solid var(--ink-2); }
-.vp-key i.higher { background: var(--ink-2); border-radius: 0; transform: rotate(45deg) scale(0.85); }
-.vp-svg .now { stroke-dasharray: 4 4; }
-.vp-track .dot.lower, .vp-track .dot.lower.gain, .vp-track .dot.lower.loss { background: var(--page); }
-.vp-track .dot.higher { border-radius: 0; transform: rotate(45deg) scale(0.85); }
-.vp-rows { display: grid; gap: 12px; margin: 16px 0 0; }
-.vp-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 4px 16px;
+.vp-rows { display: grid; gap: 16px; margin: 16px 0 0; max-width: var(--measure); }
+.vp-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 8px 16px;
   align-items: center; }
 .vp-row .t { font-size: 14px; line-height: 1.4; }
-.vp-row .t a { color: var(--ink-1); text-decoration: none; }
-.vp-row .t a:hover { text-decoration: underline; }
-.vp-row .t span { display: block; color: var(--ink-2); font-size: 12px; }
+.vp-row .t span { display: block; color: var(--ink-2); }
 .vp-track { position: relative; height: 16px; }
 .vp-track .base { position: absolute; left: 0; right: 0; top: 7px; height: 1px; background: var(--grid); }
 .vp-track .zero { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--border-control); }
@@ -82,50 +62,16 @@ CSS = """
   border-radius: 50%; background: var(--ink-2); border: 2px solid var(--ink-2); }
 .vp-track .dot.gain { background: var(--gain); border-color: var(--gain); }
 .vp-track .dot.loss { background: var(--loss); border-color: var(--loss); }
-.vp-track .dot.lab { background: var(--page); }
-.vp-row .t span span { display: inline; font-size: 12px; }
-.vp-track .rng.gain { background: var(--gain); }
-.vp-track .rng.loss { background: var(--loss); }
-.vp-row .t span.gain { color: var(--gain); }
-.vp-row .t span.loss { color: var(--loss); }
-.vp-scale { display: flex; justify-content: space-between; font-size: 12px; color: var(--ink-2); }
-.vp-sides { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 24px;
-  margin: 16px 0 0; }
-.vp-sides h3 { margin: 0 0 8px; }
-.vp-sides ul { list-style: none; padding: 0; margin: 0; }
-.vp-sides li { padding: 8px 0; border-top: 1px solid var(--grid); font-size: 14px; line-height: 1.4; }
-.vp-sides li span { display: block; color: var(--ink-2); font-size: 12px; }
+.vp-track .dot.lower { background: var(--page); }
+.vp-track .dot.higher { border-radius: 0; transform: rotate(45deg) scale(0.85); }
+.vp-scale { display: flex; justify-content: space-between; font-size: 14px; color: var(--ink-2); }
+.vp-hint { display: none; font-size: 14px; color: var(--ink-2); margin: 8px 0 0; }
 @media (max-width: 640px) { .vp-row { grid-template-columns: 1fr; } }
+@media (max-width: 520px) { .vp-hint { display: block; } }
 """
 
-UNIT_SUFFIX = {"pp_per_year": " pp a year", "pct_level": "%", "pct_change": "%", "share_pct": "%",
+UNIT_SUFFIX = {"pp_per_year": " points a year", "pct_level": "%", "pct_change": "%", "share_pct": "%",
                "sd": " SD", "multiple": "×"}
-
-# groups of comparable numbers, each drawn as one dot plot
-GROUPS = [
-    ("task", "Effects measured on tasks and jobs",
-     "Change in time, output or quality in a study setting. A negative time change means faster work.",
-     lambda p: p["unit"] == "pct_change" and p["measure"] in ("task_time", "task_output", "task_quality",
-                                                             "firm_output", "labor_productivity")),
-    ("level", "Effects on the level of output or productivity",
-     "Cumulative change in a level over the stated horizon, not a yearly rate.",
-     lambda p: p["unit"] == "pct_level"),
-    ("multiple", "Effects reported as multiples",
-     "How many times faster or more output, as reported.",
-     lambda p: p["unit"] == "multiple"),
-    ("share", "Shares",
-     "Shares of jobs, tasks, workers or firms, as reported. Definitions differ between studies.",
-     lambda p: p["unit"] == "share_pct"),
-    ("other", "Other effects",
-     "Changes in employment, wages, adoption and other measures, as reported.",
-     lambda p: p["unit"] in ("pct_change", "sd") and p["measure"] not in (
-         "task_time", "task_output", "task_quality", "firm_output", "labor_productivity")),
-]
-
-SIDE_LABELS = [("supports", "agree", "Findings that support the claim"),
-               ("mixed", "mixed", "Findings that it depends"),
-               ("contradicts", "disagree", "Findings that go against the claim")]
-
 
 def fmt_num(x):
     x = float(x)
@@ -195,21 +141,6 @@ def direction(x):
     return ""
 
 
-def key_html(rows):
-    dirs = {direction(x) for _, x in rows}
-    labs = any(is_lab(p) for p, _ in rows)
-    out = []
-    if "gain" in dirs:
-        out.append('<span><i class="gain"></i>Productivity gain (including time saved)</span>')
-    if "loss" in dirs:
-        out.append('<span><i class="loss"></i>No gain, or a loss</span>')
-    if "" in dirs and len(dirs) > 1:
-        out.append('<span><i></i>No productivity direction</span>')
-    if labs:
-        out.append('<span><i class="lab"></i>Open marker: AI labs’ own research</span>')
-    return f'<p class="vp-key">{"".join(out)}</p>' if out else ""
-
-
 def collect(claim, records, papers_by_key):
     """Data points for one claim, from published papers only, with their paper."""
     out = []
@@ -221,27 +152,6 @@ def collect(claim, records, papers_by_key):
             if x.get("claim") == claim:
                 out.append((p, x, rec.get("source") or "session"))
     return out
-
-
-def source_table(points, root, slugs):
-    """A keyboard-readable alternative to hover/tap-only chart citations."""
-    if not points:
-        return ""
-    rows = []
-    for paper, point, _ in points:
-        context = " · ".join(str(point[k]) for k in ("region", "horizon") if point.get(k))
-        rows.append('<tr><th scope="row"><a href="' + esc(paper_url(root, paper, slugs), quote=True)
-                    + '">' + esc(paper.get("title") or "Source") + '</a></th><td>'
-                    + esc(point.get("label") or "") + '<p class="small muted">'
-                    + esc(context or "Region and horizon not recorded") + '</p></td><td>'
-                    + esc(fmt_value(point)) + '</td><td>' + esc(point.get("quote") or "") + '</td></tr>')
-    return ('<h3 id="source-numbers">Read the source numbers</h3>'
-            '<p class="small muted">Each row retains its own definition, population and horizon. '
-            'Rows are not a pooled estimate; a shared percentage unit does not make them comparable.</p>'
-            '<div class="table-scroll" tabindex="0" role="region" aria-label="Source numbers and quotations">'
-            '<table class="db"><thead><tr><th scope="col">Source</th><th scope="col">What it measures</th>'
-            '<th scope="col">Reported value</th><th scope="col">Source quotation</th></tr></thead><tbody>'
-            + ''.join(rows) + '</tbody></table></div>')
 
 
 GROUP_NAMES = {"economist": "Economists", "ai_insider": "AI insiders", "ai_researcher": "AI researchers",
@@ -274,51 +184,54 @@ CUNNINGHAM = ('<a href="https://tecunningham.github.io/posts/2025-10-19-forecast
               'Forecasts of AI &amp; Economic Growth</a>')
 
 # one timeline per question, all drawn the same way: each estimate by the date
-# it was published, grouped by who made it, each group's middle half shaded
+# it was published, grouped by who made it, each group's middle half shaded.
+# "note" is the one plain sentence under the chart.
 TIMELINES = {
     "growth": {
         "test": lambda x: x["unit"] == "pp_per_year" and x["value"] > 0,
-        "log": True, "axis": "pp a year", "title": "Forecasts of AI’s effect on growth",
+        "log": True, "axis": "extra growth, points a year",
         "aria": "Forecasts of extra annual growth from AI by publication date",
-        "note": ("Each point is one estimate of extra growth a year from AI, by the date it was published; "
-                 "bars show the author’s own range. {n} estimates from {s} sources, grouped as in Tom "
-                 "Cunningham’s " + CUNNINGHAM + ": economists and AI insiders. Measures (GDP, TFP, labour "
-                 "productivity), regions and horizons differ, and a few are converted from a level or a "
-                 "survey (the tooltip says how), so read the spread, not a single number. Log scale."),
+        "note": ("Each mark is one published forecast of extra yearly growth; the shading shows the middle "
+                 "half of each group, and the scale is stretched so small and large forecasts both fit. "
+                 "Grouped as in Tom Cunningham’s " + CUNNINGHAM + "."),
     },
     "jobs": {
         "test": lambda x: x["unit"] == "share_pct" and x["measure"] == "employment",
-        "log": False, "axis": "% of jobs", "title": "Forecasts of jobs at risk from AI",
+        "log": False, "axis": "% of jobs",
         "aria": "Estimates of the share of jobs at high risk of automation or displaced by AI, by publication date",
-        "note": ("Each point is one estimate of the share of jobs at high risk of automation or expected to "
-                 "be lost, by the date it was published; bars show the author’s own range. {n} estimates "
-                 "from {s} sources, grouped like the growth forecasts: economists and AI insiders. "
-                 "Definitions differ (high risk of automation, displaced by a date, a slice of jobs such as "
-                 "entry-level white-collar work), and none of them is a net count: most also expect new "
-                 "jobs. Read the spread, not a single number."),
+        "note": ("Each mark is one published estimate of the share of jobs at high risk or lost; definitions "
+                 "differ, and none counts the new jobs created."),
     },
     "pace": {
         "test": lambda x: x["unit"] == "year" and x["measure"] == "capability",
-        "log": False, "axis": "forecast year", "title": "When AI could match humans at every task",
+        "log": False, "axis": "forecast year",
         "aria": "Forecast years for AI matching humans, by publication date",
-        "note": ("Each point is one forecast of the year by which AI could match or outperform humans at "
-                 "all tasks, by the date it was published; bars show a stated range. {n} forecasts from "
-                 "{s} sources: surveys of AI researchers (their aggregate 50% year) and the leaders of AI "
-                 "companies. Definitions differ (high-level machine intelligence, AGI, “powerful AI”), and "
-                 "a forecast is not a finding. The dashed line marks the year each forecast was made."),
+        "note": ("Each mark is one forecast of the year AI could match humans at every task; the dashed line "
+                 "marks the year each forecast was made."),
     },
     "regulation": {
         "test": lambda x: x["unit"] == "share_pct" and x["measure"] == "support",
-        "log": False, "axis": "% of respondents", "title": "Support for rules on AI",
+        "log": False, "axis": "% of respondents",
         "aria": "Survey shares backing rules on AI, by publication date",
-        "note": ("Each point is one survey’s share of respondents who back rules for AI or worry they will "
-                 "fall short, by the date it was published. {n} numbers from {s} surveys of the public and "
-                 "of AI researchers. Questions differ (the tooltip quotes each one), so compare groups, not "
-                 "single numbers."),
+        "note": ("Each mark is one survey result, by the date it was published; the questions differ, so "
+                 "compare groups rather than single numbers."),
     },
 }
-CLAIM_TIMELINES = {"productivity": ["growth"], "jobs": ["jobs"], "pace": ["pace", "growth"],
-                   "regulation": ["regulation"], "inequality": []}
+# the one chart per question page (design brief, 2026-10-24)
+CLAIM_CHART = {"productivity": "growth", "jobs": "jobs", "pace": "pace", "regulation": "regulation",
+               "inequality": "pairs"}
+
+
+# chart tooltips are UI copy: no unexplained units or acronyms (the verbatim
+# quote after them is left as the source wrote it)
+TIP_WORDS = [(r"\bpp\b", "points"), (r"\bTFP\b", "productivity (TFP)"),
+             (r"\bAGI\b", "artificial general intelligence (AGI)")]
+
+
+def plain_words(text):
+    for rx, repl in TIP_WORDS:
+        text = re.sub(rx, repl, text)
+    return text
 
 
 def nice_step(span):
@@ -342,7 +255,7 @@ def timeline(points, root, slugs, refs=None, spec="growth"):
         if sp["test"](x) and yr:
             rows.append((yr, p, x, ref))
     if len(rows) < 3:
-        return ""
+        return "", rows
     W, H, L, R, T, B = 880, 480, 56, 150, 36, 40
     x0 = math.floor(min(r[0] for r in rows) - 0.25)
     x1 = max(r[0] for r in rows) + 0.5
@@ -398,10 +311,17 @@ def timeline(points, root, slugs, refs=None, spec="growth"):
     parts.append(f'<line class="axis" x1="{L}" x2="{W - R}" y1="{H - B}" y2="{H - B}"/>')
     parts.append(f'<text x="4" y="{T - 20}" text-anchor="start">{esc(sp["axis"])}</text>')
     # every marker is an obstacle, so a label never sits on another point
-    placed = [(sx(yr) - 6, sy(x["value"]) - 6, sx(yr) + 6, sy(x["value"]) + 6) for yr, _, x, _ in rows]
-    shapes = set()
+    # marks that would sit on top of each other (one survey asking two groups)
+    # are nudged sideways so both stay visible
+    pos = []
     for yr, p, x, ref in sorted(rows, key=lambda r: (r[0], -r[2]["value"])):
         cx, cy = sx(yr), sy(x["value"])
+        while any(abs(cx - ox) < 10 and abs(cy - oy) < 10 for _, ox, oy in pos):
+            cx += 10
+        pos.append(((yr, p, x, ref), cx, cy))
+    placed = [(cx - 6, cy - 6, cx + 6, cy + 6) for _, cx, cy in pos]
+    shapes, classes = set(), set()
+    for (yr, p, x, ref), cx, cy in pos:
         cls = direction(x) or "flat"
         rng = ""
         if x.get("low") is not None and x.get("high") is not None and x["low"] != x["high"]:
@@ -411,7 +331,7 @@ def timeline(points, root, slugs, refs=None, spec="growth"):
         name = (ref or {}).get("chart_name") or short_name(p)
         if x.get("subgroup") in SUBGROUP_GROUP and GROUP_ONE[group].lower() not in name.lower():
             name = f'{name}, {GROUP_ONE[group]}'
-        tw = 7 * len(name)
+        tw = 7.2 * len(name)
         label = ""
         for dy in (4, -10, 18, -24, 32):
             box = (cx + 9, cy + dy - 11, cx + 9 + tw, cy + dy + 3)
@@ -423,9 +343,9 @@ def timeline(points, root, slugs, refs=None, spec="growth"):
                 break
         implied = " Implied: " + x["derivation"] if x.get("implied") and x.get("derivation") else ""
         value = str(int(x["value"])) if x["unit"] == "year" else fmt_value(x)
-        tip = f'{name} ({GROUP_ONE[group]}): {value}. {x["label"]}. “{x["quote"]}”{implied}'
-        href = paper_url(root, p, slugs)
-        mcls = f'{cls}{" lab" if is_lab(p) else ""}'
+        tip = plain_words(f'{name} ({GROUP_ONE[group]}): {value}. {x["label"]}.') + f' “{x["quote"]}”{implied}'
+        mcls = cls
+        classes.add(cls)
         shape = GROUP_KEY[group]
         shapes.add((shape, group))
         if shape == "insider":
@@ -435,22 +355,22 @@ def timeline(points, root, slugs, refs=None, spec="growth"):
             mark = f'<rect class="{mcls}" x="{cx - 4.5:.1f}" y="{cy - 4.5:.1f}" width="9" height="9"/>'
         else:
             mark = f'<circle class="{mcls}" cx="{cx:.1f}" cy="{cy:.1f}" r="5"/>'
-        parts.append(f'<a href="{esc(href, quote=True)}"><title>{esc(tip)}</title>{rng}{mark}{label}</a>')
-    groups_key = "".join(f'<span><i class="{shape}"></i>{GROUP_NAMES[g]}</span>'
-                         for g in GROUP_NAMES for shape, gg in sorted(shapes) if gg == g)
-    extra = '<span><i class="band"></i>Shaded: the middle half of each group</span>'
-    if spec == "pace":
-        extra += '<span><i class="now"></i>Dashed: the year the forecast was made</span>'
-    key = key_html([(p, x) for _, p, x, _ in rows])
-    key = (key.replace('<p class="vp-key">', f'<p class="vp-key">{groups_key}{extra}', 1) if key
-           else f'<p class="vp-key">{groups_key}{extra}</p>')
-    n_src = len({p["key"] for _, p, _, _ in rows})
+        # a tooltip only (the brief's link budget): the papers are linked in the rows above
+        parts.append(f'<g><title>{esc(tip)}</title>{rng}{mark}{label}</g>')
+    # the key matches the marks: one colour for all → the shapes in it; a mix
+    # → hollow shapes for the groups plus one swatch per colour
+    one = next(iter(classes)) if len(classes) == 1 else "hollow"
+    key = "".join(f'<span><i class="{shape} {one}"></i>{GROUP_NAMES[g]}</span>'
+                  for g in GROUP_NAMES for shape, gg in sorted(shapes) if gg == g)
+    if one == "hollow":
+        key += "".join(f'<span><i class="{c}"></i>{w}</span>' for c, w in
+                       (("gain", "shows a gain"), ("loss", "shows a loss or none")) if c in classes)
     lo_v, hi_v = min(x["value"] for _, _, x, _ in rows), max(x["value"] for _, _, x, _ in rows)
-    return (f'<figure class="vp-figure"><h3>{esc(sp["title"])}</h3>'
-            f'<p>{sp["note"].format(n=len(rows), s=n_src)}</p>'
+    return (f'<figure class="vp-figure">'
             f'<div class="vp-scroll"><svg class="vp-svg" viewBox="0 0 {W} {H}" role="img" aria-label="'
             f'{esc(sp["aria"], quote=True)}, from {fmt(lo_v)} to {fmt(hi_v)}">{"".join(parts)}</svg></div>'
-            f'{key}</figure>')
+            f'<p class="vp-key">{key}</p><p class="vp-hint">Swipe the chart sideways to see earlier years.</p>'
+            f'</figure>'), rows
 
 
 def pairs(points, root, slugs, refs=None):
@@ -463,7 +383,7 @@ def pairs(points, root, slugs, refs=None):
         if x.get("subgroup") in ("lower_skilled", "higher_skilled") and x["unit"] == "pct_change":
             by[p["key"]][x["subgroup"]] = (p, x)
     if not by:
-        return ""
+        return "", by
     vals = [x["value"] for d in by.values() for _, x in d.values()] + [0]
     step = nice_step(max(vals) - min(vals))
     lo, hi = math.floor(min(vals) / step) * step, math.ceil(max(vals) / step) * step
@@ -492,81 +412,9 @@ def pairs(points, root, slugs, refs=None):
                     f'{"".join(marks)}</div></div>')
     scale = (f'<div class="vp-row"><div></div><div class="vp-scale"><span>{fmt_num(lo).replace("-", "−")}%'
              f'</span><span>{fmt_num(hi).replace("-", "−")}%</span></div></div>')
-    return (f'<figure class="vp-figure"><h3>Who gains more from AI at work</h3>'
-            f'<p>Studies that measured AI’s effect on output separately for less and more experienced (or '
-            f'lower- and higher-performing) workers. When the less experienced gain more, the gap between '
-            f'workers narrows; when the better performers gain more, it widens. {len(by)} '
-            f'{"study" if len(by) == 1 else "studies"}, each number with its quote; settings differ.</p>'
-            f'<div class="vp-rows">{"".join(rows)}{scale}</div>'
+    return (f'<figure class="vp-figure"><div class="vp-rows">{"".join(rows)}{scale}</div>'
             f'<p class="vp-key"><span><i class="lower"></i>Less experienced or lower performers</span>'
-            f'<span><i class="higher"></i>More experienced or higher performers</span>'
-            f'<span><i class="gain"></i>Gain</span><span><i class="loss"></i>Loss</span></p></figure>')
-
-
-def dotplot(title, note, points, root, slugs):
-    vals = []
-    for p, x, _ in points:
-        vals += [x["value"], x.get("low", x["value"]), x.get("high", x["value"])]
-    lo, hi = min(vals + [0]), max(vals + [0])
-    if hi == lo:
-        hi = lo + 1
-    # round the ends out to a readable step (e.g. −100% to 50%)
-    step = 10 ** math.floor(math.log10(hi - lo)) / 2
-    lo, hi = math.floor(lo / step) * step, math.ceil(hi / step) * step
-    pos = lambda v: (v - lo) / (hi - lo) * 100
-    unit = points[0][1]["unit"]
-    rows = []
-    for p, x, _ in sorted(points, key=lambda t: t[1]["value"]):
-        rng = ""
-        if x.get("low") is not None and x.get("high") is not None and x["low"] != x["high"]:
-            a, b = sorted((pos(x["low"]), pos(x["high"])))
-            rng = f'<span class="rng {direction(x)}" style="left:{a:.1f}%;width:{b - a:.1f}%"></span>'
-        href = paper_url(root, p, slugs)
-        title_html = f'<a href="{esc(href, quote=True)}">{esc(x["label"])}</a>' if href else esc(x["label"])
-        rows.append(
-            f'<div class="vp-row"><div class="t">{title_html}<span>{esc(short_name(p))} · '
-            f'<span class="{direction(x)}">{esc(fmt_value(x))}</span></span></div>'
-            f'<div class="vp-track" role="img" aria-label="{esc(fmt_value(x), quote=True)}" '
-            f'title="{esc(short_name(p) + ": “" + x["quote"] + "”", quote=True)}">'
-            f'<span class="base"></span><span class="zero" style="left:{pos(0):.1f}%"></span>{rng}'
-            f'<span class="dot {direction(x)}{" lab" if is_lab(p) else ""}" style="left:{pos(x["value"]):.1f}%"></span>'
-            f'</div></div>')
-    suf = UNIT_SUFFIX.get(unit, "")
-    scale = (f'<div class="vp-row"><div></div><div class="vp-scale"><span>{fmt_num(lo).replace("-", "−")}{suf}'
-             f'</span><span>{fmt_num(hi).replace("-", "−")}{suf}</span></div></div>')
-    return (f'<figure class="vp-figure"><h3>{esc(title)}</h3><p>{esc(note)}</p>'
-            f'<div class="vp-rows">{"".join(rows)}{scale}</div>'
-            f'{key_html([(p, x) for p, x, _ in points])}</figure>')
-
-
-def sides(claim, papers, stances, root, slugs, stance_bar, fmt_date, ai_link):
-    """Published papers by what Jev codes their finding as, with the denominator."""
-    groups = defaultdict(list)
-    for p in papers:
-        s = ((stances.get(p["key"]) or {}).get("stances") or {}).get(claim)
-        if s and s.get("stance") in ("supports", "mixed", "contradicts"):
-            groups[s["stance"]].append((s.get("confidence") or 0, p))
-    coded = sum(len(v) for v in groups.values())
-    if not coded:
-        return ""
-    bar = stance_bar({"agree": len(groups["supports"]), "mixed": len(groups["mixed"]),
-                      "disagree": len(groups["contradicts"])}, len(papers))
-    cols = []
-    for key, _, label in SIDE_LABELS:
-        rows = sorted(groups[key], key=lambda t: (-t[0], t[1].get("date") or ""))[:6]
-        if not rows:
-            continue
-        lis = "".join(
-            f'<li><a href="{esc(paper_url(root, p, slugs), quote=True)}">{esc(p.get("title") or "")}</a>'
-            f'<span>{esc(short_name(p))} · {esc(fmt_date(p.get("date") or ""))}</span></li>' for _, p in rows)
-        more = len(groups[key]) - len(rows)
-        cols.append(f'<div><h3>{label} <span class="muted">({len(groups[key])})</span></h3><ul>{lis}</ul>'
-                    + (f'<p class="small muted">and {more} more in <a href="{root}/research/">the research '
-                       f'library</a></p>' if more > 0 else "") + '</div>')
-    return (f'{bar}<p class="small muted">How each published paper’s own finding bears on the claim, read '
-            f'from its title and abstract by an AI model ({ai_link}). {coded} of the {len(papers)} published '
-            f'papers address this question; the rest are not counted. This codes findings, not authors.</p>'
-            f'<div class="vp-sides">{"".join(cols)}</div>')
+            f'<span><i class="higher"></i>More experienced or higher performers</span></p></figure>'), by
 
 
 def forecast_refs(papers):
@@ -585,43 +433,86 @@ def forecast_refs(papers):
     return out
 
 
-def section(claim, records, papers, stances, root, slugs, stance_bar, fmt_date, ai_link):
-    """Everything above the claim note on a question page: the viewpoint charts
-    and the papers by side. Returns (css, charts_html, sides_html)."""
+def _median(vals):
+    v = sorted(vals)
+    n = len(v)
+    return v[n // 2] if n % 2 else (v[n // 2 - 1] + v[n // 2]) / 2
+
+
+def _points(v):
+    return "1 point" if fmt_num(v) == "1" else f"{fmt_num(v)} points"
+
+
+def finding(spec, rows):
+    """The chart's title: what the numbers show, as one sentence, computed
+    from the numbers drawn (so it never drifts from the chart)."""
+    if spec == "pairs":
+        both = [d for d in rows.values() if len(d) == 2]
+        if not both:
+            return "How much less and more experienced workers gain from AI at work"
+        k = sum(1 for d in both if d["lower_skilled"][1]["value"] > d["higher_skilled"][1]["value"])
+        n = len(both)
+        if n == 1:
+            return ("In the one study that measured both groups, less experienced workers gained "
+                    f"{'more' if k else 'less'} from AI")
+        return f"In {k} of the {n} studies that measured both groups, less experienced workers gained more from AI"
+    groups = defaultdict(list)
+    for _, p, x, ref in rows:
+        groups[forecaster(p, ref, x)].append(x["value"])
+    vals = [x["value"] for _, _, x, _ in rows]
+    if spec == "growth":
+        e, i = groups.get("economist"), groups.get("ai_insider")
+        if e and i:
+            me = _median(e)
+            econ = "less than 1 point" if me < 1 else f"about {_points(me)}"
+            return (f"Economists expect AI to add {econ} a year to growth; "
+                    f"AI insiders expect about {fmt_num(_median(i))}")
+        return f"Forecasts of the extra growth AI adds centre on about {_points(_median(vals))} a year"
+    if spec == "jobs":
+        e = sorted((yr, x["value"]) for yr, p, x, ref in rows if forecaster(p, ref, x) == "economist")
+        out = f"Estimates of the share of jobs at risk from AI range from {fmt_num(min(vals))}% to {fmt_num(max(vals))}%"
+        if len(e) >= 4:
+            half = len(e) // 2
+            early, late = _median([v for _, v in e[:half]]), _median([v for _, v in e[half:]])
+            if late < 0.7 * early:
+                out = f"Economists’ estimates of the share of jobs at risk have fallen since {int(e[0][0])}"
+                ins = groups.get("ai_insider")
+                if ins and _median(ins) > late:
+                    out += "; AI insiders’ are higher"
+        return out
+    if spec == "pace":
+        i, r = groups.get("ai_insider"), groups.get("ai_researcher")
+        if i and r:
+            return (f"AI insiders expect AI to match humans at every task by about {int(round(_median(i)))}; "
+                    f"surveys of AI researchers say about {int(round(_median(r)))}")
+        return f"Forecasts put the year AI matches humans at every task around {int(round(_median(vals)))}"
+    if spec == "regulation":
+        k, n = sum(1 for v in vals if v > 50), len(vals)
+        if k == n:
+            return "Every survey here finds more than half of respondents backing rules for AI"
+        return f"In {k} of {n} survey results, more than half of respondents back rules for AI"
+    return ""
+
+
+def chart(claim, records, papers, root, slugs):
+    """The one chart on a question page: (title sentence, figure html, note),
+    or ("", "", "") when there are too few numbers to draw it."""
+    spec = CLAIM_CHART.get(claim)
     by_key = {p["key"]: p for p in papers}
     points = collect(claim, records, by_key)
     refs = forecast_refs(papers)
-    growth = points if claim == "productivity" else points + collect("productivity", records, by_key)
-    charts, shown = [], set()
-    for spec in CLAIM_TIMELINES.get(claim, []):
-        pts = growth if spec == "growth" else points
-        chart = timeline(pts, root, slugs, refs, spec)
-        if chart:
-            charts.append(chart)
-            shown |= {id(x) for _, x, _ in pts if TIMELINES[spec]["test"](x)}
-        elif spec == "growth" and claim == "productivity":  # too few for the timeline: list them as dots
-            g = [t for t in points if t[1]["unit"] == "pp_per_year"]
-            if g:
-                charts.append(dotplot("Forecasts of AI’s effect on growth",
-                                      "Extra growth a year from AI, as estimated.", g, root, slugs))
-    chart = pairs(points, root, slugs, refs)
-    if chart:
-        charts.append(chart)
-        shown |= {id(x) for _, x, _ in points if x.get("subgroup") in ("lower_skilled", "higher_skilled")}
-    rest = [t for t in points if id(t[1]) not in shown]
-    for _, title, note, test in GROUPS:
-        g = [t for t in rest if test(t[1])]
-        if g:
-            charts.append(dotplot(title, note, g, root, slugs))
-    charts = "".join(c for c in charts if c)
-    n_papers = len({p["key"] for p, _, _ in points})
-    if points:
-        lede = (f'<p class="vp-lede">{len(points)} {"number" if len(points) == 1 else "numbers"} from {n_papers} published '
-                f'{"paper" if n_papers == 1 else "papers"}, each taken from the source’s own words (its abstract, '
-                f'or a verbatim passage of a curated source) with the sentence it comes from. Hover or tap a point for the quote; every point links to its '
-                f'paper.</p>')
+    if spec == "pairs":
+        html_, rows = pairs(points, root, slugs, refs)
+        note = ("Each row is one study’s effect on output for less and more experienced workers, each "
+                "number from the study’s own words; settings differ.")
+    elif spec:
+        if spec == "growth" and claim != "productivity":
+            points = points + collect("productivity", records, by_key)
+        html_, rows = timeline(points, root, slugs, refs, spec)
+        note = TIMELINES[spec]["note"]
     else:
-        lede = ('<p class="vp-lede">No numbers have been extracted for this question yet. Papers are read '
-                'every day; until then, the papers below show where the findings point.</p>')
-    return (CSS, lede + charts + source_table(points, root, slugs),
-            sides(claim, papers, stances, root, slugs, stance_bar, fmt_date, ai_link))
+        return "", "", ""
+    if not html_:
+        return "", "", ""
+    return finding(spec, rows), html_, note
+
