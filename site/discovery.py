@@ -66,9 +66,6 @@ def strip_label(text):
     return re.sub(r"^(?i:abstract|summary)[:.\s]+(?=[A-Z])", "", text or "")
 
 
-DANGLING = re.compile(r"\b(?:which|who|whom|whose|whether)\b|\b(?:that|than|of|to|by|with|and|or|but|the|a|an)$", re.I)
-
-
 def summary_sentence(text, limit=160, source=""):
     """One plain sentence of at most `limit` characters for a list row. Ends at
     the sentence when it fits, else at the first clause that does (closed with
@@ -88,12 +85,7 @@ def summary_sentence(text, limit=160, source=""):
         if m.start() >= limit:
             break
         if m.start() >= 40:
-            clause = s[:m.start()].rstrip(" ,;:—")
-            # a comma cut inside a relative clause leaves half a thought
-            # ("Podcast episode in which X." / "Y reports the view that.")
-            if m.group().startswith(",") and DANGLING.search(clause):
-                return ""
-            return clause + "."
+            return s[:m.start()].rstrip(" ,;:—") + "."
     return ""
 
 

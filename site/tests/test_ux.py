@@ -94,7 +94,7 @@ class SiteTests(unittest.TestCase):
         # four type sizes and two weights; 12px only for chart ticks in SVG
         css=re.search(r'<style id="site-style">(.*?)</style>',self.home,re.S)[1]
         self.assertEqual(set(re.findall(r'font-size:\s*(\d+)px',css)),{'14','16','22','32'})
-        self.assertTrue(set(re.findall(r'font-weight:\s*(\d+)',css))<={'400','510'})
+        self.assertTrue(set(re.findall(r'font-weight:\s*(\d+)',css))<={'400','600'})
         css=re.sub(r'/\*.*?\*/','',css,flags=re.S)
         for gone in ('--ink-3','--pill','box-shadow','gradient(','text-transform'):self.assertNotIn(gone,css)
     def test_nothing_is_folded_away(self):
