@@ -22,6 +22,7 @@ ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(ROOT / "network" / "scripts"))
 from build_network import CLAIMS, datastore, latest_stances, load_jsonl  # noqa: E402
 import graph_stats  # noqa: E402
+import fields  # noqa: E402  (economist / computer scientist, from OpenAlex)
 
 OUT = ROOT / "network" / "graph.json"
 
@@ -91,6 +92,7 @@ def main():
     per_node, netstats = graph_stats.compute(out_nodes, out_edges)
     for n in out_nodes:
         n.update(per_node[n["id"]])
+    fields.node_fields(out_nodes, authors=nodes)
 
     n_with_stances = sum(1 for n in out_nodes if n["stances"])
     graph = {

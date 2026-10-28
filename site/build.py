@@ -29,7 +29,7 @@ import os
 import re
 import shutil
 import urllib.parse
-from collections import defaultdict
+from collections import Counter, defaultdict
 import sys
 from datetime import date
 from pathlib import Path
@@ -75,6 +75,7 @@ news_assess = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(news_assess)
 sys.path.insert(0, str(ROOT / "network" / "scripts"))
 import graph_stats  # noqa: E402  (network statistics, recomputed every build)
+import fields as net_fields  # noqa: E402  (economist / computer scientist, from OpenAlex)
 sys.path.insert(0, str(ROOT / "scripts"))
 import store as datastore  # noqa: E402  (every data store lives in Convex: scripts/store.py)
 
@@ -2521,18 +2522,32 @@ evidence, which is neither agreement nor neutrality.</p>
 NETWORK_CSS = """
 .net-root { position: relative; }
 .net-root [hidden] { display: none !important; }
-.net-colorby { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; font-size: 14px;
-  color: var(--ink-2); margin: 24px 0 8px; }
+/* One view: options on the side, the map front and centre, wider than the text column. */
+main > h1:first-child { margin: 24px 0 8px; }
+main > .au-tabs { margin-bottom: 16px; }
+.net-shell { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 24px;
+  width: min(1280px, calc(100vw - 40px)); position: relative; left: 50%;
+  transform: translateX(-50%); height: max(520px, calc(100vh - 210px)); }
+.net-more a { display: block; margin: 2px 0; }
+.net-panel { overflow-y: auto; min-height: 0; padding-right: 8px; font-size: 14px; }
+.net-intro { margin: 0 0 16px; color: var(--ink-2); }
+.net-group { padding: 12px 0; border-top: 1px solid var(--grid); }
+.net-group:first-of-type { border-top: 0; padding-top: 0; }
+.net-group input[type=search], .net-group select { width: 100%; min-width: 0; }
+.net-group .chk { display: flex; gap: 8px; align-items: flex-start; margin: 4px 0;
+  cursor: pointer; color: var(--ink-1); }
+.net-group .chk input { accent-color: var(--accent); width: 16px; height: 16px; margin: 3px 0 0;
+  flex: none; }
+.net-colorby { display: flex; flex-direction: column; gap: 2px; color: var(--ink-1); }
 .net-colorby label { display: inline-flex; gap: 8px; align-items: center; cursor: pointer;
-  color: var(--ink-1); min-height: var(--control-h); }
-.net-colorby input { accent-color: var(--accent); width: 18px; height: 18px; margin: 0; }
-.net-claim-row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin: 8px 0 4px; }
-.net-claim-row .lead { font-size: 16px; color: var(--ink-1); }
-.net-claim-row select { max-width: 100%; min-width: 0; }
-.net-claimtext { font-size: 14px; color: var(--ink-2); margin: 8px 0 16px; max-width: var(--measure); }
+  min-height: 32px; }
+.net-colorby input { accent-color: var(--accent); width: 16px; height: 16px; margin: 0; }
+.net-claimtext { font-size: 14px; color: var(--ink-2); margin: 8px 0 0; }
 .net-claimtext .known { color: var(--ink-3); }
+.net-blend p { margin: 0; color: var(--ink-2); }
+.net-big { display: block; font-size: 32px; font-weight: 300; line-height: 1.2; color: var(--ink-1); }
 .net-stories { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
-  gap: 16px; margin: 16px 0 24px; }
+  gap: 16px; margin: 24px 0; }
 .net-story { display: flex; flex-direction: column; gap: 8px; text-align: left; font: inherit;
   cursor: pointer; background: var(--surface-1); border: 1px solid var(--border);
   border-radius: var(--radius); padding: 16px; color: var(--ink-1); }
@@ -2540,13 +2555,15 @@ NETWORK_CSS = """
 .net-story:hover .t { color: var(--accent); }
 .net-story .t { font-weight: 600; font-size: 16px; line-height: 1.15; }
 .net-story .d { font-size: 14px; color: var(--ink-2); }
-.net-legend { display: flex; column-gap: 16px; row-gap: 4px; flex-wrap: wrap; font-size: 14px;
-  line-height: 1.5; color: var(--ink-2); margin: 8px 0 16px; align-items: center; }
-.net-legend .it { display: inline-flex; align-items: center; gap: 6px; }
-.net-legend .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
-.net-legend .line { width: 20px; height: 0; border-top: 2px solid; display: inline-block; }
+.net-legend { display: flex; flex-direction: column; gap: 2px; font-size: 14px;
+  line-height: 1.5; color: var(--ink-2); }
+.net-legend .it { display: inline-flex; align-items: center; gap: 8px; }
+.net-legend .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex: none; }
+.net-legend .line { width: 20px; height: 0; border-top: 2px solid; display: inline-block; flex: none; }
+#legend-cluster { flex-direction: row; flex-wrap: wrap; gap: 6px; }
+.net-viewport { position: relative; min-height: 0; }
 .net-stage { position: relative; background: var(--surface-1); border: 1px solid var(--border);
-  border-radius: var(--radius); overflow: hidden; height: min(72vh, 620px); }
+  border-radius: var(--radius); overflow: hidden; height: 100%; }
 .net-stage canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: pan-y; }
 .net-tip { position: absolute; pointer-events: none; background: var(--surface-1);
   border: 1px solid var(--border-control); border-radius: var(--radius); padding: 8px 12px;
@@ -2569,9 +2586,14 @@ NETWORK_CSS = """
 .net-card .st .why { color: var(--ink-2); margin: 4px 0 0; }
 .net-card .st .ev { margin: 4px 0 0; font-size: 12px; }
 .net-card .co a { white-space: nowrap; }
+@media (max-width: 900px) {
+  .net-shell { grid-template-columns: 1fr; width: auto; left: 0; transform: none; height: auto; }
+  .net-viewport { order: -1; }
+  .net-stage { height: min(64vh, 520px); }
+  .net-panel { overflow: visible; padding-right: 0; }
+}
 @media (max-width: 720px) {
   .net-card { position: static; width: auto; max-height: 280px; margin-top: 8px; display: none; }
-  .net-stage { height: min(60vh, 480px); }
 }
 .net-note { font-size: 14px; color: var(--ink-2); margin: 12px 0 0; }
 /* Cluster colours: categorical only, never stance. */
@@ -2596,6 +2618,9 @@ NETWORK_CSS = """
 .net-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 32px; }
 .net-rank { font-size: 14px; padding-left: 24px; margin: 8px 0; }
 .net-rank li { margin: 4px 0; }
+.net-root { --fecon: var(--cl1); --fcs: var(--cl2); }
+.net-pairs { font-size: 14px; padding-left: 24px; margin: 8px 0; }
+.net-pairs li { margin: 4px 0; }
 .net-clusters td .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block;
   vertical-align: -1px; }
 """
@@ -2620,7 +2645,15 @@ G.links.forEach(function (l) {
   degree[l.a] = (degree[l.a] || 0) + 1; degree[l.b] = (degree[l.b] || 0) + 1;
 });
 
-var claim = 'productivity', sigOnly = false, showIso = false, colorBy = 'stance';
+var claim = 'productivity', sigOnly = false, showIso = false, colorBy = 'stance', crossOnly = false;
+var FIELD = {economics: 'Economist', computer_science: 'Computer scientist',
+  other: 'Other field', unknown: 'Field not known'};
+/* a co-author pair that crosses fields: one economist, one computer scientist */
+function isCross(l) {
+  var a = l.na.field, b = l.nb.field;
+  return (a === 'economics' && b === 'computer_science') ||
+         (a === 'computer_science' && b === 'economics');
+}
 var NS = G.netstats || {}, CLUSTERS = {};
 (NS.clusters || []).forEach(function (c) { CLUSTERS[c.id] = c; });
 function clusterName(id) { var c = CLUSTERS[id]; return c && c.label ? c.label : 'Cluster ' + id; }
@@ -2643,14 +2676,20 @@ function polarity(l) {
 function radius(n) { return 3.5 + Math.min(10, 2 * Math.sqrt(n.works)); }
 
 function refreshVisible() {
+  var onCross = {};
+  if (crossOnly) G.links.forEach(function (l) {
+    if (isCross(l)) { onCross[l.a] = 1; onCross[l.b] = 1; }
+  });
   vis = G.nodes.filter(function (n) {
     if (sigOnly && !n.sig) return false;
+    if (crossOnly) return !!onCross[n.id];
     if (!showIso && !degree[n.id]) return false;
     return true;
   });
   var inVis = {};
   vis.forEach(function (n) { inVis[n.id] = true; });
-  visLinks = G.links.filter(function (l) { return inVis[l.a] && inVis[l.b]; });
+  visLinks = G.links.filter(function (l) {
+    return inVis[l.a] && inVis[l.b] && (!crossOnly || isCross(l)); });
 }
 
 /* ---- deterministic layout ---- */
@@ -2706,6 +2745,8 @@ function readColors() {
     ink1: cs.getPropertyValue('--ink-1').trim(),
     ink3: cs.getPropertyValue('--ink-3').trim(),
     surface: cs.getPropertyValue('--surface-1').trim(),
+    fecon: cs.getPropertyValue('--fecon').trim(),
+    fcs: cs.getPropertyValue('--fcs').trim(),
     cl: [1, 2, 3, 4, 5, 6, 7, 8].map(function (i) {
       return cs.getPropertyValue('--cl' + i).trim(); })
   };
@@ -2741,8 +2782,13 @@ function fitView() {
 function clusterColor(n) {
   return n.cluster && n.cluster <= 8 ? colors.cl[n.cluster - 1] : colors.unknown;
 }
+function fieldColor(n) {
+  return n.field === 'economics' ? colors.fecon
+       : n.field === 'computer_science' ? colors.fcs : colors.unknown;
+}
 function nodeFill(n) {
   if (colorBy === 'cluster') return clusterColor(n);
+  if (colorBy === 'field') return fieldColor(n);
   var s = side(n);
   if (s === 1) return colors.agree;
   if (s === -1) return colors.disagree;
@@ -2766,13 +2812,14 @@ function render() {
   }
   visLinks.forEach(function (l) {
     var onPath = pathEdges && pathEdges[l.a + '|' + l.b];
-    var p = colorBy === 'cluster' ? 0 : polarity(l);
+    var p = colorBy === 'stance' ? polarity(l) : 0;
+    var cross = colorBy === 'field' && isCross(l);
     var same = colorBy === 'cluster' && l.na.cluster && l.na.cluster === l.nb.cluster &&
                l.na.cluster <= 8;
     var touch = selected && (l.a === selected.id || l.b === selected.id);
     ctx.globalAlpha = onPath ? 1 : selected ? (touch ? 0.9 : 0.06)
-                    : matchSet ? 0.05 : (p === 0 && !same ? 0.16 : 0.45);
-    ctx.strokeStyle = onPath ? colors.ink1 : same ? clusterColor(l.na)
+                    : matchSet ? 0.05 : cross ? 0.7 : (p === 0 && !same ? 0.16 : 0.45);
+    ctx.strokeStyle = onPath || cross ? colors.ink1 : same ? clusterColor(l.na)
                     : p === 1 ? colors.agree : p === -1 ? colors.disagree : colors.ink3;
     ctx.lineWidth = (onPath ? 3 : Math.min(4.5, 0.7 + 0.85 * Math.log2(1 + l.w))) * view.k;
     var a = toScreen(l.na), b = toScreen(l.nb);
@@ -2790,6 +2837,8 @@ function render() {
       ctx.stroke();
     } else {
       if (colorBy === 'stance' && s === null) ctx.globalAlpha *= 0.55;   // no position: recede
+      if (colorBy === 'field' && n.field !== 'economics' && n.field !== 'computer_science')
+        ctx.globalAlpha *= 0.55;
       ctx.fillStyle = nodeFill(n);
       ctx.beginPath(); ctx.arc(p.x, p.y, rad, 0, 6.2832); ctx.fill();
     }
@@ -2921,7 +2970,8 @@ function tip(n, p) {
   var s = n.stances[claim];
   el.innerHTML = '<div class="n">' + esc(n.name) + '</div>' +
     (n.inst ? '<div class="m">' + esc(n.inst) + '</div>' : '') +
-    '<div class="m">' + (colorBy === 'cluster'
+    '<div class="m">' + (colorBy === 'field' ? esc(FIELD[n.field] || FIELD.unknown)
+      : colorBy === 'cluster'
       ? (n.cluster ? esc(clusterName(n.cluster)) : 'not in a cluster')
       : (s ? esc(SHORT[claim]) + ': ' + PHRASE[s.stance] : 'position not yet reviewed')) +
     '</div>';
@@ -2985,6 +3035,7 @@ function select(n) {
   card.innerHTML = '<button class="x" aria-label="Close">×</button>' +
     '<h3>' + esc(n.name) + '</h3>' +
     '<div class="meta">' + esc(n.inst || '') +
+    (n.field && n.field !== 'unknown' ? ' · ' + esc(FIELD[n.field]) : '') +
     (n.sig ? ' · <span class="badge">signed the letter</span>' : '') +
     (n.sector && n.sector !== 'Unknown' ? ' · ' + esc(n.sector) : '') +
     (n.country && n.country !== 'Unknown' ? ' · ' + esc(n.country) : '') + '</div>' +
@@ -3012,6 +3063,7 @@ function focusNode(n) {
   if (vis.indexOf(n) === -1) {   // hidden (isolated or filtered out): show it
     if (sigOnly && !n.sig) { sigOnly = false; $('sigonly').checked = false; }
     if (!degree[n.id]) { showIso = true; $('showiso').checked = true; }
+    if (crossOnly) { crossOnly = false; $('crossonly').checked = false; }
     refreshVisible(); updateClaim();
   }
   userAdjusted = true;
@@ -3118,6 +3170,7 @@ function setColorBy(mode) {
     r.checked = r.value === mode; });
   $('legend-stance').hidden = mode !== 'stance';
   $('legend-cluster').hidden = mode !== 'cluster';
+  $('legend-field').hidden = mode !== 'field';
   $('claimrow').hidden = mode !== 'stance';
   if (mode !== 'cluster' && activeCluster) { activeCluster = null; highlight(null);
     document.querySelectorAll('.net-chip').forEach(function (c) { c.classList.remove('on'); }); }
@@ -3200,7 +3253,8 @@ function runPath() {
   out.innerHTML = '<p class="small"><strong>' + chain.length + ' step' +
     (chain.length > 1 ? 's' : '') + '</strong> from ' + esc(a.name) + ' to ' + esc(b.name) +
     '. Other chains of the same length may exist.</p>' + html.join('');
-  if (sigOnly) { sigOnly = false; $('sigonly').checked = false; refreshVisible(); updateClaim(); }
+  if (sigOnly || crossOnly) { sigOnly = crossOnly = false; $('sigonly').checked = false;
+    $('crossonly').checked = false; refreshVisible(); updateClaim(); }
   select(null); fitTo(ids); highlight(ids);
   $('stage').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
@@ -3208,7 +3262,23 @@ $('pgo').addEventListener('click', runPath);
 $('pclear').addEventListener('click', function () {
   pathEdges = null; $('pathout').innerHTML = ''; highlight(null);
 });
+function setCross(on) {
+  crossOnly = on; $('crossonly').checked = on;
+  if (window.__track) __track('filtered_map_cross_field', {active: on});
+  if (on && colorBy !== 'field') setColorBy('field');
+  pathEdges = null; $('pathout').innerHTML = ''; highlight(null); select(null);
+  refreshVisible(); userAdjusted = false; alpha = Math.max(alpha, 0.4);
+  kick(); updateClaim();
+}
+$('crossonly').addEventListener('input', function () { setCross(this.checked); });
+document.querySelectorAll('[data-cross]').forEach(function (el) {
+  el.addEventListener('click', function (e) {
+    e.preventDefault(); if (!crossOnly) setCross(true);
+    $('stage').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  });
+});
 function focusFromHash() {
+  if (location.hash === '#cross') { if (!crossOnly) setCross(true); return; }
   var c = /^#cluster=(\d+)$/.exec(location.hash);
   if (c) { if (activeCluster !== +c[1]) showCluster(+c[1]); return; }
   var m = /^#map=(.+)$/.exec(location.hash);
@@ -3328,7 +3398,7 @@ def _plain(text):
     return re.sub(r"[*_`#>\[\]()]", " ", text or "")
 
 
-def build_authors(people, graph, stance_latest, papers, papers_by_key, news=()):
+def build_authors(people, graph, stance_latest, papers, papers_by_key, news=(), blend=None):
     """The authors section: a searchable directory of every researcher on the
     co-authorship map, the network map itself, and one profile page per
     profiled researcher at authors/<id>/."""
@@ -3521,7 +3591,7 @@ have a full profile so far; profiles are {ai_chip()}, built from cited sources o
         .replace('<style id="site-style">', '<style id="site-style">' + AUTHORS_CSS, 1),
         encoding="utf-8")
     if graph:
-        build_network_page(graph, profiled_ids)
+        build_network_page(graph, profiled_ids, blend)
 
 
 def _authors_tabs(active, base):
@@ -3558,7 +3628,7 @@ def _in_the_network(node, nodes, netstats, aid, name):
             f'<a href="../network/#map={aid}">See {esc(name)} on the map</a></p>')
 
 
-def build_network_page(graph, profiled_ids):
+def build_network_page(graph, profiled_ids, blend=None):
     """authors/network/: the co-authorship map plus network statistics
     (centrality, steps from the centre, Leiden clusters, degrees of
     separation). Statistics come precomputed in graph.json."""
@@ -3625,29 +3695,50 @@ def build_network_page(graph, profiled_ids):
                        sorted(nodes.values(), key=lambda n: n["name"]))
     cname = esc(centre.get("name") or "")
 
+    fcount = Counter(n.get("field") or "unknown" for n in nodes.values())
+    cross = [l for l in graph["links"]
+             if {nodes[l["a"]].get("field"), nodes[l["b"]].get("field")}
+             == {"economics", "computer_science"}]
+    cross.sort(key=lambda l: (-l["w"], nodes[l["a"]]["name"]))
+    blend = blend or {"counted": 0, "blended": 0, "papers": [], "kinds": {}}
+    bshare = f'{blend["blended"] / blend["counted"]:.0%}' if blend["counted"] else "–"
+    pair_rows = "".join(
+        f'<li>{who(l["a"])} and {who(l["b"])} <span class="muted small">{l["w"]} paper'
+        f'{"s" if l["w"] != 1 else ""} together</span></li>' for l in cross[:12])
+    blend_rows = "".join(
+        f'<li><a href="../../{esc(b["href"])}">{esc(b["title"])}</a> '
+        f'<span class="muted small">{esc(fmt_date(b["date"]))} · {b["economists"]} '
+        f'economist{"s" if b["economists"] != 1 else ""}, {b["computer_scientists"]} computer '
+        f'scientist{"s" if b["computer_scientists"] != 1 else ""}</span></li>'
+        for b in blend["papers"][:30])
+    more_blend = (f'<p class="small muted">The {len(blend["papers"])} most recent are listed; '
+                  f'{len(blend["papers"]) - 30} more are in the research database.</p>'
+                  if len(blend["papers"]) > 30 else "")
+
     body = f"""
 <h1>Authors</h1>
 {_authors_tabs("network", "..")}
-<p class="sub">Who works with whom among the researchers behind the debate. Every dot is a
-researcher; a line means they have written papers together. Color the map by documented
-position on a question, or by cluster: groups that write mostly with each other.</p>
 
-<div id="netroot" class="net-root">
-<div class="net-colorby">
-  <span>Color by</span>
-  <label><input type="radio" name="colorby" value="stance" checked> position on a question</label>
-  <label><input type="radio" name="colorby" value="cluster"> cluster</label>
+<div id="netroot" class="net-root net-shell" data-no-jumps>
+<aside class="net-panel" aria-label="Map options">
+<p class="net-intro">Every dot is a researcher; a line means they wrote papers together.</p>
+<div class="net-group" id="map">
+  <input type="search" id="q" list="names" placeholder="Find a researcher…" aria-label="Find a researcher on the map">
 </div>
-<div id="claimrow">
-<div class="net-claim-row">
-  <span class="lead">What do these researchers think about…</span>
+<div class="net-group">
+  <span class="label">Color by</span>
+  <div class="net-colorby">
+    <label><input type="radio" name="colorby" value="stance" checked> position on a question</label>
+    <label><input type="radio" name="colorby" value="field"> research field</label>
+    <label><input type="radio" name="colorby" value="cluster"> cluster</label>
+  </div>
+</div>
+<div class="net-group" id="claimrow">
+  <label class="label" for="claim">What do they think about…</label>
   <select id="claim">{claim_opts}</select>
+  <p class="net-claimtext" id="claimtext"></p>
 </div>
-<p class="net-claimtext" id="claimtext"></p>
-<div id="stories" class="net-stories"></div>
-</div>
-
-<div class="net-legend" id="legend-stance">
+<div class="net-group net-legend" id="legend-stance">
   <span class="it"><span class="dot" style="background:var(--agree)"></span> agrees</span>
   <span class="it"><span class="dot" style="border:2px solid var(--agree)"></span> leans agree</span>
   <span class="it"><span class="dot" style="background:var(--mixed)"></span> it's complicated</span>
@@ -3656,29 +3747,50 @@ position on a question, or by cluster: groups that write mostly with each other.
   <span class="it"><span class="dot" style="background:var(--unknown);opacity:.55"></span> no documented position</span>
   <span class="it"><span class="line" style="border-color:var(--agree)"></span> they agree with each other</span>
   <span class="it"><span class="line" style="border-color:var(--disagree)"></span> they disagree</span>
-  <span class="it">thicker line = more papers together</span>
 </div>
-<div class="net-legend" id="legend-cluster" hidden>
+<div class="net-group net-legend" id="legend-field" hidden>
+  <span class="it"><span class="dot" style="background:var(--fecon)"></span> economist ({fcount["economics"]})</span>
+  <span class="it"><span class="dot" style="background:var(--fcs)"></span> computer scientist ({fcount["computer_science"]})</span>
+  <span class="it"><span class="dot" style="background:var(--unknown);opacity:.55"></span> other or unknown field ({fcount["other"] + fcount["unknown"]})</span>
+  <span class="it"><span class="line" style="border-color:var(--ink-1)"></span> economist and computer scientist wrote together</span>
+</div>
+<div class="net-group net-legend" id="legend-cluster" hidden>
   {chips}
   <span class="it"><span class="dot" style="background:var(--unknown)"></span> smaller clusters and unclustered</span>
   <span class="it">click a cluster to isolate it</span>
 </div>
-
-<div class="controls" id="map">
-  <input type="search" id="q" list="names" placeholder="Find a researcher…" aria-label="Find a researcher on the map">
+<div class="net-group">
+  <span class="label">Show</span>
+  <label class="chk"><input type="checkbox" id="crossonly"> only economist–computer scientist pairs ({len(cross)})</label>
   <label class="chk"><input type="checkbox" id="sigonly"> signatories only</label>
   <label class="chk"><input type="checkbox" id="showiso"> <span id="isolabel"></span></label>
 </div>
-
+<div class="net-group net-blend">
+  <span class="label">Blended papers</span>
+  <p><span class="net-big">{bshare}</span> of published papers were written by economists and
+  computer scientists together ({blend["blended"]} of {blend["counted"]}).
+  <a href="#fields">Which ones</a></p>
+</div>
+<p class="net-note">Drag to pan, scroll to zoom, click a researcher for their positions
+with sources. Thicker line = more papers together.</p>
+<div class="net-group net-more">
+  <span class="label">Below the map</span>
+  <a href="#paths">Degrees of separation</a>
+  <a href="#central">Who holds the network together</a>
+  <a href="#fields">Economists and computer scientists</a>
+  <a href="#clusters">Clusters</a>
+  <a href="#about">What these numbers mean</a>
+</div>
+</aside>
 <div class="net-viewport"><div class="net-stage" id="stage">
   <canvas id="cv"></canvas>
   <div class="net-tip" id="tip"></div>
 </div><div class="net-card" id="card"></div></div>
-<p class="net-note">Drag to pan, scroll to zoom, click a researcher for their positions
-with sources and their place in the network.</p>
+</div>
+<div id="stories" class="net-stories"></div>
 
 {tiles_html}
-<h2>Degrees of separation</h2>
+<h2 id="paths">Degrees of separation</h2>
 <p class="small muted">The fewest co-author steps between any two researchers on the map,
 with a paper for each step. The map's own "Erdős number" counts steps from
 {cname}, its most central researcher by PageRank: everyone in the main web is within
@@ -3693,7 +3805,7 @@ with a paper for each step. The map's own "Erdős number" counts steps from
 <datalist id="names">{names_dl}</datalist>
 <div id="pathout"></div>
 
-<h2>Who holds the network together</h2>
+<h2 id="central">Who holds the network together</h2>
 <div class="net-cols">
 <div><h3>Most central <span class="muted small">PageRank</span></h3>
 <p class="small muted">Linked to people who are themselves well linked; counts papers together.</p>
@@ -3702,6 +3814,26 @@ with a paper for each step. The map's own "Erdős number" counts steps from
 <p class="small muted">Sit on the most shortest paths between others, often joining clusters.</p>
 <ol class="net-rank">{top_list("bt_rank")}</ol></div>
 </div>
+
+<h2 id="fields">Economists and computer scientists</h2>
+<p class="small muted">Each researcher's field comes from the topics of their papers in
+OpenAlex: an economist publishes mostly in economics, finance, business or management, a computer
+scientist mostly in computer science; everyone else counts as another field. On this map
+{fcount["economics"]} researchers are economists and {fcount["computer_science"]} computer
+scientists, and {len(cross)} of the {stats["edges"]} co-author links join one of each.
+<a href="#cross" data-cross>Show only those pairs on the map</a>.</p>
+<div class="net-cols">
+<div><h3>Pairs that cross fields <span class="muted small">most papers together</span></h3>
+<ol class="net-pairs">{pair_rows}</ol></div>
+<div><h3>Blended papers <span class="muted small">{bshare} of published papers</span></h3>
+<p class="small muted">{blend["blended"]} of the {blend["counted"]} published papers whose
+authors' fields we know (at least two of them) have an economist and a computer scientist among
+the authors. {blend["kinds"].get("economics", 0)} are by economists only,
+{blend["kinds"].get("computer_science", 0)} by computer scientists only. Papers without a byline
+in OpenAlex, such as most AI-lab posts, are not counted.</p></div>
+</div>
+<ul class="net-pairs">{blend_rows}</ul>
+{more_blend}
 
 <h2 id="clusters">Clusters</h2>
 <p class="small muted">{len(clusters)} groups of more than {min_cl - 1} people who write more with
@@ -4382,6 +4514,7 @@ def main():
         graph_stats.match_labels(graph["netstats"], per_node, graph_stats.load_labels())
         for n in graph["nodes"]:
             n.update(per_node[n["id"]])
+        net_fields.node_fields(graph["nodes"])  # economist / computer scientist / other
 
     # papers_by_key resolves {"paper_key": ...} citations from both stores
     works = load_optional_jsonl(ROOT / "network" / "data" / "works.jsonl")
@@ -4413,7 +4546,17 @@ def main():
         build_news(news)
     build_sources(papers, news, slugs)
     build_about(sigs)
-    build_authors(people, graph, stance_latest, papers, papers_by_key, news)
+    blend = None
+    if graph:  # economist x computer scientist papers among the published ones
+        blend = net_fields.blended(published)
+        by_key = {p["key"]: p for p in papers}
+        blend["papers"] = sorted(
+            ({**b, "title": by_key[b["key"]].get("title") or "",
+              "date": by_key[b["key"]].get("date") or "",
+              "href": f'research/p/{slugs[b["key"]]}/'}
+             for b in blend["papers"] if b["key"] in by_key and b["key"] in slugs),
+            key=lambda b: b["date"], reverse=True)
+    build_authors(people, graph, stance_latest, papers, papers_by_key, news, blend)
     build_debate(claim_notes, stance_latest, graph, papers, papers_by_key, evidence_rows, slugs,
                  datapoint_records, paper_stances)
     build_paper_pages(papers, slugs, paper_explainers, project_refs)
