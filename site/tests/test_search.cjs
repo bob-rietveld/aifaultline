@@ -2,12 +2,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-let ts;
-try { require.resolve('convex/values'); ts = require('typescript'); } catch (_) {
-  // the TypeScript compiler and convex come from package.json: run `npm ci` first
-  console.log('SKIPPED test_search.cjs: typescript or convex is not installed (run `npm ci` in the repo root first)');
-  process.exit(0);
-}
+const ts = require('typescript');
 const source = fs.readFileSync(path.join(__dirname, '../../convex/content.ts'), 'utf8');
 const js = ts.transpileModule(source, {compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
 const exportsObject = {};
