@@ -147,7 +147,7 @@ def static_pager(n, pages, prev, next_, href):
     return "".join(out)
 
 
-def list_page(h1, lead, rows, noun, verb="matches", placeholder="", prev="Newer", next_="Older"):
+def list_page(h1, lead, rows, noun, verb="matches", placeholder="", prev="Newer", next_="Older", tabs=""):
     """h1, one lead sentence, a search box and the Question select, the rows,
     and an empty state that points back to the five questions. With
     JavaScript off only the first 20 rows show, with links to the static
@@ -157,7 +157,7 @@ def list_page(h1, lead, rows, noun, verb="matches", placeholder="", prev="Newer"
     nojs = static_pager(1, pages, prev, next_, lambda n: f"page/{n}/")
     noscript = (f'<noscript><style>#list > li:nth-child(n+{PER_PAGE + 1}){{display:none}}</style>'
                 f'<nav class="pager" aria-label="Pages">{nojs}</nav></noscript>') if pages > 1 else ""
-    return f'''<h1>{esc(h1)}</h1>
+    return f'''<h1>{esc(h1)}</h1>{tabs}
 <p class="lead">{lead}</p>
 <form class="list-controls" role="search" action="./" hidden>
 <label class="field grow">Search {esc(noun)}<input type="search" id="q" name="q" placeholder="{esc(placeholder)}" autocomplete="off"></label>

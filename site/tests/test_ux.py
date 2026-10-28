@@ -110,7 +110,7 @@ class SiteTests(unittest.TestCase):
         # including each per-source page an earlier deploy may still serve
         site=ROOT/'_site'
         for old,new in (('sources','research/'),('sources/rss','about/'),('data','about/'),
-                        ('data/api','about/'),('agents','about/'),('authors/network','authors/'),
+                        ('data/api','about/'),('agents','about/'),
                         ('paper','debate/productivity/'),('network','authors/'),('debate','')):
             with self.subTest(old=old):
                 text=(site/old/'index.html').read_text()
@@ -120,7 +120,7 @@ class SiteTests(unittest.TestCase):
         self.assertGreater(len(stubs),50)
         for p in stubs:self.assertIn('url=../../research/"',p.read_text())
         self.assertTrue((site/'data/evidence_table.csv').exists())
-    def test_header_and_footer_are_one_row(self):
+    def test_header_and_footer(self):
         nav=re.search(r'<nav class="site-nav">.*?</nav>',self.home,re.S)[0]
         self.assertEqual(re.findall(r'class="item[^"]*"[^>]*>([^<]+)<',nav),
                          ['Questions','Research','News','Researchers','About'])
@@ -128,9 +128,13 @@ class SiteTests(unittest.TestCase):
         # keyboard order: the Menu toggle comes before the links it opens
         self.assertLess(nav.index('class="nav-toggle"'),nav.index('id="site-menu"'))
         for gone in ('subnav','has-sub','theme-btn','__toggleTheme'):self.assertNotIn(gone,self.home)
+        # four columns (Bob, 2026-10-28): the five questions, explore, data, subscribe
         foot=re.search(r'<footer>.*?</footer>',self.home,re.S)[0]
-        self.assertLessEqual(foot.count('<a '),6)
-        self.assertNotIn('<h2',foot)
+        self.assertEqual(re.findall(r'<h2>([^<]+)</h2>',foot),
+                         ['The five questions','Explore','Data','Subscribe'])
+        self.assertEqual(foot.count('href="./debate/'),5)
+        self.assertIn('href="./authors/network/"',foot)
+        for gone in ('/data/"','/sources/','score'):self.assertNotIn(gone,foot)
     def test_cut_features_are_gone(self):
         for route in ('index.html','research/index.html','news/index.html','search/index.html'):
             text=(ROOT/'_site'/route).read_text()
@@ -165,7 +169,7 @@ class SiteTests(unittest.TestCase):
                 main=text[text.index('<main'):text.index('</main>')]
                 self.assertLessEqual(len(text.encode()),100_000)
                 self.assertLessEqual(main.count('<h2'),7)
-                self.assertLessEqual(text.count('<a '),60)
+                self.assertLessEqual(main.count('<a '),60)  # the footer's links don't count
                 self.assertIn('>All five questions</a>',main)
                 h2s=re.findall(r'<h2[^>]*>(.*?)</h2>',main,re.S)
                 self.assertTrue(h2s[0].startswith('The short answer'))
@@ -215,7 +219,8 @@ class SiteTests(unittest.TestCase):
                 break
 
     def test_profiles_follow_the_brief(self):
-        pages=[p for p in (ROOT/'_site/authors').glob('*/index.html') if 'http-equiv="refresh"' not in p.read_text()]
+        pages=[p for p in (ROOT/'_site/authors').glob('*/index.html')
+               if p.parent.name not in ('network','page') and 'http-equiv="refresh"' not in p.read_text()]
         self.assertGreater(len(pages),20)
         for p in pages:
             text=p.read_text();main=text[text.index('<main'):text.index('</main>')]
@@ -224,12 +229,30 @@ class SiteTests(unittest.TestCase):
                 stand=main[main.index('Where they stand'):]
                 stand=re.search(r'<ul class="rows">(.*?)</ul>',stand,re.S)[1]
                 self.assertEqual(stand.count('<li>'),5)
-                for gone in ('Writes with','In the network','works in the co-authorship map','citations across them',
+                for gone in ('Writes with','works in the co-authorship map','citations across them',
                              'unknown</span>','Heard on'):
                     self.assertNotIn(gone,main)
                 self.assertIn('>All researchers</a>',main)
                 sel=re.search(r'<h2>Selected work</h2><ul class="rows">(.*?)</ul>',main,re.S)
                 if sel:self.assertLessEqual(sel[1].count('<li'),5)
+
+    def test_network_is_a_view_of_the_researchers(self):
+        # the co-authorship map is back as Researchers > Network (Bob, 2026-10-28)
+        site=ROOT/'_site'
+        people=(site/'authors/index.html').read_text()
+        net=(site/'authors/network/index.html').read_text()
+        self.assertNotIn('http-equiv="refresh"',net)
+        for text,on in ((people,'People'),(net,'Network')):
+            tabs=re.search(r'<nav class="au-tabs".*?</nav>',text,re.S)[0]
+            self.assertEqual(re.findall(r'>(People|Network)</a>',tabs),['People','Network'])
+            self.assertIn(f'aria-current="page">{on}</a>',tabs)
+        self.assertIn('<canvas id="cv">',net)
+        self.assertIn('<h1>Researchers</h1>',net)
+        graph=json.loads(re.search(r'<script id="graph" type="application/json">(.*?)</script>',net,re.S)[1])
+        self.assertGreater(len(graph['nodes']),100)
+        self.assertNotIn('"score"',net)
+        linked=sum('../network/#map=' in p.read_text() for p in (site/'authors').glob('*/index.html'))
+        self.assertGreater(linked,20)
 
     def test_published_text_is_clean(self):
         # data hygiene (review, 2026-10-24): no double-escaped entities, no

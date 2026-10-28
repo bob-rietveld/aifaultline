@@ -9,7 +9,8 @@ news, network graph, editorial content) and emits a static field-guide site:
     debate/               one page per debate claim + state of the debate
     research/             evidence library (+ research/p/<slug>/ paper pages)
     news/                 curated news feed
-    authors/              the researcher directory ("Researchers") and
+    authors/              the researcher directory ("Researchers"), the
+                          co-authorship map at authors/network/ and
                           authors/<id>/ researcher profiles
     about/                the letter, methods, AI-labeling and editorial rules
     search/               search (and Ask the guide) through the Convex backend
@@ -17,7 +18,7 @@ news, network graph, editorial content) and emits a static field-guide site:
 
 Sections cut in the simplification passes (start/, learn/, resources/,
 briefing/, digests/, letter/, dashboard/, signatures/; on 2026-10-24 also
-sources/, data/ and data/api/, agents/, authors/network/ and paper/) get a
+sources/, data/ and data/api/, agents/ and paper/) get a
 redirect stub (REDIRECTS), as do network/ and people/, so old links still
 land somewhere useful.
 """
@@ -74,6 +75,8 @@ _spec = importlib.util.spec_from_file_location(
     "news_assess", ROOT / "news" / "scripts" / "assess.py")
 news_assess = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(news_assess)
+sys.path.insert(0, str(ROOT / "network" / "scripts"))
+import graph_stats  # noqa: E402  (network statistics, recomputed every build)
 sys.path.insert(0, str(ROOT / "scripts"))
 import store as datastore  # noqa: E402  (every data store lives in Convex: scripts/store.py)
 
@@ -480,13 +483,26 @@ table.db td.nowrap { white-space: nowrap; }
 .md p { margin: 8px 0; }
 .md hr { border: 0; border-top: 1px solid var(--grid); margin: 24px 0; }
 
-/* Footer: one quiet row of at most six links, no columns. */
+/* Footer: four quiet columns and a one-line note (Bob, 2026-10-28). */
 footer { margin: 56px 0 48px; padding-top: 24px; border-top: 1px solid var(--grid);
   font-size: 14px; color: var(--ink-2); }
-footer ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 24px; }
-footer li + li { margin-top: 0; }
+.foot-cols { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 32px 24px; }
+footer h2 { margin: 0 0 8px; font-size: 14px; font-weight: 600; color: var(--ink-1); }
+footer ul { list-style: none; margin: 0; padding: 0; }
+footer li { margin: 0 0 8px; }
 footer a { color: var(--ink-2); }
 footer a:hover { color: var(--accent); }
+footer .rss { margin-left: 8px; }
+.foot-note { margin: 32px 0 0; max-width: var(--measure); }
+@media (max-width: 720px) { .foot-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .foot-cols > div:first-child { grid-column: 1 / -1; } }
+
+/* Researchers: People | Network, the section's two views. */
+.au-tabs { display: flex; gap: 24px; border-bottom: 1px solid var(--grid); margin: 0 0 32px; }
+.au-tabs a { display: flex; align-items: center; height: 40px; color: var(--ink-2); text-decoration: none;
+  border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.au-tabs a.on { color: var(--ink-1); border-bottom-color: var(--accent); }
+.au-tabs a:hover { color: var(--accent); }
 
 /* The AI label: the same plain words everywhere, linked to /about/. */
 .ai-chip { font-size: 14px; font-weight: 400; color: var(--ink-2); white-space: nowrap;
@@ -799,15 +815,44 @@ browser sends Do Not Track or Global Privacy Control, nothing is logged at all.<
 
 
 def footer_html(root):
-    """One quiet row of at most six links (design brief, 2026-10-24). The
-    weekly email and the RSS feed are served by the backend, so only with it."""
-    links = [(f"{root}/about/#ai-labels", "AI-written summaries are labelled"),
-             (f"{root}/about/", "How this guide works")]
+    """Four quiet columns (the five questions, each with its RSS feed;
+    explore; data; subscribe) and a one-line note: the expanded footer of
+    2026-10-21, back at Bob's request on 2026-10-28, linking only to places
+    the site still has. Feeds, downloads and the newsletter are served by the
+    backend, so only with it."""
+    def li(href, label, extra=""):
+        return f'<li><a href="{href}">{label}</a>{extra}</li>'
+    questions = "".join(
+        li(f"{root}/debate/{k}/", esc(v),
+           f' <a class="rss" href="{esc(feed_url(question=k))}" '
+           f'aria-label="RSS feed: {esc(v)}">RSS</a>' if BACKEND_URL else "")
+        for k, v in CLAIM_QUESTIONS.items())
+    explore = "".join(li(f"{root}/{h}", l) for h, l in [
+        ("research/", "Research"), ("news/", "News"), ("authors/", "Researchers"),
+        ("authors/network/", "Researcher network"), ("search/", "Search"), ("about/", "About")])
+    data = ""
     if BACKEND_URL:
-        links += [(f"{root}/index.html#newsletter", "Weekly email"), (esc(feed_url()), "RSS")]
-    links.append(("https://github.com/bob-rietveld/wemustactnow", "Source code"))
-    return ('<footer><ul>' + "".join(f'<li><a href="{h}">{t}</a></li>' for h, t in links)
-            + '</ul></footer>')
+        data += (li(f"{BACKEND_URL}/export/papers.csv", "Papers (CSV)")
+                 + li(f"{BACKEND_URL}/export/authors.csv", "Researchers (CSV)")
+                 + li(f"{root}/llms.txt", "For AI assistants"))
+    data += li("https://github.com/bob-rietveld/wemustactnow", "Source code")
+    subscribe = ""
+    if BACKEND_URL:
+        subscribe = ('<div><h2>Subscribe</h2><ul>'
+                     + li(f"{root}/index.html#newsletter", "Weekly email")
+                     + li(esc(feed_url()), "RSS: everything") + "</ul></div>")
+    return f"""<footer>
+<div class="foot-cols">
+<div><h2>The five questions</h2><ul>{questions}</ul></div>
+<div><h2>Explore</h2><ul>{explore}</ul></div>
+<div><h2>Data</h2><ul>{data}</ul></div>
+{subscribe}
+</div>
+<p class="foot-note">An unofficial field guide to the debate around the
+<a href="https://wemustactnow.ai">wemustactnow.ai</a> open letter, updated daily.
+Summaries and profiles are <a href="{root}/about/#ai-labels">AI-written and labelled</a>.
+<a href="{root}/about/">How this guide works</a></p>
+</footer>"""
 
 
 def page(title, active, body, root=".."):
@@ -1331,7 +1376,7 @@ def latest_by(records, *keys):
 
 
 CUT_SECTIONS = ("start", "learn", "resources", "briefing", "digests", "letter",
-                "dashboard", "signatures", "network", "authors/network", "paper",
+                "dashboard", "signatures", "network", "paper",
                 "sources", "agents", "data/api")
 
 
@@ -1807,8 +1852,9 @@ def _plain(text):
 
 def build_authors(people, graph, stance_latest, papers, papers_by_key, news=(), slugs=None):
     """The researchers section: a searchable directory of every researcher on
-    the co-authorship map and one profile page per profiled researcher at
-    authors/<id>/. (The network map was cut on 2026-10-24; it redirects here.)"""
+    the co-authorship map, the map itself at authors/network/ (cut on
+    2026-10-24, back as the section's Network view on 2026-10-28 at Bob's
+    request), and one profile page per profiled researcher at authors/<id>/."""
     d = OUT / "authors"
     d.mkdir(parents=True, exist_ok=True)
     nodes = {n["id"]: n for n in (graph or {}).get("nodes", [])}
@@ -1890,7 +1936,7 @@ def build_authors(people, graph, stance_latest, papers, papers_by_key, news=(), 
             works.append(discovery.row(pp.get("title") or "", f'../../research/p/{published[pp["key"]]}/',
                                        meta=paper_row_meta(pp, str(paper_year(pp.get("date")) or ""))))
         works_html = f'<h2>Selected work</h2><ul class="rows">{"".join(works[:5])}</ul>' if works else ""
-
+        net_html = network_line(node, nodes, (graph or {}).get("netstats") or {}, aid, p.get("name") or aid)
 
         body = f"""
 <p class="back"><a href="../">Researchers</a></p>
@@ -1903,6 +1949,7 @@ def build_authors(people, graph, stance_latest, papers, papers_by_key, news=(), 
 <p class="meta">From what they have published or said in public, with the source; a question without one has no position on record. An outlined label means the source leans that way without saying so outright.</p>
 <ul class="rows">{"".join(rows)}</ul>
 {works_html}
+{net_html}
 <p class="next"><a href="../">All researchers</a></p>
 <p class="meta">Something wrong? <a href="https://github.com/bob-rietveld/wemustactnow/issues">Request a correction</a>.</p>
 """
@@ -1941,7 +1988,981 @@ def build_authors(people, graph, stance_latest, papers, papers_by_key, news=(), 
     write_list(d, "Researchers · AI & the Economy", "authors",
                "Researchers", "The researchers we follow, and where each stands on the five questions.",
                rows, "researchers", verb="match", placeholder="Name, institution or country",
-               prev="Previous page", next_="Next page")
+               prev="Previous page", next_="Next page", tabs=authors_tabs("people", "."))
+    if graph:
+        build_network_page(graph, profiled_ids)
+
+
+
+def authors_tabs(active, base):
+    """People | Network: the two views of the researchers section; base is
+    the path to authors/ from the page."""
+    tabs = [("people", "People", f"{base}/"), ("network", "Network", f"{base}/network/")]
+    on = ' class="on" aria-current="page"'
+    return '<nav class="au-tabs" aria-label="Researchers">' + "".join(
+        f'<a href="{href}"{on if key == active else ""}>{label}</a>'
+        for key, label, href in tabs) + "</nav>"
+
+
+def network_line(node, nodes, netstats, aid, name):
+    """A profile's place on the co-authorship map, in one plain sentence with
+    a link to it (statistics from network/scripts/graph_stats.py)."""
+    if not node:
+        return ""
+    bits = []
+    deg = node.get("degree") or 0
+    bits.append(f'{deg} co-author{"" if deg == 1 else "s"} on the map')
+    if aid == netstats.get("centre"):
+        bits.append("the most central researcher on it")
+    elif node.get("steps") is not None:
+        centre = nodes.get(netstats.get("centre")) or {}
+        st = node["steps"]
+        bits.append(f'{st} step{"" if st == 1 else "s"} from {esc(centre.get("name") or "its centre")}')
+    if node.get("cluster"):
+        c = next((c for c in netstats.get("clusters") or [] if c["id"] == node["cluster"]), {})
+        if c.get("label"):
+            bits.append(f'in the cluster "{esc(c["label"])}"')
+    return (f'<h2>In the network</h2><p class="meta">{"; ".join(bits)}. '
+            f'<a href="../network/#map={esc(aid)}">See {esc(name)} on the map</a></p>')
+
+
+def build_network_page(graph, profiled_ids):
+    """authors/network/: the co-authorship map plus network statistics
+    (centrality, steps from the centre, Leiden clusters, degrees of
+    separation). Statistics come precomputed in graph.json."""
+    nodes = {n["id"]: n for n in graph["nodes"]}
+    ns = graph.get("netstats") or {}
+    stats = graph["stats"]
+    total = len(nodes)
+    centre = nodes.get(ns.get("centre")) or {}
+    clusters = ns.get("clusters") or []
+
+    def who(aid):
+        n = nodes.get(aid) or {}
+        name = esc(n.get("name") or aid)
+        if aid in profiled_ids:
+            return f'<a href="../{aid}/">{name}</a>'
+        return f'<a href="#map={aid}" data-focus="{esc(aid)}">{name}</a>'
+
+    def top_list(key, n=10):
+        ranked = sorted((v for v in nodes.values() if v.get("degree")),
+                        key=lambda v: (v.get(key) or 10**9, v["name"]))[:n]
+        return "".join(
+            f'<li>{who(v["id"])} <span class="muted small">{esc(v.get("inst") or "")}</span></li>'
+            for v in ranked)
+
+    tiles = [
+        (f'{total}', f'researchers, {stats["edges"]} co-author links'),
+        (f'{ns.get("giant", "–")}', f'in the main web; {ns.get("components", 1) - 1} small groups apart'),
+        (f'{ns.get("avg_steps", "–")}', f'co-author steps on average; the farthest pair is {ns.get("diameter", "–")} apart'),
+        (f'{len(clusters)}', f'clusters of {ns.get("method", {}).get("min_cluster", 4)} or more people'),
+    ]
+    tiles_html = '<ul class="net-stats">' + "".join(
+        f'<li><strong>{esc(v)}</strong>{esc(c)}</li>' for v, c in tiles) + "</ul>"
+
+    def cname_of(c):
+        return c.get("label") or f'Cluster {c["id"]}'
+
+    chips = "".join(
+        f'<button class="net-chip" data-cl="{c["id"]}" title="{esc(cname_of(c))}: {c["size"]} researchers">'
+        f'<span class="dot" style="background:var(--cl{c["id"]})"></span>{esc(cname_of(c))}</button>'
+        for c in clusters[:8])
+    rows = []
+    for c in clusters:
+        dot = (f'<span class="dot" style="background:var(--cl{c["id"]})"></span>'
+               if c["id"] <= 8 else '<span class="dot" style="background:var(--unknown)"></span>')
+        rows.append(
+            f'<tr id="cluster-{c["id"]}"><td>{dot} <a href="#" data-cl="{c["id"]}">'
+            f'{esc(cname_of(c))}</a></td><td class="nowrap">{c["size"]}</td>'
+            f'<td>{", ".join(who(t) for t in c["top"])}</td></tr>')
+    in_clusters = sum(c["size"] for c in clusters)
+    min_cl = ns.get("method", {}).get("min_cluster", 4)
+
+    claim_opts = "".join(
+        f'<option value="{esc(cid)}"{" selected" if cid == "productivity" else ""}>'
+        f'{esc(label)}</option>'
+        for cid, label in {
+            "productivity": "AI boosting productivity",
+            "jobs": "AI destroying more jobs than it creates",
+            "inequality": "AI increasing inequality",
+            "regulation": "the need to regulate AI now",
+            "pace": "how fast the impact will arrive",
+        }.items())
+    names_dl = "".join(f'<option value="{esc(n["name"])}">' for n in
+                       sorted(nodes.values(), key=lambda n: n["name"]))
+    cname = esc(centre.get("name") or "")
+
+    body = f"""
+<h1>Researchers</h1>
+{authors_tabs("network", "..")}
+<p class="sub">Who works with whom among the researchers behind the debate. Every dot is a
+researcher; a line means they have written papers together. Color the map by documented
+position on a question, or by cluster: groups that write mostly with each other.</p>
+
+<div id="netroot" class="net-root">
+<div class="net-colorby">
+  <span>Color by</span>
+  <label><input type="radio" name="colorby" value="stance" checked> position on a question</label>
+  <label><input type="radio" name="colorby" value="cluster"> cluster</label>
+</div>
+<div id="claimrow">
+<div class="net-claim-row">
+  <span class="lead">What do these researchers think about…</span>
+  <select id="claim">{claim_opts}</select>
+</div>
+<p class="net-claimtext" id="claimtext"></p>
+<div id="stories" class="net-stories"></div>
+</div>
+
+<div class="net-legend" id="legend-stance">
+  <span class="it"><span class="dot" style="background:var(--agree)"></span> agrees</span>
+  <span class="it"><span class="dot" style="border:2px solid var(--agree)"></span> leans agree</span>
+  <span class="it"><span class="dot" style="background:var(--mixed)"></span> it's complicated</span>
+  <span class="it"><span class="dot" style="border:2px solid var(--disagree)"></span> leans disagree</span>
+  <span class="it"><span class="dot" style="background:var(--disagree)"></span> disagrees</span>
+  <span class="it"><span class="dot" style="background:var(--unknown);opacity:.55"></span> no documented position</span>
+  <span class="it"><span class="line" style="border-color:var(--agree)"></span> they agree with each other</span>
+  <span class="it"><span class="line" style="border-color:var(--disagree)"></span> they disagree</span>
+  <span class="it">thicker line = more papers together</span>
+</div>
+<div class="net-legend" id="legend-cluster" hidden>
+  {chips}
+  <span class="it"><span class="dot" style="background:var(--unknown)"></span> smaller clusters and unclustered</span>
+  <span class="it">click a cluster to isolate it</span>
+</div>
+
+<div class="controls" id="map">
+  <input type="search" id="q" list="names" placeholder="Find a researcher…" aria-label="Find a researcher on the map">
+  <label class="chk"><input type="checkbox" id="sigonly"> signatories only</label>
+  <label class="chk"><input type="checkbox" id="showiso"> <span id="isolabel"></span></label>
+</div>
+
+<div class="net-viewport"><div class="net-stage" id="stage">
+  <canvas id="cv"></canvas>
+  <div class="net-tip" id="tip"></div>
+</div><div class="net-card" id="card"></div></div>
+<p class="net-note">Drag to pan, scroll to zoom, click a researcher for their positions
+with sources and their place in the network.</p>
+
+{tiles_html}
+<h2>Degrees of separation</h2>
+<p class="small muted">The fewest co-author steps between any two researchers on the map,
+with a paper for each step. The map's own "Erdős number" counts steps from
+{cname}, its most central researcher by PageRank: everyone in the main web is within
+{ns.get("max_steps", "–")} steps.</p>
+<div class="net-pathform">
+  <input id="pfrom" list="names" value="{cname}" aria-label="From researcher">
+  <span class="muted">to</span>
+  <input id="pto" list="names" placeholder="Pick a researcher…" aria-label="To researcher">
+  <button class="btn primary" id="pgo">Find the chain</button>
+  <button class="btn" id="pclear">Clear</button>
+</div>
+<datalist id="names">{names_dl}</datalist>
+<div id="pathout"></div>
+
+<h2>Who holds the network together</h2>
+<div class="net-cols">
+<div><h3>Most central <span class="muted small">PageRank</span></h3>
+<p class="small muted">Linked to people who are themselves well linked; counts papers together.</p>
+<ol class="net-rank">{top_list("pr_rank")}</ol></div>
+<div><h3>Bridges <span class="muted small">betweenness</span></h3>
+<p class="small muted">Sit on the most shortest paths between others, often joining clusters.</p>
+<ol class="net-rank">{top_list("bt_rank")}</ol></div>
+</div>
+
+<h2 id="clusters">Clusters</h2>
+<p class="small muted">{len(clusters)} groups of more than {min_cl - 1} people who write more with
+each other than with the rest, found by the Leiden algorithm ({in_clusters} of {total} researchers;
+smaller groups are not shown). Each is named after the topic of the papers its members wrote
+together: an <a href="../../about/">AI-written</a> label, checked against those papers' titles, that
+describes the papers, not the people. Click one to isolate it on the map.</p>
+<div class="table-scroll"><table class="db net-clusters">
+<thead><tr><th>Cluster</th><th>People</th><th>Most central members</th></tr></thead>
+<tbody>{"".join(rows)}</tbody></table></div>
+
+<h2 id="about">What these numbers mean</h2>
+<div class="small">
+<p><strong>They describe this map, not the field.</strong> The map starts from the letter's
+signatories and their co-authors on papers found through OpenAlex and the
+<a href="../../research/">research database</a>, so a researcher who mostly publishes elsewhere
+looks less connected here than they are. A rank is a fact about this graph, not a verdict on
+anyone's importance or influence.</p>
+<p><strong>PageRank</strong> (damping {ns.get("method", {}).get("pagerank_damping", 0.85)}) scores
+a researcher higher when their co-authors are themselves central, weighting each link by papers
+written together. <strong>Bridges</strong> are ranked by betweenness: the share of shortest
+co-author chains between other pairs that pass through someone. <strong>Steps from
+{cname}</strong> is the length of the shortest co-author chain to the map's PageRank #1, in the
+spirit of the Erdős number. <strong>Clusters</strong> come from the Leiden algorithm (Traag,
+Waltman &amp; van Eck, 2019) maximising modularity ({ns.get("modularity", "–")} here; above 0.3
+is usually read as clear structure), best of {ns.get("method", {}).get("leiden_seeds", 10)} fixed
+seeds, so the result repeats on the same data. Cluster numbers can change when the weekly
+rebuild adds papers.</p>
+<p><strong>Positions</strong> on the color-by-question view are documented stances on the
+stated question, classified by an AI agent from each researcher's papers and public
+statements, always with cited evidence, and never a claim about personal relationships. Gray
+means no evidence found or reviewed yet. Map updated {esc(fmt_date(graph["generated"][:10]))}.</p>
+</div>
+</div>
+
+<script id="graph" type="application/json">{embed_json(graph)}</script>
+<script id="profiled" type="application/json">{embed_json({i: 1 for i in sorted(profiled_ids)})}</script>
+<script>{NETWORK_JS}</script>
+"""
+    d = OUT / "authors" / "network"
+    d.mkdir(parents=True, exist_ok=True)
+    (d / "index.html").write_text(
+        page("Researcher network · AI & the Economy", "authors", body, root="../..")
+        .replace('<style id="site-style">', '<style id="site-style">' + NETWORK_CSS, 1),
+        encoding="utf-8")
+
+
+NETWORK_CSS = """
+/* authors/network/: the co-authorship map (restored 2026-10-28 at Bob's request). */
+.net-root { position: relative; }
+.net-root [hidden] { display: none !important; }
+.net-colorby { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; font-size: 14px;
+  color: var(--ink-2); margin: 24px 0 8px; }
+.net-colorby label { display: inline-flex; gap: 8px; align-items: center; cursor: pointer;
+  color: var(--ink-1); min-height: var(--control-h); }
+.net-colorby input { accent-color: var(--accent); width: 18px; height: 18px; margin: 0; }
+.net-claim-row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin: 8px 0 4px; }
+.net-claim-row .lead { font-size: 16px; color: var(--ink-1); }
+.net-claim-row select { max-width: 100%; min-width: 0; }
+.net-claimtext { font-size: 14px; color: var(--ink-2); margin: 8px 0 16px; max-width: var(--measure); }
+.net-claimtext .known { color: var(--ink-2); }
+.net-stories { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
+  gap: 16px; margin: 16px 0 24px; }
+.net-story { display: flex; flex-direction: column; gap: 8px; text-align: left; font: inherit;
+  cursor: pointer; background: var(--surface-1); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 16px; color: var(--ink-1); }
+.net-story:hover { border-color: var(--accent); }
+.net-story:hover .t { color: var(--accent); }
+.net-story .t { font-weight: 600; font-size: 16px; line-height: 1.4; }
+.net-story .d { font-size: 14px; color: var(--ink-2); }
+.net-legend { display: flex; column-gap: 16px; row-gap: 4px; flex-wrap: wrap; font-size: 14px;
+  line-height: 1.5; color: var(--ink-2); margin: 8px 0 16px; align-items: center; }
+.net-legend .it { display: inline-flex; align-items: center; gap: 6px; }
+.net-legend .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.net-legend .line { width: 20px; height: 0; border-top: 2px solid; display: inline-block; }
+.net-stage { position: relative; background: var(--surface-1); border: 1px solid var(--border);
+  border-radius: var(--radius); overflow: hidden; height: min(72vh, 620px); }
+.net-stage canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: pan-y; }
+.net-tip { position: absolute; pointer-events: none; background: var(--surface-1);
+  border: 1px solid var(--border-control); border-radius: var(--radius); padding: 8px 12px;
+  font-size: 14px; max-width: 260px; display: none; z-index: 3; }
+.net-tip .n { font-weight: 600; }
+.net-tip .m { color: var(--ink-2); }
+.net-card { position: absolute; top: 12px; right: 12px; width: 320px; max-width: calc(100% - 24px);
+  max-height: calc(100% - 24px); overflow: auto; background: var(--surface-1);
+  border: 1px solid var(--border-control); border-radius: var(--radius); padding: 16px;
+  font-size: 14px; z-index: 2; display: none; }
+.net-card .x { float: right; cursor: pointer; border: 0; background: none; color: var(--ink-2);
+  font-size: 18px; line-height: 1; padding: 0 2px; }
+.net-card h3 { margin: 0 0 4px; font-size: 16px; }
+.net-card .meta { color: var(--ink-2); font-size: 14px; margin-bottom: 8px; }
+.net-card .st { margin: 8px 0; padding-top: 8px; border-top: 1px solid var(--grid); }
+.net-card .st .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block;
+  margin-right: 6px; vertical-align: -1px; box-sizing: border-box; }
+.net-card .st .cl { font-weight: 600; }
+.net-card .st .ph { color: var(--ink-2); }
+.net-card .st .why { color: var(--ink-2); margin: 4px 0 0; }
+.net-card .st .ev { margin: 4px 0 0; font-size: 12px; }
+.net-card .co a { white-space: nowrap; }
+@media (max-width: 720px) {
+  .net-card { position: static; width: auto; max-height: 280px; margin-top: 8px; display: none; }
+  .net-stage { height: min(60vh, 480px); }
+}
+.net-note { font-size: 14px; color: var(--ink-2); margin: 12px 0 0; }
+/* Cluster colours: categorical only, never stance. */
+.net-root { --cl1:#533afd; --cl2:#e5662b; --cl3:#00a67e; --cl4:#c97f00;
+  --cl5:#d4508f; --cl6:#2f7d32; --cl7:#0aa0c2; --cl8:#7a5af8; }
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) .net-root { --cl1:#9a8cff; --cl2:#ff8f5c;
+    --cl3:#3fd1a8; --cl4:#ffb35c; --cl5:#f08cbd; --cl6:#7cc97f; --cl7:#5fd0ea; --cl8:#c2b0ff; }
+}
+:root[data-theme="dark"] .net-root { --cl1:#9a8cff; --cl2:#ff8f5c; --cl3:#3fd1a8;
+  --cl4:#ffb35c; --cl5:#f08cbd; --cl6:#7cc97f; --cl7:#5fd0ea; --cl8:#c2b0ff; }
+.net-chip { font: inherit; font-size: 14px; cursor: pointer; color: var(--ink-2);
+  background: transparent; border: 1px solid var(--border); border-radius: var(--radius);
+  height: 28px; padding: 0 10px 0 8px; display: inline-flex; gap: 6px; align-items: center; }
+.net-chip:hover { border-color: var(--accent); }
+.net-chip.on { border-color: var(--accent); color: var(--accent); }
+.net-path { font-size: 14px; margin: 8px 0 0; padding-left: 20px; }
+.net-path li { margin: 4px 0; }
+.net-pathform { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 16px 0; }
+.net-pathform input { flex: 1 1 200px; min-width: 0; }
+.net-pathform .btn { margin: 0; }
+.net-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 32px; }
+.net-rank { font-size: 14px; padding-left: 24px; margin: 8px 0; }
+.net-rank li { margin: 4px 0; }
+.net-clusters td .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block;
+  vertical-align: -1px; }
+.net-root .controls { display: flex; gap: 16px; flex-wrap: wrap; align-items: center; margin: 8px 0 16px; }
+.net-root .controls input[type=search] { flex: 1 1 260px; min-width: 0; }
+.net-root .chk { display: inline-flex; gap: 8px; align-items: center; font-size: 14px; color: var(--ink-1);
+  min-height: var(--control-h); cursor: pointer; }
+.net-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 24px;
+  margin: 32px 0 0; padding: 0; list-style: none; }
+.net-stats li { border-top: 1px solid var(--grid); padding-top: 8px; font-size: 14px; color: var(--ink-2); }
+.net-stats strong { display: block; font-size: 22px; font-weight: 400; color: var(--ink-1); }
+"""
+
+
+NETWORK_JS = r"""
+var G = JSON.parse(document.getElementById('graph').textContent);
+var CLAIMS = G.claims;
+var SHORT = {productivity:'Productivity boost', jobs:'Job losses',
+  inequality:'Inequality', regulation:'Regulate now', pace:'Fast arrival'};
+var PHRASE = {agree:'agrees', lean_agree:'leans agree', mixed:"it's complicated",
+  lean_disagree:'leans disagree', disagree:'disagrees', unknown:'no documented position'};
+var $ = function (id) { return document.getElementById(id); };
+function esc(s) { return String(s == null ? '' : s)
+  .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+var byId = {};
+G.nodes.forEach(function (n) { byId[n.id] = n; });
+G.links.forEach(function (l) { l.na = byId[l.a]; l.nb = byId[l.b]; });
+var degree = {};
+G.links.forEach(function (l) {
+  degree[l.a] = (degree[l.a] || 0) + 1; degree[l.b] = (degree[l.b] || 0) + 1;
+});
+
+var claim = 'productivity', sigOnly = false, showIso = false, colorBy = 'stance';
+var NS = G.netstats || {}, CLUSTERS = {};
+(NS.clusters || []).forEach(function (c) { CLUSTERS[c.id] = c; });
+function clusterName(id) { var c = CLUSTERS[id]; return c && c.label ? c.label : 'Cluster ' + id; }
+var pathEdges = null;   // {"a|b": 1} for the degrees-of-separation chain
+var selected = null, hovered = null, matchSet = null;
+var PROFILED = JSON.parse(document.getElementById('profiled').textContent);
+var vis = [], visLinks = [];
+
+function side(n) {
+  var s = n.stances[claim];
+  if (!s || s.stance === 'unknown') return null;
+  if (s.stance === 'mixed') return 0;
+  return (s.stance === 'agree' || s.stance === 'lean_agree') ? 1 : -1;
+}
+function polarity(l) {
+  var a = side(l.na), b = side(l.nb);
+  if (a === null || b === null || a === 0 || b === 0) return 0;
+  return a === b ? 1 : -1;
+}
+function radius(n) { return 3.5 + Math.min(10, 2 * Math.sqrt(n.works)); }
+
+function refreshVisible() {
+  vis = G.nodes.filter(function (n) {
+    if (sigOnly && !n.sig) return false;
+    if (!showIso && !degree[n.id]) return false;
+    return true;
+  });
+  var inVis = {};
+  vis.forEach(function (n) { inVis[n.id] = true; });
+  visLinks = G.links.filter(function (l) { return inVis[l.a] && inVis[l.b]; });
+}
+
+/* ---- deterministic layout ---- */
+var seed = 42;
+function rnd() { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }
+G.nodes.forEach(function (n, i) {
+  var a = rnd() * 6.2832, r = 120 + 260 * Math.sqrt(rnd());
+  n.x = Math.cos(a) * r; n.y = Math.sin(a) * r; n.vx = 0; n.vy = 0;
+});
+var alpha = 1;
+function tick() {
+  var i, j, n, m, dx, dy, d2, d, f;
+  for (i = 0; i < vis.length; i++) {
+    n = vis[i];
+    for (j = i + 1; j < vis.length; j++) {
+      m = vis[j];
+      dx = n.x - m.x; dy = n.y - m.y; d2 = dx * dx + dy * dy;
+      if (d2 < 64) { dx = dx || rnd() - 0.5; dy = dy || rnd() - 0.5; d2 = 64; }
+      if (d2 > 62500) continue;               // repulsion cutoff at 250px
+      f = 950 * alpha / d2;
+      n.vx += dx * f; n.vy += dy * f; m.vx -= dx * f; m.vy -= dy * f;
+    }
+  }
+  for (i = 0; i < visLinks.length; i++) {
+    var l = visLinks[i];
+    dx = l.nb.x - l.na.x; dy = l.nb.y - l.na.y;
+    d = Math.sqrt(dx * dx + dy * dy) || 1;
+    f = (d - 46) * 0.05 * alpha * Math.min(1.6, 0.7 + 0.3 * l.w) / d;
+    l.na.vx += dx * f; l.na.vy += dy * f; l.nb.vx -= dx * f; l.nb.vy -= dy * f;
+  }
+  for (i = 0; i < vis.length; i++) {
+    n = vis[i];
+    n.vx -= n.x * 0.012 * alpha; n.vy -= n.y * 0.012 * alpha;   // gravity
+    var sp = Math.sqrt(n.vx * n.vx + n.vy * n.vy);
+    if (sp > 18) { n.vx *= 18 / sp; n.vy *= 18 / sp; }   // speed cap
+    if (n !== dragNode) { n.x += n.vx; n.y += n.vy; }
+    n.vx *= 0.6; n.vy *= 0.6;
+  }
+  alpha *= 0.994;
+}
+
+/* ---- rendering ---- */
+var stage = $('stage'), canvas = $('cv'), ctx = canvas.getContext('2d');
+var view = { x: 0, y: 0, k: 1 };
+var colors = {};
+function readColors() {
+  var cs = getComputedStyle($('netroot'));
+  colors = {
+    agree: cs.getPropertyValue('--agree').trim(),
+    disagree: cs.getPropertyValue('--disagree').trim(),
+    mixed: cs.getPropertyValue('--mixed').trim(),
+    unknown: cs.getPropertyValue('--unknown').trim(),
+    ink1: cs.getPropertyValue('--ink-1').trim(),
+    ink3: cs.getPropertyValue('--ink-3').trim(),
+    surface: cs.getPropertyValue('--surface-1').trim(),
+    cl: [1, 2, 3, 4, 5, 6, 7, 8].map(function (i) {
+      return cs.getPropertyValue('--cl' + i).trim(); })
+  };
+}
+function resize() {
+  var r = stage.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  canvas.width = r.width * dpr; canvas.height = r.height * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+function toScreen(n) {
+  var r = stage.getBoundingClientRect();
+  return { x: r.width / 2 + (n.x + view.x) * view.k,
+           y: r.height / 2 + (n.y + view.y) * view.k };
+}
+function toWorld(px, py) {
+  var r = stage.getBoundingClientRect();
+  return { x: (px - r.width / 2) / view.k - view.x,
+           y: (py - r.height / 2) / view.k - view.y };
+}
+var userAdjusted = false;
+function fitView() {
+  if (!vis.length) return;
+  var minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9;
+  vis.forEach(function (n) {
+    if (n.x < minX) minX = n.x; if (n.x > maxX) maxX = n.x;
+    if (n.y < minY) minY = n.y; if (n.y > maxY) maxY = n.y;
+  });
+  var r = stage.getBoundingClientRect();
+  view.k = Math.max(0.05, Math.min(1.6,
+    Math.min(r.width / (maxX - minX + 140), r.height / (maxY - minY + 140))));
+  view.x = -(minX + maxX) / 2; view.y = -(minY + maxY) / 2;
+}
+function clusterColor(n) {
+  return n.cluster && n.cluster <= 8 ? colors.cl[n.cluster - 1] : colors.unknown;
+}
+function nodeFill(n) {
+  if (colorBy === 'cluster') return clusterColor(n);
+  var s = side(n);
+  if (s === 1) return colors.agree;
+  if (s === -1) return colors.disagree;
+  if (s === 0) return colors.mixed;
+  return colors.unknown;
+}
+function leaning(n) {
+  var s = n.stances[claim];
+  return !!s && (s.stance === 'lean_agree' || s.stance === 'lean_disagree');
+}
+function render() {
+  var r = stage.getBoundingClientRect();
+  ctx.clearRect(0, 0, r.width, r.height);
+  var neigh = null;
+  if (selected) {
+    neigh = {};
+    visLinks.forEach(function (l) {
+      if (l.a === selected.id) neigh[l.b] = 1;
+      if (l.b === selected.id) neigh[l.a] = 1;
+    });
+  }
+  visLinks.forEach(function (l) {
+    var onPath = pathEdges && pathEdges[l.a + '|' + l.b];
+    var p = colorBy === 'cluster' ? 0 : polarity(l);
+    var same = colorBy === 'cluster' && l.na.cluster && l.na.cluster === l.nb.cluster &&
+               l.na.cluster <= 8;
+    var touch = selected && (l.a === selected.id || l.b === selected.id);
+    ctx.globalAlpha = onPath ? 1 : selected ? (touch ? 0.9 : 0.06)
+                    : matchSet ? 0.05 : (p === 0 && !same ? 0.16 : 0.45);
+    ctx.strokeStyle = onPath ? colors.ink1 : same ? clusterColor(l.na)
+                    : p === 1 ? colors.agree : p === -1 ? colors.disagree : colors.ink3;
+    ctx.lineWidth = (onPath ? 3 : Math.min(4.5, 0.7 + 0.85 * Math.log2(1 + l.w))) * view.k;
+    var a = toScreen(l.na), b = toScreen(l.nb);
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+  });
+  vis.forEach(function (n) {
+    var p = toScreen(n), rad = radius(n) * view.k, s = side(n);
+    ctx.globalAlpha = selected ? (n !== selected && !neigh[n.id] ? 0.18 : 1)
+                               : (matchSet && !matchSet[n.id] ? 0.15 : 1);
+    if (colorBy === 'stance' && leaning(n)) {   // leaning: outlined, like the badges
+      ctx.fillStyle = colors.surface;
+      ctx.beginPath(); ctx.arc(p.x, p.y, rad, 0, 6.2832); ctx.fill();
+      ctx.strokeStyle = nodeFill(n); ctx.lineWidth = Math.max(1.2, 1.8 * view.k);
+      ctx.beginPath(); ctx.arc(p.x, p.y, Math.max(1, rad - ctx.lineWidth / 2), 0, 6.2832);
+      ctx.stroke();
+    } else {
+      if (colorBy === 'stance' && s === null) ctx.globalAlpha *= 0.55;   // no position: recede
+      ctx.fillStyle = nodeFill(n);
+      ctx.beginPath(); ctx.arc(p.x, p.y, rad, 0, 6.2832); ctx.fill();
+    }
+    if (n.sig) {     // signatory ring
+      ctx.strokeStyle = colors.surface; ctx.lineWidth = 1.6 * view.k;
+      ctx.beginPath(); ctx.arc(p.x, p.y, Math.max(1, rad - 1.6 * view.k), 0, 6.2832);
+      ctx.stroke();
+    }
+    if (n === hovered || n === selected) {
+      ctx.strokeStyle = colors.ink1; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(p.x, p.y, rad + 2, 0, 6.2832); ctx.stroke();
+    }
+  });
+  // labels: hubs, hover, selection + its neighbours
+  ctx.font = '12px system-ui, sans-serif';
+  ctx.textBaseline = 'middle'; ctx.globalAlpha = 1;
+  vis.forEach(function (n) {
+    var show = n === hovered || n === selected || (neigh && neigh[n.id]) ||
+               (!selected && matchSet && matchSet[n.id] && (matchCount <= 12 || (degree[n.id] || 0) >= 5)) ||
+               (!selected && !matchSet && (degree[n.id] || 0) >= labelMin && view.k > 0.55);
+    if (!show) return;
+    var p = toScreen(n);
+    ctx.strokeStyle = colors.surface; ctx.lineWidth = 3;
+    ctx.fillStyle = colors.ink1;
+    var lx = p.x + radius(n) * view.k + 4;
+    ctx.strokeText(n.name, lx, p.y); ctx.fillText(n.name, lx, p.y);
+  });
+  if (colorBy === 'cluster' && !selected) clusterLabels();
+}
+// cluster names at the middle of each coloured cluster (or the isolated one)
+function clusterLabels() {
+  var sum = {};
+  vis.forEach(function (n) {
+    if (!n.cluster || n.cluster > 8 || (activeCluster && n.cluster !== activeCluster)) return;
+    var s = sum[n.cluster] || (sum[n.cluster] = {x: 0, y: 0, k: 0});
+    s.x += n.x; s.y += n.y; s.k++;
+  });
+  ctx.font = '600 14px system-ui, sans-serif';
+  ctx.textAlign = 'center'; ctx.globalAlpha = 1; ctx.lineWidth = 4;
+  ctx.strokeStyle = colors.surface; ctx.fillStyle = colors.ink1;
+  var placed = [];   // nudge a label up or down until it clears the ones already drawn
+  Object.keys(sum).sort(function (a, b) { return a - b; }).forEach(function (id) {
+    var s = sum[id];
+    if (s.k < 4) return;
+    var p = toScreen({x: s.x / s.k, y: s.y / s.k}), t = clusterName(+id);
+    var w = ctx.measureText(t).width / 2 + 4, y = p.y;
+    for (var i = 1; i < 40 && placed.some(function (q) {
+           return Math.abs(q.x - p.x) < q.w + w && Math.abs(q.y - y) < 18; }); i++)
+      y = p.y + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 18;
+    placed.push({x: p.x, y: y, w: w});
+    ctx.strokeText(t, p.x, y); ctx.fillText(t, p.x, y);
+  });
+  ctx.textAlign = 'start';
+}
+var labelMin = 8, matchCount = 0, follow = null;
+
+/* ---- interaction ---- */
+var dragNode = null, panning = false, moved = false, last = null, pointerOn = false;
+function pick(px, py) {
+  var w = toWorld(px, py), best = null, bd = 1e9;
+  vis.forEach(function (n) {
+    var dx = n.x - w.x, dy = n.y - w.y, d = Math.sqrt(dx * dx + dy * dy);
+    if (d < radius(n) + 5 && d < bd) { best = n; bd = d; }
+  });
+  return best;
+}
+function pos(e) {
+  var r = canvas.getBoundingClientRect();
+  var t = e.touches ? e.touches[0] : e;
+  return { x: t.clientX - r.left, y: t.clientY - r.top };
+}
+function down(e) {
+  var p = pos(e); last = p; moved = false; pointerOn = true;
+  dragNode = pick(p.x, p.y);
+  panning = !dragNode;
+  // Only claim the touch gesture when dragging a node — otherwise let the
+  // browser vertical-scroll the page over the canvas (touch-action: pan-y).
+  if (e.touches && dragNode) e.preventDefault();
+}
+function move(e) {
+  var p = pos(e);
+  if (dragNode) {
+    var w = toWorld(p.x, p.y);
+    dragNode.x = w.x; dragNode.y = w.y;
+    alpha = Math.max(alpha, 0.25); kick();
+    moved = true;
+  } else if (panning && last) {
+    view.x += (p.x - last.x) / view.k; view.y += (p.y - last.y) / view.k;
+    moved = moved || Math.abs(p.x - last.x) + Math.abs(p.y - last.y) > 3;
+    render();
+  } else {
+    var h = pick(p.x, p.y);
+    if (h !== hovered) { hovered = h; render(); }
+    tip(h, p);
+  }
+  last = p;
+  if (e.touches && dragNode) e.preventDefault();
+}
+function up(e) {
+  if (!pointerOn) return;   // gesture didn't start on the canvas
+  if (!moved) {
+    var p = last || pos(e);
+    var n = pick(p.x, p.y);
+    select(n === selected ? null : n);
+  } else if (panning || dragNode) { userAdjusted = true; follow = null; }
+  dragNode = null; panning = false; last = null; pointerOn = false;
+}
+canvas.addEventListener('mousedown', down);
+canvas.addEventListener('mousemove', move);
+window.addEventListener('mouseup', up);
+canvas.addEventListener('touchstart', down, { passive: false });
+canvas.addEventListener('touchmove', move, { passive: false });
+canvas.addEventListener('touchend', up);
+canvas.addEventListener('touchcancel', function () {
+  // browser took over the gesture (page scroll) — reset without selecting
+  dragNode = null; panning = false; last = null; pointerOn = false; moved = false;
+});
+canvas.addEventListener('wheel', function (e) {
+  e.preventDefault();
+  var f = Math.exp(-e.deltaY * 0.0015);
+  view.k = Math.max(0.25, Math.min(4, view.k * f));
+  userAdjusted = true; follow = null;
+  render();
+}, { passive: false });
+
+function tip(n, p) {
+  var el = $('tip');
+  if (!n) { el.style.display = 'none'; return; }
+  var s = n.stances[claim];
+  el.innerHTML = '<div class="n">' + esc(n.name) + '</div>' +
+    (n.inst ? '<div class="m">' + esc(n.inst) + '</div>' : '') +
+    '<div class="m">' + (colorBy === 'cluster'
+      ? (n.cluster ? esc(clusterName(n.cluster)) : 'not in a cluster')
+      : (s ? esc(SHORT[claim]) + ': ' + PHRASE[s.stance] : 'position not yet reviewed')) +
+    '</div>';
+  el.style.display = 'block';
+  var r = stage.getBoundingClientRect();
+  el.style.left = Math.min(p.x + 14, r.width - 250) + 'px';
+  el.style.top = (p.y + 14) + 'px';
+}
+
+function evidenceHtml(ev) {
+  if (ev.paper) {
+    var t = ev.paper.title, u = ev.paper.url, y = ev.paper.date;
+    return u ? '<a href="' + esc(u) + '">' + esc(t) + '</a>' + (y ? ' (' + esc(y) + ')' : '')
+             : esc(t);
+  }
+  if (ev.quote) return '“' + esc(ev.quote) + '”' +
+    (ev.url ? ' — <a href="' + esc(ev.url) + '">source</a>' : '');
+  return '';
+}
+function centreName() { var c = byId[NS.centre]; return c ? c.name : ''; }
+function netLine(n) {
+  if (!n.pr_rank) return '';
+  var bits = ['PageRank #' + n.pr_rank + ' of ' + G.nodes.length];
+  if (n.degree) bits.push('bridge #' + n.bt_rank);
+  if (n.id === NS.centre) bits.push('the centre');
+  else if (n.steps != null) bits.push(n.steps + ' step' + (n.steps === 1 ? '' : 's') +
+                                     ' from ' + esc(centreName()));
+  else bits.push('not connected to ' + esc(centreName()));
+  if (n.cluster) bits.push('<a href="#" data-cl="' + n.cluster + '">' + esc(clusterName(n.cluster)) + '</a>');
+  return '<div class="meta">' + bits.join(' · ') + '</div>';
+}
+function select(n) {
+  selected = n;
+  var card = $('card');
+  if (n && window.__track) __track('selected_map_node', {node_id: n.id, node_label: n.label || n.name || ''});
+  if (!n) { card.style.display = 'none'; render(); return; }
+  var coas = visLinks
+    .filter(function (l) { return l.a === n.id || l.b === n.id; })
+    .sort(function (a, b) { return b.w - a.w; });
+  var coHtml = coas.slice(0, 8).map(function (l) {
+    var o = l.a === n.id ? l.nb : l.na;
+    return '<a href="#" data-id="' + esc(o.id) + '">' + esc(o.name) + '</a>' +
+      ' <span class="muted">(' + l.w + ')</span>';
+  }).join(', ');
+  var stHtml = Object.keys(CLAIMS).map(function (c) {
+    var s = n.stances[c];
+    if (!s) return '';
+    var col = s.stance === 'mixed' ? 'var(--mixed)'
+      : (s.stance === 'agree' || s.stance === 'lean_agree') ? 'var(--agree)' : 'var(--disagree)';
+    var dotColor = s.stance === 'unknown' ? 'border:1px dashed var(--unknown)'
+      : s.stance.indexOf('lean_') === 0 ? 'border:2px solid ' + col
+      : 'background:' + col;
+    var ev = (s.evidence || []).map(evidenceHtml).filter(Boolean).join(' · ');
+    return '<div class="st"><span class="dot" style="' + dotColor + '"></span>' +
+      '<span class="cl">' + esc(SHORT[c]) + ':</span> <span class="ph">' +
+      PHRASE[s.stance] + (s.stance === 'unknown' ? '' :
+        ' <span class="muted">(' + esc(s.confidence) + ' confidence)</span>') + '</span>' +
+      (s.rationale ? '<div class="why">' + esc(s.rationale) + '</div>' : '') +
+      (ev ? '<div class="ev">Evidence: ' + ev + '</div>' : '') + '</div>';
+  }).join('');
+  card.innerHTML = '<button class="x" aria-label="Close">×</button>' +
+    '<h3>' + esc(n.name) + '</h3>' +
+    '<div class="meta">' + esc(n.inst || '') +
+    (n.sig ? ' · <span class="badge">signed the letter</span>' : '') +
+    (n.sector && n.sector !== 'Unknown' ? ' · ' + esc(n.sector) : '') +
+    (n.country && n.country !== 'Unknown' ? ' · ' + esc(n.country) : '') + '</div>' +
+    '<div class="meta">' + n.works + ' papers here · ' +
+    n.cites.toLocaleString() + ' citations · ' + coas.length +
+    ' collaborators on this map' +
+    (n.more ? ' (+' + n.more + ' others not shown)' : '') + '</div>' +
+    '<button class="ux-author-link" data-author="' + esc(n.id) + '">Read researcher overview</button>' +
+    netLine(n) +
+    (stHtml || '<div class="st muted">Positions not yet reviewed for this researcher.</div>') +
+    (coHtml ? '<div class="st co"><strong>Writes with:</strong> ' + coHtml + '</div>' : '') +
+    (PROFILED[n.id] ? '<div class="st"><a href="../' + esc(n.id) + '/"><strong>Read the full profile</strong></a></div>' : '');
+  card.style.display = 'block';
+  card.querySelector('.x').onclick = function () { select(null); };
+  card.querySelectorAll('a[data-id]').forEach(function (a) {
+    a.onclick = function (e) { e.preventDefault(); focusNode(byId[a.dataset.id]); };
+  });
+  card.querySelectorAll('a[data-cl]').forEach(function (a) {
+    a.onclick = function (e) { e.preventDefault(); showCluster(+a.dataset.cl); };
+  });
+  render();
+}
+function focusNode(n) {
+  if (!n) return;
+  if (vis.indexOf(n) === -1) {   // hidden (isolated or filtered out): show it
+    if (sigOnly && !n.sig) { sigOnly = false; $('sigonly').checked = false; }
+    if (!degree[n.id]) { showIso = true; $('showiso').checked = true; }
+    refreshVisible(); updateClaim();
+  }
+  userAdjusted = true;
+  view.x = -n.x; view.y = -n.y; view.k = Math.max(view.k, 1.1);
+  follow = n;   // keep it centred while the layout settles
+  select(n);
+}
+
+/* ---- claim switching, stories, table, counters ---- */
+function knownCount() {
+  var k = 0;
+  vis.forEach(function (n) { if (side(n) !== null) k++; });
+  return k;
+}
+function updateClaim() {
+  $('claimtext').innerHTML = '“' + esc(CLAIMS[claim]) + '” ' +
+    '<span class="known">— positions documented for ' + knownCount() +
+    ' of ' + vis.length + ' researchers shown so far.</span>';
+  stories(); render();
+}
+function stories() {
+  var disB = null, agrB = null, hub = null;
+  visLinks.forEach(function (l) {
+    var p = polarity(l);
+    if (p === -1 && (!disB || l.w > disB.w)) disB = l;
+    if (p === 1 && (!agrB || l.w > agrB.w)) agrB = l;
+  });
+  vis.forEach(function (n) {
+    if (!hub || (degree[n.id] || 0) > (degree[hub.id] || 0)) hub = n;
+  });
+  var out = [];
+  if (disB) out.push({
+    t: 'Collaborators who disagree',
+    d: disB.na.name + ' and ' + disB.nb.name + ' wrote ' + disB.w +
+       ' paper' + (disB.w > 1 ? 's' : '') +
+       ' together — but land on opposite sides of “' + SHORT[claim] + '”.',
+    n: disB.na
+  });
+  if (agrB) out.push({
+    t: 'Allies in print and in view',
+    d: agrB.na.name + ' and ' + agrB.nb.name + ' collaborate (' + agrB.w +
+       ' papers) and agree on “' + SHORT[claim] + '”.',
+    n: agrB.na
+  });
+  if (hub) out.push({
+    t: 'The connector',
+    d: hub.name + ' links ' + (degree[hub.id] || 0) +
+       ' researchers on this map — click to see the web.',
+    n: hub
+  });
+  $('stories').innerHTML = out.map(function (s, i) {
+    return '<button class="net-story" data-i="' + i + '"><div class="t">' + esc(s.t) +
+      '</div><div class="d">' + esc(s.d) + '</div></button>';
+  }).join('');
+  $('stories').querySelectorAll('.net-story').forEach(function (b, i) {
+    b.onclick = function () { focusNode(out[i].n); };
+  });
+}
+/* ---- search + controls ---- */
+$('claim').addEventListener('input', function () { claim = this.value; updateClaim(); });
+/* highlight a set of researchers: matches stay lit, the rest dims */
+function fitTo(ids) {
+  var pts = ids.map(function (id) { return byId[id]; })
+               .filter(function (n) { return vis.indexOf(n) !== -1; });
+  if (!pts.length) return;
+  var minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9;
+  pts.forEach(function (n) {
+    minX = Math.min(minX, n.x); maxX = Math.max(maxX, n.x);
+    minY = Math.min(minY, n.y); maxY = Math.max(maxY, n.y);
+  });
+  var r = stage.getBoundingClientRect();
+  view.k = Math.max(0.25, Math.min(2.2,
+    Math.min(r.width / (maxX - minX + 220), r.height / (maxY - minY + 160))));
+  view.x = -(minX + maxX) / 2; view.y = -(minY + maxY) / 2;
+  userAdjusted = true; follow = null;
+}
+function highlight(ids) {
+  if (!ids) { matchSet = null; matchCount = 0; }
+  else {
+    matchSet = {}; matchCount = ids.length;
+    ids.forEach(function (id) { matchSet[id] = 1; });
+  }
+  if (selected && matchSet && !matchSet[selected.id]) select(null); else render();
+}
+var activeCluster = null;
+function showCluster(id) {
+  activeCluster = activeCluster === id ? null : id;
+  if (window.__track) __track('selected_map_cluster', {cluster: id, active: activeCluster !== null});
+  pathEdges = null; $('pathout').innerHTML = '';
+  if (colorBy !== 'cluster') setColorBy('cluster');
+  select(null);
+  var members = activeCluster ? G.nodes.filter(function (n) { return n.cluster === id; })
+                                         .map(function (n) { return n.id; }) : null;
+  if (members) fitTo(members); else { userAdjusted = false; fitView(); }
+  highlight(members);
+  document.querySelectorAll('.net-chip').forEach(function (c) {
+    c.classList.toggle('on', +c.dataset.cl === activeCluster);
+  });
+  $('stage').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+function setColorBy(mode) {
+  colorBy = mode;
+  document.querySelectorAll('input[name=colorby]').forEach(function (r) {
+    r.checked = r.value === mode; });
+  $('legend-stance').hidden = mode !== 'stance';
+  $('legend-cluster').hidden = mode !== 'cluster';
+  $('claimrow').hidden = mode !== 'stance';
+  if (mode !== 'cluster' && activeCluster) { activeCluster = null; highlight(null);
+    document.querySelectorAll('.net-chip').forEach(function (c) { c.classList.remove('on'); }); }
+  render();
+}
+document.querySelectorAll('input[name=colorby]').forEach(function (r) {
+  r.addEventListener('change', function () { setColorBy(this.value); });
+});
+document.querySelectorAll('[data-cl]').forEach(function (el) {
+  el.addEventListener('click', function (e) { e.preventDefault(); showCluster(+el.dataset.cl); });
+});
+document.querySelectorAll('[data-focus]').forEach(function (el) {
+  el.addEventListener('click', function (e) {
+    e.preventDefault(); focusNode(byId[el.dataset.focus]);
+    $('stage').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  });
+});
+$('q').addEventListener('change', function () {
+  var q = this.value.trim().toLowerCase();
+  if (q.length < 2) return;
+  var n = G.nodes.find(function (n) { return n.name.toLowerCase() === q; }) ||
+          G.nodes.find(function (n) { return n.name.toLowerCase().indexOf(q) !== -1; });
+  if (n) focusNode(n);
+});
+
+/* ---- degrees of separation: fewest co-author hops between two people ---- */
+var nameIx = {};
+G.nodes.forEach(function (n) { nameIx[n.name.toLowerCase()] = n; });
+var adjAll = {};
+G.links.forEach(function (l) {
+  (adjAll[l.a] = adjAll[l.a] || []).push(l);
+  (adjAll[l.b] = adjAll[l.b] || []).push(l);
+});
+function findNode(txt) {
+  var q = txt.trim().toLowerCase();
+  return nameIx[q] || G.nodes.find(function (n) { return n.name.toLowerCase().indexOf(q) !== -1; });
+}
+function shortestPath(a, b) {
+  var prev = {}, q = [a.id];
+  prev[a.id] = null;
+  while (q.length) {
+    var v = q.shift();
+    if (v === b.id) break;
+    // strongest ties first, so equal-length chains prefer frequent co-authors
+    (adjAll[v] || []).slice().sort(function (x, y) { return y.w - x.w; }).forEach(function (l) {
+      var u = l.a === v ? l.b : l.a;
+      if (!(u in prev)) { prev[u] = l; q.push(u); }
+    });
+  }
+  if (!(b.id in prev)) return null;
+  var chain = [], cur = b.id;
+  while (prev[cur]) { var l = prev[cur]; chain.unshift(l); cur = l.a === cur ? l.b : l.a; }
+  return chain;
+}
+function runPath() {
+  var a = findNode($('pfrom').value), b = findNode($('pto').value), out = $('pathout');
+  if (!a || !b) { out.innerHTML = '<p class="muted small">Pick two researchers from the list.</p>'; return; }
+  if (a === b) { out.innerHTML = '<p class="muted small">That is the same person.</p>'; return; }
+  if (window.__track) __track('traced_map_path', {from_id: a.id, to_id: b.id});
+  var chain = shortestPath(a, b);
+  if (!chain) {
+    out.innerHTML = '<p class="small">' + esc(a.name) + ' and ' + esc(b.name) +
+      ' are not connected through co-authors on this map.</p>';
+    pathEdges = null; highlight(null); return;
+  }
+  var cur = a, ids = [a.id], html = ['<ol class="net-path">'];
+  pathEdges = {};
+  chain.forEach(function (l) {
+    var nxt = l.a === cur.id ? l.nb : l.na;
+    pathEdges[l.a + '|' + l.b] = 1;
+    var pp = (l.papers || [])[0];
+    html.push('<li><strong>' + esc(cur.name) + '</strong> wrote ' + l.w + ' paper' +
+      (l.w > 1 ? 's' : '') + ' with <strong>' + esc(nxt.name) + '</strong>' +
+      (pp ? ', e.g. ' + (pp.url ? '<a href="' + esc(pp.url) + '">' + esc(pp.title) + '</a>'
+                                : esc(pp.title)) + (pp.date ? ' (' + esc(pp.date) + ')' : '') : '') +
+      '</li>');
+    ids.push(nxt.id); cur = nxt;
+  });
+  html.push('</ol>');
+  out.innerHTML = '<p class="small"><strong>' + chain.length + ' step' +
+    (chain.length > 1 ? 's' : '') + '</strong> from ' + esc(a.name) + ' to ' + esc(b.name) +
+    '. Other chains of the same length may exist.</p>' + html.join('');
+  if (sigOnly) { sigOnly = false; $('sigonly').checked = false; refreshVisible(); updateClaim(); }
+  select(null); fitTo(ids); highlight(ids);
+  $('stage').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+$('pgo').addEventListener('click', runPath);
+$('pclear').addEventListener('click', function () {
+  pathEdges = null; $('pathout').innerHTML = ''; highlight(null);
+});
+function focusFromHash() {
+  var c = /^#cluster=(\d+)$/.exec(location.hash);
+  if (c) { if (activeCluster !== +c[1]) showCluster(+c[1]); return; }
+  var m = /^#map=(.+)$/.exec(location.hash);
+  if (!m) return;
+  var n = byId[decodeURIComponent(m[1])];
+  if (!n) return;
+  focusNode(n);
+  $('map').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+window.addEventListener('hashchange', focusFromHash);
+$('sigonly').addEventListener('input', function () {
+  sigOnly = this.checked; refreshVisible(); alpha = Math.max(alpha, 0.4);
+  kick(); updateClaim();
+});
+$('showiso').addEventListener('input', function () {
+  showIso = this.checked; refreshVisible(); alpha = Math.max(alpha, 0.4);
+  kick(); updateClaim();
+});
+
+/* ---- run ---- */
+var running = false;
+function kick() {
+  if (running) return;
+  running = true;
+  (function loop() {
+    if (alpha > 0.012) {
+      tick();
+      if (!userAdjusted) fitView();
+      if (follow) { view.x = -follow.x; view.y = -follow.y; }
+      render();
+      requestAnimationFrame(loop);
+    } else { running = false; if (!userAdjusted) fitView(); render(); }
+  })();
+}
+new MutationObserver(function () { readColors(); render(); })
+  .observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+if (window.matchMedia) matchMedia('(prefers-color-scheme: dark)')
+  .addEventListener('change', function () { readColors(); render(); });
+window.addEventListener('resize', function () { resize(); render(); });
+
+refreshVisible(); readColors(); resize();
+$('isolabel').textContent = 'show ' + (G.nodes.length - Object.keys(degree).length) +
+  ' researchers without co-authorships here';
+for (var i = 0; i < 120; i++) tick();   // pre-settle before first paint
+fitView(); updateClaim(); kick();
+focusFromHash();
+"""
 
 
 # Short question names for "Agrees on productivity; it's complicated on jobs".
@@ -2019,7 +3040,6 @@ REDIRECTS = {
     # pages under sources/<slug>/ are added in main() (removed_source_paths)
     "sources": "research/", "sources/rss": "about/",
     "data": "about/", "data/api": "about/", "agents": "about/",
-    "authors/network": "authors/",
     "paper": "debate/productivity/",
 }
 
@@ -2389,6 +3409,11 @@ def main():
     news_published = news_assess.published_keys(news)
     news = [a for a in news if a.get("key") in news_published]
     graph = datastore.read_json(ROOT / "network" / "graph.json")
+    if graph:  # recompute every build (<1 s) so the stats always match the graph
+        per_node, graph["netstats"] = graph_stats.compute(graph["nodes"], graph["links"])
+        graph_stats.match_labels(graph["netstats"], per_node, graph_stats.load_labels())
+        for n in graph["nodes"]:
+            n.update(per_node[n["id"]])
 
     # papers_by_key resolves {"paper_key": ...} citations from both stores
     works = load_optional_jsonl(ROOT / "network" / "data" / "works.jsonl")
