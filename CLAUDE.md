@@ -265,6 +265,8 @@ python3 research/scripts/merge_screens.py <screens.json>
 python3 research/scripts/assess.py             # evaluate → research/ASSESSMENT.md
                                                #   + research/data/decisions.csv
 python3 research/scripts/digest.py             # digest (published papers only) + README
+python3 network/scripts/fields.py              # new published papers' OpenAlex authors →
+                                               #   economist / computer scientist / other
 python3 research/scripts/datapoints.py --pending  # published papers lacking chart data points (JSON)
 # → extract {key, points:[{claim, measure, unit, value, low?, high?, horizon?,
 #   region?, label, quote}]} or {key, none: true}: only numbers the abstract (or
@@ -398,6 +400,17 @@ python3 network/scripts/graph_stats.py --pending-labels  # clusters without a to
 python3 network/scripts/merge_cluster_labels.py <labels.json>
 ```
 
+Research fields (added 2026-10-28 at Bob's request): `network/scripts/fields.py`
+classifies every map researcher and every author of a published paper as
+`economics` / `computer_science` / `other` / `unknown` (frozen,
+`fields.py: FIELDS`) by a fixed rule on their OpenAlex topic counts (economics +
+business/management vs computer science, larger share >= 0.25), no LLM. Rows go
+to `network/data/fields.jsonl` (keyed by OpenAlex author id, latest wins) and
+each published paper's OpenAlex authorships to `network/data/paper_authors.jsonl`
+(both append-only). `/authors/network/` colours by field, filters to
+economist–computer scientist pairs (`#cross`), and shows the share of published
+papers with both among their authors (`fields.blended`, recomputed every build).
+
 Clusters are the Leiden groups of more than 3 people (Bob, 2026-10-21:
 smaller ones are not shown). Their labels on `/authors/network/` are
 AI-written and stored with the members they were written for, so a label
@@ -509,6 +522,7 @@ Paths below that hold data are store names in Convex (see "Data stores").
 | `network/data/works.jsonl` | seed authors' OpenAlex back-catalog (edge evidence, append-only) |
 | `network/data/stances.jsonl` | (author, claim) stances with evidence, dated (append-only) |
 | `network/data/cluster_labels.jsonl` | AI-written topic label per co-authorship cluster, with its members and >= 2 joint papers as evidence, via `merge_cluster_labels.py` (append-only; matched to today's clusters by member overlap) |
+| `network/data/fields.jsonl`, `network/data/paper_authors.jsonl` | each researcher's field (economics / computer_science / other / unknown) from OpenAlex topics, and each published paper's OpenAlex authors, via `network/scripts/fields.py` (append-only, latest wins) |
 | `network/data/people.jsonl` | researcher profiles: role, bio, links, sources (append-only, feeds `/authors/<id>/`) |
 | `network/data/netstats_history.csv` | one row per network export: size, main web, average steps, centre, clusters, modularity (derived, tracks change over time) |
 | `network/graph.json` | exported graph consumed by `/authors/network/`, incl. per-node network stats + `netstats` (generated) |

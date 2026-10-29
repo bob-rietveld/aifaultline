@@ -127,7 +127,7 @@ if(main){
  controls.forEach(el=>{if(params.has(el.id)){if(el.type==='checkbox')el.checked=params.get(el.id)==='1';else el.value=params.get(el.id);el.dispatchEvent(new Event('input',{bubbles:true}))}});
  controls.forEach(el=>el.addEventListener('input',()=>{const u=new URL(location.href);controls.forEach(c=>{const value=c.type==='checkbox'?(c.checked?'1':''):c.value;if(value)u.searchParams.set(c.id,value);else u.searchParams.delete(c.id)});history.replaceState(null,'',u)}));
  const headings=[...main.querySelectorAll(':scope > h2')];
- if(headings.length>2&&!main.querySelector('.ux-hero')){const nav=document.createElement('nav');nav.className='ux-jumps';nav.setAttribute('aria-label','On this page');headings.forEach((h,i)=>{if(!h.id)h.id='section-'+i;const a=document.createElement('a');a.href='#'+h.id;a.textContent=h.textContent.replace('AI-written','').trim();nav.append(a)});const sub=main.querySelector(':scope > .sub')||main.querySelector('h1');sub?.after(nav)}
+ if(headings.length>2&&!main.querySelector('.ux-hero,[data-no-jumps]')){const nav=document.createElement('nav');nav.className='ux-jumps';nav.setAttribute('aria-label','On this page');headings.forEach((h,i)=>{if(!h.id)h.id='section-'+i;const a=document.createElement('a');a.href='#'+h.id;a.textContent=h.textContent.replace('AI-written','').trim();nav.append(a)});const sub=main.querySelector(':scope > .sub')||main.querySelector('h1');sub?.after(nav)}
 }
 // Hero search: full-text search through the Convex API.
 const form=document.querySelector('.ux-search'), input=document.getElementById('ux-query'), resultBox=document.getElementById('ux-results');
