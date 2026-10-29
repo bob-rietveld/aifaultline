@@ -2525,9 +2525,9 @@ NETWORK_CSS = """
 /* One view: options on the side, the map front and centre, wider than the text column. */
 main > h1:first-child { margin: 24px 0 8px; }
 main > .au-tabs { margin-bottom: 16px; }
-.net-shell { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 24px;
-  width: min(1280px, calc(100vw - 40px)); position: relative; left: 50%;
-  transform: translateX(-50%); height: max(520px, calc(100vh - 210px)); }
+.net-shell { display: grid; grid-template-columns: 232px minmax(0, 1fr); gap: 24px;
+  height: min(760px, max(520px, calc(100vh - 210px))); }
+.net-shell .net-card { width: 280px; }
 .net-more a { display: block; margin: 2px 0; }
 .net-panel { overflow-y: auto; min-height: 0; padding-right: 8px; font-size: 14px; }
 .net-intro { margin: 0 0 16px; color: var(--ink-2); }
@@ -2587,7 +2587,7 @@ main > .au-tabs { margin-bottom: 16px; }
 .net-card .st .ev { margin: 4px 0 0; font-size: 12px; }
 .net-card .co a { white-space: nowrap; }
 @media (max-width: 900px) {
-  .net-shell { grid-template-columns: 1fr; width: auto; left: 0; transform: none; height: auto; }
+  .net-shell { grid-template-columns: 1fr; height: auto; }
   .net-viewport { order: -1; }
   .net-stage { height: min(64vh, 520px); }
   .net-panel { overflow: visible; padding-right: 0; }
