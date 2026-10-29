@@ -446,6 +446,9 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 0;
 .search-page .mode-help { flex-basis: 100%; margin: 0; }
 .search-page [data-search-only][hidden] { display: none; }
 .search-page .ask { margin-top: 0; }
+.ask-hero { max-width: 760px; margin: -8px 0 8px; }
+#ask-hero-help { margin: 8px 0 0; max-width: var(--measure); }
+.ask-hero .ask-out:not(:empty) { border-top: 1px solid var(--grid); margin-top: 16px; }
 .ask .ask-q { font-size: 22px; font-weight: 300; margin: 24px 0 8px; }
 .ask .ask-answer p { margin: 0 0 12px; }
 .ask .ask-answer sup a { text-decoration: none; padding: 0 1px; }
@@ -3966,6 +3969,7 @@ def build_index(papers, news, graph, claim_notes, stance_latest, slugs):
 </div>''')
     body = f"""
 {ux.search_html(hero=True, quiet=True)}
+{ask_html(".", "home", hero=True)}
 {essentials_line}
 {questions}
 {latest}
@@ -4501,8 +4505,29 @@ ASK_JS = r"""
     // /search/: one box, two clearly named modes. Search lists matching records;
     // Ask writes a cited answer. The mode sets the button, placeholder and help line.
     if (modes) setupModes(modes);
+    if (box.hasAttribute('data-hero')) setupHero();
     if (form) form.addEventListener('submit', function(e){ e.preventDefault();
       var q = input.value.trim(); if (q.length >= 3) { ask(q, null); input.value = ''; } });
+
+    // Home: the hero box asks the guide (Bob, 2026-10-29: the agent is the
+    // centre of the home page). Without the backend or JavaScript it stays
+    // the plain search form that opens /search/.
+    function setupHero(){
+      var hf = document.querySelector('.ux-search'); if (!hf) return;
+      var hq = hf.querySelector('input'), go = hf.querySelector('button[type=submit]'),
+          lbl = hf.querySelector('label'), kw = document.getElementById('ask-keyword');
+      hf.setAttribute('data-ask', 'on');
+      if (lbl) lbl.textContent = 'Ask the guide a question';
+      hq.type = 'text'; hq.maxLength = 400; hq.name = '';
+      hq.placeholder = 'e.g. How much will AI add to growth?';
+      hq.setAttribute('aria-label', 'Ask a question'); hq.setAttribute('aria-describedby', 'ask-hero-help');
+      go.textContent = 'Ask';
+      var help = document.getElementById('ask-hero-help'); if (help) hf.after(help);
+      if (kw) kw.addEventListener('click', function(){ var v = hq.value.trim();
+        kw.href = root + '/search/' + (v ? '?q=' + encodeURIComponent(v) : ''); });
+      hf.addEventListener('submit', function(e){ e.preventDefault(); e.stopImmediatePropagation();
+        var v = hq.value.trim(); if (v.length >= 3) { ask(v, null); hq.blur(); } }, true);
+    }
 
     function setupModes(modes){
       var sf = document.getElementById(modes.getAttribute('data-ask-modes')),
@@ -4619,11 +4644,19 @@ ASK_JS = r"""
 """
 
 
-def ask_html(root, page="", modes_for=""):
+def ask_html(root, page="", modes_for="", hero=False):
     """The Ask the guide box: hidden until the backend reports it's enabled,
     so pages read the same with it switched off or without JavaScript."""
     if not BACKEND_URL:
         return ""
+    if hero:  # home: the hero search form asks; this holds the help line and answer
+        return (f'<section class="ask ask-hero" id="ask" hidden data-hero data-root="{root}" '
+                f'data-page="{esc(page)}"><p class="small muted" id="ask-hero-help">'
+                'A short AI-written answer that cites the papers and news in this guide. '
+                'It covers the five debate questions only. Looking for a paper or a name? '
+                f'<a id="ask-keyword" href="{root}/search/">Search by keyword</a>.</p>'
+                f'<div class="ask-out"></div></section>'
+                f'<script>{ASK_JS.replace("%s", json.dumps(BACKEND_URL), 1)}</script>')
     # on /search/ the page's own box asks (modes_for = the search form's id)
     form = ("" if modes_for else
             '<form><input type="text" maxlength="400" aria-label="Ask a question about this debate" '
