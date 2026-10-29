@@ -23,6 +23,7 @@ is labeled "ai_generated": true.
 Usage:
   python3 content/scripts/merge_content.py --type glossary terms.json [...]
   python3 content/scripts/merge_content.py --type explainer|path|claim_note|resource <file.json ...>
+  python3 content/scripts/merge_content.py --type essentials <file.json ...>   (see essentials.py)
 """
 import argparse
 import json
@@ -55,6 +56,7 @@ STORES = {
     "path": ("paths.jsonl", "id"),
     "claim_note": ("claim_notes.jsonl", "claim"),
     "resource": ("resources.jsonl", "id"),
+    "essentials": ("essentials.jsonl", "id"),
 }
 
 SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
@@ -305,12 +307,20 @@ def validate_resource(rec, ctx, where, errors):
     return ok
 
 
+def validate_essentials(rec, ctx, where, errors):
+    import essentials  # content/scripts/essentials.py: the selector and its rules
+    if "essentials" not in ctx:
+        ctx["essentials"] = essentials.Data()
+    return essentials.validate(rec, ctx["essentials"], where, errors)
+
+
 VALIDATORS = {
     "glossary": validate_glossary,
     "explainer": validate_explainer,
     "path": validate_path,
     "claim_note": validate_claim_note,
     "resource": validate_resource,
+    "essentials": validate_essentials,
 }
 
 

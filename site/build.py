@@ -505,6 +505,7 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 0;
 .home-head .sub { margin: 0; }
 .home-sec .cols h3 { margin-top: 0; }
 .home-note { margin-top: 16px; }
+.home-ess { margin: 16px 0 0; font-size: 16px; color: var(--ink-2); max-width: var(--measure); }
 .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
   gap: 0 48px; }
 ul.latest { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--grid); }
@@ -880,6 +881,7 @@ ANALYTICS_JS = r"""
 
 
 NAV_ITEMS = [
+    ("Essentials", "essentials/", "essentials"),
     ("Questions", "index.html#h-questions", "debate"),
     ("Research", "research/", "research"),
     ("Authors", "authors/", "authors"),
@@ -1010,7 +1012,7 @@ def footer_html(root):
            f'aria-label="RSS feed: {esc(v)}">RSS</a>' if BACKEND_URL else "")
         for k, v in QUESTION_LABELS.items())
     explore = "".join(li(f"{root}/{h}", l) for h, l in [
-        ("research/", "Research"), ("news/", "News"), ("sources/", "Sources"),
+        ("essentials/", "Essentials"), ("research/", "Research"), ("news/", "News"), ("sources/", "Sources"),
         ("authors/", "Authors"), ("authors/network/", "Network")])
     data = li(f"{root}/data/", "Downloads")
     if BACKEND_URL:
@@ -2410,7 +2412,7 @@ def claim_rows(root, claim_notes, stance_latest, graph):
 
 
 def build_debate(claim_notes, stance_latest, graph, papers, papers_by_key, evidence_rows, slugs,
-                 datapoints=None, paper_stances=None):
+                 datapoints=None, paper_stances=None, essentials=None):
     d = OUT / "debate"
     d.mkdir(parents=True, exist_ok=True)
     nodes = {n["id"]: n for n in (graph or {}).get("nodes", [])}
@@ -2493,6 +2495,8 @@ def build_debate(claim_notes, stance_latest, graph, papers, papers_by_key, evide
         starting = ''.join(f'<li><a href="../../research/p/{slugs[p["key"]]}/" data-no-preview>{esc(p.get("title") or "")}</a>'
                            f'<p class="small muted">Cited in this overview · {esc(paper_source(p))} · {esc(fmt_date(p.get("date")))}</p></li>' for p in starters[:3])
         reading = ('<section class="question-reading"><h2>Start with the cited research</h2><ul class="latest">' + starting + '</ul></section>') if starting else ''
+        if (essentials or {}).get(c):
+            reading = essentials[c]
         body = f"""
 <p class="back"><a href="../../index.html#h-questions">All five questions</a></p>
 <h1>{esc(CLAIM_QUESTIONS[c])}</h1>
@@ -3936,6 +3940,10 @@ def build_index(papers, news, graph, claim_notes, stance_latest, slugs):
                 f'<h2 id="h-{key}">{heading}</h2><p class="sub">{intro}</p></header>'
                 f'{content}</section>')
 
+    essentials_line = (
+        '<p class="home-ess">Short on time? <a href="essentials/">The essentials</a>: the key '
+        'papers, figures, people and newsletters, in ten minutes or an afternoon.</p>'
+        if (OUT / "essentials" / "index.html").exists() else "")
     # Calm by design (Bob, 2026-10-20): a few clearly separated sections,
     # each with one label, one heading and one line of context.
     questions = section(
@@ -3958,6 +3966,7 @@ def build_index(papers, news, graph, claim_notes, stance_latest, slugs):
 </div>''')
     body = f"""
 {ux.search_html(hero=True, quiet=True)}
+{essentials_line}
 {questions}
 {latest}
 {signup_html()}
@@ -3968,9 +3977,344 @@ def build_index(papers, news, graph, claim_notes, stance_latest, slugs):
     )
 
 
+# ---------------------------------------------------------- essentials ---
+# Key papers, figures, people and sources per debate question, sized to the
+# reader's time (Bob, 2026-10-29). The picks and their reasons come from the
+# content/data/essentials.jsonl store (content/scripts/essentials.py); the
+# page only renders them. Picks whose paper, profile or newsletter is no
+# longer published are skipped, so a held item never shows here.
+
+ESS_BUDGETS = {  # time filter: label, what it shows, picks shown per list
+    "10m": ("10 minutes", "Three papers with their short summaries, the headline numbers, "
+            "three people and one source.", {"papers": 3, "figures": 5, "people": 3, "sources": 1}),
+    "1h": ("1 hour", "Five papers, the numbers with their exact quotes, five people and three "
+           "sources.", {"papers": 5, "figures": 5, "people": 5, "sources": 3}),
+    "day": ("An afternoon", "Five papers with links to the full text, every number with its "
+            "quote, five people with their key work, and five sources.",
+            {"papers": 5, "figures": 5, "people": 5, "sources": 5}),
+}
+ESS_DEFAULT = "1h"
+ESS_LISTS = [("papers", "Papers to read"), ("figures", "Figures to know"),
+             ("people", "People to follow"), ("sources", "Newsletters and sources")]
+PAPER_SIDES = {"supports": "evidence for the claim", "contradicts": "evidence against the claim",
+               "mixed": "mixed evidence"}
+ESS_CSS = """<style>
+.ess-filters { display: grid; gap: 8px; margin: 0 0 8px; }
+.ess-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.ess-row .label { margin: 0 8px 0 0; min-width: 72px; }
+.ess-row .ux-filter { display: inline-flex; align-items: center; }
+.ess-row a.ux-filter { text-decoration: none; color: var(--ink-1); }
+.ess-row a.ux-filter[aria-current] { background: var(--accent-soft); border-color: var(--accent); }
+@media (max-width: 520px) { .ess-row .label { flex-basis: 100%%; margin: 0; } }
+.question-reading.ess h3 { margin: 24px 0 8px; }
+.ess-note { color: var(--ink-2); font-size: 14px; margin: 8px 0 0; }
+.ess-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 0 40px; }
+.ess-grid section { min-width: 0; }
+.ess-grid h2 { font-size: 22px; margin: 40px 0 12px; }
+.ess li p { margin: 4px 0 0; max-width: var(--measure); }
+.ess .why { color: var(--ink-1); }
+.ess .num { display: block; font-size: 22px; font-weight: 300; line-height: 1.2; }
+.ess blockquote { margin: 6px 0 0; padding-left: 12px; border-left: 2px solid var(--grid);
+  color: var(--ink-2); font-size: 14px; }
+.ess .balance { color: var(--ink-2); font-size: 14px; margin: 12px 0 0; }
+.ess li > span.small { display: block; margin-top: 2px; }
+.ess [data-only] { display: none !important; }
+%s
+</style>"""
+
+
+def _ess_budget_css():
+    rules = []
+    for b, (_, _, counts) in ESS_BUDGETS.items():
+        rules.append(f'.ess[data-t="{b}"] [data-only~="{b}"] {{ display: block !important; }}')
+        for name, n in counts.items():
+            rules.append(f'.ess[data-t="{b}"] .ess-{name} > li:nth-child(n+{n + 1}) {{ display: none; }}')
+    return "\n".join(rules)
+
+
+def _ess_per_budget(render_for):
+    """One element per time budget, each shown only for its budget, for lines
+    that count what is visible (balance lines, with their denominators)."""
+    return "".join(f'<p class="balance" data-only="{b}">{render_for(counts)}</p>'
+                   for b, (_, _, counts) in ESS_BUDGETS.items())
+
+
+def _ess_tally(values, labels, of):
+    counts = defaultdict(int)
+    for v in values:
+        counts[v] += 1
+    parts = [f"{counts[k]} {lbl}" for k, lbl in labels if counts.get(k)]
+    return f"Of these {of}: " + ", ".join(parts) + "." if parts else ""
+
+
+def load_essentials():
+    return latest_by(load_optional_jsonl(ROOT / "content" / "data" / "essentials.jsonl"), "id")
+
+
+def essentials_items(rec, set_id, ctx):
+    """The renderable picks of one set: dicts per list, unpublished refs dropped."""
+    out = {name: [] for name, _ in ESS_LISTS}
+    for it in rec.get("papers") or []:
+        p = ctx["papers"].get(it.get("key"))
+        if p and ctx["slugs"].get(p["key"]):
+            out["papers"].append((it, p))
+    for it in rec.get("figures") or []:
+        p = ctx["papers"].get(it.get("key"))
+        pts = (ctx["points"].get(it.get("key")) or {}).get("points") or []
+        pt = next((x for x in pts if x.get("label") == it.get("label")), None)
+        if p and pt:
+            out["figures"].append((it, p, pt))
+    for it in rec.get("people") or []:
+        person = ctx["people"].get(it.get("author_id"))
+        if person:
+            out["people"].append((it, person))
+    for it in rec.get("sources") or []:
+        if it.get("resource"):
+            r = ctx["resources"].get(it["resource"])
+            if r and str(r.get("url", "")).startswith("http"):
+                out["sources"].append((it, r))
+        elif it.get("name") in ctx["newsletters"]:
+            out["sources"].append((it, ctx["newsletters"][it["name"]]))
+    return out
+
+
+def _paper_side(key, set_id, ctx):
+    st = (ctx["paper_stances"].get(key) or {}).get("stances") or {}
+    claims = CLAIMS_ORDER if set_id == "all" else [set_id]
+    for c in claims:
+        s = (st.get(c) or {}).get("stance")
+        if s in PAPER_SIDES:
+            return c, s
+    return None, None
+
+
+def _short_authors(p):
+    names = [a.get("name") for a in (p.get("authors") or []) if a.get("name")]
+    if not names:
+        return paper_source(p)
+    return names[0] + (" et al." if len(names) > 2 else f" and {names[1]}" if len(names) == 2 else "")
+
+
+def _ess_paper(it, p, set_id, ctx, root):
+    claim, side = _paper_side(p["key"], set_id, ctx)
+    side_txt = ""
+    if side:
+        side_txt = PAPER_SIDES[side]
+        side_txt = f"{QUESTION_LABELS[claim]}: {side_txt}" if set_id == "all" else side_txt.capitalize()
+    meta = " · ".join(x for x in (_short_authors(p), paper_source(p), (p.get("date") or "")[:4], side_txt) if x)
+    summary = (f'<p class="small" data-only="10m">{esc(p["summary"])}</p>'
+               if p.get("summary") else "")
+    full = (f'<p class="small" data-only="day"><a href="{esc(p["url"])}">Full text at '
+            f'{esc(paper_source(p))}</a></p>' if p.get("url") else "")
+    lab = ' <span class="small muted">Not peer reviewed</span>' if p.get("lab") else ""
+    return (f'<li><a href="{root}/research/p/{ctx["slugs"][p["key"]]}/">{esc(p.get("title") or "")}</a>{lab}'
+            f'<span class="small muted">{esc(meta)}</span>'
+            f'<p class="why">{esc(it.get("why") or "")}</p>{summary}{full}</li>'), side
+
+
+def _ess_figure(it, p, pt, ctx, root):
+    when = f', {esc(str(pt["horizon"]))}' if pt.get("horizon") else ""
+    value = str(int(pt["value"])) if pt.get("unit") == "year" else viewpoints.fmt_value(pt)
+    src = f'{_short_authors(p)}, {(p.get("date") or "")[:4]}'
+    quote = (f'<blockquote data-only="1h day">“{esc(pt["quote"])}”</blockquote>'
+             if pt.get("quote") else "")
+    why = f'<p class="why">{esc(it["why"])}</p>' if it.get("why") else ""
+    return (f'<li><span class="num">{esc(value)}</span>{esc(pt.get("label") or "")}{when}'
+            f'<br><span class="small muted"><a href="{root}/research/p/{ctx["slugs"][p["key"]]}/">'
+            f'{esc(src)}</a> · {esc(QUESTION_LABELS.get(pt.get("claim"), ""))}</span>{why}{quote}</li>')
+
+
+def _ess_person(it, person, set_id, ctx, root):
+    aid = person["author_id"]
+    claims = CLAIMS_ORDER if set_id == "all" else [set_id]
+    pos = {c: ctx["stances"][(aid, c)]["stance"] for c in claims
+           if (ctx["stances"].get((aid, c)) or {}).get("stance") in STANCE_ORDER}
+    if set_id == "all":
+        badge = f'Documented positions on {len(pos)} of 5 questions'
+    else:
+        s = pos.get(set_id)
+        badge = f'<span class="stance-badge {s}">{STANCE_LABELS[s]}</span>' if s else ""
+    works = []
+    for w in (person.get("notable_works") or [])[:2]:
+        wp = ctx["papers_by_key"].get(w.get("paper_key")) if w.get("paper_key") else None
+        title, url = ((wp.get("title"), wp.get("url")) if wp else (w.get("title"), w.get("url")))
+        if title:
+            works.append(f'<a href="{esc(url)}">{esc(title)}</a>' if url else esc(title))
+    works_html = (f'<p class="small" data-only="day">Key work: {"; ".join(works)}</p>' if works else "")
+    href = f"{root}/authors/{aid}/"
+    name = (f'<a href="{href}">{esc(person.get("name") or aid)}</a>'
+            if (OUT / "authors" / aid).exists() else esc(person.get("name") or aid))
+    return (f'<li>{name} {badge if set_id != "all" else ""}'
+            f'<span class="small muted">{esc(person.get("role_line") or "")}'
+            f'{" · " + badge if set_id == "all" else ""}</span>'
+            f'<p class="why">{esc(it.get("why") or "")}</p>{works_html}</li>'), pos
+
+
+def _ess_source(it, src, root):
+    if it.get("resource"):
+        kicker = f'{esc(src.get("org") or "")} · {esc(src.get("kind") or "")} · outside this guide'
+        link = f'<a href="{esc(src["url"])}">{esc(src.get("title") or "")}</a>'
+    else:
+        kicker = f'Newsletter · {src["count"]} posts in this guide'
+        link = f'<a href="{root}/sources/{src["slug"]}/">{esc(src["name"])}</a>'
+    return (f'<li>{link}<span class="small muted">{kicker}</span>'
+            f'<p class="why">{esc(it.get("why") or "")}</p></li>')
+
+
+def essentials_lists_html(set_id, items, ctx, root):
+    """The four lists of one set, each with its balance line per budget."""
+    secs = []
+    papers = [_ess_paper(it, p, set_id, ctx, root) for it, p in items["papers"]]
+    sides = [s for _, s in papers]
+    paper_bal = _ess_per_budget(lambda c: _ess_tally(
+        sides[:c["papers"]],
+        [("supports", "with evidence for the claim"), ("contradicts", "with evidence against"),
+         ("mixed", "mixed"), (None, "not coded on a side")],
+        f'{min(c["papers"], len(sides))} papers'))
+    people = [_ess_person(it, person, set_id, ctx, root) for it, person in items["people"]]
+    if set_id != "all":
+        stances = [pos.get(set_id) for _, pos in people]
+        people_bal = _ess_per_budget(lambda c: _ess_tally(
+            stances[:c["people"]], [(s, STANCE_LABELS[s]) for s in STANCE_ORDER],
+            f'{min(c["people"], len(stances))} people') + " Documented, cited positions only.")
+    else:
+        people_bal = ('<p class="balance">Positions are documented and cited on each '
+                      'question page, never inferred.</p>')
+    bodies = {
+        "papers": "".join(h for h, _ in papers),
+        "figures": "".join(_ess_figure(it, p, pt, ctx, root) for it, p, pt in items["figures"]),
+        "people": "".join(h for h, _ in people),
+        "sources": "".join(_ess_source(it, s, root) for it, s in items["sources"]),
+    }
+    after = {"papers": paper_bal, "people": people_bal,
+             "figures": '<p class="balance">Every number is quoted from its source and linked '
+                        'to the paper; estimates differ in method and horizon, so they are not '
+                        'directly comparable.</p>',
+             "sources": ""}
+    for name, heading in ESS_LISTS:
+        if bodies[name]:
+            secs.append(f'<section><h2>{heading}</h2><ul class="latest ess-{name}">{bodies[name]}</ul>'
+                        f'{after[name]}</section>')
+    return f'<div class="ess-grid">{"".join(secs)}</div>'
+
+
+ESS_JS = """
+(function () {
+  var box = document.querySelector('.ess'), B = %s;
+  if (!box) return;
+  var btns = [].slice.call(document.querySelectorAll('.ess-time button'));
+  function set(t, track) {
+    if (!B[t]) t = '%s';
+    box.setAttribute('data-t', t);
+    btns.forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.t === t)); });
+    document.getElementById('ess-note').textContent = B[t];
+    document.querySelectorAll('.ess-q a').forEach(function (a) {
+      a.href = a.href.split('?')[0] + (t === '%s' ? '' : '?t=' + t);
+    });
+    var u = new URL(location.href);
+    if (t === '%s') u.searchParams.delete('t'); else u.searchParams.set('t', t);
+    history.replaceState(null, '', u);
+    if (track && window.__track) window.__track('filtered_essentials', {time: t, question: box.dataset.q});
+  }
+  btns.forEach(function (b) { b.addEventListener('click', function () { set(b.dataset.t, true); }); });
+  set(new URLSearchParams(location.search).get('t') || '%s', false);
+})();
+"""
+
+
+def build_essentials(sets, ctx):
+    """/essentials/ (the whole debate) and /essentials/<question>/."""
+    if not sets.get("all"):
+        return {}
+    notes = {b: note for b, (_, note, _) in ESS_BUDGETS.items()}
+    blocks = {}
+    for set_id in ["all"] + CLAIMS_ORDER:
+        rec = sets.get(set_id)
+        if not rec:
+            continue
+        depth = ".." if set_id == "all" else "../.."
+        items = essentials_items(rec, set_id, ctx)
+        d = OUT / "essentials" / ("" if set_id == "all" else set_id)
+        d.mkdir(parents=True, exist_ok=True)
+        time_btns = "".join(
+            f'<button type="button" class="ux-filter" data-t="{b}" aria-pressed="{str(b == ESS_DEFAULT).lower()}">'
+            f'{esc(label)}</button>' for b, (label, _, _) in ESS_BUDGETS.items())
+        q_links = "".join(
+            f'<a class="ux-filter" href="{depth}/essentials/{"" if q == "all" else q + "/"}"'
+            f'{" aria-current=page" if q == set_id else ""}>{esc("All questions" if q == "all" else QUESTION_LABELS[q])}</a>'
+            for q in ["all"] + CLAIMS_ORDER if sets.get(q))
+        if set_id == "all":
+            heading = "Essentials"
+            intro = ("The papers, numbers, people and newsletters the debate on AI's economic impact "
+                     "turns on, sized to the time you have.")
+        else:
+            heading = f"Essentials: {QUESTION_LABELS[set_id].lower()}"
+            intro = (f'{esc(CLAIM_QUESTIONS[set_id])} The key papers, numbers, people and newsletters, '
+                     f'sized to the time you have. <a href="../../debate/{set_id}/">The full question page</a>.')
+        updated = fmt_date(rec.get("updated") or "")
+        body = f"""
+{ESS_CSS % _ess_budget_css()}
+<h1>{esc(heading)}</h1>
+<p class="sub">{intro} Picks are chosen for their weight in the debate and span its sides; they
+are refreshed every two weeks{f", last on {esc(updated)}" if updated else ""}. The reasons are
+{ai_chip(depth)} and evidence-cited; no rankings or scores.</p>
+<div class="ess-filters">
+<div class="ess-row ess-time" role="group" aria-label="Time you have"><span class="label">Time</span>{time_btns}</div>
+<nav class="ess-row ess-q" aria-label="Debate question"><span class="label">Question</span>{q_links}</nav>
+<p class="ess-note" id="ess-note">{esc(notes[ESS_DEFAULT])}</p>
+</div>
+<div class="ess" data-t="{ESS_DEFAULT}" data-q="{set_id}">
+{essentials_lists_html(set_id, items, ctx, depth)}
+</div>
+<script>{ESS_JS % (embed_json(notes), ESS_DEFAULT, ESS_DEFAULT, ESS_DEFAULT, ESS_DEFAULT)}</script>
+"""
+        title = "Essentials · AI & the Economy" if set_id == "all" else \
+            f"Essentials: {QUESTION_LABELS[set_id]} · AI & the Economy"
+        (d / "index.html").write_text(page(title, "essentials", body, root=depth), encoding="utf-8")
+        if set_id != "all":
+            blocks[set_id] = essentials_block(set_id, items, ctx)
+    return blocks
+
+
+def essentials_block(set_id, items, ctx, root="../.."):
+    """The short Essentials block on a question page: three papers, three
+    figures, two people, one source, and a link to the full set."""
+    def li(html_):
+        return re.sub(r'<p class="small" data-only="[^"]*">.*?</p>|<blockquote.*?</blockquote>', "", html_)
+    papers = "".join(li(_ess_paper(it, p, set_id, ctx, root)[0]) for it, p in items["papers"][:3])
+    figures = "".join(li(_ess_figure(it, p, pt, ctx, root)) for it, p, pt in items["figures"][:3])
+    people = "".join(li(_ess_person(it, x, set_id, ctx, root)[0]) for it, x in items["people"][:2])
+    sources = "".join(_ess_source(it, s, root) for it, s in items["sources"][:1])
+    return (f'{ESS_CSS % _ess_budget_css()}<section class="question-reading ess" data-t="1h"><h2>Essentials on {esc(QUESTION_LABELS[set_id].lower())}</h2>'
+            f'<div class="ess-grid">'
+            f'<div><h3>Read</h3><ul class="latest">{papers}</ul></div>'
+            f'<div><h3>Know</h3><ul class="latest">{figures}</ul></div>'
+            f'<div><h3>Follow</h3><ul class="latest">{people}{sources}</ul></div></div>'
+            f'<p class="small"><a href="{root}/essentials/{set_id}/">All essentials on '
+            f'{esc(QUESTION_LABELS[set_id].lower())}, for 10 minutes to an afternoon</a></p></section>')
+
+
+def essentials_ctx(papers, slugs, people, stance_latest, datapoint_records, paper_stances,
+                   papers_by_key, news):
+    srcs = item_sources([], news)
+    newsletters = {}
+    for a in news:
+        if not str(a.get("source_id") or "").startswith("rss:substack-"):
+            continue
+        name, sslug, _ = srcs[("news", a.get("key"))]
+        n = newsletters.setdefault(a.get("outlet") or "", {"name": name, "slug": sslug, "count": 0})
+        n["count"] += 1
+    return {
+        "papers": {p["key"]: p for p in papers}, "slugs": slugs, "people": people,
+        "stances": stance_latest, "points": datapoint_records or {}, "paper_stances": paper_stances or {},
+        "papers_by_key": papers_by_key, "newsletters": newsletters,
+        "resources": latest_by(load_optional_jsonl(ROOT / "content" / "data" / "resources.jsonl"), "id"),
+    }
+
+
 # Old section URLs → where that content lives now, so inbound links keep working.
 REDIRECTS = {
-    "start": "", "learn": "", "resources": "", "briefing": "",
+    "start": "essentials/", "learn": "", "resources": "", "briefing": "",
     "digests": "research/", "letter": "about/", "dashboard": "about/",
     "signatures": "about/", "network": "authors/network/", "people": "authors/",
     # The five questions live on the home page (Bob, 2026-10-20); the
@@ -4557,8 +4901,10 @@ def main():
              for b in blend["papers"] if b["key"] in by_key and b["key"] in slugs),
             key=lambda b: b["date"], reverse=True)
     build_authors(people, graph, stance_latest, papers, papers_by_key, news, blend)
+    ess_blocks = build_essentials(load_essentials(), essentials_ctx(
+        papers, slugs, people, stance_latest, datapoint_records, paper_stances, papers_by_key, news))
     build_debate(claim_notes, stance_latest, graph, papers, papers_by_key, evidence_rows, slugs,
-                 datapoint_records, paper_stances)
+                 datapoint_records, paper_stances, ess_blocks)
     build_paper_pages(papers, slugs, paper_explainers, project_refs)
     build_held_paper_stubs(slugs, published)
     build_paper_placeholder()
