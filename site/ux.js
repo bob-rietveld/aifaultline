@@ -132,7 +132,7 @@ if(main){
 // Hero search: full-text search through the Convex API.
 const form=document.querySelector('.ux-search'), input=document.getElementById('ux-query'), resultBox=document.getElementById('ux-results');
 if(form?.hasAttribute('data-canonical')){
- form.addEventListener('submit',e=>{e.preventDefault();const u=new URL('search/',base);u.searchParams.set('q',input.value.trim());location.href=u.href;});
+ form.addEventListener('submit',e=>{if(form.dataset.ask)return;e.preventDefault();const u=new URL('search/',base);u.searchParams.set('q',input.value.trim());location.href=u.href;});
 }else if(form&&!cfg.api){
  form.hidden=true;document.querySelector('.ux-suggestions')?.setAttribute('hidden','');
  const helper=document.getElementById('ux-search-help');if(helper)helper.textContent='Search is not available in this build. Browse the collections below.';
