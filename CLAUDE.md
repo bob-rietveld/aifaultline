@@ -98,7 +98,9 @@ GitHub Pages workflow only builds when the `CONVEX_DEPLOY_KEY` secret is set. Wi
 it the build is unchanged.
 
 **The public site is deliberately small** (simplified 2026-10-18): home,
-`/debate/` (five claims), `/research/` (+ paper pages and the living paper
+`/essentials/` (added 2026-10-29 at the owner's request: the key papers,
+figures, people and sources per debate question, sized to the reader's time;
+first in the menu, `/start/` redirects there), `/debate/` (five claims), `/research/` (+ paper pages and the living paper
 at `/paper/`), `/authors/` (added 2026-10-18 at the owner's request: a
 searchable directory of every researcher on the co-authorship map, a
 Network sub-tab at `/authors/network/` with the map and network statistics,
@@ -437,6 +439,31 @@ python3 content/scripts/pending.py --type claim_note  # claims due a refresh (JS
 python3 content/scripts/merge_content.py --type claim_note <records.json>
 ```
 
+Essentials (every two weeks, with the claim notes; added 2026-10-29 at Bob's
+request: "limited time, not limited understanding"): one set for the whole
+debate and one per debate question, each with up to five key papers, figures
+(checked data points only), people and sources (collected researcher
+newsletters by outlet name, or outside aggregators by `resources.jsonl` id),
+shown on `/essentials/` and `/essentials/<question>/` with a time filter
+(10 minutes / 1 hour / an afternoon) and as a block on each question page.
+
+```bash
+python3 content/scripts/pending.py --type essentials   # sets missing or > 14 days old, with ranked candidates (JSON)
+# → pick 3-5 per list and write one plain "why" line each (no ranking words,
+#   no markup), then:
+python3 content/scripts/merge_content.py --type essentials <records.json>
+```
+
+`content/scripts/essentials.py: validate` rejects unpublished or out-of-scope
+picks, a second paper by the same lead author, paper or people lists that do
+not span the question's sides (when the published pool has both), no paper
+from the last year, figures from fewer than two papers, silent newsletters
+(no in-scope post in 60 days), fewer than two outside aggregators in the
+"all" set, and superlatives ("best", "leading", "landmark"…). The candidate
+signals (citations, cited by the guide, benchmark, centrality) are internal
+and never shown. Bob can ask for a pick to be pinned or dropped; the next
+refresh honours it.
+
 Glossary terms, explainers, learning paths, and the weekly briefing are no
 longer written: the site doesn't show them (see "The public site is
 deliberately small" above). Their scripts and stores stay, so they can be
@@ -480,6 +507,7 @@ It reads each store's last write time from the backend's public
 notification) if `data/history.csv` or `research/data/decisions.csv` (written
 by every paper run) is > 2 days stale, `news/ASSESSMENT.md` is > 3 days
 stale, or `network/graph.json` is > 9 days stale (weekly rebuild). Claim notes (> 16 days) are also checked.
+Essentials (> 30 days) are checked too, without failing when missing.
 If you add a new pipeline with a data artifact, add its freshness check
 there. (Deliberate exception: `research/data/paper_explainers.jsonl` has no
 freshness check — it is optional enrichment with a permanent backlog by
@@ -528,6 +556,7 @@ Paths below that hold data are store names in Convex (see "Data stores").
 | `network/graph.json` | exported graph consumed by `/authors/network/`, incl. per-node network stats + `netstats` (generated) |
 | `content/PLAN.md` | editorial layer plan (schemas, enums, editorial rules, quotas) |
 | `content/letter.md` | the letter's verbatim text + labeled AI summary (feeds `/about/`) |
+| `content/scripts/essentials.py`, `content/data/essentials.jsonl` | Essentials: candidate ranking, merge validation, and the picks per set (append-only, latest per set id wins; feeds `/essentials/`) |
 | `content/data/` | editorial stores: glossary, explainers, paths, claim_notes, resources (append-only) |
 | `briefing/PLAN.md` | weekly briefing plan (assembly, lede merge, caps) |
 | `briefing/briefings/` | one markdown briefing per ISO week (generated + merged lede) |

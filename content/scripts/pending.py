@@ -15,10 +15,13 @@ Gap logic per type:
   path       — personas (5 + "list") with no path in the store.
   claim_note — claims whose latest note is missing or > 14 days old.
   resource   — none: resources are curated ad hoc, not backlogged.
+  essentials — Essentials sets (all + one per debate question) that are
+               missing or > 14 days old, each with its ranked candidates
+               (content/scripts/essentials.py).
 
 Usage:
   python3 content/scripts/pending.py --type glossary [--limit N]
-  python3 content/scripts/pending.py --type explainer|path|claim_note|resource
+  python3 content/scripts/pending.py --type explainer|path|claim_note|resource|essentials
 """
 import argparse
 import json
@@ -134,11 +137,16 @@ def pending_resources(limit):
                      "place, via merge_content.py --type resource."}]
 
 
+def pending_essentials(limit):
+    import essentials
+    return essentials.pending(limit)
+
+
 def main():
     ap = argparse.ArgumentParser(description="Emit content gaps as JSON.")
     ap.add_argument("--type", required=True,
                     choices=["glossary", "explainer", "path", "claim_note",
-                             "resource"])
+                             "resource", "essentials"])
     ap.add_argument("--limit", type=int, default=20,
                     help="max gaps to emit (default 20)")
     args = ap.parse_args()
@@ -148,6 +156,7 @@ def main():
         "path": pending_paths,
         "claim_note": pending_claim_notes,
         "resource": pending_resources,
+        "essentials": pending_essentials,
     }[args.type]
     print(json.dumps(emit(args.limit), ensure_ascii=False, indent=1))
 

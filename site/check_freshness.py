@@ -21,6 +21,7 @@ PAPER_MAX_AGE_DAYS = 9  # living paper: reported only (no scheduled run updates 
 NETWORK_MAX_AGE_DAYS = 9  # network graph is rebuilt weekly
 NEWS_MAX_AGE_DAYS = 3  # daily, but lenient while the news pipeline beds in
 CLAIM_NOTES_MAX_AGE_DAYS = 16  # claim notes are refreshed roughly biweekly
+ESSENTIALS_MAX_AGE_DAYS = 30  # Essentials sets are refreshed every two weeks
 CONVEX_MAX_AGE_DAYS = 2  # the Convex mirror syncs on every push to main
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -93,6 +94,7 @@ def main():
         ("news pipeline (news/ASSESSMENT.md)", t.get("news/ASSESSMENT.md"), NEWS_MAX_AGE_DAYS, True),
         ("network graph (network/graph.json)", t.get("network/graph.json"), NETWORK_MAX_AGE_DAYS, True),
         ("claim notes (content/data/claim_notes.jsonl)", t.get("content/data/claim_notes.jsonl"), CLAIM_NOTES_MAX_AGE_DAYS, False),
+        ("essentials (content/data/essentials.jsonl)", t.get("content/data/essentials.jsonl"), ESSENTIALS_MAX_AGE_DAYS, False),
     ]
     for name, last, max_age, required in checks:
         if last is None:
