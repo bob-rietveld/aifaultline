@@ -483,6 +483,9 @@ LAB_SITEMAPS = [
      re.compile(r"anthropic\.com/(research|news|institute)/")),
     ("Stanford HAI", "https://hai.stanford.edu/sitemap.xml",
      re.compile(r"hai\.stanford\.edu/(news|research|policy|ai-index)/")),
+    # DeepMind Institute (launched Sept 2026): essays, no feed
+    ("Google DeepMind Institute", "https://institute.deepmind.com/sitemap.xml",
+     re.compile(r"institute\.deepmind\.com/essays/")),
 ]
 # Institutes with no usable feed. Their sitemaps are large, so a page is
 # opened only when its slug names AI (INSTITUTE_SLUG_RE) and the sitemap says
@@ -632,11 +635,15 @@ def _collect_sitemap(lab, sitemap, section_re, since, until, known_urls, institu
         page = _fetch_text(url)
         if not page:
             continue
+        # either attribute order, quoted or not (minified pages, e.g. DeepMind Institute)
         meta = lambda prop: (re.search(
-            r'<meta[^>]+(?:property|name)="%s"[^>]+content="([^"]*)"' % prop, page)
+            r'<meta[^>]+(?:property|name)="?%s"?[^>]+content="([^"]*)"' % prop, page)
+            or re.search(r'<meta[^>]+content="?([^">]*?)"?\s+(?:property|name)="?%s"?[\s/>]'
+                         % prop, page)
             or [None, ""])[1]
+        h1 = re.search(r"<h1[^>]*>(.*?)</h1>", page, re.S)
         title = re.sub(r"\s*[|–-]\s*(%s|MIT Stone Center[^|]*)\s*$" % re.escape(lab), "",
-                       _strip_html(meta("og:title")))
+                       _strip_html(meta("og:title") or (h1.group(1) if h1 else "")))
         text = (_page_text(page)
                 or _strip_html(meta("og:description") or meta("description")))
         pub = _iso(meta("article:published_time")) or _page_date(page)
