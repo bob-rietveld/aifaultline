@@ -454,6 +454,12 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 0;
 .ask-hero { max-width: 760px; margin: -8px 0 8px; }
 #ask-hero-help { margin: 8px 0 0; max-width: var(--measure); }
 .ask-hero .ask-out:not(:empty) { border-top: 1px solid var(--grid); margin-top: 16px; }
+/* one box (convex/route.ts): how the query was read, with a one-click switch */
+.route-note { margin: 8px 0 0; }
+.route-note[hidden] { display: none; }
+button.linkish { background: none; border: 0; padding: 0; height: auto; font: inherit; color: var(--accent);
+  text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+button.linkish:hover { color: var(--accent-hover); }
 .ask .ask-q { font-size: 22px; font-weight: 300; margin: 24px 0 8px; }
 .ask .ask-answer p { margin: 0 0 12px; }
 .ask .ask-answer sup a { text-decoration: none; padding: 0 1px; }
@@ -4521,18 +4527,23 @@ SEARCH_JS = r"""
   const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const local=url=>{try{const u=new URL(url);if(!/^https?:$/.test(u.protocol))return '';const i=u.pathname.search(/\/(research|authors|debate)\//);return i>=0?'..'+u.pathname.slice(i):u.href;}catch(_){return '';}};
   const types=()=>[...f.querySelectorAll('input[name=t]:checked')].map(x=>x.value);
-  function restore(){const p=new URLSearchParams(location.search);f.q.value=p.get('q')||'';const t=p.get('type');f.querySelectorAll('input[name=t]').forEach(x=>x.checked=t===null||t.split(',').includes(x.value));run(false);}
+  // kw, region and kind come from the one-box router (ASK_JS: route): the
+  // keywords it kept and the news filters it picked; typing clears them
+  let kw='',region='',kind='';
+  function restore(){const p=new URLSearchParams(location.search);f.q.value=p.get('q')||'';kw=p.get('kw')||'';region=p.get('region')||'';kind=p.get('kind')||'';const t=p.get('type');f.querySelectorAll('input[name=t]').forEach(x=>x.checked=t===null||t===''||t.split(',').includes(x.value));run(false);}
+  window.__guideSearch=function(params){const u=new URL(location.href);['q','kw','type','region','kind','mode','via'].forEach(k=>u.searchParams.delete(k));Object.keys(params).forEach(k=>{if(params[k])u.searchParams.set(k,params[k]);});history.replaceState(null,'',u);restore();};
   async function run(push,append=false){
     if(f.getAttribute('data-mode')==='ask')return;
     const q=f.q.value.trim(),t=types(),mine=++seq,qs=new URLSearchParams({q,type:t.join(',')});
+    for(const [k,v] of [['kw',kw],['region',region],['kind',kind]])if(v)qs.set(k,v);
     if(push)history.replaceState(null,'','?'+qs);
     if(!append){cursor=null;accumulated=[];out.innerHTML='';}more.hidden=true;
     if(!q){st.textContent='Enter a topic, title or researcher’s name.';return;}
     if(!t.length){st.textContent='Choose at least one result type.';return;}
-    if(append&&cursor)qs.set('cursor',cursor);
     st.textContent='Searching…';
     try{
-      const response=await fetch(API+'/api/search?'+qs+'&limit=50&src=site');if(!response.ok)throw new Error('Search failed');
+      const api=new URLSearchParams({q:kw||q,type:t.join(',')});if(region)api.set('region',region);if(kind)api.set('kind',kind);if(append&&cursor)api.set('cursor',cursor);
+      const response=await fetch(API+'/api/search?'+api+'&limit=50&src=site');if(!response.ok)throw new Error('Search failed');
       const data=await response.json();if(mine!==seq)return;
       const results=data.results||[];cursor=data.nextCursor||null;accumulated=append?accumulated.concat(results):results;
       const ordered=[...accumulated].sort((a,b)=>(a.type==='claim'?-1:0)-(b.type==='claim'?-1:0));
@@ -4549,7 +4560,8 @@ SEARCH_JS = r"""
     }catch(_){if(mine===seq){st.textContent='Search is unavailable. Try again, or browse Research and Questions from the menu.';more.hidden=!cursor;}}
   }
   f.addEventListener('submit',e=>{e.preventDefault();clearTimeout(timer);run(true);});
-  f.q.addEventListener('input',()=>{++seq;clearTimeout(timer);timer=setTimeout(()=>run(true),250);});
+  // with the one-box router on, Enter decides between search and ask, so typing waits for it
+  f.q.addEventListener('input',()=>{++seq;clearTimeout(timer);kw='';if(f.hasAttribute('data-router'))return;timer=setTimeout(()=>run(true),250);});
   f.querySelectorAll('input[name=t]').forEach(x=>x.addEventListener('change',()=>{clearTimeout(timer);run(true);}));
   more.addEventListener('click',()=>run(false,true));window.addEventListener('popstate',restore);restore();
 })();
@@ -4642,6 +4654,8 @@ ASK_JS = r"""
     return '<figure class="ask-fig"><figcaption>' + esc(f.title) + '</figcaption>' + body + '<p class="note">' + note + '</p></figure>';
   }
   var KIND = {paper: 'Research', news: 'News', claim: 'Debate'};
+  var TYPES = {paper: 'Research', news: 'News & podcasts', author: 'Authors', claim: 'Questions'},
+      REGIONS = {us: 'US', eu: 'EU', global: 'Global'};
   var boxes = document.querySelectorAll('.ask');
   if (!boxes.length) return;
   fetch(API + '/api/ask/status').then(function(r){ return r.json(); }).then(function(d){
@@ -4661,58 +4675,136 @@ ASK_JS = r"""
     if (form) form.addEventListener('submit', function(e){ e.preventDefault();
       var q = input.value.trim(); if (q.length >= 3) { ask(q, null); input.value = ''; } });
 
-    // Home: the hero box asks the guide (Bob, 2026-10-29: the agent is the
-    // centre of the home page). Without the backend or JavaScript it stays
-    // the plain search form that opens /search/.
+    // One box, two functions (Bob, 2026-10-31): Jev reads what the visitor
+    // typed and says whether it is a keyword search, with which filters, or a
+    // question for the guide (GET /api/route, convex/route.ts). If the router
+    // is slow or down, a question mark or a question word decides.
+    function guess(q){
+      var w = q.trim().split(/\s+/).length;
+      return w >= 3 && (/\?\s*$/.test(q) || (w >= 4 && /^(how|why|what|when|who|which|will|would|should|can|could|does|do|is|are|explain)\b/i.test(q.trim())))
+        ? 'ask' : 'search';
+    }
+    function route(q){
+      var t0 = Date.now(), ctl = window.AbortController ? new AbortController() : null,
+          timer = setTimeout(function(){ ctl && ctl.abort(); }, 4000);
+      return fetch(API + '/api/route?src=site&q=' + encodeURIComponent(q), ctl ? {signal: ctl.signal} : {})
+        .then(function(r){ if (!r.ok) throw 0; return r.json(); })
+        .catch(function(){ return {route: guess(q), query: q, keywords: q, filters: {}, by: 'browser'}; })
+        .then(function(d){ clearTimeout(timer);
+          track('routed_query', {route: d.route, by: d.by, ms: Date.now() - t0, page: page});
+          return d; });
+    }
+    function filterText(f){
+      var bits = [];
+      if (f.kind === 'podcast') bits.push('Podcasts');
+      else (f.type || []).forEach(function(t){ bits.push(TYPES[t] || t); });
+      if (f.region) bits.push(REGIONS[f.region] || f.region);
+      return bits.join(' · ');
+    }
+    function searchParams(d, via){
+      var f = d.filters || {}, p = {q: d.query, mode: 'search', via: via || d.by || ''};
+      if (d.keywords && d.keywords !== d.query) p.kw = d.keywords;
+      if (f.type && f.type.length) p.type = f.type.join(',');
+      if (f.region) p.region = f.region;
+      if (f.kind) p.kind = f.kind;
+      return p;
+    }
+    // the line that says how the box read the query, with the one-click switch
+    function showNote(mode, d, onSwitch){
+      var note = document.getElementById('route-note'); if (!note) return;
+      var f = filterText((d && d.filters) || {}), html;
+      if (mode === 'ask') html = 'Read as a question, so the guide answers it. ';
+      else html = 'Read as a keyword search' + (d && d.keywords && d.keywords !== d.query ? ' for “' + esc(d.keywords) + '”' : '')
+        + (f ? ', showing ' + esc(f) : '') + '. ';
+      html += '<button type="button" class="linkish" data-switch>' + (mode === 'ask' ? 'Search by keyword instead' : 'Ask the guide instead') + '</button>';
+      if (mode === 'search' && f) html += ' <button type="button" class="linkish" data-clear>Show everything</button>';
+      note.innerHTML = html; note.hidden = false;
+      note.onclick = function(e){
+        var b = e.target.closest('button'); if (!b) return;
+        if (b.hasAttribute('data-switch')) { track('switched_search_mode', {mode: mode === 'ask' ? 'search' : 'ask', from: 'route_note', page: page}); onSwitch(mode === 'ask' ? 'search' : 'ask', false); }
+        else if (b.hasAttribute('data-clear')) { track('cleared_route_filters', {page: page}); onSwitch('search', true); }
+      };
+    }
+
+    // Home: the hero box takes anything. A question is answered here; a
+    // keyword search opens /search/ with the filters Jev picked. Without the
+    // backend or JavaScript it stays the plain search form that opens /search/.
     function setupHero(){
       var hf = document.querySelector('.ux-search'); if (!hf) return;
       var hq = hf.querySelector('input'), go = hf.querySelector('button[type=submit]'),
-          lbl = hf.querySelector('label'), kw = document.getElementById('ask-keyword');
+          lbl = hf.querySelector('label');
       hf.setAttribute('data-ask', 'on');
-      if (lbl) lbl.textContent = 'Ask the guide a question';
+      if (lbl) lbl.textContent = 'Ask a question or search by keyword';
       hq.type = 'text'; hq.maxLength = 400; hq.name = '';
-      hq.placeholder = 'e.g. How much will AI add to growth?';
-      hq.setAttribute('aria-label', 'Ask a question'); hq.setAttribute('aria-describedby', 'ask-hero-help');
-      go.textContent = 'Ask';
+      hq.placeholder = 'e.g. How much will AI add to growth? or Acemoglu';
+      hq.setAttribute('aria-label', 'Ask a question or search'); hq.setAttribute('aria-describedby', 'ask-hero-help');
+      go.textContent = 'Go';
       var help = document.getElementById('ask-hero-help'); if (help) hf.after(help);
-      if (kw) kw.addEventListener('click', function(){ var v = hq.value.trim();
-        kw.href = root + '/search/' + (v ? '?q=' + encodeURIComponent(v) : ''); });
+      function toSearch(d, via){ location.href = root + '/search/?' + new URLSearchParams(searchParams(d, via)); }
       hf.addEventListener('submit', function(e){ e.preventDefault(); e.stopImmediatePropagation();
-        var v = hq.value.trim(); if (v.length >= 3) { ask(v, null); hq.blur(); } }, true);
+        var v = hq.value.trim(); if (v.length < 2) return;
+        go.disabled = true;
+        route(v).then(function(d){
+          go.disabled = false;
+          if (d.route !== 'ask') return toSearch(d);
+          hq.blur(); ask(v, null);
+          showNote('ask', d, function(){ toSearch({query: v, keywords: d.keywords, filters: d.filters}, 'switch'); });
+        });
+      }, true);
     }
 
+    // /search/: the same one box. Enter routes the query; the Search | Ask
+    // buttons show which way it went and switch with one click.
     function setupModes(modes){
       var sf = document.getElementById(modes.getAttribute('data-ask-modes')),
           q = sf.querySelector('input[name=q]'), go = sf.querySelector('button[type=submit]'),
-          help = document.getElementById('mode-help'), hide = document.querySelectorAll('[data-search-only]');
-      var TEXT = {
-        search: {go: 'Search', ph: 'Keywords, e.g. productivity call centers',
-          help: 'Search across the published collection.'},
-        ask: {go: 'Ask', ph: 'A full question, e.g. Does AI raise wages for low-paid workers?',
-          help: 'Ask gives a short AI-written answer that cites the papers and news it used. It covers the five debate questions only.'}
-      };
+          help = document.getElementById('mode-help'), hide = document.querySelectorAll('[data-search-only]'),
+          last = null;
+      sf.setAttribute('data-router', 'on');
       modes.hidden = false;
+      go.textContent = 'Go';
+      q.placeholder = 'A question, or keywords, e.g. Acemoglu';
+      q.setAttribute('aria-label', 'Ask a question or search');
+      help.textContent = 'Type keywords to find papers, news and researchers, or a full question for a short answer that cites its sources.';
       var sub = document.querySelector('.search-page .sub');
-      if (sub) sub.textContent = 'Search finds the published papers, news, researchers and debates by keyword. '
-        + 'Ask the guide answers a question in a few paragraphs, citing what it used.';
-      function set(mode, user){
+      if (sub) sub.textContent = 'One box: keywords find the published papers, news, researchers and debates; '
+        + 'a question gets a short AI-written answer from the guide, citing what it used.';
+      function set(mode){
         sf.setAttribute('data-mode', mode);
         modes.querySelectorAll('button').forEach(function(b){ b.setAttribute('aria-pressed', String(b.getAttribute('data-mode') === mode)); });
-        go.textContent = TEXT[mode].go; q.placeholder = TEXT[mode].ph; help.textContent = TEXT[mode].help;
-        q.setAttribute('aria-label', mode === 'ask' ? 'Ask a question' : 'Search');
         hide.forEach(function(el){ el.hidden = mode === 'ask'; });
         box.querySelector('.ask-out').hidden = mode !== 'ask';
-        var u = new URL(location.href);
-        if (mode === 'ask') u.searchParams.set('mode', 'ask'); else u.searchParams.delete('mode');
-        history.replaceState(null, '', u);
-        if (user) { track('switched_search_mode', {mode: mode}); q.focus(); }
       }
-      modes.addEventListener('click', function(e){ var b = e.target.closest('button[data-mode]'); if (b) set(b.getAttribute('data-mode'), true); });
+      function go_(mode, d, plain){
+        var v = q.value.trim();
+        if (!d || d.query !== v) d = {query: v, keywords: v, filters: {}, by: 'switch'};
+        if (plain) d = {query: d.query, keywords: d.query, filters: {}, by: d.by};
+        last = d; set(mode);
+        showNote(mode, d, function(m, clear){ go_(m, last, clear); });
+        if (mode === 'ask') {
+          var u = new URL(location.href); ['kw', 'type', 'region', 'kind', 'via'].forEach(function(k){ u.searchParams.delete(k); });
+          u.searchParams.set('q', v); u.searchParams.set('mode', 'ask'); history.replaceState(null, '', u);
+          if (v.length >= 3) ask(v, null);
+        } else if (window.__guideSearch) window.__guideSearch(searchParams(d));
+      }
+      modes.addEventListener('click', function(e){ var b = e.target.closest('button[data-mode]'); if (!b) return;
+        var m = b.getAttribute('data-mode'); if (m === sf.getAttribute('data-mode')) return;
+        track('switched_search_mode', {mode: m, from: 'toggle', page: page}); go_(m, last, false); q.focus(); });
       sf.addEventListener('submit', function(e){
-        if (sf.getAttribute('data-mode') !== 'ask') return;
-        e.preventDefault(); var v = q.value.trim(); if (v.length >= 3) ask(v, null);
-      });
-      set(new URLSearchParams(location.search).get('mode') === 'ask' ? 'ask' : 'search', false);
+        e.preventDefault(); e.stopImmediatePropagation();
+        var v = q.value.trim(); if (v.length < 2) return;
+        go.disabled = true;
+        route(v).then(function(d){ go.disabled = false; go_(d.route === 'ask' ? 'ask' : 'search', d, false); });
+      }, true);
+      // arriving from home (mode=search&via=…) or a shared link: show how it was read
+      var p = new URLSearchParams(location.search), m0 = p.get('mode') === 'ask' ? 'ask' : 'search';
+      set(m0);
+      if (p.get('q')) {
+        last = {query: p.get('q'), keywords: p.get('kw') || p.get('q'), by: p.get('via') || '',
+          filters: {type: p.get('type') ? p.get('type').split(',') : null, region: p.get('region') || '', kind: p.get('kind') || ''}};
+        if (p.get('via') || m0 === 'ask') showNote(m0, last, function(m, clear){ go_(m, last, clear); });
+        if (m0 === 'ask' && p.get('q').length >= 3) ask(p.get('q'), null);
+      }
     }
 
     function ask(question, thread){
@@ -4804,9 +4896,9 @@ def ask_html(root, page="", modes_for="", hero=False):
     if hero:  # home: the hero search form asks; this holds the help line and answer
         return (f'<section class="ask ask-hero" id="ask" hidden data-hero data-root="{root}" '
                 f'data-page="{esc(page)}"><p class="small muted" id="ask-hero-help">'
-                'A short AI-written answer that cites the papers and news in this guide. '
-                'It covers the five debate questions only. Looking for a paper or a name? '
-                f'<a id="ask-keyword" href="{root}/search/">Search by keyword</a>.</p>'
+                'Type a question for a short AI-written answer from the guide, or keywords to find '
+                f'papers, news and researchers. <a href="{root}/search/">All search options</a>.</p>'
+                '<p class="small muted route-note" id="route-note" role="status" hidden></p>'
                 f'<div class="ask-out"></div></section>'
                 f'<script>{ASK_JS.replace("%s", json.dumps(BACKEND_URL), 1)}</script>')
     # on /search/ the page's own box asks (modes_for = the search form's id)
@@ -4850,6 +4942,7 @@ claim on the site.</p>
 <p class="small muted mode-help" id="mode-help">Search across the published collection.</p>
 <div class="filters" data-search-only>{boxes}</div>
 </form>
+<p class="small muted route-note" id="route-note" role="status" hidden></p>
 {ask_html("..", "search", "sf")}
 <p class="small muted" id="st" role="status" data-search-only></p>
 <ol id="results" data-search-only></ol>
