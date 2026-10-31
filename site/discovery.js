@@ -20,16 +20,17 @@
     const counts = new Map(); rows.forEach(r => { if (r[key]) counts.set(r[key], (counts.get(r[key]) || 0) + 1); });
     [...counts].sort(([a],[b])=>a.localeCompare(b)).forEach(([v,n])=>select.add(new Option(v+' ('+n+')',v)));
   }
+  function sortDefault(){return $('sort').dataset.default||'newest';}
   function restore() {
     const params = new URLSearchParams(location.search);
     controls.forEach(c => { if(c.type==='checkbox') c.checked=params.get(c.id)==='1';
-      else { c.value=params.get(c.id)||(c.id==='sort'?'newest':''); if(c.selectedIndex===-1)c.selectedIndex=0; } });
+      else { c.value=params.get(c.id)||(c.id==='sort'?sortDefault():''); if(c.selectedIndex===-1)c.selectedIndex=0; } });
     page=urlPage(); render();
   }
   function writeURL() {
     const u=new URL(location.href);
     controls.forEach(c=>{const value=c.type==='checkbox'?(c.checked?'1':''):c.value;
-      if(value && !(c.id==='sort'&&value==='newest'))u.searchParams.set(c.id,value);else u.searchParams.delete(c.id);});
+      if(value && !(c.id==='sort'&&value===sortDefault()))u.searchParams.set(c.id,value);else u.searchParams.delete(c.id);});
     if(page>1)u.searchParams.set('page',page);else u.searchParams.delete('page');
     history.replaceState(null,'',u);
   }
@@ -67,7 +68,7 @@
         +((r.coverage||[]).length?'<div class="related-coverage"><p class="small muted">Similar headlines from other coverage</p><ul>'+r.coverage.map(other=>'<li><a href="'+esc(other.href)+'">'+esc(other.title)+'</a> <span class="small muted">'+esc(other.source)+'</span></li>').join('')+'</ul></div>':'')+'</article>';
     }).join('');
     $('pager').innerHTML=pagerHtml(hits.length,page,per);
-    if($('clear'))$('clear').onclick=()=>{controls.forEach(c=>{if(c.type==='checkbox')c.checked=false;else c.value=c.id==='sort'?'newest':'';});page=1;writeURL();render();$('q').focus();};
+    if($('clear'))$('clear').onclick=()=>{controls.forEach(c=>{if(c.type==='checkbox')c.checked=false;else c.value=c.id==='sort'?sortDefault():'';});page=1;writeURL();render();$('q').focus();};
   }
   controls.forEach(c=>c.addEventListener('input',()=>{page=1;writeURL();render();}));
   function comparison() {

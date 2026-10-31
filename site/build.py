@@ -320,11 +320,15 @@ h3 { line-height: 1.35; font-weight: 600; font-size: 16px; margin: 32px 0 8px; }
 h1 { font-size: 32px; letter-spacing: -0.02em; margin: 48px 0 12px; max-width: 24em; }
 h2 { font-size: 22px; letter-spacing: -0.01em; margin: 56px 0 16px; }
 .back { font-size: 14px; margin: 48px 0 -36px; }
+@media (max-width: 640px) { .back { margin: 24px 0 0; } .back + h1 { margin-top: 8px; } }
 .back a { color: var(--ink-2); text-decoration: none; }
 .back a:hover { color: var(--accent); }
 .label { display: block; font-size: 12px; font-weight: 600; text-transform: uppercase;
   letter-spacing: .05em; color: var(--ink-2); margin: 0 0 8px; }
 .lede { max-width: var(--measure); }
+.paper-debate { margin: 16px 0; }
+.paper-debate ul { list-style: none; padding: 0; margin: 4px 0; }
+.paper-debate li { padding: 4px 0; }
 .sub { color: var(--ink-2); margin: 0 0 32px; font-size: 16px; max-width: var(--measure); }
 .md p, .md li, main > p, main > ul, main > ol, section > p { max-width: var(--measure); }
 main li + li { margin-top: 4px; }
@@ -884,25 +888,35 @@ ANALYTICS_JS = r"""
 """
 
 
+# Grouped by what a visitor wants to do (2026-10-31 site review, Bob: "less
+# disjointed"): the five questions first, then the shortcuts, the people, the
+# library of research, news and sources, and About with the data and API.
+# Every page keeps its URL; only the menu groups them.
 NAV_ITEMS = [
-    ("Essentials", "essentials/", "essentials"),
     ("Questions", "index.html#h-questions", "debate"),
-    ("Research", "research/", "research"),
-    ("Authors", "authors/", "authors"),
-    ("News", "news/", "news"),
-    ("Sources", "sources/", "sources"),
-    ("Data", "data/", "data"),
+    ("Essentials", "essentials/", "essentials"),
+    ("Researchers", "authors/", "authors"),
+    ("Library", "research/", "library"),
     ("About", "about/", "about"),
 ]
 
 # Submenus, keyed by their parent's key. An active value of "parent/child"
 # marks both the parent item and the child link.
 NAV_SUB = {
+    "debate": [(label, f"debate/{key}/", key) for key, label in (
+        ("productivity", "Productivity and growth"), ("jobs", "Jobs"), ("inequality", "Inequality"),
+        ("regulation", "Regulation"), ("pace", "Pace of change"))],
     "authors": [("People", "authors/", "people"),
                 ("Network", "authors/network/", "network")],
+    "library": [("Research", "research/", "research"), ("News", "news/", "news"),
+                ("Sources", "sources/", "sources")],
+    "about": [("About the guide", "about/", "about")],
 }
 if BACKEND_URL:  # the downloads and /data/api/ are served by the Convex backend
-    NAV_SUB["data"] = [("Download", "data/", "download"), ("API & MCP", "data/api/", "api")]
+    NAV_SUB["about"] += [("Data downloads", "data/", "download"), ("API & MCP", "data/api/", "api")]
+# pages whose own active key sits under another menu item: key -> (parent, child)
+NAV_PARENT = {"research": ("library", "research"), "news": ("library", "news"),
+              "sources": ("library", "sources"), "data": ("about", None)}
 
 THEME_ICONS = (
     # Moon: shown in light mode (switches to dark).
@@ -919,6 +933,10 @@ THEME_ICONS = (
 
 def nav_html(active, root):
     top, _, child = (active or "").partition("/")
+    if top in NAV_PARENT:
+        top, child = NAV_PARENT[top][0], NAV_PARENT[top][1] or child
+    if top == "about" and not child:
+        child = "about"
     items = []
     for label, href, key in NAV_ITEMS:
         cls = "item on" if key == top else "item"
@@ -1017,7 +1035,7 @@ def footer_html(root):
         for k, v in QUESTION_LABELS.items())
     explore = "".join(li(f"{root}/{h}", l) for h, l in [
         ("essentials/", "Essentials"), ("research/", "Research"), ("news/", "News"), ("sources/", "Sources"),
-        ("authors/", "Authors"), ("authors/network/", "Network")])
+        ("authors/", "Researchers"), ("authors/network/", "Network")])
     data = li(f"{root}/data/", "Downloads")
     if BACKEND_URL:
         data += li(f"{root}/data/api/", "API &amp; MCP")
@@ -1139,11 +1157,29 @@ def publication_meta(p):
     return labels.get(vt, "Publication"), review
 
 
+def key_first_order(papers):
+    """Papers ordered "key papers first" (2026-10-31, site review): Essentials
+    picks, then the curation's core and supporting papers, then the rest, each
+    tier newest first. Only the order is used; no decision or score is shown."""
+    tier = {"core": 1, "supporting": 2}
+    decisions = {}
+    try:
+        for row in csv.DictReader(io.StringIO(datastore.read_text(ROOT / "research" / "data" / "decisions.csv") or "")):
+            decisions[row.get("key")] = tier.get(row.get("decision"), 3)
+    except Exception:  # noqa: BLE001  (no decisions yet: newest first)
+        pass
+    picks = set()
+    for rec in load_essentials().values():
+        picks |= {it.get("key") for it in rec.get("papers") or []}
+    by_date = sorted(papers, key=lambda p: p.get("date") or "", reverse=True)
+    return sorted(by_date, key=lambda p: 0 if p["key"] in picks else decisions.get(p["key"], 3))
+
+
 def build_research(papers, slugs):
     questions = item_questions()
     records = []
     explainers = {r["id"]: r.get("explainer") or {} for r in ux.RECORDS if r["kind"] == "paper"}
-    for p in sorted(papers, key=lambda p: -(p.get("score") or 0)):
+    for p in key_first_order(papers):
         publication, review = publication_meta(p)
         records.append({"id": p["key"], "title": p.get("title") or "", "href": "p/" + slugs[p["key"]] + "/",
                         "authors": ", ".join(a.get("name", "") for a in (p.get("authors") or [])[:3]),
@@ -1247,10 +1283,11 @@ def _timeline_svg(pub_year, collected_year, now_year):
 </svg>"""
 
 
-def build_paper_pages(papers, slugs, paper_explainers, project_refs):
+def build_paper_pages(papers, slugs, paper_explainers, project_refs, paper_stances=None):
     """One self-contained overview page per paper: a ~3-minute read built
     from data the store already holds (tier 0), upgraded with the
     AI-authored structured explainer when one exists (tier 1)."""
+    paper_questions = item_questions()
     root = "../../.."
     now_year = date.today().year
     today = date.today()
@@ -1360,11 +1397,30 @@ not the whole literature.</p>"""
                                   f'in {collected_year}.</p>')
 
         # --- debate relevance ------------------------------------------
+        # where this paper sits in the debate: the questions it bears on (its
+        # scope screen) and, where an AI model coded it, which way its finding
+        # points, each linking back to that question's "why they disagree"
         claim_html = ""
-        claim = THEME_CLAIM.get(p.get("theme"))
-        if claim:
-            claim_html = (f'<p class="lede">Explore the related question: '
-                          f'<a href="{root}/debate/{claim}/">{esc(CLAIM_QUESTIONS[claim])}</a></p>')
+        qs = [q for q in paper_questions.get(("paper", p["key"]), []) if q in CLAIM_QUESTIONS]
+        coded_st = ((paper_stances or {}).get(p["key"]) or {}).get("stances") or {}
+        if qs:
+            rows_ = []
+            for q in qs:
+                st = (coded_st.get(q) or {}).get("stance")
+                side = FINDING_SIDES.get(st, "")
+                rows_.append(f'<li><a href="{root}/debate/{q}/">{esc(CLAIM_QUESTIONS[q])}</a>'
+                             + (f' <span class="muted">· {side} (<a href="{root}/debate/{q}/#why">why '
+                                f'studies differ</a>)</span>' if side else "") + '</li>')
+            claim_html = (f'<div class="paper-debate"><p class="label">Where this sits in the debate</p>'
+                          f'<ul>{"".join(rows_)}</ul>'
+                          + ('<p class="small muted">Direction of the finding as read from the abstract by an '
+                             f'AI model ({ai_chip(root)}).</p>' if any(coded_st.get(q) for q in qs) else "")
+                          + '</div>')
+        else:
+            claim = THEME_CLAIM.get(p.get("theme"))
+            if claim:
+                claim_html = (f'<p class="lede">Explore the related question: '
+                              f'<a href="{root}/debate/{claim}/">{esc(CLAIM_QUESTIONS[claim])}</a></p>')
 
         seed_html = ""
         if p.get("seed_authors") or p.get("seed_institutions"):
@@ -2390,7 +2446,7 @@ are applied as new dated records, and the history stays auditable.</p>
         page("About · AI & the Economy", "about/about", body), encoding="utf-8")
 
 
-def claim_rows(root, claim_notes, stance_latest, graph):
+def claim_rows(root, claim_notes, stance_latest, graph, crux_notes=None):
     """The five debate claims as ruled rows: question, the note's first answer
     sentence, and the documented positions with their denominator. Shared by
     the home page and /debate/ so the claims look the same everywhere."""
@@ -2402,6 +2458,9 @@ def claim_rows(root, claim_notes, stance_latest, graph):
         sentences = re.split(r"(?<=[.?!])\s+", note.get("summary_md") or "")
         lead = next((x for x in sentences if not x.endswith("?")), "")
         lead = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", lead).replace("**", "").replace("*", "")
+        spread = ((crux_notes or {}).get(c) or {}).get("spread")
+        if spread:  # why they split, from the question's crux note (site review, 2026-10-31)
+            lead = spread
         tally = {}
         for (aid, cl), r in stance_latest.items():
             if cl == c and r.get("stance") in STANCE_ORDER:
@@ -2438,24 +2497,10 @@ def build_debate(claim_notes, stance_latest, graph, papers, papers_by_key, evide
         groups = stances_for(c)
         coded = sum(len(v) for v in groups.values())
 
-        note_html = ""
-        if note:
-            parts = []
-            if note.get("agree_md"):
-                parts.append(f'<h2 id="arguments">Why researchers support the claim</h2>'
-                             f'<div class="md">{emd(note["agree_md"], "../..")}</div>')
-            if note.get("disagree_md") and not (crux_notes or {}).get(c):  # the crux section replaces it
-                parts.append(f'<h2>Where views differ</h2>'
-                             f'<div class="md">{emd(note["disagree_md"], "../..")}</div>')
-            if note.get("open_questions_md"):
-                parts.append(f'<h2>Open questions</h2>'
-                             f'<div class="md">{emd(note["open_questions_md"], "../..")}</div>')
-            parts.append(render_sources(note.get("sources"), papers_by_key))
-            note_html = "".join(parts)
-
-        vp_css, vp_charts, vp_sides = viewpoints.section(
-            c, datapoints or {}, papers, paper_stances or {}, "../..", slugs, stance_bar, fmt_date,
-            ai_chip("../.."))
+        # The question page tells one story (2026-10-31, Bob: "less disjointed, more
+        # guiding"; plan in the project's site-review/plan.md): the short answer, why
+        # experts disagree, the headline numbers, who says what, what to read. The full
+        # chart set and every position with its evidence get their own pages.
         why_html = ""
         if (crux_notes or {}).get(c):
             import cruxes as crux_mod
@@ -2464,36 +2509,81 @@ def build_debate(claim_notes, stance_latest, graph, papers, papers_by_key, evide
             why_html = disagree.section(c, crux_notes[c], ckeys, assumptions["coded"], paper_stances or {},
                                         datapoints or {}, {p["key"]: p for p in papers}, slugs, nodes,
                                         stance_latest, ai_chip("../.."))
-            vp_css += disagree.CSS
-        if c in ("productivity", "pace") and evidence_rows:
-            vp_sides += ('<p class="small muted">For every study coded by research design, see the evidence '
-                         'table in <a href="../../paper/">the living paper</a>.</p>')
+        # the economists vs computer scientists table belongs with the people
+        field_html = disagree.field_table(c, nodes, stance_latest) if why_html else ""
+        if field_html:
+            why_html = why_html.replace(field_html, "", 1)
+        # the claim note's other parts sit inside the "why" section: the case made
+        # for the claim first, then (without a crux note) where views differ, then
+        # what is still open, then the note's sources
+        note_parts = []
+        if note:
+            if note.get("agree_md"):
+                note_parts.append(f'<h3 id="arguments">The case made for the claim</h3>'
+                                  f'<div class="md">{emd(note["agree_md"], "../..")}</div>')
+            if note.get("disagree_md") and not why_html:
+                note_parts.append(f'<h3>Where views differ</h3>'
+                                  f'<div class="md">{emd(note["disagree_md"], "../..")}</div>')
+            if note.get("open_questions_md"):
+                note_parts.append(f'<h3>Still open</h3>'
+                                  f'<div class="md">{emd(note["open_questions_md"], "../..")}</div>')
+            note_parts.append(render_sources(note.get("sources"), papers_by_key))
+        note_html = "".join(note_parts)
+        if why_html:
+            why_html = why_html[:-len("</section>")] + f'<div class="ux-reading">{note_html}</div></section>'
+        elif note_html:
+            why_html = (f'<section id="why" class="vp-section"><h2>Why they disagree {ai_chip("../..")}</h2>'
+                        f'<div class="ux-reading">{note_html}</div></section>')
 
-        # who stands where
-        # grouped by side (leaning positions with their side), firm first
+        vp_css, vp_head, vp_sides = viewpoints.section(
+            c, datapoints or {}, papers, paper_stances or {}, "../..", slugs, stance_bar, fmt_date,
+            ai_chip("../.."), headline=True, limit=3)
+        if why_html:
+            vp_css += disagree.CSS
+
+        # who stands where, grouped by side (leaning positions with their side), firm first
         sides = [("Agree", ["agree", "lean_agree"]), ("It's complicated", ["mixed"]),
                  ("Disagree", ["disagree", "lean_disagree"])]
-        who = []
+
+        def side_members(keys):
+            return [(st, aid, r) for st in keys
+                    for aid, r in sorted(groups[st], key=lambda x: (nodes.get(x[0]) or {}).get("name") or x[0])]
+
+        def name_link(aid, root):
+            name = (nodes.get(aid) or {}).get("name") or aid
+            return (f'<a href="{root}/authors/{aid}/">{esc(name)}</a>'
+                    if (OUT / "authors" / aid).exists() else esc(name))
+
+        who_full, who_cols = [], []
         for side, keys in sides:
-            members = [(st, aid, r) for st in keys
-                       for aid, r in sorted(groups[st], key=lambda x: (nodes.get(x[0]) or {}).get("name") or x[0])]
+            members = side_members(keys)
             if not members:
                 continue
-            rows_ = []
+            rows_, lis = [], []
             for st, aid, r in members:
                 node = nodes.get(aid) or {}
-                name = node.get("name") or aid
-                person_dir = OUT / "authors" / aid
-                name_html = (f'<a href="../../authors/{aid}/">{esc(name)}</a>'
-                             if person_dir.exists() else esc(name))
                 ev = render_sources(r.get("evidence"), papers_by_key, heading="Evidence")
                 rows_.append(
-                    f'<div class="paper"><p class="t">{name_html} '
+                    f'<div class="paper"><p class="t">{name_link(aid, "../../..")} '
                     f'<span class="stance-badge {st}">{STANCE_LABELS[st]}</span></p>'
                     f'<p class="meta">{esc(node.get("inst") or "")}</p>'
                     f'<p class="desc">{esc(r.get("rationale") or "")}</p>{ev}</div>')
-            who.append(f'<h3>{side} <span class="muted">({len(members)})</span></h3>{"".join(rows_)}')
-        who_html = "".join(who) or '<p class="muted">No positions coded for this claim yet.</p>'
+                lean = ' <span class="muted">(leans)</span>' if st.startswith("lean_") else ""
+                lis.append(f'<li>{name_link(aid, "../..")}{lean}<span>{esc(node.get("inst") or "")}</span></li>')
+            who_full.append(f'<h3>{side} <span class="muted">({len(members)})</span></h3>{"".join(rows_)}')
+            who_cols.append(f'<div><h3>{side} <span class="muted">({len(members)})</span></h3>'
+                            f'<ul>{"".join(lis)}</ul></div>')
+        who_note = (f'<p class="small muted">Documented positions only, coded with cited evidence by an AI agent:'
+                    f' {coded} of {n_nodes} mapped researchers so far. Everyone else is <em>unknown</em>: no'
+                    f' reviewed evidence, which is neither agreement nor neutrality.</p>'
+                    f'{stance_bar({s: len(v) for s, v in groups.items()}, n_nodes)}')
+        if who_cols:
+            who_html = (who_note + f'<div class="vp-sides who-cols">{"".join(who_cols)}</div>'
+                        + field_html +
+                        f'<p class="vp-more"><a href="people/">Each position with the researcher’s reasoning '
+                        f'and cited evidence</a></p>')
+        else:
+            who_html = '<p class="muted">No positions coded for this claim yet.</p>'
 
         summary = emd((note or {}).get("summary_md"), "../..") or '<p>No synthesis is available yet. Explore the cited evidence below.</p>'
         starters = []
@@ -2510,31 +2600,72 @@ def build_debate(claim_notes, stance_latest, graph, papers, papers_by_key, evide
         reading = ('<section class="question-reading"><h2>Start with the cited research</h2><ul class="latest">' + starting + '</ul></section>') if starting else ''
         if (essentials or {}).get(c):
             reading = essentials[c]
+        reading = re.sub(r"<h2>(.*?)</h2>", r"<h3>\1</h3>", reading, count=1)  # a part of "What to read"
+        lib_links = (f'<p class="actions"><a class="ux-primary" href="../../research/?question={c}">All research on '
+                     f'this question</a><a href="../../news/?question={c}">News on this question</a></p>')
+        jumps = ''.join(f'<a href="#{i}">{t}</a>' for i, t, on in (
+            ("why", "Why they disagree", why_html), ("viewpoints", "The numbers", True),
+            ("researchers", "Who says what", True), ("read", "What to read", True)) if on)
+        if BACKEND_URL:
+            jumps += '<a href="#ask" hidden>Ask a question</a>'
         body = f"""
 <p class="back"><a href="../../index.html#h-questions">All five questions</a></p>
 <h1>{esc(CLAIM_QUESTIONS[c])}</h1>
 <p class="sub">The claim, as coded: <em>“{esc(claim_texts.get(c, c))}”</em></p>
-<style>{vp_css}</style>
+<style>{vp_css}{QUESTION_CSS}</style>
 <section class="question-answer"><h2>The short answer {ai_chip("../..")}</h2>{summary}
 <p class="small muted">A synthesis of the cited research, not a prediction or a representative consensus.</p></section>
-<p class="actions"><a class="ux-primary" href="../../research/?question={c}">Explore the research</a><a href="../../news/?question={c}">Follow the news</a></p>
-<nav class="ux-jumps" aria-label="Debate sections">{'<a href="#why">Why they disagree</a>' if why_html else ''}<a href="#overview">Agreement &amp; uncertainty</a><a href="#papers">Papers</a><a href="#viewpoints">The numbers</a><a href="#researchers">Researchers</a>{'<a href="#ask" hidden>Ask</a>' if BACKEND_URL else ''}</nav>
-{reading}
+<nav class="ux-jumps" aria-label="Debate sections">{jumps}</nav>
 {why_html}
-<section id="overview" class="ux-reading">{note_html}</section>
-<section id="viewpoints" class="vp-section"><h2>What the studies estimate</h2>{vp_charts}</section>
-<section id="papers" class="vp-section"><h2>Where the papers point</h2>{vp_sides or '<p class="muted">No papers coded for this question yet.</p>'}</section>
-<h2 id="researchers">Researchers behind the positions</h2>
-<p class="small muted">Documented positions only, coded with cited evidence by an AI agent —
-{coded} of {n_nodes} mapped researchers so far. Everyone else is <em>unknown</em>: no reviewed
-evidence, which is neither agreement nor neutrality.</p>
-{stance_bar({s: len(v) for s, v in groups.items()}, n_nodes)}
-{who_html}
+<section id="viewpoints" class="vp-section"><h2>The numbers</h2>{vp_head}</section>
+<section id="researchers" class="vp-section"><h2>Who says what</h2>{who_html}</section>
+<section id="read" class="vp-section"><h2>What to read</h2>
+{reading}
+{('<h3>Where the papers point</h3>' + vp_sides) if vp_sides else ''}
+{lib_links}
+</section>
 {ask_html("../..", c)}
 """
         (cd / "index.html").write_text(
-            page(f"{CLAIM_QUESTIONS[c]} · AI & the Economy", "debate", body, root="../.."),
+            page(f"{CLAIM_QUESTIONS[c]} · AI & the Economy", f"debate/{c}", body, root="../.."),
             encoding="utf-8")
+
+        # /debate/<q>/numbers/: every chart and the source-number table
+        n_css, n_charts, _ = viewpoints.section(
+            c, datapoints or {}, papers, paper_stances or {}, "../../..", slugs, stance_bar, fmt_date,
+            ai_chip("../../.."))
+        (cd / "numbers").mkdir(exist_ok=True)
+        (cd / "numbers" / "index.html").write_text(page(
+            f"The numbers · {CLAIM_QUESTIONS[c]} · AI & the Economy", f"debate/{c}", f"""
+<p class="back"><a href="../">{esc(CLAIM_QUESTIONS[c])}</a></p>
+<h1>The numbers</h1>
+<p class="sub">What the published studies estimate on “{esc(CLAIM_QUESTIONS[c])}”</p>
+<style>{n_css}</style>
+<section class="vp-section">{n_charts}</section>
+<p class="vp-more"><a href="../#why">Why the estimates differ</a></p>""", root="../../.."), encoding="utf-8")
+
+        # /debate/<q>/people/: every documented position with its evidence
+        (cd / "people").mkdir(exist_ok=True)
+        (cd / "people" / "index.html").write_text(page(
+            f"Who says what · {CLAIM_QUESTIONS[c]} · AI & the Economy", f"debate/{c}", f"""
+<p class="back"><a href="../">{esc(CLAIM_QUESTIONS[c])}</a></p>
+<h1>Who says what</h1>
+<p class="sub">Researchers’ documented positions on “{esc(CLAIM_QUESTIONS[c])}”</p>
+{who_note}
+{"".join(who_full) or '<p class="muted">No positions coded for this claim yet.</p>'}
+<p class="vp-more"><a href="../#why">Why they disagree</a></p>""", root="../../.."), encoding="utf-8")
+
+
+FINDING_SIDES = {"supports": "its finding supports the claim", "mixed": "its finding: it depends",
+                 "contradicts": "its finding goes against the claim"}
+
+QUESTION_CSS = """
+.vp-more { margin: 16px 0 0; }
+.who-cols ul { list-style: none; padding: 0; margin: 8px 0 0; }
+.who-cols li { padding: 6px 0; border-top: 1px solid var(--grid); }
+.who-cols li span:last-child { display: block; font-size: 12px; color: var(--ink-2); }
+#read .question-reading { border: 0; margin: 0; padding: 0; }
+"""
 
 
 NETWORK_CSS = """
@@ -3465,7 +3596,9 @@ def build_authors(people, graph, stance_latest, papers, papers_by_key, news=(), 
                 stances_html.append(
                     f'<div class="paper"><p class="t"><a href="../../debate/{c}/">{esc(CLAIM_QUESTIONS[c])}</a> '
                     f'<span class="stance-badge {esc(s)}">{STANCE_LABELS.get(s, s)}</span></p>'
-                    f'<p class="desc">{why}</p>{ev}</div>')
+                    f'<p class="desc">{why}</p>{ev}'
+                    f'<p class="small"><a href="../../debate/{c}/#why">Why researchers disagree on this</a> · '
+                    f'<a href="../../debate/{c}/people/">Who else says what</a></p></div>')
             else:
                 stances_html.append(
                     f'<div class="paper"><p class="t"><a href="../../debate/{c}/">{esc(CLAIM_QUESTIONS[c])}</a> '
@@ -3524,7 +3657,7 @@ def build_authors(people, graph, stance_latest, papers, papers_by_key, news=(), 
                           f'({min(len(eps), 5)} of {len(eps)} shown).</p><ul class="latest">{items}</ul>')
 
         body = f"""
-<p class="back"><a href="../">Authors</a></p>
+<p class="back"><a href="../">Researchers</a></p>
 <h1>{esc(p.get("name") or aid)}</h1>
 <p class="sub">{esc(p.get("role_line") or node.get("inst") or "")}{"<br>" + esc(" · ".join(facts)) if facts else ""}</p>
 {links_html}
@@ -3557,7 +3690,8 @@ href="https://github.com/bob-rietveld/wemustactnow/issues">Request a correction<
 
     # directory: every researcher on the map, profiled ones first
     people_by_id = {p["author_id"]: p for p in profiled}
-    order = sorted(nodes.values(), key=lambda n: (n["id"] not in profiled_ids,
+    # documented positions first (most first), then profiled, then A to Z
+    order = sorted(nodes.values(), key=lambda n: (-n_coded(n["id"]), n["id"] not in profiled_ids,
                                                   (n.get("name") or "").lower()))
     cards = []
     for n in order:
@@ -3565,10 +3699,12 @@ href="https://github.com/bob-rietveld/wemustactnow/issues">Request a correction<
         p = people_by_id.get(aid)
         role = (p or {}).get("role_line") or n.get("inst") or ""
         bits = []
-        if p:
-            bits.append(f"{n_coded(aid)} of 5 positions")
+        qs_on = [QUESTION_LABELS[c] for c in CLAIMS_ORDER
+                 if (stance_latest.get((aid, c)) or {}).get("stance") in STANCE_ORDER]
+        if qs_on:
+            bits.append("Positions on " + ", ".join(qs_on))
         else:
-            bits.append("On the map")
+            bits.append("Profile" if p else "On the map")
         if n.get("sig"):
             bits.append("Signatory")
         if n.get("country") and n.get("country") != "Unknown":
@@ -3585,7 +3721,7 @@ href="https://github.com/bob-rietveld/wemustactnow/issues">Request a correction<
             f'<div class="b">{" · ".join(bits)}</div></a>')
 
     body = f"""
-<h1>Authors</h1>
+<h1>Researchers</h1>
 {_authors_tabs("people", ".")}
 <p class="sub">The researchers behind the debate: who they are, who they write with, and
 where they stand on the five claims. {len(profiled)} of {len(nodes)} mapped researchers
@@ -3605,7 +3741,7 @@ have a full profile so far; profiles are {ai_chip()}, built from cited sources o
 <script>{LIST_JS}{AUTHORS_JS}</script>
 """
     (d / "index.html").write_text(
-        page("Authors · AI & the Economy", "authors/people", body)
+        page("Researchers · AI & the Economy", "authors/people", body)
         .replace('<style id="site-style">', '<style id="site-style">' + AUTHORS_CSS, 1),
         encoding="utf-8")
     if graph:
@@ -3734,7 +3870,7 @@ def build_network_page(graph, profiled_ids, blend=None):
                   if len(blend["papers"]) > 30 else "")
 
     body = f"""
-<h1>Authors</h1>
+<h1>Researchers</h1>
 {_authors_tabs("network", "..")}
 
 <div id="netroot" class="net-root net-shell" data-no-jumps>
@@ -3895,7 +4031,7 @@ page</a> · updated {esc(graph["generated"])}.</p>
     d = OUT / "authors" / "network"
     d.mkdir(parents=True, exist_ok=True)
     (d / "index.html").write_text(
-        page("Author network · AI & the Economy", "authors/network", body, root="../..")
+        page("Researcher network · AI & the Economy", "authors/network", body, root="../..")
         .replace('<style id="site-style">', '<style id="site-style">' + NETWORK_CSS + AUTHORS_CSS, 1),
         encoding="utf-8")
 
@@ -3930,7 +4066,7 @@ def _latest_list(items, href_of, meta_of, n=5):
     return f'<ul class="latest">{"".join(rows)}</ul>' if rows else '<p class="muted">Nothing yet.</p>'
 
 
-def build_index(papers, news, graph, claim_notes, stance_latest, slugs):
+def build_index(papers, news, graph, claim_notes, stance_latest, slugs, crux_notes=None):
     def newest(rows):
         return sorted(rows, key=lambda r: (r.get("collected") or r.get("date") or "")[:10],
                       reverse=True)
@@ -3939,8 +4075,12 @@ def build_index(papers, news, graph, claim_notes, stance_latest, slugs):
         slug = slugs.get(p.get("key"))
         return f"research/p/{slug}/" if slug else p.get("url")
 
+    # the newest papers that carry weight (key-first tiers among the 30
+    # newest additions), so a minor preprint doesn't lead the home page
+    recent = newest(papers)[:30]
+    order = {p["key"]: i for i, p in enumerate(key_first_order(recent))}
     latest_papers = _latest_list(
-        newest(papers), paper_href, n=4, meta_of=
+        sorted(recent, key=lambda p: order[p["key"]]), paper_href, n=4, meta_of=
         lambda p: " · ".join(x for x in (paper_source(p), fmt_date(p.get("date"))) if x))
     latest_news = _latest_list(
         newest(news), lambda a: a.get("url"),
@@ -3955,16 +4095,17 @@ def build_index(papers, news, graph, claim_notes, stance_latest, slugs):
                 f'{content}</section>')
 
     essentials_line = (
-        '<p class="home-ess">Short on time? <a href="essentials/">The essentials</a>: the key '
-        'papers, figures, people and newsletters, in ten minutes or an afternoon.</p>'
+        '<p class="home-ess">Short on time? Start with <a href="essentials/">the essentials</a>, '
+        'or <a href="#h-questions">pick one of the five questions</a>.</p>'
         if (OUT / "essentials" / "index.html").exists() else "")
     # Calm by design (Bob, 2026-10-20): a few clearly separated sections,
     # each with one label, one heading and one line of context.
     questions = section(
         "questions", "The debate", "Five questions",
-        "Where researchers agree and disagree about AI's economic impact. "
-        "Each question has its own page with the evidence and the positions behind it.",
-        claim_rows(".", claim_notes, stance_latest, graph)
+        "Researchers looking at the same developments reach very different answers. "
+        "Each question has its own page: the short answer, why experts disagree, the numbers, "
+        "who says what and what to read.",
+        claim_rows(".", claim_notes, stance_latest, graph, crux_notes)
         + '<p class="small muted home-note">Counts are researchers with a documented, cited '
           'position, out of everyone on the co-authorship map: a curated network, not a '
           'representative survey.</p>')
@@ -4957,11 +5098,11 @@ def main():
         papers, slugs, people, stance_latest, datapoint_records, paper_stances, papers_by_key, news))
     build_debate(claim_notes, stance_latest, graph, papers, papers_by_key, evidence_rows, slugs,
                  datapoint_records, paper_stances, ess_blocks, crux_notes, assumption_ctx)
-    build_paper_pages(papers, slugs, paper_explainers, project_refs)
+    build_paper_pages(papers, slugs, paper_explainers, project_refs, paper_stances)
     build_held_paper_stubs(slugs, published)
     build_paper_placeholder()
     build_data()
-    build_index(papers, news, graph, claim_notes, stance_latest, slugs)
+    build_index(papers, news, graph, claim_notes, stance_latest, slugs, crux_notes)
     build_search()
     build_agents()
     build_llms()

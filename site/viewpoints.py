@@ -539,7 +539,7 @@ def dotplot(title, note, points, root, slugs):
             f'{key_html([(p, x) for p, x, _ in points])}</figure>')
 
 
-def sides(claim, papers, stances, root, slugs, stance_bar, fmt_date, ai_link):
+def sides(claim, papers, stances, root, slugs, stance_bar, fmt_date, ai_link, limit=6):
     """Published papers by what Jev codes their finding as, with the denominator."""
     groups = defaultdict(list)
     for p in papers:
@@ -553,7 +553,7 @@ def sides(claim, papers, stances, root, slugs, stance_bar, fmt_date, ai_link):
                       "disagree": len(groups["contradicts"])}, len(papers))
     cols = []
     for key, _, label in SIDE_LABELS:
-        rows = sorted(groups[key], key=lambda t: (-t[0], t[1].get("date") or ""))[:6]
+        rows = sorted(groups[key], key=lambda t: (-t[0], t[1].get("date") or ""))[:limit]
         if not rows:
             continue
         lis = "".join(
@@ -561,8 +561,8 @@ def sides(claim, papers, stances, root, slugs, stance_bar, fmt_date, ai_link):
             f'<span>{esc(short_name(p))} · {esc(fmt_date(p.get("date") or ""))}</span></li>' for _, p in rows)
         more = len(groups[key]) - len(rows)
         cols.append(f'<div><h3>{label} <span class="muted">({len(groups[key])})</span></h3><ul>{lis}</ul>'
-                    + (f'<p class="small muted">and {more} more in <a href="{root}/research/">the research '
-                       f'library</a></p>' if more > 0 else "") + '</div>')
+                    + (f'<p class="small muted">and {more} more in <a href="{root}/research/?question={claim}">the '
+                       f'research library</a></p>' if more > 0 else "") + '</div>')
     return (f'{bar}<p class="small muted">How each published paper’s own finding bears on the claim, read '
             f'from its title and abstract by an AI model ({ai_link}). {coded} of the {len(papers)} published '
             f'papers address this question; the rest are not counted. This codes findings, not authors.</p>'
@@ -585,9 +585,12 @@ def forecast_refs(papers):
     return out
 
 
-def section(claim, records, papers, stances, root, slugs, stance_bar, fmt_date, ai_link):
-    """Everything above the claim note on a question page: the viewpoint charts
-    and the papers by side. Returns (css, charts_html, sides_html)."""
+def section(claim, records, papers, stances, root, slugs, stance_bar, fmt_date, ai_link, headline=False,
+            limit=6):
+    """The viewpoint charts and the papers by side. Returns (css, charts_html,
+    sides_html). With headline=True, charts_html holds only the question's
+    first chart (its main timeline) and a count line; the full set is built for
+    the question's numbers page (/debate/<q>/numbers/)."""
     by_key = {p["key"]: p for p in papers}
     points = collect(claim, records, by_key)
     refs = forecast_refs(papers)
@@ -613,7 +616,9 @@ def section(claim, records, papers, stances, root, slugs, stance_bar, fmt_date, 
         g = [t for t in rest if test(t[1])]
         if g:
             charts.append(dotplot(title, note, g, root, slugs))
-    charts = "".join(c for c in charts if c)
+    charts = [c for c in charts if c]
+    n_charts = len(charts)
+    charts = "".join(charts[:1] if headline else charts)
     n_papers = len({p["key"] for p, _, _ in points})
     if points:
         lede = (f'<p class="vp-lede">{len(points)} {"number" if len(points) == 1 else "numbers"} from {n_papers} published '
@@ -623,5 +628,12 @@ def section(claim, records, papers, stances, root, slugs, stance_bar, fmt_date, 
     else:
         lede = ('<p class="vp-lede">No numbers have been extracted for this question yet. Papers are read '
                 'every day; until then, the papers below show where the findings point.</p>')
-    return (CSS, lede + charts + source_table(points, root, slugs),
-            sides(claim, papers, stances, root, slugs, stance_bar, fmt_date, ai_link))
+    side_html = sides(claim, papers, stances, root, slugs, stance_bar, fmt_date, ai_link, limit)
+    if headline:
+        if not points:
+            return CSS, lede, side_html
+        more = (f'All {len(points)} {"number" if len(points) == 1 else "numbers"} from {n_papers} '
+                f'{"paper" if n_papers == 1 else "papers"}'
+                + (f', in {n_charts} charts' if n_charts > 1 else '') + ', each with its quote')
+        return (CSS, charts + f'<p class="vp-more"><a href="numbers/">{more}</a></p>', side_html)
+    return (CSS, lede + charts + source_table(points, root, slugs), side_html)

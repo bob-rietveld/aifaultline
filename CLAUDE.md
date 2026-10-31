@@ -97,6 +97,25 @@ GitHub Pages workflow only builds when the `CONVEX_DEPLOY_KEY` secret is set. Wi
 `/search/`, the newsletter signup (home, `/about/`) and `/llms.txt`; without
 it the build is unchanged.
 
+**Every visit runs through a question** (2026-10-31 site review, Bob: "a lot of
+features but it feels disjointed"; plan in the project's `site-review/plan.md`).
+The menu groups by what a visitor wants: Questions (the five question pages) ·
+Essentials · Researchers (People, Network) · Library (Research, News, Sources) ·
+About (About, Data downloads, API & MCP); every URL is unchanged
+(`site/build.py: NAV_ITEMS`, `NAV_SUB`, `NAV_PARENT`). A question page tells one
+story in this order: short answer, why they disagree (crux rows, then the claim
+note's case for the claim and what is still open), the headline chart, who says
+what (names by side plus the economists vs computer scientists table), what to
+read (Essentials block, papers by finding, links to the filtered library), Ask.
+The full chart set lives at `/debate/<q>/numbers/` and every position with its
+evidence at `/debate/<q>/people/`. Paper pages say where the paper sits in the
+debate (its questions and coded finding, linking to the crux section);
+profiles link each position to the question's crux and people page. Research
+defaults to "Key papers first" (`build.py: key_first_order`: Essentials picks,
+then core, then supporting, each newest first; only the order is used, nothing
+is shown) and the home page's latest research uses the same order among the 30
+newest. Researchers are listed with documented positions first.
+
 **The public site is deliberately small** (simplified 2026-10-18): home,
 `/essentials/` (added 2026-10-29 at the owner's request: the key papers,
 figures, people and sources per debate question, sized to the reader's time;
