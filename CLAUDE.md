@@ -157,6 +157,7 @@ ingested with `fetch_references.py <list>`). Inputs a session writes for a merge
   `research/data/paper_appraisals.jsonl`, `research/data/paper_datapoints.jsonl`,
   `research/data/clairic_runs.jsonl`, `research/data/clairic_datapoints.jsonl`,
   `research/data/paper_screens.jsonl`, `research/data/jev_screens.jsonl`,
+  `research/data/paper_assumptions.jsonl`,
   `news/data/screens.jsonl`, `news/data/jev_screens.jsonl`,
   `news/data/articles.jsonl`,
   `network/data/works.jsonl`, `network/data/stances.jsonl`,
@@ -464,6 +465,37 @@ signals (citations, cited by the guide, benchmark, centrality) are internal
 and never shown. Bob can ask for a pick to be pinned or dropped; the next
 refresh honours it.
 
+Why they disagree (added 2026-10-31 at Bob's request: the site's key purpose
+is to show why experts who see the same developments reach different
+conclusions; plan in the project's `why-they-disagree/plan.md`). Each
+published paper's assumptions on fixed drivers (`research/scripts/assumptions.py:
+DRIVERS`: task exposure, adoption speed, substitution, capability path,
+reallocation, bottlenecks, method, time horizon, distribution; frozen) are
+coded with a verbatim quote and read again by Jev, and one crux note per
+question names the 3-5 drivers that separate the papers. They render as the
+"Why they disagree" section on `/debate/<q>/` (`site/disagree.py`), replacing
+the claim note's "Where views differ", with every count against its
+denominator and an economist / computer scientist table.
+
+```bash
+python3 research/scripts/assumptions.py --pending   # ~10 papers/day lacking coded assumptions,
+                                                     #   plus `recheck`: quotes Jev scored < 0.5
+# → {key, assumptions: [{driver, value, quote}]} (quote verbatim from the emitted
+#   texts) or {key, none: true}, then:
+python3 research/scripts/merge_assumptions.py <assumptions.json>
+python3 research/scripts/assumptions.py --agreement # Jev vs session per driver
+# every two weeks, with the claim notes:
+python3 content/scripts/pending.py --type crux_note
+python3 content/scripts/merge_content.py --type crux_note <records.json>
+```
+
+Jev (`convex/jevCoding.ts`) codes every paper's drivers into
+`research/data/jev_assumptions.jsonl` and checks each session quote into
+`research/data/jev_assumption_checks.jsonl` on every sync; the session never
+writes them. A Jev value counts on the site only where the session has none
+and Jev agrees with the session on that driver >= 75% of >= 10 overlapping
+papers at confidence >= 0.7 (`assumptions.coded()`).
+
 Glossary terms, explainers, learning paths, and the weekly briefing are no
 longer written: the site doesn't show them (see "The public site is
 deliberately small" above). Their scripts and stores stay, so they can be
@@ -507,7 +539,7 @@ It reads each store's last write time from the backend's public
 notification) if `data/history.csv` or `research/data/decisions.csv` (written
 by every paper run) is > 2 days stale, `news/ASSESSMENT.md` is > 3 days
 stale, or `network/graph.json` is > 9 days stale (weekly rebuild). Claim notes (> 16 days) are also checked.
-Essentials (> 30 days) are checked too, without failing when missing.
+Essentials and crux notes (> 30 days) are checked too, without failing when missing.
 If you add a new pipeline with a data artifact, add its freshness check
 there. (Deliberate exception: `research/data/paper_explainers.jsonl` has no
 freshness check — it is optional enrichment with a permanent backlog by
@@ -533,6 +565,8 @@ Paths below that hold data are store names in Convex (see "Data stores").
 | `news/data/screens.jsonl`, `news/data/jev_screens.jsonl` | the same two scope screens (Claude, Jev) for news items |
 | `research/data/paper_stances.jsonl` | Jev's coding of each paper's finding on the five claims, written by `convex/jevCoding.ts` only (append-only, latest wins) |
 | `research/data/references.jsonl` | curated reference lists (one per debate question since 2026-10-21: `ai_jobs_forecasts`, `ai_pace_forecasts`, `ai_inequality_evidence`, `ai_regulation_views`, each quote checked at the source and grouped by `forecaster`: economist / ai_insider / ai_researcher / public; plus `ai_growth_forecasts`, the core benchmark set from Tom Cunningham's "Forecasts of AI & Economic Growth", with forecaster group economist/ai_insider, chart name and verbatim full-text excerpts; `ai_productivity_review`), via `research/scripts/references.py` (append-only, latest row per ref_id wins) |
+| `research/data/paper_assumptions.jsonl`, `content/data/crux_notes.jsonl` | per-paper coded assumptions with verbatim quotes (`merge_assumptions.py`), and one crux note per debate question (`content/scripts/cruxes.py`), both append-only, latest wins; feed "Why they disagree" (`site/disagree.py`) |
+| `research/data/jev_assumptions.jsonl`, `research/data/jev_assumption_checks.jsonl` | Jev's reading of each paper's assumptions and its check of each session quote, written by `convex/jevCoding.ts` only |
 | `research/data/paper_datapoints.jsonl` | per-paper numbers for the debate charts (claim, measure, unit, value/range, horizon, region, verbatim quote), via `merge_datapoints.py` (append-only) |
 | `research/data/clairic_runs.jsonl` | one row per Clairic call: exact request, input sha256, model, fieldset, full response, so each run replays (written by `convex/clairic.ts` only) |
 | `research/data/clairic_datapoints.jsonl` | one row per number Clairic extracted, traced to its run (`run_id`), with quote span, confidence and accepted/reason (written by `convex/clairic.ts` only) |

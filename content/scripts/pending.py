@@ -18,10 +18,13 @@ Gap logic per type:
   essentials — Essentials sets (all + one per debate question) that are
                missing or > 14 days old, each with its ranked candidates
                (content/scripts/essentials.py).
+  crux_note  — debate questions whose crux note (why experts disagree) is
+               missing or > 14 days old, with the coded papers per driver
+               (content/scripts/cruxes.py).
 
 Usage:
   python3 content/scripts/pending.py --type glossary [--limit N]
-  python3 content/scripts/pending.py --type explainer|path|claim_note|resource|essentials
+  python3 content/scripts/pending.py --type explainer|path|claim_note|resource|essentials|crux_note
 """
 import argparse
 import json
@@ -142,11 +145,16 @@ def pending_essentials(limit):
     return essentials.pending(limit)
 
 
+def pending_crux_notes(limit):
+    import cruxes
+    return cruxes.pending(limit)
+
+
 def main():
     ap = argparse.ArgumentParser(description="Emit content gaps as JSON.")
     ap.add_argument("--type", required=True,
                     choices=["glossary", "explainer", "path", "claim_note",
-                             "resource", "essentials"])
+                             "resource", "essentials", "crux_note"])
     ap.add_argument("--limit", type=int, default=20,
                     help="max gaps to emit (default 20)")
     args = ap.parse_args()
@@ -157,6 +165,7 @@ def main():
         "claim_note": pending_claim_notes,
         "resource": pending_resources,
         "essentials": pending_essentials,
+        "crux_note": pending_crux_notes,
     }[args.type]
     print(json.dumps(emit(args.limit), ensure_ascii=False, indent=1))
 

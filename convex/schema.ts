@@ -172,6 +172,24 @@ export default defineSchema({
     text: v.string(),
     checkedSig: v.optional(v.string()),
   }).index("by_studyId", ["studyId"]),
+  // why experts disagree (convex/jevCoding.ts): every collected paper, coded
+  // on the disagreement drivers, and every session-coded assumption's quote
+  assumptionPapers: defineTable({
+    key: v.string(),
+    title: v.string(),
+    abstract: v.optional(v.string()),
+    venue: v.optional(v.string()),
+    coded: v.optional(v.string()),
+  }).index("by_key", ["key"]),
+  assumptionChecks: defineTable({
+    ref: v.string(),
+    key: v.string(),
+    driver: v.string(),
+    value: v.string(),
+    quote: v.string(),
+    statement: v.string(),
+    checkedSig: v.optional(v.string()),
+  }).index("by_ref", ["ref"]),
   // every collected news item as Jev sees it (title, summary, outlet); private
   screenNews: defineTable({
     key: v.string(),
