@@ -91,7 +91,8 @@ itself, opinionated only about curation. Six subsystems:
    **One box** (2026-10-31, Bob): the home box and `/search/` take anything;
    `GET /api/route?q=` (`convex/route.ts`) has Jev (TypeSafe through the
    Convex AI Gateway, called directly, ~0.2-0.4 s) decide keyword search,
-   with filters `/api/search` accepts (type, region, podcast), or a question
+   with filters `/api/search` accepts (type, region, podcast, debate question
+   via the `q<Question>` flags on papers and news, set by `sync.ts`), or a question
    for Ask. One- and two-word inputs skip Jev; when Jev is slow (2.5 s),
    errors or is unsure, fixed rules decide. The page says how it read the
    query and switches with one click. Nothing is stored.

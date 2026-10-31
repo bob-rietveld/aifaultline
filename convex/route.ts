@@ -9,7 +9,7 @@
 // is slow, errors or is unsure, fixed rules decide (`byRules`), so the box
 // always answers. Filters only ever narrow to values /api/search accepts
 // (content.ts: search): type paper/news/author/claim, region us/eu/global,
-// kind podcast/article. Words that only name a filter ("news", "papers",
+// kind podcast/article, question (one of the five debates). Words that only name a filter ("news", "papers",
 // "podcasts") are dropped from the keywords.
 //
 // Only the visitor's query leaves the deployment (Jev through the Convex AI
@@ -24,9 +24,11 @@ const MAX_CHARS = 400;
 const MODE_MIN = 0.6;
 // below this a filter is not applied: a wrong filter hides results
 const FILTER_MIN = 0.7;
+// a debate question narrows hardest (only records screened for it), so Jev must be surer
+const QUESTION_MIN = 0.85;
 
 export type Route = "search" | "ask";
-export type Filters = { type?: string[]; region?: string; kind?: string };
+export type Filters = { type?: string[]; region?: string; kind?: string; question?: string };
 export type Routed = {
   route: Route;
   query: string;     // the visitor's text as typed (trimmed)
@@ -83,6 +85,8 @@ export function filtersFromWords(q: string): Filters {
 /** region and kind only exist on news: without news among the types they are dropped */
 function tidy(f: Filters): Filters {
   if (f.type && !f.type.includes("news")) { delete f.region; delete f.kind; }
+  // researcher profiles carry no debate question
+  if (f.type && f.type.every((t) => t === "author")) delete f.question;
   return f;
 }
 
@@ -129,6 +133,14 @@ const QUESTIONS = {
     eu: "The European Union or Europe.",
   }),
   podcast: noul("The text asks for podcasts or podcast episodes."),
+  question: choice("Is the text clearly about one of these debate questions?", {
+    none: "None, several, or a name or title only.",
+    productivity: "Whether AI will boost productivity and economic growth.",
+    jobs: "Whether AI will destroy more jobs than it creates: employment, job loss, hiring.",
+    inequality: "Whether AI will widen inequality: wages, income gaps, the labour share.",
+    regulation: "Whether governments should act on AI now: regulation, policy, taxes.",
+    pace: "How fast AI's economic impact will arrive: adoption speed, timelines.",
+  }),
 };
 
 async function jev() {
@@ -167,6 +179,9 @@ export async function routeQuery(raw: string, askOn: boolean): Promise<Routed> {
     if (!filters.kind && answers.podcast.noul >= FILTER_MIN) {
       filters.kind = "podcast";
       filters.type = ["news"];
+    }
+    if (answers.question.choice !== "none" && answers.question.confidence >= QUESTION_MIN) {
+      filters.question = answers.question.choice;
     }
     return { route, query, keywords: rules.keywords, filters: tidy(filters), by: "jev",
       confidence: Math.round(m.confidence * 100) / 100, ms: Date.now() - started };

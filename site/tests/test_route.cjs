@@ -33,18 +33,29 @@ assert.equal(r('US layoffs news').filters.region, 'us');
   assert.equal(calls, 0, 'one or two words never wait for Jev');
   assert.equal(out.by, 'rules');
 
-  answers = {mode: ch('ask', 0.9), type: ch('any', 0.9), region: ch('none', 0.9), podcast: {type:'noul', noul:0.1}};
+  const none = ch('none', 0.9);
+  answers = {mode: ch('search', 0.9), type: ch('any', 0.9), region: none, podcast: {type:'noul', noul:0.1}, question: ch('jobs', 0.9)};
+  out = await m.routeQuery('call center job losses', true);
+  assert.equal(out.filters.question, 'jobs');
+  answers.question = ch('jobs', 0.8);
+  out = await m.routeQuery('call center job losses', true);
+  assert.equal(out.filters.question, undefined, 'question filter needs 0.85');
+  answers = {mode: ch('search', 0.9), type: ch('author', 0.9), region: none, podcast: {type:'noul', noul:0.1}, question: ch('jobs', 0.95)};
+  out = await m.routeQuery('economists who study job loss', true);
+  assert.equal(out.filters.question, undefined, 'no question filter on researcher profiles');
+
+  answers = {mode: ch('ask', 0.9), type: ch('any', 0.9), region: ch('none', 0.9), podcast: {type:'noul', noul:0.1}, question: none};
   out = await m.routeQuery('robots and the wage share', true);
   assert.equal(out.route, 'ask'); assert.equal(out.by, 'jev');
   out = await m.routeQuery('robots and the wage share', false);
   assert.equal(out.route, 'search', 'Ask off: always search');
 
-  answers = {mode: ch('search', 0.55), type: ch('news', 0.95), region: ch('eu', 0.6), podcast: {type:'noul', noul:0.2}};
+  answers = {mode: ch('search', 0.55), type: ch('news', 0.95), region: ch('eu', 0.6), podcast: {type:'noul', noul:0.2}, question: none};
   out = await m.routeQuery('Will AI take my job?', true);
   assert.equal(out.route, 'ask', 'unsure Jev: the rules decide the mode');
   assert.deepEqual(out.filters, {type:['news']}, 'unsure filters are left off');
 
-  answers = {mode: ch('search', 0.9), type: ch('paper', 0.9), region: ch('none', 0.9), podcast: {type:'noul', noul:0.1}};
+  answers = {mode: ch('search', 0.9), type: ch('paper', 0.9), region: ch('none', 0.9), podcast: {type:'noul', noul:0.1}, question: none};
   out = await m.routeQuery('podcasts about automation', true);
   assert.deepEqual(out.filters, {type:['news'], kind:'podcast'}, "the visitor's own words win");
 

@@ -36,6 +36,10 @@ const TOOLS = [
           description: "Restrict to these result types (default: all)",
         },
         limit: int("Maximum results (default 10)"),
+        question: {
+          type: "string", enum: ["productivity", "jobs", "inequality", "regulation", "pace"],
+          description: "Only papers, news and debates on this debate question",
+        },
       },
       required: ["query"],
     },
@@ -99,7 +103,8 @@ async function callTool(ctx: ActionCtx, name: string, a: any): Promise<unknown> 
   switch (name) {
     case "search":
       if (typeof a?.query !== "string" || !a.query.trim()) throw new ToolError("query is required");
-      return await ctx.runQuery(api.content.search, { q: a.query, types: a.types, limit });
+      return await ctx.runQuery(api.content.search, { q: a.query, types: a.types, limit,
+        question: typeof a?.question === "string" ? a.question : undefined });
     case "get_paper":
       return await found(ctx.runQuery(api.content.getPaper, { id: String(a?.id ?? "") }), "paper");
     case "get_author":

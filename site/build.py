@@ -4529,20 +4529,21 @@ SEARCH_JS = r"""
   const types=()=>[...f.querySelectorAll('input[name=t]:checked')].map(x=>x.value);
   // kw, region and kind come from the one-box router (ASK_JS: route): the
   // keywords it kept and the news filters it picked; typing clears them
-  let kw='',region='',kind='';
-  function restore(){const p=new URLSearchParams(location.search);f.q.value=p.get('q')||'';kw=p.get('kw')||'';region=p.get('region')||'';kind=p.get('kind')||'';const t=p.get('type');f.querySelectorAll('input[name=t]').forEach(x=>x.checked=t===null||t===''||t.split(',').includes(x.value));run(false);}
-  window.__guideSearch=function(params){const u=new URL(location.href);['q','kw','type','region','kind','mode','via'].forEach(k=>u.searchParams.delete(k));Object.keys(params).forEach(k=>{if(params[k])u.searchParams.set(k,params[k]);});history.replaceState(null,'',u);restore();};
+  let kw='',region='',kind='';const qsel=f.querySelector('select[name=question]');
+  function restore(){const p=new URLSearchParams(location.search);f.q.value=p.get('q')||'';kw=p.get('kw')||'';region=p.get('region')||'';kind=p.get('kind')||'';if(qsel)qsel.value=p.get('question')||'';const t=p.get('type');f.querySelectorAll('input[name=t]').forEach(x=>x.checked=t===null||t===''||t.split(',').includes(x.value));run(false);}
+  window.__guideSearch=function(params){const u=new URL(location.href);['q','kw','type','region','kind','question','mode','via'].forEach(k=>u.searchParams.delete(k));Object.keys(params).forEach(k=>{if(params[k])u.searchParams.set(k,params[k]);});history.replaceState(null,'',u);restore();};
   async function run(push,append=false){
     if(f.getAttribute('data-mode')==='ask')return;
     const q=f.q.value.trim(),t=types(),mine=++seq,qs=new URLSearchParams({q,type:t.join(',')});
-    for(const [k,v] of [['kw',kw],['region',region],['kind',kind]])if(v)qs.set(k,v);
+    const question=qsel?qsel.value:'';
+    for(const [k,v] of [['kw',kw],['region',region],['kind',kind],['question',question]])if(v)qs.set(k,v);
     if(push)history.replaceState(null,'','?'+qs);
     if(!append){cursor=null;accumulated=[];out.innerHTML='';}more.hidden=true;
     if(!q){st.textContent='Enter a topic, title or researcher’s name.';return;}
     if(!t.length){st.textContent='Choose at least one result type.';return;}
     st.textContent='Searching…';
     try{
-      const api=new URLSearchParams({q:kw||q,type:t.join(',')});if(region)api.set('region',region);if(kind)api.set('kind',kind);if(append&&cursor)api.set('cursor',cursor);
+      const api=new URLSearchParams({q:kw||q,type:t.join(',')});if(region)api.set('region',region);if(kind)api.set('kind',kind);if(question)api.set('question',question);if(append&&cursor)api.set('cursor',cursor);
       const response=await fetch(API+'/api/search?'+api+'&limit=50&src=site');if(!response.ok)throw new Error('Search failed');
       const data=await response.json();if(mine!==seq)return;
       const results=data.results||[];cursor=data.nextCursor||null;accumulated=append?accumulated.concat(results):results;
@@ -4563,6 +4564,7 @@ SEARCH_JS = r"""
   // with the one-box router on, Enter decides between search and ask, so typing waits for it
   f.q.addEventListener('input',()=>{++seq;clearTimeout(timer);kw='';if(f.hasAttribute('data-router'))return;timer=setTimeout(()=>run(true),250);});
   f.querySelectorAll('input[name=t]').forEach(x=>x.addEventListener('change',()=>{clearTimeout(timer);run(true);}));
+  if(qsel)qsel.addEventListener('change',()=>{clearTimeout(timer);run(true);});
   more.addEventListener('click',()=>run(false,true));window.addEventListener('popstate',restore);restore();
 })();
 """
@@ -4655,7 +4657,8 @@ ASK_JS = r"""
   }
   var KIND = {paper: 'Research', news: 'News', claim: 'Debate'};
   var TYPES = {paper: 'Research', news: 'News & podcasts', author: 'Authors', claim: 'Questions'},
-      REGIONS = {us: 'US', eu: 'EU', global: 'Global'};
+      REGIONS = {us: 'US', eu: 'EU', global: 'Global'},
+      DEBATES = {productivity: 'Productivity', jobs: 'Jobs', inequality: 'Inequality', regulation: 'Regulation', pace: 'Pace'};
   var boxes = document.querySelectorAll('.ask');
   if (!boxes.length) return;
   fetch(API + '/api/ask/status').then(function(r){ return r.json(); }).then(function(d){
@@ -4699,6 +4702,7 @@ ASK_JS = r"""
       if (f.kind === 'podcast') bits.push('Podcasts');
       else (f.type || []).forEach(function(t){ bits.push(TYPES[t] || t); });
       if (f.region) bits.push(REGIONS[f.region] || f.region);
+      if (f.question) bits.push('the ' + (DEBATES[f.question] || f.question) + ' question');
       return bits.join(' · ');
     }
     function searchParams(d, via){
@@ -4707,6 +4711,7 @@ ASK_JS = r"""
       if (f.type && f.type.length) p.type = f.type.join(',');
       if (f.region) p.region = f.region;
       if (f.kind) p.kind = f.kind;
+      if (f.question) p.question = f.question;
       return p;
     }
     // the line that says how the box read the query, with the one-click switch
@@ -4782,7 +4787,7 @@ ASK_JS = r"""
         last = d; set(mode);
         showNote(mode, d, function(m, clear){ go_(m, last, clear); });
         if (mode === 'ask') {
-          var u = new URL(location.href); ['kw', 'type', 'region', 'kind', 'via'].forEach(function(k){ u.searchParams.delete(k); });
+          var u = new URL(location.href); ['kw', 'type', 'region', 'kind', 'question', 'via'].forEach(function(k){ u.searchParams.delete(k); });
           u.searchParams.set('q', v); u.searchParams.set('mode', 'ask'); history.replaceState(null, '', u);
           if (v.length >= 3) ask(v, null);
         } else if (window.__guideSearch) window.__guideSearch(searchParams(d));
@@ -4801,7 +4806,7 @@ ASK_JS = r"""
       set(m0);
       if (p.get('q')) {
         last = {query: p.get('q'), keywords: p.get('kw') || p.get('q'), by: p.get('via') || '',
-          filters: {type: p.get('type') ? p.get('type').split(',') : null, region: p.get('region') || '', kind: p.get('kind') || ''}};
+          filters: {type: p.get('type') ? p.get('type').split(',') : null, region: p.get('region') || '', kind: p.get('kind') || '', question: p.get('question') || ''}};
         if (p.get('via') || m0 === 'ask') showNote(m0, last, function(m, clear){ go_(m, last, clear); });
         if (m0 === 'ask' && p.get('q').length >= 3) ask(p.get('q'), null);
       }
@@ -4928,6 +4933,10 @@ def build_search():
         f'<label><input type="checkbox" name="t" value="{v}" checked> {lbl}</label>'
         for v, lbl in (("paper", "Research"), ("news", "News &amp; podcasts"),
                        ("author", "Authors"), ("claim", "Questions")))
+    boxes += ('<label class="qsel">Debate question <select name="question"><option value="">All</option>'
+              + "".join(f'<option value="{k}">{lbl}</option>' for k, lbl in (
+                  ("productivity", "Productivity"), ("jobs", "Jobs"), ("inequality", "Inequality"),
+                  ("regulation", "Regulation"), ("pace", "Pace"))) + '</select></label>')
     body = f"""<div class="search-page">
 <h1>Search</h1>
 <p class="sub">Every published paper, news item, podcast episode, researcher profile and debate

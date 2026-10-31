@@ -161,7 +161,7 @@ http.route({
     return json(await ctx.runQuery(api.content.search, {
       q, types, limit: num(p.get("limit")), cursor: opt(p.get("cursor")),
       theme: opt(p.get("theme")), topic: opt(p.get("topic")),
-      region: opt(p.get("region")), kind: opt(p.get("kind")),
+      region: opt(p.get("region")), kind: opt(p.get("kind")), question: opt(p.get("question")),
     }), 200, { "Cache-Control": "public, max-age=60" });
   }),
 });
@@ -279,6 +279,7 @@ http.route({
           q("q", "search words", true), q("type", "comma list of paper,news,author,claim"),
           q("limit", "max results (1-50)"), q("cursor", "nextCursor from a prior single-type search; keep the same query and filters"), q("theme", "paper theme"), q("topic", "news topic"),
           q("region", "news region"), q("kind", "article or podcast"),
+          q("question", "debate question: productivity, jobs, inequality, regulation or pace"),
         ]),
         "/api/papers": get("Most recent published papers", [q("limit", "max results")]),
         "/api/papers/{id}": get("One paper by key or slug", [pth("id")]),
