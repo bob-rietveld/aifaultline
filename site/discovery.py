@@ -30,8 +30,8 @@ def browser(records, kind, list_js):
 <label class="discovery-field discovery-query">Search {'research' if paper else 'news'}
 <input type="search" id="q" placeholder="{'Title, author or keyword' if paper else 'Title, publisher or keyword'}"></label>
 {question_control()}{filters}
-<label class="discovery-field">Sort<select id="sort"><option value="newest">Newest first</option>
-{'<option value="cites">Most cited</option>' if paper else ''}<option value="collection">Collection order</option></select></label>
+<label class="discovery-field">Sort<select id="sort" data-default="{'collection' if paper else 'newest'}">{'<option value="collection">Key papers first</option>' if paper else ''}<option value="newest">Newest first</option>
+{'<option value="cites">Most cited</option>' if paper else '<option value="collection">Collection order</option>'}</select></label>
 {'<label class="chk"><input type="checkbox" id="savedonly"> Saved papers</label>' if paper else ''}
 </div>
 <p id="question-context" class="small muted">Question filters use documented topic tags; they do not imply agreement with a claim.</p>
