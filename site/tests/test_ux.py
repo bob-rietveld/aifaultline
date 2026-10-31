@@ -90,7 +90,8 @@ class SiteTests(unittest.TestCase):
         search=(ROOT/'_site/search/index.html').read_text()
         if 'data-api=""' in search:self.skipTest('built without a backend')
         self.assertRegex(search,r'<section class="ask" id="ask" hidden[^>]*data-page="search"')
-        self.assertIn('data-ask-modes="sf" role="group" aria-label="Search or ask" hidden',search)
+        self.assertIn('data-ask-modes="sf" hidden',search)
+        self.assertNotIn('data-mode="ask"',search)  # one box: the route note switches, no mode buttons
         for claim in ('productivity','jobs','inequality','regulation','pace'):
             text=(ROOT/'_site/debate'/claim/'index.html').read_text()
             self.assertRegex(text,r'<section class="ask" id="ask" hidden[^>]*data-page="'+claim+'"')

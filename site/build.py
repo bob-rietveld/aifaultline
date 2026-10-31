@@ -439,15 +439,6 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 0;
 .ask { margin: 24px 0 32px; max-width: var(--measure); }
 .ask form { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0 0; }
 .ask input[type=text] { flex: 1 1 16em; font-size: 16px; height: 48px; }
-.search-page .modes { display: inline-flex; margin: 24px 0 0; border: 1px solid var(--border-control);
-  border-radius: var(--radius); overflow: hidden; }
-.search-page .modes[hidden] { display: none; }
-.search-page .modes button { background: none; color: var(--ink-1); border: 0; border-radius: 0;
-  height: var(--control-h); padding: 0 16px; }
-.search-page .modes button + button { border-left: 1px solid var(--border-control); }
-.search-page .modes button:hover { background: var(--accent-soft); }
-.search-page .modes button[aria-pressed="true"] { background: var(--ink-1); color: var(--page); }
-.search-page .modes + form { margin-top: 12px; }
 .search-page .mode-help { flex-basis: 100%; margin: 0; }
 .search-page [data-search-only][hidden] { display: none; }
 .search-page .ask { margin-top: 0; }
@@ -4758,15 +4749,14 @@ ASK_JS = r"""
       }, true);
     }
 
-    // /search/: the same one box. Enter routes the query; the Search | Ask
-    // buttons show which way it went and switch with one click.
+    // /search/: the same one box. Enter routes the query; the route note
+    // says which way it went and switches with one click (no mode buttons).
     function setupModes(modes){
       var sf = document.getElementById(modes.getAttribute('data-ask-modes')),
           q = sf.querySelector('input[name=q]'), go = sf.querySelector('button[type=submit]'),
           help = document.getElementById('mode-help'), hide = document.querySelectorAll('[data-search-only]'),
           last = null;
       sf.setAttribute('data-router', 'on');
-      modes.hidden = false;
       go.textContent = 'Go';
       q.placeholder = 'A question, or keywords, e.g. Acemoglu';
       q.setAttribute('aria-label', 'Ask a question or search');
@@ -4776,7 +4766,6 @@ ASK_JS = r"""
         + 'a question gets a short AI-written answer from the guide, citing what it used.';
       function set(mode){
         sf.setAttribute('data-mode', mode);
-        modes.querySelectorAll('button').forEach(function(b){ b.setAttribute('aria-pressed', String(b.getAttribute('data-mode') === mode)); });
         hide.forEach(function(el){ el.hidden = mode === 'ask'; });
         box.querySelector('.ask-out').hidden = mode !== 'ask';
       }
@@ -4792,9 +4781,6 @@ ASK_JS = r"""
           if (v.length >= 3) ask(v, null);
         } else if (window.__guideSearch) window.__guideSearch(searchParams(d));
       }
-      modes.addEventListener('click', function(e){ var b = e.target.closest('button[data-mode]'); if (!b) return;
-        var m = b.getAttribute('data-mode'); if (m === sf.getAttribute('data-mode')) return;
-        track('switched_search_mode', {mode: m, from: 'toggle', page: page}); go_(m, last, false); q.focus(); });
       sf.addEventListener('submit', function(e){
         e.preventDefault(); e.stopImmediatePropagation();
         var v = q.value.trim(); if (v.length < 2) return;
@@ -4941,10 +4927,7 @@ def build_search():
 <h1>Search</h1>
 <p class="sub">Every published paper, news item, podcast episode, researcher profile and debate
 claim on the site.</p>
-<div class="modes" data-ask-modes="sf" role="group" aria-label="Search or ask" hidden>
-<button type="button" data-mode="search" aria-pressed="true">Search</button>
-<button type="button" data-mode="ask" aria-pressed="false">Ask the guide</button>
-</div>
+<div data-ask-modes="sf" hidden></div>
 <form id="sf" role="search" action="./">
 <label for="guide-search">Search the guide</label><input id="guide-search" type="search" name="q" aria-label="Search" placeholder="Keywords, e.g. productivity call centers">
 <button type="submit">Search</button>
