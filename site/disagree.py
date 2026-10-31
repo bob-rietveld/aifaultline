@@ -17,6 +17,8 @@ scientists on the map, always with its denominator.
 Static HTML only, nothing folded away, the site's tokens only.
 """
 import html
+import math
+import statistics
 from collections import Counter
 
 import viewpoints
@@ -24,82 +26,146 @@ import viewpoints
 esc = html.escape
 
 CSS = """
-.wd-spread { font-size: 16px; margin: 0 0 8px; }
-.wd-crux { border-top: 1px solid var(--border); padding: 16px 0; }
-.wd-crux h3 { margin: 0 0 12px; }
-.wd-pos { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px 24px; }
-.wd-pos > div { min-width: 0; }
-.wd-pos h4 { margin: 0 0 4px; font-size: 16px; font-weight: 500; }
-.wd-pos p { margin: 0 0 8px; }
-.wd-pos ul { list-style: none; margin: 0; padding: 0; }
-.wd-pos li { margin: 0 0 8px; font-size: 14px; }
-.wd-pos li q { display: block; color: var(--ink-2); font-size: 12px; }
-.wd-settle { margin: 12px 0 0; font-size: 14px; }
+.wd-spread { font-size: 16px; margin: 0 0 4px; }
+.wd-crux { border-top: 1px solid var(--border); padding: 16px 0 8px; }
+.wd-crux h3 { margin: 0 0 8px; }
+.wd-row { display: grid; grid-template-columns: minmax(150px, 220px) minmax(0, 1fr) 170px; gap: 4px 20px;
+  align-items: center; padding: 8px 0; }
+.wd-row.no-est { grid-template-columns: minmax(150px, 220px) 170px; }
+.wd-head { padding: 0; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--ink-2); }
+.wd-side b { display: block; font-weight: 500; font-size: 14px; color: var(--ink-1); }
+.wd-side span, .wd-find span, .wd-none { font-size: 12px; color: var(--ink-2); }
+.wd-strip { position: relative; height: 24px; }
+.wd-strip::before { content: ""; position: absolute; left: 0; right: 0; top: 12px; border-top: 1px solid var(--grid); }
+.wd-strip .band { position: absolute; top: 5px; height: 14px; background: var(--grid); border-radius: 2px; }
+.wd-strip a { position: absolute; top: 7px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%;
+  background: var(--accent); border: 1px solid var(--page); }
+.wd-strip a.ex { background: var(--page); border: 2px solid var(--accent); }
+.wd-axis { position: relative; height: 16px; font-size: 12px; color: var(--ink-2); }
+.wd-axis span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.wd-axis span:first-child { transform: none; }
+.wd-axis span:last-child { transform: translateX(-100%); }
+.wd-find .stance-bar { min-width: 0; gap: 4px; }
+.wd-settle { margin: 8px 0 0; font-size: 14px; }
 .wd-fields { width: 100%; border-collapse: collapse; font-size: 14px; margin: 8px 0; }
 .wd-fields th, .wd-fields td { text-align: left; padding: 6px 8px 6px 0; border-top: 1px solid var(--border); }
 .wd-fields td { font-variant-numeric: tabular-nums; }
+@media (max-width: 640px) {
+  .wd-row, .wd-row.no-est { grid-template-columns: 1fr; }
+  .wd-head { display: none; }
+}
 """
 
-SIDES = {"supports": "support the claim", "mixed": "mixed", "contradicts": "against"}
+FINDINGS = [("supports", "agree", "for"), ("mixed", "mixed", "mixed"), ("contradicts", "disagree", "against")]
 FIELD_LABELS = {"economics": "Economists", "computer_science": "Computer scientists"}
 STANCE_SIDE = {"agree": "agree", "lean_agree": "agree", "mixed": "mixed",
                "disagree": "disagree", "lean_disagree": "disagree"}
 MIN_FIELD = 5
 
 
-def timeline_spec(claim):
-    specs = viewpoints.CLAIM_TIMELINES.get(claim) or []
-    return specs[0] if specs else None
+class Scale:
+    """The question's timeline numbers (viewpoints.TIMELINES) on one shared
+    axis, so every side of every crux is drawn on the same scale."""
+
+    def __init__(self, claim, claim_keys, records, papers_by_key):
+        specs = viewpoints.CLAIM_TIMELINES.get(claim) or []
+        self.spec = specs[0] if specs else None
+        self.points = {}
+        if not self.spec:
+            return
+        sp = viewpoints.TIMELINES[self.spec]
+        src = "productivity" if self.spec == "growth" else claim
+        for p, x, _ in viewpoints.collect(src, records, papers_by_key):
+            if p["key"] in claim_keys and sp["test"](x):
+                self.points.setdefault(p["key"], []).append((p, x))
+        vals = [x["value"] for pts in self.points.values() for _, x in pts]
+        if len(vals) < 3:
+            self.spec = None
+            return
+        self.log = sp["log"]
+        self.axis = sp["axis"]
+        lo, hi = min(vals), max(vals)
+        if self.log:
+            self.lo = 10 ** math.floor(math.log10(max(0.01, lo)))
+            self.hi = 10 ** math.ceil(math.log10(hi))
+            t, self.ticks = self.lo, []
+            while t <= self.hi * 1.0001:
+                self.ticks.append(t)
+                t *= 10
+        else:
+            step = viewpoints.nice_step(max(hi - lo, 1))
+            self.lo = math.floor(lo / step) * step if self.spec == "pace" else 0
+            self.hi = math.ceil(hi / step) * step
+            self.ticks = [self.lo + i * step for i in range(int(round((self.hi - self.lo) / step)) + 1)]
+            while len(self.ticks) > 6:
+                self.ticks = self.ticks[::2]
+
+    def fmt(self, v):
+        return str(int(round(v))) if self.spec == "pace" else viewpoints.fmt_num(v)
+
+    def pos(self, v):
+        if self.log:
+            f = lambda u: math.log10(max(self.lo, min(self.hi, u)))  # noqa: E731
+        else:
+            f = lambda u: u  # noqa: E731
+        return 100 * (f(v) - f(self.lo)) / ((f(self.hi) - f(self.lo)) or 1)
+
+    def axis_html(self):
+        return ('<div class="wd-axis" aria-hidden="true">'
+                + "".join(f'<span style="left:{self.pos(t):.1f}%">{esc(self.fmt(t))}</span>' for t in self.ticks)
+                + '</div>')
+
+    def median(self, keys):
+        vals = sorted(x["value"] for k in keys for _, x in self.points.get(k, []))
+        return self.fmt(statistics.median(vals)) if len(vals) >= 2 else None
+
+    def strip(self, keys, examples, slugs, root):
+        pts = [(p, x) for k in sorted(keys) for p, x in self.points.get(k, [])]
+        if not pts:
+            return '<div class="wd-none">No estimates</div>'
+        vals = [x["value"] for _, x in pts]
+        band = ""
+        if len(vals) >= 3:
+            q1, q3 = viewpoints.quartiles(vals)
+            band = (f'<i class="band" style="left:{self.pos(q1):.1f}%;width:{max(0.8, self.pos(q3) - self.pos(q1)):.1f}%" '
+                    f'title="Middle half: {esc(self.fmt(q1))} to {esc(self.fmt(q3))} {esc(self.axis)}"></i>')
+        dots = []
+        for p, x in sorted(pts, key=lambda t: t[1]["value"]):
+            value = self.fmt(x["value"]) if self.spec == "pace" else viewpoints.fmt_value(x)
+            tip = f'{viewpoints.short_name(p)}: {value}. {p.get("title") or ""}'
+            cls = ' class="ex"' if p["key"] in examples else ""
+            dots.append(f'<a{cls} href="{esc(viewpoints.paper_url(root, p, slugs), quote=True)}" '
+                        f'style="left:{self.pos(x["value"]):.1f}%" title="{esc(tip, quote=True)}" '
+                        f'aria-label="{esc(tip, quote=True)}"></a>')
+        return f'<div class="wd-strip">{band}{"".join(dots)}</div>'
 
 
-def estimates(claim, keys, records, papers_by_key):
-    """The question's timeline numbers from these papers: (n, q1, q3, axis)."""
-    spec = timeline_spec(claim)
-    if not spec:
-        return None
-    sp = viewpoints.TIMELINES[spec]
-    src = "productivity" if spec == "growth" else claim
-    vals = [x["value"] for p, x, _ in viewpoints.collect(src, records, papers_by_key)
-            if p["key"] in keys and sp["test"](x)]
-    if len(vals) < 2:
-        return None
-    q1, q3 = viewpoints.quartiles(vals)
-    fmt = (lambda v: str(int(round(v)))) if spec == "pace" else viewpoints.fmt_num  # noqa: E731
-    return len(vals), fmt(q1), fmt(q3), sp["axis"]
+def findings(claim, keys, stances):
+    side = {s: 0 for s, _, _ in FINDINGS}
+    for k in keys:
+        s = (((stances.get(k) or {}).get("stances") or {}).get(claim) or {}).get("stance")
+        if s in side:
+            side[s] += 1
+    n = sum(side.values())
+    if not n:
+        return '<span>Not read yet</span>'
+    bar = "".join(f'<span class="{cls}" style="flex:{side[s]}"></span>' for s, cls, _ in FINDINGS if side[s])
+    text = ", ".join(f"{side[s]} {lbl}" for s, _, lbl in FINDINGS if side[s])
+    return (f'<div class="stance-bar"><div class="bar" role="img" aria-label="{text}">{bar}</div></div>'
+            f'<span>{text}</span>')
 
 
-def position(claim, pos, driver, claim_keys, coded, stances, records, papers_by_key, slugs, root):
+def side_row(claim, pos, driver, claim_keys, coded, stances, scale, slugs, root):
     vals = set(pos["values"])
     keys = {k for k in claim_keys if ((coded.get(k) or {}).get(driver) or {}).get("value") in vals}
-    by = Counter(coded[k][driver]["by"] for k in keys)
-    n = len(keys)
-    reader = []
-    if by["session"]:
-        reader.append(f'{by["session"]} quote-checked')
-    if by["jev"]:
-        reader.append(f'{by["jev"]} read by an AI model')
-    count = (f'{n} of the {len(claim_keys)} published {"paper" if len(claim_keys) == 1 else "papers"} '
-             f'on this question ({", ".join(reader)})') if n else "No published papers coded this way yet"
-    lines = [f'<p class="small muted">{count}</p>']
-    side = Counter(((stances.get(k) or {}).get("stances") or {}).get(claim, {}).get("stance") for k in keys)
-    pointed = [f'{side[s]} {label}' for s, label in SIDES.items() if side[s]]
-    if pointed:
-        lines.append(f'<p class="small muted">Their findings: {", ".join(pointed)}</p>')
-    est = estimates(claim, keys, records, papers_by_key)
-    if est:
-        lines.append(f'<p class="small muted">Their estimates: {est[0]} numbers, middle half '
-                     f'{esc(est[1])} to {esc(est[2])} ({esc(est[3])})</p>')
-    items = []
-    for k in pos.get("examples") or []:
-        p = papers_by_key.get(k)
-        if not p or k not in slugs:
-            continue
-        q = (coded.get(k) or {}).get(driver, {}).get("quote")
-        items.append(f'<li><a href="{root}/research/p/{slugs[k]}/">{esc(p.get("title") or "")}</a>'
-                     f'<span class="muted"> · {esc(viewpoints.short_name(p))}</span>'
-                     + (f'<q>{esc(q)}</q>' if q else '') + '</li>')
-    ex = f'<ul>{"".join(items)}</ul>' if items else ""
-    return (f'<div><h4>{esc(pos["label"])}</h4><p>{esc(pos["view"])}</p>{"".join(lines)}{ex}</div>')
+    est = (f'<div>{scale.strip(keys, set(pos.get("examples") or []), slugs, root)}</div>'
+           if scale.spec else "")
+    mid = scale.median(keys) if scale.spec else None
+    mid = f" · middle estimate {esc(mid)}" if mid else ""
+    return (f'<div class="wd-row{"" if scale.spec else " no-est"}">'
+            f'<div class="wd-side" title="{esc(pos["view"], quote=True)}"><b>{esc(pos["label"])}</b>'
+            f'<span>{len(keys)} {"paper" if len(keys) == 1 else "papers"}{mid}</span></div>'
+            f'{est}<div class="wd-find">{findings(claim, keys, stances)}</div></div>')
 
 
 def field_table(claim, nodes, stance_latest):
@@ -134,18 +200,22 @@ def section(claim, note, claim_keys, coded, stances, records, papers_by_key, slu
     """The whole section, or "" when the question has no crux note yet."""
     if not note or not note.get("cruxes"):
         return ""
+    scale = Scale(claim, claim_keys, records, papers_by_key)
+    head = ('<div class="wd-row wd-head' + ("" if scale.spec else " no-est") + '" aria-hidden="true">'
+            '<div>Assumes</div>'
+            + (f'<div>Their estimates ({esc(scale.axis)})</div>' if scale.spec else "")
+            + '<div>Their findings</div></div>')
+    axis = (f'<div class="wd-row"><div></div>{scale.axis_html()}<div></div></div>' if scale.spec else "")
     cruxes = []
     for c in note["cruxes"]:
-        cols = "".join(position(claim, p, c["driver"], claim_keys, coded, stances, records,
-                                papers_by_key, slugs, root) for p in c["positions"])
-        cruxes.append(f'<div class="wd-crux"><h3>{esc(c["question"])}</h3><div class="wd-pos">{cols}</div>'
-                      f'<p class="wd-settle"><span class="muted">What would settle it:</span> '
-                      f'{esc(c["settle"])}</p></div>')
+        rows = "".join(side_row(claim, p, c["driver"], claim_keys, coded, stances, scale, slugs, root)
+                       for p in c["positions"])
+        cruxes.append(f'<div class="wd-crux"><h3>{esc(c["question"])}</h3>{head}{rows}{axis}'
+                      f'<p class="wd-settle"><span class="muted">Would settle it:</span> {esc(c["settle"])}</p></div>')
+    n = len(claim_keys)
+    how = (f"Each row is one assumption and the published papers that make it (of {n} on this question). "
+           + ("Dots: their estimates, hover for the paper. " if scale.spec else "")
+           + "Bar: where their findings point.")
     return (f'<section id="why" class="vp-section"><h2>Why they disagree {ai_chip}</h2>'
-            f'<p class="wd-spread">{esc(note["spread"])}</p>'
-            '<p class="small muted">Experts looking at the same developments start from different '
-            'assumptions. Below are the assumptions that most separate the published papers on this '
-            'question. A paper counts for a side when the sentence that states its assumption was found '
-            'and checked word for word (quote-checked), or when an AI model read it and agreed with those '
-            'checks often enough to be trusted; papers that state no assumption are not counted.</p>'
+            f'<p class="wd-spread">{esc(note["spread"])}</p><p class="small muted">{how}</p>'
             + "".join(cruxes) + field_table(claim, nodes, stance_latest) + '</section>')

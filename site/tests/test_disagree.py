@@ -103,8 +103,8 @@ class QuestionPages(unittest.TestCase):
         if 'id="why"' not in text:
             self.skipTest("no crux note in this build")
         self.assertIn('href="#why"', text)
-        self.assertIn("What would settle it", text)
-        self.assertIn("published papers on this question", text)  # every count has its denominator
+        self.assertIn("Would settle it", text)
+        self.assertIn("published papers that make it (of ", text)  # the denominator
         self.assertNotIn("<details", text)
 
 
