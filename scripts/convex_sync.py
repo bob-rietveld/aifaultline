@@ -310,6 +310,14 @@ def stance_check_records(papers, works, stance_latest):
     return out
 
 
+def assumption_check_records(session):
+    """Each session-coded assumption with its quote, for Jev's "does the quote
+    document it?" check (convex/jevCoding.ts: assumptionChecks)."""
+    return [{"key": k, "driver": a["driver"], "value": a["value"], "quote": a["quote"]}
+            for k, rec in sorted(session.items()) for a in rec.get("assumptions") or []
+            if a.get("driver") and a.get("value") and a.get("quote")]
+
+
 def evidence_study_records():
     """The living paper's evidence table (in git) for Jev's strand check; the
     coded strand and design are sent apart from the text Jev reads."""
@@ -383,6 +391,10 @@ def main():
     evidence_studies = evidence_study_records()
     counts["stanceChecks"] = len(stance_checks)
     counts["evidenceStudies"] = len(evidence_studies)
+    assumption_checks = assumption_check_records(
+        build.latest_by(build.load_optional_jsonl(ROOT / "research" / "data" / "paper_assumptions.jsonl"), "key"))
+    counts["assumptionPapers"] = len(screen_papers)
+    counts["assumptionChecks"] = len(assumption_checks)
     screen_news = [{"key": n["key"], "title": n.get("title") or n["key"],
                     "text": (n.get("summary") or n.get("description") or "")[:2000],
                     "outlet": n.get("outlet") or ""}
@@ -432,7 +444,9 @@ def main():
     # Jev as second reader on the debate coding (convex/jevCoding.ts)
     for path, recs, name in (("/sync/paper-stances", screen_papers, "stancePapers"),
                              ("/sync/stance-checks", stance_checks, "stanceChecks"),
-                             ("/sync/evidence-studies", evidence_studies, "evidenceStudies")):
+                             ("/sync/evidence-studies", evidence_studies, "evidenceStudies"),
+                             ("/sync/assumption-papers", screen_papers, "assumptionPapers"),
+                             ("/sync/assumption-checks", assumption_checks, "assumptionChecks")):
         sent = chg = 0
         for i in range(0, len(recs), CHUNK):
             r = post(base, secret, path, {"records": recs[i:i + CHUNK]})

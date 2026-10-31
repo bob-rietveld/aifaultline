@@ -82,6 +82,7 @@ import store as datastore  # noqa: E402  (every data store lives in Convex: scri
 import ux
 import discovery
 import viewpoints  # noqa: E402  (question-page charts from the per-paper data points)
+import disagree  # noqa: E402  (question pages: why they disagree, from the crux notes)
 
 esc = html.escape
 
@@ -2415,7 +2416,7 @@ def claim_rows(root, claim_notes, stance_latest, graph):
 
 
 def build_debate(claim_notes, stance_latest, graph, papers, papers_by_key, evidence_rows, slugs,
-                 datapoints=None, paper_stances=None, essentials=None):
+                 datapoints=None, paper_stances=None, essentials=None, crux_notes=None, assumptions=None):
     d = OUT / "debate"
     d.mkdir(parents=True, exist_ok=True)
     nodes = {n["id"]: n for n in (graph or {}).get("nodes", [])}
@@ -2443,7 +2444,7 @@ def build_debate(claim_notes, stance_latest, graph, papers, papers_by_key, evide
             if note.get("agree_md"):
                 parts.append(f'<h2 id="arguments">Why researchers support the claim</h2>'
                              f'<div class="md">{emd(note["agree_md"], "../..")}</div>')
-            if note.get("disagree_md"):
+            if note.get("disagree_md") and not (crux_notes or {}).get(c):  # the crux section replaces it
                 parts.append(f'<h2>Where views differ</h2>'
                              f'<div class="md">{emd(note["disagree_md"], "../..")}</div>')
             if note.get("open_questions_md"):
@@ -2455,6 +2456,15 @@ def build_debate(claim_notes, stance_latest, graph, papers, papers_by_key, evide
         vp_css, vp_charts, vp_sides = viewpoints.section(
             c, datapoints or {}, papers, paper_stances or {}, "../..", slugs, stance_bar, fmt_date,
             ai_chip("../.."))
+        why_html = ""
+        if (crux_notes or {}).get(c):
+            import cruxes as crux_mod
+            ckeys = crux_mod.claim_keys(c, {p["key"] for p in papers}, assumptions["screens"],
+                                        datapoints or {})
+            why_html = disagree.section(c, crux_notes[c], ckeys, assumptions["coded"], paper_stances or {},
+                                        datapoints or {}, {p["key"]: p for p in papers}, slugs, nodes,
+                                        stance_latest, ai_chip("../.."))
+            vp_css += disagree.CSS
         if c in ("productivity", "pace") and evidence_rows:
             vp_sides += ('<p class="small muted">For every study coded by research design, see the evidence '
                          'table in <a href="../../paper/">the living paper</a>.</p>')
@@ -2508,8 +2518,9 @@ def build_debate(claim_notes, stance_latest, graph, papers, papers_by_key, evide
 <section class="question-answer"><h2>The short answer {ai_chip("../..")}</h2>{summary}
 <p class="small muted">A synthesis of the cited research, not a prediction or a representative consensus.</p></section>
 <p class="actions"><a class="ux-primary" href="../../research/?question={c}">Explore the research</a><a href="../../news/?question={c}">Follow the news</a></p>
-<nav class="ux-jumps" aria-label="Debate sections"><a href="#overview">Agreement &amp; uncertainty</a><a href="#papers">Papers</a><a href="#viewpoints">The numbers</a><a href="#researchers">Researchers</a>{'<a href="#ask" hidden>Ask</a>' if BACKEND_URL else ''}</nav>
+<nav class="ux-jumps" aria-label="Debate sections">{'<a href="#why">Why they disagree</a>' if why_html else ''}<a href="#overview">Agreement &amp; uncertainty</a><a href="#papers">Papers</a><a href="#viewpoints">The numbers</a><a href="#researchers">Researchers</a>{'<a href="#ask" hidden>Ask</a>' if BACKEND_URL else ''}</nav>
 {reading}
+{why_html}
 <section id="overview" class="ux-reading">{note_html}</section>
 <section id="viewpoints" class="vp-section"><h2>What the studies estimate</h2>{vp_charts}</section>
 <section id="papers" class="vp-section"><h2>Where the papers point</h2>{vp_sides or '<p class="muted">No papers coded for this question yet.</p>'}</section>
@@ -4900,6 +4911,7 @@ def main():
 
     cdata = ROOT / "content" / "data"
     claim_notes = latest_by(load_optional_jsonl(cdata / "claim_notes.jsonl"), "claim")
+    crux_notes = latest_by(load_optional_jsonl(cdata / "crux_notes.jsonl"), "claim")
     people = latest_by(load_optional_jsonl(ROOT / "network" / "data" / "people.jsonl"), "author_id")
     stance_latest = latest_by(
         load_optional_jsonl(ROOT / "network" / "data" / "stances.jsonl"), "author_id", "claim")
@@ -4914,6 +4926,13 @@ def main():
     datapoint_records = datapoints_mod.all_records(papers)
     paper_stances = latest_by(
         load_optional_jsonl(ROOT / "research" / "data" / "paper_stances.jsonl"), "key")
+    # each paper's coded assumptions and Claude screen, for "Why they disagree"
+    import assumptions as assumptions_mod
+    sys.path.insert(0, str(ROOT / "content" / "scripts"))
+    import debate
+    assumption_ctx = {"coded": assumptions_mod.coded() if crux_notes else {},
+                      "screens": debate.latest_scoped(
+                          load_optional_jsonl(ROOT / "research" / "data" / "paper_screens.jsonl"))}
     papers = [p for p in papers if p.get("key") in published]
     project_refs = build_project_refs(claim_notes, stance_latest, evidence_rows, graph)
 
@@ -4937,7 +4956,7 @@ def main():
     ess_blocks = build_essentials(load_essentials(), essentials_ctx(
         papers, slugs, people, stance_latest, datapoint_records, paper_stances, papers_by_key, news))
     build_debate(claim_notes, stance_latest, graph, papers, papers_by_key, evidence_rows, slugs,
-                 datapoint_records, paper_stances, ess_blocks)
+                 datapoint_records, paper_stances, ess_blocks, crux_notes, assumption_ctx)
     build_paper_pages(papers, slugs, paper_explainers, project_refs)
     build_held_paper_stubs(slugs, published)
     build_paper_placeholder()

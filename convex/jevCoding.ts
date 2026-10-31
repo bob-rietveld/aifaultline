@@ -15,6 +15,16 @@
 //   evidenceStudies the living paper's evidence table, strand hidden: which
 //                   kind of study is it? Answers go to
 //                   "research/data/jev_evidence_checks.jsonl" for review.
+//   assumptionPapers every collected paper: what does it assume on each of the
+//                   disagreement drivers (research/scripts/assumptions.py:
+//                   DRIVERS, Bob 2026-10-31)? Answers go to
+//                   "research/data/jev_assumptions.jsonl"; they count on the
+//                   site only for drivers where Jev agrees with the session's
+//                   quote-checked coding (assumptions.coded()).
+//   assumptionChecks every session-coded assumption with its quote: does the
+//                   quote document that value? Answers go to
+//                   "research/data/jev_assumption_checks.jsonl";
+//                   assumptions.py --pending lists weak ones for recheck.
 //
 // Jev never overwrites a Claude-written record and nothing here reaches the
 // site directly. In the trial Jev agreed with the strand coding on 54/69 and
@@ -44,6 +54,8 @@ const CLAIM_KEYS = Object.keys(CLAIMS) as Claim[];
 export const PAPER_STANCES_STORE = "research/data/paper_stances.jsonl";
 export const STANCE_CHECKS_STORE = "network/data/jev_stance_checks.jsonl";
 export const EVIDENCE_CHECKS_STORE = "research/data/jev_evidence_checks.jsonl";
+export const ASSUMPTIONS_STORE = "research/data/jev_assumptions.jsonl";
+export const ASSUMPTION_CHECKS_STORE = "research/data/jev_assumption_checks.jsonl";
 
 const today = () => new Date().toISOString().slice(0, 10);
 const r2 = (x: number) => Math.round(x * 100) / 100;
@@ -232,6 +244,157 @@ export const evidenceJudged = internalMutation({
   },
 });
 
+// ---- why experts disagree: the assumptions behind each paper
+
+// research/scripts/assumptions.py: DRIVERS (frozen; extend both together)
+export const ASSUMPTION_DRIVERS = {
+  task_exposure: ["How much of the work does this paper assume or find AI can do?", {
+    high: "a large share of tasks or jobs (roughly a quarter or more)",
+    moderate: "a moderate share of tasks or jobs",
+    low: "a small share of tasks or jobs (roughly under a tenth)",
+  }],
+  adoption_speed: ["How fast does this paper assume or find firms and workers take AI up?", {
+    fast: "within a few years",
+    gradual: "over a decade or more",
+    slow: "slowly, held back by costs, skills or barriers",
+  }],
+  substitution: ["Does this paper assume or find that AI replaces workers or helps them?", {
+    replaces: "mostly replaces workers' tasks",
+    augments: "mostly helps workers do more or better",
+    both: "both, depending on the task or worker",
+  }],
+  capability_path: ["How capable does this paper assume AI gets, and how soon?", {
+    transformative: "reaches human-level or broadly transformative capability within years",
+    steady: "keeps improving at a steady pace",
+    current: "roughly today's capabilities, no big jump assumed",
+  }],
+  reallocation: ["Does this paper assume or find that new tasks and jobs appear fast enough?", {
+    strong: "new tasks and jobs absorb displaced workers, as in past technology waves",
+    weak: "new work lags behind or falls short of what is displaced",
+  }],
+  bottlenecks: ["Does this paper say bottlenecks hold AI's gains back?", {
+    binding: "bottlenecks (tasks AI can't do, energy, compute, regulation, organisation) limit gains",
+    minor: "bottlenecks matter little for the result",
+  }],
+  method: ["How does this paper estimate AI's effect?", {
+    experiment: "an experiment with workers or firms",
+    observational: "observed data on AI use, adoption or outcomes",
+    task_scaling: "task- or job-level exposure or savings scaled up to the economy",
+    historical: "by analogy with past technologies such as electricity or computers",
+    growth_model: "a macroeconomic or growth model",
+    survey: "a survey of firms, workers, experts or the public",
+    judgment: "an expert's or insider's own judgment",
+  }],
+  time_horizon: ["Over what period are the paper's effects?", {
+    short: "the next few years (up to about five)",
+    decade: "about ten years",
+    long: "the longer run or a steady state",
+  }],
+  distribution: ["Who does this paper say captures AI's gains?", {
+    workers: "workers, through wages or easier work",
+    capital: "firms and the owners of capital",
+    depends_policy: "it depends on policy and institutions",
+  }],
+} as const satisfies Record<string, readonly [string, Record<string, string>]>;
+type Driver = keyof typeof ASSUMPTION_DRIVERS;
+const DRIVER_KEYS = Object.keys(ASSUMPTION_DRIVERS) as Driver[];
+const NOT_STATED = "the title and abstract do not say";
+
+const driverQuestion = (d: Driver) =>
+  choice(ASSUMPTION_DRIVERS[d][0], { ...ASSUMPTION_DRIVERS[d][1], not_stated: NOT_STATED });
+
+export const assumptionJudge = jevex.index("assumptionPapers", {
+  state: ({ title, abstract, venue }) => ({ title, abstract: abstract ?? null, venue: venue ?? null }),
+  questions: Object.fromEntries(DRIVER_KEYS.map((d) => [d, driverQuestion(d)])) as {
+    [D in Driver]: ReturnType<typeof driverQuestion>
+  },
+  onJudged: makeFunctionReference<"mutation">("jevCoding:assumptionJudged") as unknown as OnJudged,
+});
+
+export const upsertAssumptionPapers = internalMutation({
+  args: { records: v.array(v.any()) },
+  handler: async (ctx, { records }) => {
+    let changed = 0;
+    for (const r of records) {
+      if (typeof r.key !== "string" || !r.key) throw new Error("assumptionPapers: missing key");
+      const doc = {
+        key: r.key,
+        title: String(r.title || r.key).slice(0, 500),
+        abstract: typeof r.abstract === "string" && r.abstract ? r.abstract.slice(0, 3000) : undefined,
+        venue: typeof r.venue === "string" && r.venue ? r.venue.slice(0, 200) : undefined,
+      };
+      const old = await ctx.db.query("assumptionPapers").withIndex("by_key", (q) => q.eq("key", r.key)).unique();
+      if (old && old.title === doc.title && old.abstract === doc.abstract && old.venue === doc.venue) continue;
+      const id = old ? (await ctx.db.replace(old._id, doc), old._id) : await ctx.db.insert("assumptionPapers", doc);
+      await assumptionJudge.judge(ctx, id, (await ctx.db.get(id))!);
+      changed++;
+    }
+    return { sent: records.length, changed };
+  },
+});
+
+export const assumptionJudged = internalMutation({
+  args: vOnJudgedArgs,
+  handler: async (ctx, { docId, answers }) => {
+    const paper = await ctx.db.get(docId as any) as any;
+    if (!paper || typeof paper.key !== "string") return;
+    const a = assumptionJudge.answers(answers) as Record<Driver, { choice: string; confidence: number }>;
+    const assumptions: Record<string, { value: string; confidence: number }> = {};
+    for (const d of DRIVER_KEYS) assumptions[d] = { value: a[d].choice, confidence: r2(a[d].confidence) };
+    const sig = DRIVER_KEYS.map((d) => assumptions[d].value).join(",");
+    if (paper.coded === sig) return;
+    await ctx.db.patch(paper._id, { coded: sig });
+    await append(ctx, ASSUMPTIONS_STORE, `jev:${paper.key}:${sig}`, {
+      key: paper.key, assumptions, source: "jev", coded: today(), ai_generated: true,
+    });
+  },
+});
+
+export const assumptionCheckJudge = jevex.index("assumptionChecks", {
+  state: ({ statement, quote }) => ({ statement, quote }),
+  questions: {
+    documented: noul("The quote shows that the paper states or relies on the statement, " +
+      "not just that it mentions the topic."),
+  },
+  onJudged: makeFunctionReference<"mutation">("jevCoding:assumptionCheckJudged") as unknown as OnJudged,
+});
+
+export const upsertAssumptionChecks = internalMutation({
+  args: { records: v.array(v.object({ key: v.string(), driver: v.string(), value: v.string(), quote: v.string() })) },
+  handler: async (ctx, { records }) => {
+    let changed = 0;
+    for (const r of records) {
+      const spec = ASSUMPTION_DRIVERS[r.driver as Driver];
+      const label = spec && (spec[1] as Record<string, string>)[r.value];
+      if (!label) throw new Error(`assumptionChecks: unknown ${r.driver}=${r.value}`);
+      const ref = `${r.key}|${r.driver}`;
+      const doc = { ref, ...r, quote: r.quote.slice(0, 1000), statement: `${spec[0]} Answer: ${label}.` };
+      const old = await ctx.db.query("assumptionChecks").withIndex("by_ref", (q) => q.eq("ref", ref)).unique();
+      if (old && old.value === doc.value && old.quote === doc.quote) continue;
+      const id = old ? (await ctx.db.replace(old._id, doc), old._id) : await ctx.db.insert("assumptionChecks", doc);
+      await assumptionCheckJudge.judge(ctx, id, (await ctx.db.get(id))!);
+      changed++;
+    }
+    return { sent: records.length, changed };
+  },
+});
+
+export const assumptionCheckJudged = internalMutation({
+  args: vOnJudgedArgs,
+  handler: async (ctx, { docId, answers }) => {
+    const row = await ctx.db.get(docId as any) as any;
+    if (!row || typeof row.ref !== "string") return;
+    const a = assumptionCheckJudge.answers(answers);
+    const sig = `${row.value}:${a.documented.noul.toFixed(2)}`;
+    if (row.checkedSig === sig) return;
+    await ctx.db.patch(row._id, { checkedSig: sig });
+    await append(ctx, ASSUMPTION_CHECKS_STORE, `jev:${row.ref}:${sig}`, {
+      ref: row.ref, key: row.key, driver: row.driver, value: row.value,
+      documented: r2(a.documented.noul), source: "jev", checked: today(), ai_generated: true,
+    });
+  },
+});
+
 // counts per table and judgment state, for checking a backfill (deploy key only)
 export const status = internalQuery({
   args: {},
@@ -248,6 +411,8 @@ export const status = internalQuery({
     await tally("stancePapers", await ctx.db.query("stancePapers").collect(), paperStanceJudge);
     await tally("stanceChecks", await ctx.db.query("stanceChecks").collect(), stanceCheckJudge);
     await tally("evidenceStudies", await ctx.db.query("evidenceStudies").collect(), evidenceJudge);
+    await tally("assumptionPapers", await ctx.db.query("assumptionPapers").collect(), assumptionJudge);
+    await tally("assumptionChecks", await ctx.db.query("assumptionChecks").collect(), assumptionCheckJudge);
     return out;
   },
 });

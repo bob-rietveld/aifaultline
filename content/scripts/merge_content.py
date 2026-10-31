@@ -24,6 +24,7 @@ Usage:
   python3 content/scripts/merge_content.py --type glossary terms.json [...]
   python3 content/scripts/merge_content.py --type explainer|path|claim_note|resource <file.json ...>
   python3 content/scripts/merge_content.py --type essentials <file.json ...>   (see essentials.py)
+  python3 content/scripts/merge_content.py --type crux_note <file.json ...>    (see cruxes.py)
 """
 import argparse
 import json
@@ -57,6 +58,7 @@ STORES = {
     "claim_note": ("claim_notes.jsonl", "claim"),
     "resource": ("resources.jsonl", "id"),
     "essentials": ("essentials.jsonl", "id"),
+    "crux_note": ("crux_notes.jsonl", "claim"),
 }
 
 SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
@@ -314,6 +316,13 @@ def validate_essentials(rec, ctx, where, errors):
     return essentials.validate(rec, ctx["essentials"], where, errors)
 
 
+def validate_crux_note(rec, ctx, where, errors):
+    import cruxes  # content/scripts/cruxes.py: why experts disagree
+    if "cruxes" not in ctx:
+        ctx["cruxes"] = cruxes.Data()
+    return cruxes.validate(rec, ctx["cruxes"], where, errors)
+
+
 VALIDATORS = {
     "glossary": validate_glossary,
     "explainer": validate_explainer,
@@ -321,6 +330,7 @@ VALIDATORS = {
     "claim_note": validate_claim_note,
     "resource": validate_resource,
     "essentials": validate_essentials,
+    "crux_note": validate_crux_note,
 }
 
 

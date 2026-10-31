@@ -13,7 +13,8 @@
 //                        POST /resend-webhook           (Resend delivery events)
 //   secret (SYNC_SECRET) POST /sync/start, /sync/upsert, /sync/finish, /sync/decisions,
 //                              /sync/screen-papers, /sync/screen-news, GET /sync/jev (Jev answers),
-//                              /sync/paper-stances, /sync/stance-checks, /sync/evidence-studies (convex/jevCoding.ts),
+//                              /sync/paper-stances, /sync/stance-checks, /sync/evidence-studies,
+//                              /sync/assumption-papers, /sync/assumption-checks (convex/jevCoding.ts),
 //                              /sync/clairic-papers (convex/clairic.ts)
 //                        POST /newsletter/issues, /newsletter/issues/send
 //                        GET  /newsletter/overview
@@ -527,6 +528,16 @@ http.route({
   path: "/sync/stance-checks",
   method: "POST",
   handler: secretJson((ctx, b) => ctx.runMutation(internal.jevCoding.upsertStanceChecks, { records: b.records })),
+});
+http.route({
+  path: "/sync/assumption-papers",
+  method: "POST",
+  handler: secretJson((ctx, b) => ctx.runMutation(internal.jevCoding.upsertAssumptionPapers, { records: b.records })),
+});
+http.route({
+  path: "/sync/assumption-checks",
+  method: "POST",
+  handler: secretJson((ctx, b) => ctx.runMutation(internal.jevCoding.upsertAssumptionChecks, { records: b.records })),
 });
 http.route({
   path: "/sync/clairic-papers",
