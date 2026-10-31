@@ -2,6 +2,7 @@
 // which checks the SYNC_SECRET bearer token; these functions are internal.
 import { v } from "convex/values";
 import { internalMutation } from "./_generated/server";
+import { QUESTION_FLAGS } from "./schema";
 
 const TABLES = ["papers", "articles", "people", "claims", "pages"] as const;
 type Table = (typeof TABLES)[number];
@@ -55,6 +56,10 @@ function clean(table: Table, rec: any) {
   }
   out.searchText = rec.searchText.slice(0, 30000);
   out.data = rec.data;
+  if (table === "papers" || table === "articles") {
+    const qs: unknown[] = Array.isArray(rec.data?.questions) ? rec.data.questions : [];
+    for (const [q, flag] of Object.entries(QUESTION_FLAGS)) if (qs.includes(q)) out[flag] = true;
+  }
   return out;
 }
 

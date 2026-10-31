@@ -109,5 +109,10 @@ export async function apiActivity(req: Request, res: Response): Promise<Activity
     const d: any = await res.clone().json().catch(() => null);
     features.result_count = d?.results?.length ?? null;
   }
+  if (u.pathname === "/api/route" && res.ok) {
+    const d: any = await res.clone().json().catch(() => null);
+    Object.assign(features, { route: d?.route ?? null, routed_by: d?.by ?? null, route_ms: d?.ms ?? null,
+      filters: d?.filters ? cut(JSON.stringify(d.filters), 200) : null });
+  }
   return { activity: "requested_api", features };
 }

@@ -21,6 +21,7 @@ import type * as jev from "../jev.js";
 import type * as jevCoding from "../jevCoding.js";
 import type * as mcp from "../mcp.js";
 import type * as newsletter from "../newsletter.js";
+import type * as route from "../route.js";
 import type * as store from "../store.js";
 import type * as sync from "../sync.js";
 
@@ -44,6 +45,7 @@ declare const fullApi: ApiFromModules<{
   jevCoding: typeof jevCoding;
   mcp: typeof mcp;
   newsletter: typeof newsletter;
+  route: typeof route;
   store: typeof store;
   sync: typeof sync;
 }>;

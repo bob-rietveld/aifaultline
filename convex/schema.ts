@@ -13,6 +13,19 @@
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
 
+// one flag per debate question (scripts/debate.py), from the record's
+// data.questions, so keyword search can filter by question (sync.ts: clean)
+export const QUESTION_FLAGS = {
+  productivity: "qProductivity", jobs: "qJobs", inequality: "qInequality",
+  regulation: "qRegulation", pace: "qPace",
+} as const;
+const questionFlags = {
+  qProductivity: v.optional(v.boolean()), qJobs: v.optional(v.boolean()),
+  qInequality: v.optional(v.boolean()), qRegulation: v.optional(v.boolean()),
+  qPace: v.optional(v.boolean()),
+};
+const FLAG_FIELDS = ["qProductivity", "qJobs", "qInequality", "qRegulation", "qPace"] as const;
+
 const mirror = {
   published: v.boolean(),
   syncRun: v.string(),
@@ -28,6 +41,7 @@ export default defineSchema({
     title: v.string(),
     year: v.optional(v.number()),
     theme: v.optional(v.string()),
+    ...questionFlags,
     ...mirror,
   })
     .index("by_key", ["key"])
@@ -36,7 +50,7 @@ export default defineSchema({
     .index("by_syncRun", ["syncRun"])
     .searchIndex("search", {
       searchField: "searchText",
-      filterFields: ["published", "theme", "year"],
+      filterFields: ["published", "theme", "year", ...FLAG_FIELDS],
     }),
 
   // news articles and podcast episodes (kind: "article" | "podcast")
@@ -47,6 +61,7 @@ export default defineSchema({
     topic: v.optional(v.string()),
     region: v.optional(v.string()),
     date: v.optional(v.string()),
+    ...questionFlags,
     ...mirror,
   })
     .index("by_key", ["key"])
@@ -54,7 +69,7 @@ export default defineSchema({
     .index("by_syncRun", ["syncRun"])
     .searchIndex("search", {
       searchField: "searchText",
-      filterFields: ["published", "kind", "topic", "region"],
+      filterFields: ["published", "kind", "topic", "region", ...FLAG_FIELDS],
     }),
 
   // researcher profiles (network/data/people.jsonl, latest record per author)

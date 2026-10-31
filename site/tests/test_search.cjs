@@ -6,7 +6,7 @@ const ts = require('typescript');
 const source = fs.readFileSync(path.join(__dirname, '../../convex/content.ts'), 'utf8');
 const js = ts.transpileModule(source, {compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
 const exportsObject = {};
-new Function('require','exports',js)(name => name === './_generated/server' ? {query:x=>x} : require(name), exportsObject);
+new Function('require','exports',js)(name => name === './_generated/server' ? {query:x=>x} : name === './schema' ? {QUESTION_FLAGS:{productivity:'qProductivity',jobs:'qJobs',inequality:'qInequality',regulation:'qRegulation',pace:'qPace'}} : require(name), exportsObject);
 function database() {
   const calls=[];
   return {calls, db:{query(table){
@@ -28,5 +28,9 @@ function database() {
   const mixed=database();await exportsObject.search.handler(mixed,{q:'jobs',types:['paper','news'],limit:50});
   assert.equal(mixed.calls.filter(c=>c[0]==='paginate').length,0);
   assert.equal(mixed.calls.filter(c=>c[0]==='take').length,2);
+  const byQ=database();await exportsObject.search.handler(byQ,{q:'jobs',types:['paper','news'],question:'jobs',limit:10});
+  assert.equal(byQ.calls.filter(c=>c[0]==='eq'&&c[2]==='qJobs'&&c[3]===true).length,2,'question filter on papers and news');
+  const badQ=database();await exportsObject.search.handler(badQ,{q:'jobs',types:['paper'],question:'nonsense',limit:10});
+  assert(!badQ.calls.some(c=>c[0]==='eq'&&String(c[2]).startsWith('q')),'unknown question is ignored');
   console.log('Search checks passed: cursor continuity, published-only filtering, score exclusion, bounded mixed search.');
 })().catch(e=>{console.error(e);process.exit(1);});

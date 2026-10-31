@@ -61,6 +61,13 @@ on the deployment; `npx convex run clairic:status` shows the backfill.
 Cited `paper_key`s in profiles, stances and claims carry the `title` and `url`
 the site prints, plus `published` (whether `/api/papers/<key>` has the record).
 
+One box (`route.ts`, added 2026-10-31): `GET /api/route?q=` returns
+`{route: "search"|"ask", query, keywords, filters: {type?, region?, kind?, question?}, by: "jev"|"rules", confidence?, ms}`. `/api/search?question=` filters papers and news by the flags `qProductivity`…`qPace` (schema.ts: QUESTION_FLAGS), which `sync.ts` sets from each record's `data.questions`, and the debates to that one.
+Jev answers four questions about the query (mode, item type, region, podcast)
+through the Convex AI Gateway with a 2.5 s timeout and no retries; one- and
+two-word queries, errors and low confidence fall back to the rules in the same
+file. The home box and `/search/` call it on Enter (site/build.py: ASK_JS).
+
 Ask the guide (`ask.ts`, added 2026-10-21) answers visitors' questions on
 `/search/` and the question pages. `POST /api/ask {question, thread?, page?}`
 streams newline-delimited JSON events (`start`, `status`, `text`, `done` with

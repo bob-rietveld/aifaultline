@@ -88,6 +88,14 @@ itself, opinionated only about curation. Six subsystems:
    only from published papers' checked data points (`data.points`, synced by
    `convex_sync.py: point_fields`), never from numbers the model writes.
    Evaluation set: `convex/askEval.ts`.
+   **One box** (2026-10-31, Bob): the home box and `/search/` take anything;
+   `GET /api/route?q=` (`convex/route.ts`) has Jev (TypeSafe through the
+   Convex AI Gateway, called directly, ~0.2-0.4 s) decide keyword search,
+   with filters `/api/search` accepts (type, region, podcast, debate question
+   via the `q<Question>` flags on papers and news, set by `sync.ts`), or a question
+   for Ask. One- and two-word inputs skip Jev; when Jev is slow (2.5 s),
+   errors or is unsure, fixed rules decide. The page says how it read the
+   query and switches with one click. Nothing is stored.
 
 Everything is rebuilt into `_site/` by `site/build.py` from the Convex stores
 and hosted on Render (`render.yaml`, https://wemustactnow.onrender.com) on

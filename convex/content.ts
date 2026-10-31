@@ -5,6 +5,7 @@
 import { v } from "convex/values";
 import { query } from "./_generated/server";
 import type { Doc } from "./_generated/dataModel";
+import { QUESTION_FLAGS } from "./schema";
 
 export const SEARCH_TYPES = ["paper", "news", "author", "claim"] as const;
 export type SearchType = (typeof SEARCH_TYPES)[number];
@@ -120,9 +121,13 @@ export const search = query({
     topic: v.optional(v.string()),
     region: v.optional(v.string()),
     kind: v.optional(v.string()),
+    question: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
     const q = args.q.trim().slice(0, 200);
+    // a debate question narrows papers and news by their flag, and the debates to that one
+    const flag = args.question && args.question in QUESTION_FLAGS
+      ? QUESTION_FLAGS[args.question as keyof typeof QUESTION_FLAGS] : undefined;
     const limit = clamp(args.limit, 1, 50, 20);
     const wanted = new Set(
       (args.types?.length ? args.types : SEARCH_TYPES).filter((t) =>
@@ -146,6 +151,7 @@ export const search = query({
       const docs = await read(ctx.db.query("papers").withSearchIndex("search", (s) => {
         let x = s.search("searchText", q).eq("published", true);
         if (args.theme) x = x.eq("theme", args.theme);
+        if (flag) x = x.eq(flag, true);
         return x;
       }));
       groups.push(docs.map((d) => paperOut(d)));
@@ -156,6 +162,7 @@ export const search = query({
         if (args.topic) x = x.eq("topic", args.topic);
         if (args.region) x = x.eq("region", args.region);
         if (args.kind) x = x.eq("kind", args.kind);
+        if (flag) x = x.eq(flag, true);
         return x;
       }));
       groups.push(docs.map((d) => articleOut(d)));
@@ -168,7 +175,7 @@ export const search = query({
     if (wanted.has("claim")) {
       const docs = await read(ctx.db.query("claims").withSearchIndex("search", (s) =>
         s.search("searchText", q).eq("published", true)));
-      groups.push(docs.map((d) => claimOut(d)));
+      groups.push(docs.filter((d) => !flag || d.claim === args.question).map((d) => claimOut(d)));
     }
     // each group is relevance-ordered; interleave so one type can't crowd out the rest
     const results: any[] = [];
