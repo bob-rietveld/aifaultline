@@ -234,6 +234,20 @@ is fetched from the Resend API (`fetchReplyBody`, quoted issue stripped). The
 replies show on the review page and at `GET /newsletter/replies`; the inbox in
 the Resend dashboard keeps the full threads and is where to answer them.
 
+## Newsletters as a source
+
+The project also subscribes to newsletters, at `sources@aifaultline.com`
+(a second Resend inbox, `SOURCES_ADDRESS` to change it). The same webhook hands
+mail to that address to `sources.ts` instead of the replies: it is deduped in
+the private `sourceMails` table, its body fetched from the Resend API, its links
+read by `sourceLinks.ts` (furniture dropped before anything is opened, trackers
+followed to their targets, tracking parameters removed) and appended as one row
+to the pipeline store `research/data/inbox_mails.jsonl`. The daily run judges
+the links (`research/scripts/inbox.py`); both scope screens decide what
+publishes. Subscription confirmations email `NEWSLETTER_OWNER_EMAIL` the
+confirm link; `SOURCES_AUTOCONFIRM` (comma-separated sender domains, empty by
+default) lets those senders be confirmed with one GET instead.
+
 ## Develop and test locally
 
 ```bash

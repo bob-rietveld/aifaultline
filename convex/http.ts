@@ -12,7 +12,7 @@
 //                        POST /api/ask/rate {ask, helpful}, GET /api/ask/status
 //   newsletter           POST /newsletter/subscribe     (site signup form)
 //                        GET  /newsletter/confirm, GET+POST /newsletter/unsubscribe
-//                        POST /resend-webhook           (Resend delivery events + replies)
+//                        POST /resend-webhook           (Resend delivery events, replies, newsletters at sources@)
 //                        GET+POST /newsletter/review?week=&token=  (owner: preview, replies, approve)
 //   secret (SYNC_SECRET) POST /sync/start, /sync/upsert, /sync/finish, /sync/decisions,
 //                              /sync/screen-papers, /sync/screen-news, GET /sync/jev (Jev answers),
@@ -32,6 +32,7 @@ import { invalidFilters, renderRss } from "./feeds";
 import { handleMcp, mcpToolNames } from "./mcp";
 import { Webhook } from "svix";
 import { resend, reviewToken } from "./newsletter";
+import { isSourceMail } from "./sources";
 import { routeQuery } from "./route";
 
 const http = httpRouter();
@@ -550,6 +551,16 @@ http.route({
     if (type === "inbox.email.received") {
       const e = d.email || {};
       if (e.direction && e.direction !== "inbound") return new Response(null, { status: 204 });
+      // newsletters we subscribe to (sources@) are a paper/news source, not replies
+      if (isSourceMail((e.to || []).map(String))) {
+        await ctx.runMutation(internal.sources.recordSourceMail, {
+          resendEmailId: String(d.email_id || e.id),
+          inboxId: d.inbox_id ? String(d.inbox_id) : undefined,
+          threadId: d.thread_id ? String(d.thread_id) : undefined,
+          from: String(e.from || ""), subject: String(e.subject || d.thread?.subject || ""),
+        });
+        return new Response(null, { status: 204 });
+      }
       await ctx.runMutation(internal.newsletter.recordReply, {
         resendEmailId: String(d.email_id || e.id), source: "inbox",
         inboxId: d.inbox_id ? String(d.inbox_id) : undefined,
@@ -561,6 +572,12 @@ http.route({
       return new Response(null, { status: 204 });
     }
     if (type === "email.received") {
+      if (isSourceMail((d.to || []).map(String))) {
+        await ctx.runMutation(internal.sources.recordSourceMail, {
+          resendEmailId: String(d.email_id), from: String(d.from || ""), subject: String(d.subject || ""),
+        });
+        return new Response(null, { status: 204 });
+      }
       await ctx.runMutation(internal.newsletter.recordReply, {
         resendEmailId: String(d.email_id), source: "inbound",
         from: String(d.from || ""), to: (d.to || []).map(String), subject: String(d.subject || ""),

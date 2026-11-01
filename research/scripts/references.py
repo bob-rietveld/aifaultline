@@ -8,7 +8,8 @@ entry the lists used to hold in research/references/*.json:
 
   list, benchmark ("core" or null), title, first_author, authors, year, date,
   venue_hint, url, doi, arxiv, abstract (the source's own words, for works no
-  scholarly index carries)
+  scholarly index carries), found_in (for the `newsletters` list: the
+  newsletter whose email recommended it, research/scripts/inbox.py)
 
 plus, for the per-question forecast sets (growth: Tom Cunningham, "Forecasts
 of AI & Economic Growth"; jobs, pace, inequality, regulation built the same
@@ -42,7 +43,7 @@ import store as datastore  # noqa: E402
 
 FORECASTERS = {"economist", "ai_insider", "ai_researcher", "public"}
 FIELDS = {"title", "first_author", "authors", "year", "date", "venue_hint", "url", "doi", "arxiv",
-          "abstract", "forecaster", "chart_name", "excerpts", "benchmark"}
+          "abstract", "forecaster", "chart_name", "excerpts", "benchmark", "found_in"}
 
 
 def norm_title(t):

@@ -18,7 +18,9 @@ bookmark manager, added 2026-10-23) skip the score gate on ingest too, but
 are tagged `found_via: <list>` instead of `curated`, so they still need both
 debate-scope screens (Claude and Jev) to publish, like any collector find.
 `owner_picks` (2026-11-01) works the same way for links Bob asks a session to
-add after scripts/lookup.py found them missing.
+add after scripts/lookup.py found them missing, and `newsletters` (2026-11-01)
+for links in the newsletters the project subscribes to at sources@
+(research/scripts/inbox.py), tagged with the newsletter in `found_in`.
 
 Usage:
   python3 research/scripts/references.py add ai_growth_forecasts <refs.json>  # new entries
@@ -42,7 +44,7 @@ from collect import (  # noqa: E402
 import references  # noqa: E402
 
 # lists whose works must still pass the scope screens before they publish
-SCREENED_LISTS = {"refader", "owner_picks"}
+SCREENED_LISTS = {"refader", "owner_picks", "newsletters"}
 
 
 def openalex_to_record(w):
@@ -176,6 +178,8 @@ def main():
         rec["summary"] = None
         if args.list in SCREENED_LISTS:
             rec["found_via"] = args.list
+            if ref.get("found_in"):
+                rec["found_in"] = ref["found_in"]
         else:
             rec["curated"] = args.list
         store[key] = rec

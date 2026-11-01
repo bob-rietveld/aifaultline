@@ -23,6 +23,8 @@ import type * as lookup from "../lookup.js";
 import type * as mcp from "../mcp.js";
 import type * as newsletter from "../newsletter.js";
 import type * as route from "../route.js";
+import type * as sourceLinks from "../sourceLinks.js";
+import type * as sources from "../sources.js";
 import type * as store from "../store.js";
 import type * as sync from "../sync.js";
 
@@ -48,6 +50,8 @@ declare const fullApi: ApiFromModules<{
   mcp: typeof mcp;
   newsletter: typeof newsletter;
   route: typeof route;
+  sourceLinks: typeof sourceLinks;
+  sources: typeof sources;
   store: typeof store;
   sync: typeof sync;
 }>;
