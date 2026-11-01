@@ -55,7 +55,7 @@ def scripts(root):
     return '<script id="ux-data" type="application/json" data-root="'+html.escape(root,quote=True)+'" data-api="'+html.escape(API,quote=True)+'"></script><script id="ux-script">'+(HERE/'ux.js').read_text()+'</script>'
 
 def search_html(hero=False,quiet=False):
-    intro=('<div class="ux-eyebrow">A guide to AI &amp; the economy</div><h1>Understand what AI is changing.<br>Follow the evidence.</h1><p class="sub">A research guide to AI’s impact on jobs, productivity and inequality. Explore the studies, understand researchers’ perspectives, and see where the evidence is still unsettled.</p>') if hero else ''
+    intro=('<div class="ux-eyebrow">A guide to AI &amp; the economy</div><h1>Understand what AI is changing.<br>In the economy.</h1><p class="sub">A research guide to AI’s impact on jobs, productivity and inequality. Explore the studies, understand researchers’ perspectives, and see where the evidence is still unsettled.</p>') if hero else ''
     # quiet: the calm home hero leaves out the suggestions and help line
     extra='' if quiet else '<div class="ux-suggestions">Try <button type="button" data-query="jobs">Jobs</button><button type="button" data-query="productivity">Productivity</button><button type="button" data-query="Acemoglu">Acemoglu</button></div><p class="small muted" id="ux-search-help">Search the published papers, news, researchers and five debates in this guide. Summaries are AI-written and link to their sources.</p>'
     root='.' if hero else '..'

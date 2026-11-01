@@ -464,7 +464,6 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 0;
 .search-page [data-search-only][hidden] { display: none; }
 .search-page .ask { margin-top: 0; }
 .ask-hero { max-width: 760px; margin: -8px 0 8px; }
-#ask-hero-help { margin: 8px 0 0; max-width: var(--measure); }
 .ask-hero .ask-out:not(:empty) { border-top: 1px solid var(--grid); margin-top: 16px; }
 /* one box (convex/route.ts): how the query was read, with a one-click switch */
 .route-note { margin: 8px 0 0; }
@@ -531,7 +530,6 @@ button.linkish:hover { color: var(--accent-hover); }
 .home-head .sub { margin: 0; }
 .home-sec .cols h3 { margin-top: 0; }
 .home-note { margin-top: 16px; }
-.home-ess { margin: 16px 0 0; font-size: 16px; color: var(--ink-2); max-width: var(--measure); }
 .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
   gap: 0 48px; }
 ul.latest { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--grid); }
@@ -4060,7 +4058,6 @@ statements, always with cited evidence, and never a claim about personal relatio
 means no evidence found or reviewed yet. Data files are on the <a href="../../data/">data
 page</a> · updated {esc(graph["generated"])}.</p>
 </div>
-</div>
 
 <script id="graph" type="application/json">{embed_json(graph)}</script>
 <script id="profiled" type="application/json">{embed_json({i: 1 for i in sorted(profiled_ids)})}</script>
@@ -4132,10 +4129,6 @@ def build_index(papers, news, graph, claim_notes, stance_latest, slugs, crux_not
                 f'<h2 id="h-{key}">{heading}</h2><p class="sub">{intro}</p></header>'
                 f'{content}</section>')
 
-    essentials_line = (
-        '<p class="home-ess">Short on time? Start with <a href="essentials/">the essentials</a>, '
-        'or <a href="#h-questions">pick one of the five questions</a>.</p>'
-        if (OUT / "essentials" / "index.html").exists() else "")
     # Calm by design (Bob, 2026-10-20): a few clearly separated sections,
     # each with one label, one heading and one line of context.
     questions = section(
@@ -4160,7 +4153,6 @@ def build_index(papers, news, graph, claim_notes, stance_latest, slugs, crux_not
     body = f"""
 {ux.search_html(hero=True, quiet=True)}
 {ask_html(".", "home", hero=True)}
-{essentials_line}
 {questions}
 {latest}
 {signup_html()}
@@ -4774,9 +4766,8 @@ ASK_JS = r"""
       if (lbl) lbl.textContent = 'Ask a question or search by keyword';
       hq.type = 'text'; hq.maxLength = 400; hq.name = '';
       hq.placeholder = 'e.g. How much will AI add to growth? or Acemoglu';
-      hq.setAttribute('aria-label', 'Ask a question or search'); hq.setAttribute('aria-describedby', 'ask-hero-help');
+      hq.setAttribute('aria-label', 'Ask a question or search'); hq.removeAttribute('aria-describedby');
       go.textContent = 'Go';
-      var help = document.getElementById('ask-hero-help'); if (help) hf.after(help);
       function toSearch(d, via){ location.href = root + '/search/?' + new URLSearchParams(searchParams(d, via)); }
       hf.addEventListener('submit', function(e){ e.preventDefault(); e.stopImmediatePropagation();
         var v = hq.value.trim(); if (v.length < 2) return;
@@ -4927,9 +4918,7 @@ def ask_html(root, page="", modes_for="", hero=False):
         return ""
     if hero:  # home: the hero search form asks; this holds the help line and answer
         return (f'<section class="ask ask-hero" id="ask" hidden data-hero data-root="{root}" '
-                f'data-page="{esc(page)}"><p class="small muted" id="ask-hero-help">'
-                'Type a question for a short AI-written answer from the guide, or keywords to find '
-                f'papers, news and researchers. <a href="{root}/search/">All search options</a>.</p>'
+                f'data-page="{esc(page)}">'
                 '<p class="small muted route-note" id="route-note" role="status" hidden></p>'
                 f'<div class="ask-out"></div></section>'
                 f'<script>{ASK_JS.replace("%s", json.dumps(BACKEND_URL), 1)}</script>')

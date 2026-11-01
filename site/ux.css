@@ -133,7 +133,7 @@ main pre { max-width: 100%; overflow: auto; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 
 /* Question-led discovery. Reuses the existing palette and type scale. */
-.site-nav .row { max-width: 1120px; gap: 16px; }
+.site-nav .row { gap: 16px; }
 .site-nav .items { gap: 16px; }
 .nav-mobile-search { display: none; font-size: 14px; white-space: nowrap; }
 .hero-paths { display: flex; gap: 24px; flex-wrap: wrap; font-size: 14px; }
