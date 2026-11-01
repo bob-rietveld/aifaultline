@@ -5,7 +5,11 @@
 services:
   - type: web
     runtime: static
-    name: wemustactnow
+    # Must match the live service's name ("Ai Economics", srv-dbaubqe7bikc73b16r8g):
+    # Render matches Blueprint services by name, so any other name makes a
+    # Blueprint sync create a second static site with no Convex key, whose
+    # every build fails (happened 2026-10-20 and again 2026-11-01).
+    name: Ai Economics
     repo: https://github.com/bob-rietveld/wemustactnow
     branch: main
     buildCommand: bash site/render_build.sh
