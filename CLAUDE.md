@@ -112,7 +112,11 @@ it the build is unchanged.
 Every build also writes `/robots.txt` (all crawlers, AI agents included,
 allowed, named one by one, with Content-Signal `search=yes, ai-input=yes,
 ai-train=no`; Bob, 2026-11-01) and `/sitemap.xml` listing every page it wrote
-except redirects and held-paper stubs (`build.py: build_robots_and_sitemap`).
+except redirects and held-paper stubs (`build.py: build_robots_and_sitemap`), plus an
+`index.md` beside each of those pages (`site/agent_md.py`, stdlib HTML to
+markdown of `<main>`, linked as `rel="alternate" type="text/markdown"`).
+Requests with `Accept: text/markdown` get it through the Cloudflare Worker
+`cloudflare/markdown-worker.js` (route `aifaultline.com/*`, Bob's account).
 
 **Every visit runs through a question** (2026-10-31 site review, Bob: "a lot of
 features but it feels disjointed"; plan in the project's `site-review/plan.md`).

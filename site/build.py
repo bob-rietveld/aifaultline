@@ -83,6 +83,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import store as datastore  # noqa: E402  (every data store lives in Convex: scripts/store.py)
 
 import ux
+import agent_md  # noqa: E402  (index.md beside every page, for agents)
 import discovery
 import viewpoints  # noqa: E402  (question-page charts from the per-paper data points)
 import disagree  # noqa: E402  (question pages: why they disagree, from the crux notes)
@@ -5138,6 +5139,7 @@ def build_robots_and_sitemap():
             continue
         rel = f.parent.relative_to(OUT).as_posix()
         urls.append(f"{site}/" if rel == "." else f"{site}/{urllib.parse.quote(rel)}/")
+        agent_md.write_page(f, urls[-1])  # index.md for agents (Accept: text/markdown)
     body = "".join(f"  <url><loc>{html.escape(u)}</loc></url>\n" for u in urls)
     (OUT / "sitemap.xml").write_text(
         '<?xml version="1.0" encoding="UTF-8"?>\n'
