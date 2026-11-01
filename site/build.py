@@ -5100,6 +5100,38 @@ files are on <a href="../">Download</a>.</p>"""
                                   encoding="utf-8")
 
 
+# Redirect pages and held-paper stubs (meta refresh / noindex) stay out of the sitemap.
+SITEMAP_SKIP_RE = re.compile(r'http-equiv="refresh"|name="robots" content="noindex"')
+
+
+def build_robots_and_sitemap():
+    """/robots.txt (RFC 9309) and /sitemap.xml (sitemaps.org), rebuilt every
+    build from the pages actually written, so published and removed content
+    is always current. The site is meant to be read by agents too (llms.txt,
+    API, MCP), so every crawler, AI crawlers included, may read every page.
+    /paper/ is listed from its placeholder; the Quarto step later fills it."""
+    site = _url_env("SITE_URL", "https://aifaultline.com")
+    urls = []
+    for f in sorted(OUT.rglob("index.html")):
+        head = f.read_text(encoding="utf-8", errors="ignore")[:4000]
+        if SITEMAP_SKIP_RE.search(head):
+            continue
+        rel = f.parent.relative_to(OUT).as_posix()
+        urls.append(f"{site}/" if rel == "." else f"{site}/{urllib.parse.quote(rel)}/")
+    body = "".join(f"  <url><loc>{html.escape(u)}</loc></url>\n" for u in urls)
+    (OUT / "sitemap.xml").write_text(
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        f"{body}</urlset>\n", encoding="utf-8")
+    (OUT / "robots.txt").write_text(
+        "# AI Fault Line: a field guide to the debate on AI's economic impact.\n"
+        "# Every page is public and may be read by search engines and AI agents.\n"
+        f"# Agent map: {site}/llms.txt\n\n"
+        "User-agent: *\nAllow: /\n\n"
+        f"Sitemap: {site}/sitemap.xml\n", encoding="utf-8")
+    return urls
+
+
 def build_llms():
     """/llms.txt: a plain-text map of the site and its agent interfaces."""
     if not BACKEND_URL:
@@ -5226,6 +5258,7 @@ def main():
     build_agents()
     build_llms()
     build_redirects()
+    build_robots_and_sitemap()
 
     n_files = sum(1 for _ in OUT.rglob("*") if _.is_file())
     total = sum(f.stat().st_size for f in OUT.rglob("*") if f.is_file())
