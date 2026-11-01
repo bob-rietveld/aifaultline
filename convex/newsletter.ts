@@ -47,10 +47,10 @@ const limiter = new RateLimiter(components.rateLimiter, {
 const BATCH = 100;
 const EMAIL_RX = /^[^\s@<>()",;:]+@[^\s@<>()",;:]+\.[a-z]{2,}$/i;
 
-const backendUrl = () => (process.env.CONVEX_SITE_URL || "").replace(/\/$/, "");
-const siteUrl = () =>
+export const backendUrl = () => (process.env.CONVEX_SITE_URL || "").replace(/\/$/, "");
+export const siteUrl = () =>
   (process.env.SITE_URL || "https://aifaultline.com").replace(/\/$/, "");
-const sendingEnabled = () => Boolean(process.env.RESEND_API_KEY && process.env.NEWSLETTER_FROM);
+export const sendingEnabled = () => Boolean(process.env.RESEND_API_KEY && process.env.NEWSLETTER_FROM);
 const replyTo = () => {
   const r = process.env.NEWSLETTER_REPLY_TO;
   return r ? [r] : undefined;
@@ -96,13 +96,13 @@ function listHeaders(unsubToken: string) {
   ];
 }
 
-const esc = (s: string) =>
+export const esc = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 // The short transactional emails (confirm, owner review) in the issue's look:
 // white canvas, Midnight Ink, Frost hairline, one Indigo button.
 const FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif";
-function shell(inner: string) {
+export function shell(inner: string) {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8">` +
     `<meta name="viewport" content="width=device-width,initial-scale=1"></head>` +
     `<body style="margin:0;padding:40px 16px;background:#ffffff">` +
@@ -112,10 +112,10 @@ function shell(inner: string) {
     `<a href="${siteUrl()}/" style="font-weight:600;color:#061b31;text-decoration:none">AI Fault Line</a></div>` +
     inner + `</div></body></html>`;
 }
-const button = (href: string, label: string) =>
+export const button = (href: string, label: string) =>
   `<p style="margin:24px 0"><a href="${href}" style="display:inline-block;padding:10px 18px;background:#533afd;` +
   `color:#ffffff;border-radius:4px;text-decoration:none;font-weight:500;font-size:14px">${label}</a></p>`;
-const small = (html: string) => `<p style="font-size:12px;line-height:18px;color:#50617a">${html}</p>`;
+export const small = (html: string) => `<p style="font-size:12px;line-height:18px;color:#50617a">${html}</p>`;
 
 async function sendConfirmation(ctx: MutationCtx, sub: { _id: any; email: string; confirmToken: string; unsubToken: string }) {
   if (!sendingEnabled()) {

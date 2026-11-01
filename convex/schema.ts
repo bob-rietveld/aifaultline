@@ -225,7 +225,7 @@ export default defineSchema({
     reason: v.optional(v.string()),
     at: v.number(),
     syncRun: v.string(),
-  }).index("by_kind_key", ["kind", "key"]),
+  }).index("by_kind_key", ["kind", "key"]).index("by_at", ["at"]),
 
   // the downloadable CSV/JSON exports (exports.ts): one stored file each,
   // built from the published mirror only

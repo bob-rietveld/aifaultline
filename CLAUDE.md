@@ -565,6 +565,16 @@ goes out besides `POST /newsletter/issues/send` (see `convex/README.md`).
 Replies land in a Resend inbox and, via the webhook, in the private `replies`
 table (`GET /newsletter/replies`); the daily run can report new ones to Bob.
 
+Daily stats email (added 2026-11-01 at Bob's request, `convex/stats.ts`, cron
+07:00 UTC): yesterday's papers and news published/collected, signatures,
+subscribers, replies, Ask questions and cost, pipeline freshness (from Convex),
+plus visitors, top pages, referrers, API requests, MCP clients and tool calls,
+data downloads and RSS fetches (PostHog query API; Convex env `POSTHOG_API_KEY`
+must be a personal `phx_` key with read-only query access and
+`POSTHOG_PROJECT_ID` the numeric id, 311635). Sent to `NEWSLETTER_OWNER_EMAIL`
+only, counts only; `DAILY_STATS=0` turns it off; `npx convex run stats:send
+'{"dry": true}'` previews it.
+
 Only code changes are committed and pushed; data never is.
 
 ## Monitoring
