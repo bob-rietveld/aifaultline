@@ -32,14 +32,11 @@ services:
       # (site/build.py: ANALYTICS_JS); leave unset for no tracking
       - key: POSTHOG_KEY
         sync: false
-      # PostHog ingestion host; https://eu.i.posthog.com when unset
-      # (use https://us.i.posthog.com for a US-region project)
+      # where browser events go: PostHog's managed reverse proxy on our own
+      # subdomain (PostHog > Settings > Managed reverse proxy, CNAME at
+      # Cloudflare); it wins over POSTHOG_PROXY_PATH (site/build.py)
       - key: POSTHOG_HOST
-        sync: false
-      # send browser events through the site's own /rel/ path (see routes);
-      # keep the route's destination in step with POSTHOG_HOST's region
-      - key: POSTHOG_PROXY_PATH
-        value: /rel
+        value: https://t.aifaultline.com
       # Convex PRODUCTION deploy key (prod:scintillating-mole-733|…): every
       # deploy of main runs `npx convex deploy` + scripts/convex_sync.py first
       # (site/render_build.sh; the sync secret is read from the deployment);
@@ -51,7 +48,8 @@ services:
       - key: PYTHON_VERSION
         value: "3.12.7"
     routes:
-      # first-party proxy for PostHog ingestion (site/build.py: POSTHOG_PROXY_PATH)
+      # the earlier first-party proxy (POSTHOG_PROXY_PATH=/rel, replaced by
+      # t.aifaultline.com on 2026-11-01); kept for pages still cached in browsers
       - type: rewrite
         source: /rel/*
         destination: https://eu.i.posthog.com/*

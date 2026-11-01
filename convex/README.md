@@ -183,11 +183,13 @@ by a daily-rotating hash of IP and user agent; email addresses are never sent.
 
 GitHub (for `.github/workflows/convex.yml`): secrets `CONVEX_DEPLOY_KEY` and
 `SYNC_SECRET`, repository variable `CONVEX_SITE_URL`. Render: `CONVEX_SITE_URL`
-and `SITE_URL` on the static site (`render.yaml`), plus `POSTHOG_KEY` (and
-`POSTHOG_HOST` for a US project) to turn on browser activity tracking.
-On Render, browser events go to the site's own `/rel/` path, which `render.yaml`
-rewrites to `eu.i.posthog.com` so tracker blockers don't drop them
-(`POSTHOG_PROXY_PATH`; change the route's destination for a US project).
+and `SITE_URL` on the static site (`render.yaml`), plus `POSTHOG_KEY` to turn on
+browser activity tracking. Browser events go to `POSTHOG_HOST` =
+`https://t.aifaultline.com`, PostHog's managed reverse proxy on our own
+subdomain (since 2026-11-01), so tracker blockers don't drop them. The older
+`/rel/` rewrite in `render.yaml` (`POSTHOG_PROXY_PATH`) still works and is used
+only when `POSTHOG_HOST` is unset. Backend events (`analytics.ts`) go straight
+to `eu.i.posthog.com`; no blocker sits between Convex and PostHog.
 Render also deploys the backend: with `CONVEX_PROD_DEPLOYMENT` (the **prod**
 deploy key) set on the static site, every Render deploy of `main`
 runs `npx convex deploy` and `scripts/convex_sync.py` before building the site

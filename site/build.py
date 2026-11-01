@@ -55,14 +55,17 @@ def _url_env(name, default=""):
 BACKEND_URL = re.sub(r"\.convex\.cloud$", ".convex.site", _url_env("CONVEX_SITE_URL"))
 
 # PostHog activity tracking (see ANALYTICS_JS): the project API key (phc_…) and
-# its ingestion host. Without a key no tracking code is emitted at all.
-# POSTHOG_PROXY_PATH (e.g. /rel) sends events to that path on the site itself
-# instead, where the host rewrites them to PostHog (render.yaml: routes), so
-# blockers that drop requests to posthog.com don't drop them.
+# where the browser sends events (no key, no tracking code at all). POSTHOG_HOST wins when set: since 2026-11-01
+# that is PostHog's managed reverse proxy on our own subdomain
+# (https://t.aifaultline.com, set up by Bob in PostHog > Settings > Managed
+# reverse proxy), so blockers that drop requests to posthog.com don't drop them.
+# Without it, POSTHOG_PROXY_PATH (e.g. /rel) sends events to that path on the
+# site itself, where Render rewrites them to PostHog (render.yaml: routes), and
+# without either they go straight to PostHog EU.
 POSTHOG_KEY = os.environ.get("POSTHOG_KEY", "").strip()
 POSTHOG_PROXY_PATH = "/" + os.environ.get("POSTHOG_PROXY_PATH", "").strip().strip("/")
-POSTHOG_HOST = (POSTHOG_PROXY_PATH if POSTHOG_PROXY_PATH != "/"
-                else _url_env("POSTHOG_HOST", "https://eu.i.posthog.com"))
+POSTHOG_HOST = (_url_env("POSTHOG_HOST", "") or
+                (POSTHOG_PROXY_PATH if POSTHOG_PROXY_PATH != "/" else "https://eu.i.posthog.com"))
 
 # the publish gates (search → evaluate → publish) live with their pipelines;
 # the site only shows what passes them and never displays the assessments
