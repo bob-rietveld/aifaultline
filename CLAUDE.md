@@ -174,7 +174,10 @@ privately (decision and screen reasons included). To add a missing item,
 write a reference row and ingest it as a screened pick (`owner_picks`, in
 `fetch_references.py: SCREENED_LISTS`, so both scope screens still decide):
 `references.py add owner_picks <refs.json>` then
-`fetch_references.py owner_picks`.
+`fetch_references.py owner_picks`. The public counterpart, published items
+only, is `GET /api/lookup?q=` and the MCP tool `lookup` (`convex/lookup.ts`,
+links matched through the `itemLinks` table the sync writes; its `normLink`
+must match `lookup.py: norm_link`, checked by `site/tests/test_lookup.cjs`).
 
 Never re-add data files to git, and never write a pipeline output to a file:
 add a store name and use `scripts/store.py`. Code and hand-maintained config
@@ -644,7 +647,7 @@ Paths below that hold data are store names in Convex (see "Data stores").
 | `site/viewpoints.py` | the question pages' data section: one Cunningham-style timeline per question (`TIMELINES`: growth, jobs at risk, the year AI could match humans, support for rules; 2026-10-21) and, for inequality, lower- vs higher-skilled effects side by side (`pairs()`, points with `subgroup`); also growth-forecast timeline, dot plots, from `datapoints.all_records`, marks green `--gain` / red `--loss` by whether the number shows a productivity gain (time saved counts; Bob, 2026-10-20, the one colour exception besides stance colours), papers by Jev-coded side; the growth timeline groups forecasts as economists (circles) or AI insiders (diamonds) with each group's middle half shaded, dates/groups/names from the references store (Cunningham's grouping, 2026-10-21) |
 | `convex/` | Convex backend: schema, mirror ingest, search/API (`content.ts`), MCP server (`mcp.ts`), newsletter (`newsletter.ts`), routes (`http.ts`); see `convex/README.md` |
 | `convex/ask.ts`, `convex/askEval.ts` | Ask the guide: agent, retrieval, citation check, limits; the fixed 50-question evaluation set |
-| `scripts/lookup.py` | is a URL, DOI, arXiv id or title in? Private CLI: not seen / on a list / held and why / published |
+| `scripts/lookup.py`, `convex/lookup.ts` | is a URL, DOI, arXiv id or title in? Private CLI (held + why) and public `/api/lookup` + MCP `lookup` (published only) |
 | `scripts/store.py`, `convex/store.ts` | the data stores in Convex: Python client (read/write/diff, CLI) and its internal functions |
 | `scripts/convex_sync.py` | mirrors the published content into Convex (stdlib; `--dry-run` to inspect); each record carries its source, source category and debate questions for the feeds |
 | `convex/feeds.ts` | tailored RSS feeds at `/rss` (question, type, category, source, region, topic), built on the site at `/sources/rss/` |

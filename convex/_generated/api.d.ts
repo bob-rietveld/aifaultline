@@ -19,6 +19,7 @@ import type * as feeds from "../feeds.js";
 import type * as http from "../http.js";
 import type * as jev from "../jev.js";
 import type * as jevCoding from "../jevCoding.js";
+import type * as lookup from "../lookup.js";
 import type * as mcp from "../mcp.js";
 import type * as newsletter from "../newsletter.js";
 import type * as route from "../route.js";
@@ -43,6 +44,7 @@ declare const fullApi: ApiFromModules<{
   http: typeof http;
   jev: typeof jev;
   jevCoding: typeof jevCoding;
+  lookup: typeof lookup;
   mcp: typeof mcp;
   newsletter: typeof newsletter;
   route: typeof route;

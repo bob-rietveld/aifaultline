@@ -106,6 +106,19 @@ export default defineSchema({
     .index("by_name", ["name"])
     .index("by_syncRun", ["syncRun"]),
 
+  // every link a published paper or news item answers to, normalised by
+  // convex/lookup.ts: normLink() (scripts/lookup.py: norm_link()), so
+  // /api/lookup and the MCP tool `lookup` find an item by its URL, DOI or
+  // arXiv id. Written by sync.ts with each record; public (the item's own
+  // links, nothing else).
+  itemLinks: defineTable({
+    link: v.string(),
+    table: v.union(v.literal("papers"), v.literal("articles")),
+    key: v.string(),
+  })
+    .index("by_link", ["link"])
+    .index("by_table_key", ["table", "key"]),
+
   // ---- curation decisions (private: never in the API, MCP or exports) ----
   // the latest publish in/out call for every collected paper and news item,
   // mirrored from research/scripts/assess.py and news/scripts/assess.py on
