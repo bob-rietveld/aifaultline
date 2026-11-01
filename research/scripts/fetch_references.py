@@ -17,6 +17,8 @@ Reader picks (SCREENED_LISTS: `refader`, links Bob saves in his Refader
 bookmark manager, added 2026-10-23) skip the score gate on ingest too, but
 are tagged `found_via: <list>` instead of `curated`, so they still need both
 debate-scope screens (Claude and Jev) to publish, like any collector find.
+`owner_picks` (2026-11-01) works the same way for links Bob asks a session to
+add after scripts/lookup.py found them missing.
 
 Usage:
   python3 research/scripts/references.py add ai_growth_forecasts <refs.json>  # new entries
@@ -40,7 +42,7 @@ from collect import (  # noqa: E402
 import references  # noqa: E402
 
 # lists whose works must still pass the scope screens before they publish
-SCREENED_LISTS = {"refader"}
+SCREENED_LISTS = {"refader", "owner_picks"}
 
 
 def openalex_to_record(w):
