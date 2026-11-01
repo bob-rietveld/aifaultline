@@ -425,4 +425,23 @@ export default defineSchema({
   })
     .index("by_resendEmailId", ["resendEmailId"])
     .index("by_receivedAt", ["receivedAt"]),
+
+  // newsletters the project subscribes to at sources@ (convex/sources.ts): one
+  // row per email, for dedupe and status; the links themselves go to the
+  // pipeline store research/data/inbox_mails.jsonl
+  sourceMails: defineTable({
+    resendEmailId: v.string(),
+    inboxId: v.optional(v.string()),
+    threadId: v.optional(v.string()),
+    from: v.string(),
+    fromName: v.optional(v.string()),
+    subject: v.string(),
+    status: v.union(v.literal("new"), v.literal("read"), v.literal("no_body")),
+    kind: v.optional(v.union(v.literal("issue"), v.literal("confirmation"))),
+    links: v.optional(v.number()),
+    confirmed: v.optional(v.boolean()),
+    receivedAt: v.number(),
+  })
+    .index("by_resendEmailId", ["resendEmailId"])
+    .index("by_receivedAt", ["receivedAt"]),
 });

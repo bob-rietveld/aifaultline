@@ -346,6 +346,32 @@ Unlike the other reference lists these are not `curated`: they are tagged
 (`fetch_references.py: SCREENED_LISTS`). Off-topic bookmarks (products,
 funding calls, CS methods) are skipped and never stored.
 
+Newsletters (added 2026-11-01 at Bob's request): the project subscribes to
+newsletters at `sources@aifaultline.com`, a Resend inbox of its own (replies
+to our own issue stay at `briefing@`). `convex/sources.ts` reads every email
+there (`/resend-webhook` routes by recipient), drops the newsletter's own
+links (unsubscribe, share, social, view in browser; `convex/sourceLinks.ts`)
+before opening anything, follows click trackers to their targets, and appends
+one row per email to the `research/data/inbox_mails.jsonl` store. Each daily
+run judges the new links:
+
+```bash
+python3 research/scripts/inbox.py --pending   # unjudged links + email text; known links skipped
+# → {url, verdict: paper|news|skip, reason, ref: {title, ...} | news: {title, ...}}, then:
+python3 research/scripts/inbox.py --merge <triage.json>   # verdicts → inbox_triage.jsonl,
+                                              #   papers → `newsletters` list, news → articles.jsonl
+python3 research/scripts/fetch_references.py newsletters
+python3 research/scripts/inbox.py --ls        # emails, link counts, verdicts
+```
+
+Keep a link only when it is a paper, report or article on one of the five
+debate questions. Both kinds are tagged `found_via: "newsletters"` (+
+`found_in`: the newsletter) and need both scope screens to publish. A
+subscription confirmation is never clicked blindly: Convex emails Bob the
+confirm link, unless the sender's domain is in the Convex env
+`SOURCES_AUTOCONFIRM`; `--pending` also lists confirmations still waiting.
+To subscribe to a new newsletter, sign up `sources@aifaultline.com` on its page.
+
 Summary quota: ~10/day until the backlog clears, prioritizing papers cited in
 the living paper's evidence table or referenced by paths/claim pages, then
 top-scored.
@@ -601,7 +627,8 @@ If you add a new pipeline with a data artifact, add its freshness check
 there. (Deliberate exception: `research/data/paper_explainers.jsonl` has no
 freshness check — it is optional enrichment with a permanent backlog by
 design, so a staleness alarm would only be noise. The same holds for
-`research/data/paper_datapoints.jsonl`, the Jev and Clairic stores, and for
+`research/data/paper_datapoints.jsonl`, the Jev and Clairic stores, the
+newsletter inbox stores (mail arrives only when a newsletter publishes), and for
 `research/data/paper_appraisals.jsonl`.)
 
 ## File map
@@ -621,6 +648,7 @@ Paths below that hold data are store names in Convex (see "Data stores").
 | `research/data/paper_screens.jsonl` | per-paper Claude scope screen: debate questions + in/out + reason (append-only; "out" holds a paper) |
 | `news/data/screens.jsonl`, `news/data/jev_screens.jsonl` | the same two scope screens (Claude, Jev) for news items |
 | `research/data/paper_stances.jsonl` | Jev's coding of each paper's finding on the five claims, written by `convex/jevCoding.ts` only (append-only, latest wins) |
+| `research/data/inbox_mails.jsonl`, `research/data/inbox_triage.jsonl` | newsletter emails received at sources@ with their links (written by `convex/sources.ts` only), and the session's verdict per link (`research/scripts/inbox.py --merge`; append-only, latest per link wins) |
 | `research/data/references.jsonl` | curated reference lists (one per debate question since 2026-10-21: `ai_jobs_forecasts`, `ai_pace_forecasts`, `ai_inequality_evidence`, `ai_regulation_views`, each quote checked at the source and grouped by `forecaster`: economist / ai_insider / ai_researcher / public; plus `ai_growth_forecasts`, the core benchmark set from Tom Cunningham's "Forecasts of AI & Economic Growth", with forecaster group economist/ai_insider, chart name and verbatim full-text excerpts; `ai_productivity_review`), via `research/scripts/references.py` (append-only, latest row per ref_id wins) |
 | `research/data/paper_assumptions.jsonl`, `content/data/crux_notes.jsonl` | per-paper coded assumptions with verbatim quotes (`merge_assumptions.py`), and one crux note per debate question (`content/scripts/cruxes.py`), both append-only, latest wins; feed "Why they disagree" (`site/disagree.py`) |
 | `research/data/jev_assumptions.jsonl`, `research/data/jev_assumption_checks.jsonl` | Jev's reading of each paper's assumptions and its check of each session quote, written by `convex/jevCoding.ts` only |
