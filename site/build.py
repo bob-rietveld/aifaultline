@@ -5104,8 +5104,28 @@ files are on <a href="../">Download</a>.</p>"""
 SITEMAP_SKIP_RE = re.compile(r'http-equiv="refresh"|name="robots" content="noindex"')
 
 
+# Content Signals (contentsignals.org) in every robots.txt group: appear in
+# search and in AI answers, opt out of model training (Bob, 2026-11-01).
+CONTENT_SIGNAL = "search=yes, ai-input=yes, ai-train=no"
+
+# AI crawlers named in robots.txt, each allowed to fetch everything (Bob,
+# 2026-11-01: the guide is meant to be read and cited by AI assistants); the
+# ai-train=no signal states the training preference. To block training
+# crawlers outright, give the training group "Disallow: /".
+AI_CRAWLERS = [
+    ("AI search crawlers (pages AI assistants cite in answers)",
+     ["OAI-SearchBot", "Claude-SearchBot", "PerplexityBot"]),
+    ("AI training crawlers",
+     ["GPTBot", "ClaudeBot", "Google-Extended", "Applebot-Extended", "CCBot",
+      "Bytespider", "Amazonbot", "Claude-Web"]),
+    ("Fetches made when a user asks an assistant",
+     ["ChatGPT-User", "Claude-User", "Perplexity-User"]),
+]
+
+
 def build_robots_and_sitemap():
-    """/robots.txt (RFC 9309) and /sitemap.xml (sitemaps.org), rebuilt every
+    """/robots.txt (RFC 9309, with Content Signals) and /sitemap.xml
+    (sitemaps.org), rebuilt every
     build from the pages actually written, so published and removed content
     is always current. The site is meant to be read by agents too (llms.txt,
     API, MCP), so every crawler, AI crawlers included, may read every page.
@@ -5123,11 +5143,16 @@ def build_robots_and_sitemap():
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
         f"{body}</urlset>\n", encoding="utf-8")
+    groups = "".join(
+        f"# {label}\n" + "".join(f"User-agent: {b}\n" for b in bots)
+        + f"Content-Signal: {CONTENT_SIGNAL}\nAllow: /\n\n"
+        for label, bots in AI_CRAWLERS)
     (OUT / "robots.txt").write_text(
         "# AI Fault Line: a field guide to the debate on AI's economic impact.\n"
         "# Every page is public and may be read by search engines and AI agents.\n"
         f"# Agent map: {site}/llms.txt\n\n"
-        "User-agent: *\nAllow: /\n\n"
+        f"{groups}"
+        f"# Everyone else\nUser-agent: *\nContent-Signal: {CONTENT_SIGNAL}\nAllow: /\n\n"
         f"Sitemap: {site}/sitemap.xml\n", encoding="utf-8")
     return urls
 

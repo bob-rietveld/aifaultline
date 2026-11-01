@@ -110,7 +110,8 @@ GitHub Pages workflow only builds when the `CONVEX_DEPLOY_KEY` secret is set. Wi
 `/search/`, the newsletter signup (home, `/about/`) and `/llms.txt`; without
 it the build is unchanged.
 Every build also writes `/robots.txt` (all crawlers, AI agents included,
-allowed; Bob, 2026-11-01) and `/sitemap.xml` listing every page it wrote
+allowed, named one by one, with Content-Signal `search=yes, ai-input=yes,
+ai-train=no`; Bob, 2026-11-01) and `/sitemap.xml` listing every page it wrote
 except redirects and held-paper stubs (`build.py: build_robots_and_sitemap`).
 
 **Every visit runs through a question** (2026-10-31 site review, Bob: "a lot of

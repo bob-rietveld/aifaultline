@@ -29,6 +29,9 @@ class SiteTests(unittest.TestCase):
         import xml.etree.ElementTree as ET
         robots=(ROOT/'_site/robots.txt').read_text()
         self.assertIn('User-agent: *',robots);self.assertIn('Allow: /',robots)
+        self.assertEqual(robots.count('Content-Signal: search=yes, ai-input=yes, ai-train=no'),robots.count('Allow: /'))
+        for bot in ('GPTBot','OAI-SearchBot','ClaudeBot','Claude-Web','Google-Extended'):
+            self.assertIn(f'User-agent: {bot}\n',robots)
         sm=re.search(r'^Sitemap: (\S+)/sitemap\.xml$',robots,re.M)
         self.assertTrue(sm)
         site=sm.group(1)
