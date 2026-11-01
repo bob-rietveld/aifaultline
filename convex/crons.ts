@@ -15,4 +15,16 @@ crons.daily("rebuild site", { hourUTC: 6, minuteUTC: 30 }, internal.store.rebuil
 // 06:15 UTC: embed records for Ask the guide that the sync's own run missed
 crons.daily("ask embeddings", { hourUTC: 6, minuteUTC: 15 }, internal.ask.embedPending, {});
 
+// Sunday 17:00 UTC: mail the owner this week's newsletter draft with the
+// review-and-send link (no-op without NEWSLETTER_OWNER_EMAIL). Nothing is sent
+// to subscribers until the owner presses Send.
+crons.weekly("newsletter review", { dayOfWeek: "sunday", hourUTC: 17, minuteUTC: 0 },
+  internal.newsletter.notifyOwner, {});
+
+// Monday 05:00 UTC: drop the Resend component's finalized email records after
+// 30 days (opens and clicks have long arrived by then; our `deliveries` table
+// keeps who got which issue)
+crons.weekly("resend cleanup", { dayOfWeek: "monday", hourUTC: 5, minuteUTC: 0 },
+  internal.newsletter.cleanupResend, {});
+
 export default crons;

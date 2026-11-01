@@ -996,8 +996,9 @@ def signup_html(heading="Get the weekly briefing"):
         return ""
     return f"""<section class="signup" id="newsletter">
 <h2>{esc(heading)}</h2>
-<p>One email a week: the new research, news and coded positions, with a short
-AI-written overview. Confirm by email; unsubscribe in one click.</p>
+<p>One email a week: the five papers and five news stories we would read first,
+and the sources worth following. Reply to any issue to reach us. Confirm by
+email; unsubscribe in one click.</p>
 <form method="post" action="{BACKEND_URL}/newsletter/subscribe" onsubmit="return __subscribe(this)">
 <input type="email" name="email" required placeholder="you@example.org" aria-label="Email address">
 <input type="text" name="website" tabindex="-1" autocomplete="off" class="hp" aria-hidden="true">

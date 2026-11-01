@@ -29,6 +29,9 @@ if [ -n "${CONVEX_DEPLOY_KEY:-}" ] && [ "${IS_PULL_REQUEST:-false}" != "true" ];
   if [ -n "${SYNC_SECRET:-}" ] && [ -n "${CONVEX_SITE_URL:-}" ]; then
     python3 scripts/convex_sync.py \
       || echo "render_build: Convex content sync failed; the site still deploys" >&2
+    # refresh this week's newsletter draft (never sends: the owner approves each issue)
+    python3 scripts/newsletter_issue.py \
+      || echo "render_build: newsletter draft failed; the site still deploys" >&2
   else
     echo "render_build: SYNC_SECRET or CONVEX_SITE_URL unset; skipping the content sync" >&2
   fi

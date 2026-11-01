@@ -376,6 +376,7 @@ export default defineSchema({
     approvedAt: v.optional(v.number()),
     sentAt: v.optional(v.number()),
     recipients: v.optional(v.number()),
+    notifiedAt: v.optional(v.number()),     // review email sent to the owner
   }).index("by_week", ["week"]),
 
   // which subscriber got which issue (dedupe + bounce handling)
@@ -386,5 +387,28 @@ export default defineSchema({
     kind: v.union(v.literal("issue"), v.literal("confirm")),
   })
     .index("by_emailId", ["emailId"])
-    .index("by_issue_subscriber", ["issueWeek", "subscriberId"]),
+    .index("by_issue_subscriber", ["issueWeek", "subscriberId"])
+    .index("by_subscriber", ["subscriberId"]),
+
+  // replies to the newsletter, captured from the Resend inbox (inbox.email.received)
+  // or plain inbound email (email.received); private like the subscribers
+  replies: defineTable({
+    resendEmailId: v.string(),
+    source: v.union(v.literal("inbox"), v.literal("inbound")),
+    inboxId: v.optional(v.string()),
+    threadId: v.optional(v.string()),
+    from: v.string(),                         // the sender's address
+    fromName: v.optional(v.string()),
+    to: v.array(v.string()),
+    subject: v.string(),
+    messageId: v.optional(v.string()),
+    text: v.optional(v.string()),             // body as text, filled by fetchReplyBody
+    snippet: v.optional(v.string()),          // the new part, without the quoted issue
+    subscriberId: v.optional(v.id("subscribers")),
+    issueWeek: v.optional(v.string()),        // the last issue that subscriber was sent
+    receivedAt: v.number(),
+    seenAt: v.optional(v.number()),
+  })
+    .index("by_resendEmailId", ["resendEmailId"])
+    .index("by_receivedAt", ["receivedAt"]),
 });
