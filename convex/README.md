@@ -119,6 +119,7 @@ the plan and not built yet.
 | `GET /api/news?kind=&topic=&region=` | public | recent news and podcast episodes |
 | `GET /api/authors`, `/api/authors/<id>` | public | profiles with documented positions |
 | `GET /api/claims`, `/api/claims/<id>` | public | the five claims, claim notes, stance counts with denominator |
+| `GET /api/lookup?q=` | public | is this URL, DOI, arXiv id or exact title published? Matches with page links, else `on_site: false` plus similar items (`lookup.ts`; held items read as not on the site; the private answer is `scripts/lookup.py`) |
 | `GET /api/letter`, `/api/status`, `/api/openapi.json` | public | letter, last sync, API description |
 | `GET /export/`, `/export/{papers,authors}.{csv,json}` | public | downloads of the annotated papers and researcher profiles (manifest, files) |
 | `GET /rss?question=&type=&category=&source=&region=&topic=&limit=` | public | RSS 2.0 feed of the newest matching published items (`feeds.ts`; comma lists match any value; built on the site at `/sources/rss/`) |

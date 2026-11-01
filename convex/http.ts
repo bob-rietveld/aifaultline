@@ -7,6 +7,7 @@
 //                        GET  /rss?question=&type=&category=&source=&region=&topic=  (feeds.ts)
 //                        POST /mcp                      (MCP server)
 //   ask the guide        POST /api/ask {question, thread?, page?}  (ask.ts; streams NDJSON events)
+//                        GET  /api/lookup?q=  is this URL, DOI or title published? (lookup.ts)
 //   one box              GET  /api/route?q=   search (+ filters) or ask, decided by Jev (route.ts)
 //                        POST /api/ask/rate {ask, helpful}, GET /api/ask/status
 //   newsletter           POST /newsletter/subscribe     (site signup form)
@@ -169,6 +170,17 @@ http.route({
   }),
 });
 
+// Is this URL, DOI, arXiv id or title on the site? Published items only.
+http.route({
+  path: "/api/lookup",
+  method: "GET",
+  handler: apiAction(async (ctx, req) => {
+    const q = (params(req).get("q") || params(req).get("url") || "").trim();
+    if (!q) return json({ error: "q is required (a URL, DOI, arXiv id or title)" }, 400);
+    return json(await ctx.runQuery(api.lookup.lookup, { q }), 200, { "Cache-Control": "public, max-age=60" });
+  }),
+});
+
 // One box, two functions: Jev reads the query and says whether it is a
 // keyword search (with filters) or a question for Ask the guide (route.ts).
 http.route({
@@ -284,6 +296,9 @@ http.route({
           q("region", "news region"), q("kind", "article or podcast"),
           q("question", "debate question: productivity, jobs, inequality, regulation or pace"),
         ]),
+        "/api/lookup": get("Is this URL, DOI, arXiv id or title published here? Matches with their " +
+          "page links; anything not published reads as not on the site", [
+          q("q", "a link, DOI, arXiv id or exact title", true)]),
         "/api/papers": get("Most recent published papers", [q("limit", "max results")]),
         "/api/papers/{id}": get("One paper by key or slug", [pth("id")]),
         "/api/news": get("Most recent news and podcast episodes", [

@@ -28,6 +28,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "site"))
 import build  # noqa: E402  (reuses the site's loaders, slugs and publish gates)
+sys.path.insert(0, str(ROOT / "scripts"))
+import lookup  # noqa: E402  (each item's normalised links, for /api/lookup)
 sys.path.insert(0, str(ROOT / "network" / "scripts"))
 from build_network import CLAIMS as CLAIM_STATEMENTS  # noqa: E402
 sys.path.insert(0, str(ROOT / "research" / "scripts"))
@@ -114,6 +116,7 @@ def paper_records(papers, slugs, explainers, feeds=None, points=None):
             "key": key, "slug": slugs[key], "title": p.get("title") or key,
             "year": build.paper_year(p.get("date")), "theme": p.get("theme") or None,
             "data": data,
+            "links": sorted(lookup.record_links(p)),
             "searchText": text(p.get("title"), authors, p.get("venue"), p.get("theme"),
                                p.get("summary"), p.get("abstract"),
                                ex and ex.get("question"), ex and ex.get("findings")),
@@ -135,6 +138,7 @@ def article_records(news, feeds=None):
             "date": (a.get("date") or "")[:10] or None,
             "data": {**{k: v for k, v in a.items() if k not in DROP_ARTICLE},
                      **(feeds or {}).get(("news", key), {})},
+            "links": sorted(lookup.record_links(a)),
             "searchText": text(a.get("title"), a.get("outlet"), a.get("show"), a.get("topic"),
                                a.get("region"), a.get("summary"), a.get("description"),
                                a.get("people")),

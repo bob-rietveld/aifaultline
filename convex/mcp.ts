@@ -45,6 +45,19 @@ const TOOLS = [
     },
   },
   {
+    name: "lookup",
+    description:
+      "Check whether a link, DOI, arXiv id or exact title is on the field guide. Returns the " +
+      "published paper or news item it matches (with its page link), or on_site: false with a " +
+      "few similar published items. Links are compared without scheme, www, tracking " +
+      "parameters or trailing slash; DOI and arXiv links match whatever page they point at.",
+    inputSchema: {
+      type: "object",
+      properties: { query: str("A URL, DOI (10.x/...), arXiv id or the item's title") },
+      required: ["query"],
+    },
+  },
+  {
     name: "get_paper",
     description:
       "One research paper by id (its key from search) or site slug: bibliographic data, " +
@@ -105,6 +118,9 @@ async function callTool(ctx: ActionCtx, name: string, a: any): Promise<unknown> 
       if (typeof a?.query !== "string" || !a.query.trim()) throw new ToolError("query is required");
       return await ctx.runQuery(api.content.search, { q: a.query, types: a.types, limit,
         question: typeof a?.question === "string" ? a.question : undefined });
+    case "lookup":
+      if (typeof a?.query !== "string" || !a.query.trim()) throw new ToolError("query is required");
+      return await ctx.runQuery(api.lookup.lookup, { q: a.query });
     case "get_paper":
       return await found(ctx.runQuery(api.content.getPaper, { id: String(a?.id ?? "") }), "paper");
     case "get_author":

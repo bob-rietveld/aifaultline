@@ -72,6 +72,19 @@ export const startRun = internalMutation({
   },
 });
 
+// The item's links for /api/lookup (convex/lookup.ts), replaced on every sync.
+async function setLinks(ctx: any, table: "papers" | "articles", key: string, links: unknown[]) {
+  const want = new Set(links.filter((l): l is string => typeof l === "string" && l.length > 2 && l.length < 600)
+    .slice(0, 12));
+  const have = await ctx.db.query("itemLinks")
+    .withIndex("by_table_key", (q: any) => q.eq("table", table).eq("key", key)).collect();
+  for (const row of have) {
+    if (want.has(row.link)) want.delete(row.link);
+    else await ctx.db.delete(row._id);
+  }
+  for (const link of want) await ctx.db.insert("itemLinks", { link, table, key });
+}
+
 export const upsert = internalMutation({
   args: { table: vTable, runId: v.string(), records: v.array(v.any()) },
   handler: async (ctx, { table, runId, records }) => {
@@ -89,6 +102,9 @@ export const upsert = internalMutation({
       } else {
         await ctx.db.insert(table, doc as any);
         inserted++;
+      }
+      if ((table === "papers" || table === "articles") && Array.isArray(rec.links)) {
+        await setLinks(ctx, table, key, rec.links);
       }
     }
     return { inserted, updated };
