@@ -1021,6 +1021,20 @@ function __subscribe(f){{
 </section>"""
 
 
+def host_redirect_html():
+    """Send visitors on an old host (e.g. wemustactnow.onrender.com) to SITE_URL,
+    same path. Render static sites cannot redirect by host, so the pages do it.
+    Off unless REDIRECT_FROM_HOSTS (comma-separated) and SITE_URL are set, so a
+    host is only redirected once the new domain serves the site."""
+    site = _url_env("SITE_URL")
+    hosts = [h.strip().lower() for h in os.environ.get("REDIRECT_FROM_HOSTS", "").split(",") if h.strip()]
+    if not site or not hosts:
+        return ""
+    return ("<script>if(" + json.dumps(hosts) + ".indexOf(location.hostname)>=0)"
+            "location.replace(" + json.dumps(site) + "+location.pathname+location.search+location.hash)"
+            "</script>")
+
+
 def analytics_html():
     if not POSTHOG_KEY:
         return ""
@@ -1094,7 +1108,7 @@ def page(title, active, body, root=".."):
 <link rel="icon" href="{FAVICON}">{f'{chr(10)}<link rel="alternate" type="application/rss+xml" title="AI Fault Line" href="{esc(feed_url())}">' if BACKEND_URL else ""}
 <style id="site-style">{BASE_CSS}
 {(Path(__file__).parent / "ux.css").read_text()}</style>
-<script>{THEME_JS}</script>{analytics_html()}
+{host_redirect_html()}<script>{THEME_JS}</script>{analytics_html()}
 <body data-section="{esc(active or '')}">
 <a class="ux-skip" href="#main">Skip to content</a>
 {nav_html(active, root)}

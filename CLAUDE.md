@@ -102,7 +102,8 @@ itself, opinionated only about curation. Six subsystems:
 
 Everything is rebuilt into `_site/` by `site/build.py` from the Convex stores
 and hosted on Render (`render.yaml`, https://aifaultline.com, also
-https://wemustactnow.onrender.com) on
+https://wemustactnow.onrender.com, whose pages send visitors to the new domain
+when the Render env `REDIRECT_FROM_HOSTS` names it) on
 every deploy of `main` and after every daily run (`store.py rebuild`). The
 GitHub Pages workflow only builds when the `CONVEX_DEPLOY_KEY` secret is set. With
 `CONVEX_SITE_URL` set at build time the site also gets the header search box,

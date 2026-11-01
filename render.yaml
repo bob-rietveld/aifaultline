@@ -19,6 +19,10 @@ services:
       # the public address of the site, with https:// (https://aifaultline.com)
       - key: SITE_URL
         sync: false
+      # old hosts whose pages send visitors to SITE_URL, same path
+      # (wemustactnow.onrender.com); set only once SITE_URL serves the site
+      - key: REDIRECT_FROM_HOSTS
+        sync: false
       # PostHog project API key (phc_…): turns on anonymous activity tracking
       # (site/build.py: ANALYTICS_JS); leave unset for no tracking
       - key: POSTHOG_KEY
