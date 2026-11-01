@@ -408,6 +408,7 @@ export default defineSchema({
     issueWeek: v.optional(v.string()),        // the last issue that subscriber was sent
     receivedAt: v.number(),
     seenAt: v.optional(v.number()),
+    notifiedAt: v.optional(v.number()),     // forwarded to the owner by email
   })
     .index("by_resendEmailId", ["resendEmailId"])
     .index("by_receivedAt", ["receivedAt"]),

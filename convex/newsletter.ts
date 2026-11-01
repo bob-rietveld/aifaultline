@@ -498,9 +498,11 @@ export const fetchReplyBody = internalAction({
       const text = String(d.text || (d.html ? htmlToText(String(d.html)) : "")).slice(0, 20000);
       if (!text) continue;
       await ctx.runMutation(internal.newsletter.setReplyBody, { id, text, snippet: newPart(text) });
+      await ctx.runMutation(internal.newsletter.notifyReply, { id });
       return;
     }
     console.warn(`newsletter: no body for reply ${r.resendEmailId}`);
+    await ctx.runMutation(internal.newsletter.notifyReply, { id });
   },
 });
 
@@ -512,6 +514,38 @@ export const getReply = internalQuery({
 export const setReplyBody = internalMutation({
   args: { id: v.id("replies"), text: v.string(), snippet: v.string() },
   handler: (ctx, { id, text, snippet }) => ctx.db.patch(id, { text, snippet }),
+});
+
+/** Email the owner each reply as it arrives (Reply-To the sender, so answering
+ * from the notification reaches the reader). Once per reply. */
+export const notifyReply = internalMutation({
+  args: { id: v.id("replies") },
+  handler: async (ctx, { id }) => {
+    const owner = process.env.NEWSLETTER_OWNER_EMAIL;
+    const r = await ctx.db.get(id);
+    if (!owner || !sendingEnabled() || !r || r.notifiedAt) return;
+    const who = r.fromName ? `${r.fromName} <${r.from}>` : r.from;
+    const body = r.snippet || r.text || "(no text could be read; see the inbox in Resend)";
+    const week = isoWeek();
+    await resend.sendEmail(ctx, {
+      from: process.env.NEWSLETTER_FROM!,
+      to: owner,
+      replyTo: [r.from],
+      subject: `Reply from ${r.fromName || r.from}: ${r.subject}`.slice(0, 200),
+      html: shell(
+        `<p style="font-size:12px;line-height:16px;color:#50617a;margin:0 0 4px">` +
+        `${esc(r.subscriberId ? "Subscriber" : "Not a subscriber")}` +
+        `${r.issueWeek ? ` · reply to the ${esc(r.issueWeek)} issue` : ""}</p>` +
+        `<p style="margin:0 0 12px"><b>${esc(who)}</b></p>` +
+        `<div style="white-space:pre-wrap;border-top:1px solid #e5edf5;padding:12px 0">${esc(body)}</div>` +
+        small(`Reply to this email to answer ${esc(r.from)} directly from your own address. ` +
+          `The full thread is in the briefing@ inbox in Resend; all replies are on ` +
+          `<a href="${await reviewUrl(week)}" style="color:#50617a">this week's review page</a>.`),
+      ),
+      text: `${who}${r.issueWeek ? ` (reply to ${r.issueWeek})` : ""}\n\n${body}\n\nAll replies: ${await reviewUrl(week)}\n`,
+    });
+    await ctx.db.patch(id, { notifiedAt: Date.now() });
+  },
 });
 
 /** For the owner and the daily routine: replies, newest first (addresses included; secret route only). */
