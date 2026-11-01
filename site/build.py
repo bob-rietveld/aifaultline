@@ -250,9 +250,27 @@ def venue_type(source, venue):
 
 # ---------------------------------------------------------------- chrome ---
 
+# The brand (2026-11-01, Bob bought aifaultline.com): "AI Fault Line", the
+# place where experts looking at the same developments split. The mark is a
+# fault line: one jagged stroke, Indigo on the favicon, ink in the menu.
+SITE_NAME = "AI Fault Line"
+SITE_TAGLINE = "Why experts disagree about AI and the economy"
+SITE_DESCRIPTION = (
+    "AI Fault Line is a neutral, evidence-cited field guide to why experts looking at "
+    "the same developments disagree about AI's effect on productivity, jobs, inequality, "
+    "regulation and the pace of change."
+)
+FAULT_PATH = "M2 9 L6 9 L8.5 4 L11.5 14 L14 7 L16 9 L22 9"
 FAVICON = (
-    "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' "
-    "viewBox='0 0 100 100'><text y='.9em' font-size='90'>✊</text></svg>"
+    "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'>"
+    "<rect width='24' height='24' rx='4' fill='%23533afd'/>"
+    "<path d='" + FAULT_PATH.replace(" ", "%20") + "' transform='translate(0 3)' fill='none' "
+    "stroke='white' stroke-width='2.2' stroke-linejoin='round' stroke-linecap='round'/></svg>"
+)
+BRAND_MARK = (
+    '<svg class="brand-mark" viewBox="0 0 24 18" width="20" height="15" aria-hidden="true">'
+    f'<path d="{FAULT_PATH}" fill="none" stroke="currentColor" stroke-width="2" '
+    'stroke-linejoin="round" stroke-linecap="round"/></svg>'
 )
 
 BASE_CSS = """
@@ -340,7 +358,8 @@ main li + li { margin-top: 4px; }
 .site-nav .row { max-width: 960px; margin: 0 auto; padding: 0 20px; min-height: 72px;
   display: flex; align-items: center; gap: 24px; }
 .site-nav .brand { font-weight: 600; color: var(--ink-1); font-size: 16px;
-  text-decoration: none; white-space: nowrap; }
+  text-decoration: none; white-space: nowrap; display: inline-flex; align-items: center; gap: 8px; }
+.site-nav .brand-mark { color: var(--accent); flex: none; }
 .site-nav .items { display: flex; align-items: stretch; align-self: stretch; gap: 24px;
   flex: 1 1 auto; min-width: 0; }
 .site-nav a.item { display: flex; align-items: center; align-self: stretch;
@@ -951,7 +970,7 @@ def nav_html(active, root):
         items.append(link)
     return (
         '<nav class="site-nav"><div class="row">'
-        f'<a class="brand" href="{root}/index.html" title="AI &amp; the Economy — a field guide">✊ AI &amp; the Economy</a>'
+        f'<a class="brand" href="{root}/index.html" title="{SITE_NAME}: {SITE_TAGLINE[0].lower() + SITE_TAGLINE[1:]}">{BRAND_MARK}{SITE_NAME}</a>'
         f'<div class="items" id="site-menu">{"".join(items)}{search_form_html(root)}</div>'
         f'<a class="nav-mobile-search" href="{root}/search/">Search</a>'
         '<button class="nav-toggle" aria-expanded="false" aria-controls="site-menu" '
@@ -1066,7 +1085,13 @@ def page(title, active, body, root=".."):
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{esc(title)}</title>
-<link rel="icon" href="{FAVICON}">{f'{chr(10)}<link rel="alternate" type="application/rss+xml" title="AI &amp; the Economy" href="{esc(feed_url())}">' if BACKEND_URL else ""}
+<meta name="description" content="{esc(SITE_DESCRIPTION)}">
+<meta property="og:site_name" content="{SITE_NAME}">
+<meta property="og:title" content="{esc(title)}">
+<meta property="og:description" content="{esc(SITE_DESCRIPTION)}">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="{FAVICON}">{f'{chr(10)}<link rel="alternate" type="application/rss+xml" title="AI Fault Line" href="{esc(feed_url())}">' if BACKEND_URL else ""}
 <style id="site-style">{BASE_CSS}
 {(Path(__file__).parent / "ux.css").read_text()}</style>
 <script>{THEME_JS}</script>{analytics_html()}
@@ -1189,7 +1214,7 @@ def build_research(papers, slugs):
                         "explainer": explainers.get(p["key"], {})})
     d = OUT / "research"
     d.mkdir(parents=True, exist_ok=True)
-    (d / "index.html").write_text(page("Research · AI & the Economy", "research",
+    (d / "index.html").write_text(page("Research · AI Fault Line", "research",
         discovery.browser(records, "paper", LIST_JS)), encoding="utf-8")
 
 
@@ -1489,7 +1514,7 @@ not the whole literature.</p>"""
         pd = OUT / "research" / "p" / slug
         pd.mkdir(parents=True, exist_ok=True)
         (pd / "index.html").write_text(
-            page(f"{title} · AI & the Economy", "research", body, root=root),
+            page(f"{title} · AI Fault Line", "research", body, root=root),
             encoding="utf-8")
 
 
@@ -1504,7 +1529,7 @@ def build_news(articles):
                         "kind": "Podcast" if a.get("kind") == "podcast" else "Article"})
     d = OUT / "news"
     d.mkdir(parents=True, exist_ok=True)
-    (d / "index.html").write_text(page("News · AI & the Economy", "news",
+    (d / "index.html").write_text(page("News · AI Fault Line", "news",
         discovery.browser(records, "news", LIST_JS)), encoding="utf-8")
 
 
@@ -1887,7 +1912,7 @@ apply();
 </script>
 """
     (d / "index.html").write_text(
-        page("Sources · AI & the Economy", "sources", body), encoding="utf-8")
+        page("Sources · AI Fault Line", "sources", body), encoding="utf-8")
 
     for src in sources:
         rows = by_src[src["s"]]
@@ -1935,7 +1960,7 @@ render();
 </script>
 """
         (sd / "index.html").write_text(
-            page(f"{src['n']} · Sources · AI & the Economy", "sources", body, root="../.."),
+            page(f"{src['n']} · Sources · AI Fault Line", "sources", body, root="../.."),
             encoding="utf-8")
 
     # Keep incoming source URLs working when issue-specific publisher names merge.
@@ -2045,7 +2070,7 @@ apply();
 </script>
 """
     (d / "index.html").write_text(
-        page("RSS feeds · Sources · AI & the Economy", "sources", body, root="../.."),
+        page("RSS feeds · Sources · AI Fault Line", "sources", body, root="../.."),
         encoding="utf-8")
 
 
@@ -2134,7 +2159,7 @@ How the guide is made is on the <a href="../about/">About</a> page.</p>
 <a href="api/">API &amp; MCP server</a>.</p>
 <script>{DOWNLOAD_JS % json.dumps(BACKEND_URL)}</script>"""
     (d / "index.html").write_text(
-        page("Data downloads · AI & the Economy", "data/download", body), encoding="utf-8")
+        page("Data downloads · AI Fault Line", "data/download", body), encoding="utf-8")
 
 
 # Raw store copies an older build published under data/ (with internal
@@ -2442,7 +2467,7 @@ href="https://github.com/bob-rietveld/wemustactnow">public git history</a>.</li>
 are applied as new dated records, and the history stays auditable.</p>
 """
     (d / "index.html").write_text(
-        page("About · AI & the Economy", "about/about", body), encoding="utf-8")
+        page("About · AI Fault Line", "about/about", body), encoding="utf-8")
 
 
 def claim_rows(root, claim_notes, stance_latest, graph, crux_notes=None):
@@ -2626,7 +2651,7 @@ def build_debate(claim_notes, stance_latest, graph, papers, papers_by_key, evide
 {ask_html("../..", c)}
 """
         (cd / "index.html").write_text(
-            page(f"{CLAIM_QUESTIONS[c]} · AI & the Economy", f"debate/{c}", body, root="../.."),
+            page(f"{CLAIM_QUESTIONS[c]} · AI Fault Line", f"debate/{c}", body, root="../.."),
             encoding="utf-8")
 
         # /debate/<q>/numbers/: every chart and the source-number table
@@ -2635,7 +2660,7 @@ def build_debate(claim_notes, stance_latest, graph, papers, papers_by_key, evide
             ai_chip("../../.."))
         (cd / "numbers").mkdir(exist_ok=True)
         (cd / "numbers" / "index.html").write_text(page(
-            f"The numbers · {CLAIM_QUESTIONS[c]} · AI & the Economy", f"debate/{c}", f"""
+            f"The numbers · {CLAIM_QUESTIONS[c]} · AI Fault Line", f"debate/{c}", f"""
 <p class="back"><a href="../">{esc(CLAIM_QUESTIONS[c])}</a></p>
 <h1>The numbers</h1>
 <p class="sub">What the published studies estimate on “{esc(CLAIM_QUESTIONS[c])}”</p>
@@ -2646,7 +2671,7 @@ def build_debate(claim_notes, stance_latest, graph, papers, papers_by_key, evide
         # /debate/<q>/people/: every documented position with its evidence
         (cd / "people").mkdir(exist_ok=True)
         (cd / "people" / "index.html").write_text(page(
-            f"Who says what · {CLAIM_QUESTIONS[c]} · AI & the Economy", f"debate/{c}", f"""
+            f"Who says what · {CLAIM_QUESTIONS[c]} · AI Fault Line", f"debate/{c}", f"""
 <p class="back"><a href="../">{esc(CLAIM_QUESTIONS[c])}</a></p>
 <h1>Who says what</h1>
 <p class="sub">Researchers’ documented positions on “{esc(CLAIM_QUESTIONS[c])}”</p>
@@ -3674,7 +3699,7 @@ def build_authors(people, graph, stance_latest, papers, papers_by_key, news=(), 
 href="https://github.com/bob-rietveld/wemustactnow/issues">Request a correction</a>.</span></p>
 """
         (pd / "index.html").write_text(
-            page(f'{p.get("name") or aid} · AI & the Economy', "authors", body, root="../.."),
+            page(f'{p.get("name") or aid} · AI Fault Line', "authors", body, root="../.."),
             encoding="utf-8")
         # the profiles used to live at people/<id>/
         old = OUT / "people" / aid
@@ -3740,7 +3765,7 @@ have a full profile so far; profiles are {ai_chip()}, built from cited sources o
 <script>{LIST_JS}{AUTHORS_JS}</script>
 """
     (d / "index.html").write_text(
-        page("Researchers · AI & the Economy", "authors/people", body)
+        page("Researchers · AI Fault Line", "authors/people", body)
         .replace('<style id="site-style">', '<style id="site-style">' + AUTHORS_CSS, 1),
         encoding="utf-8")
     if graph:
@@ -4030,7 +4055,7 @@ page</a> · updated {esc(graph["generated"])}.</p>
     d = OUT / "authors" / "network"
     d.mkdir(parents=True, exist_ok=True)
     (d / "index.html").write_text(
-        page("Researcher network · AI & the Economy", "authors/network", body, root="../..")
+        page("Researcher network · AI Fault Line", "authors/network", body, root="../..")
         .replace('<style id="site-style">', '<style id="site-style">' + NETWORK_CSS + AUTHORS_CSS, 1),
         encoding="utf-8")
 
@@ -4047,12 +4072,12 @@ def build_paper_placeholder():
 <p class="sub">A weekly-updated meta-overview of the AI-productivity evidence — coded studies,
 micro vs. macro tiers, regenerated statistics and figures.</p>
 <p>This page is rendered by Quarto in the deployment pipeline. You are looking at a local
-build; read it on <a href="https://bob-rietveld.github.io/wemustactnow/paper/">the live
+build; read it on <a href="https://aifaultline.com/paper/">the live
 site</a>, or the source at
 <a href="https://github.com/bob-rietveld/wemustactnow/tree/main/research/paper">research/paper/</a>.</p>
 """
     (d / "index.html").write_text(
-        page("Living paper · AI & the Economy", "research", body), encoding="utf-8")
+        page("Living paper · AI Fault Line", "research", body), encoding="utf-8")
 
 
 def _latest_list(items, href_of, meta_of, n=5):
@@ -4127,7 +4152,7 @@ def build_index(papers, news, graph, claim_notes, stance_latest, slugs, crux_not
 {signup_html()}
 """
     (OUT / "index.html").write_text(
-        page("AI & the Economy", "", body, root="."),
+        page(f"{SITE_NAME}: {SITE_TAGLINE[0].lower() + SITE_TAGLINE[1:]}", "", body, root="."),
         encoding="utf-8",
     )
 
@@ -4423,8 +4448,8 @@ are refreshed every two weeks{f", last on {esc(updated)}" if updated else ""}. T
 </div>
 <script>{ESS_JS % (embed_json(notes), ESS_DEFAULT, ESS_DEFAULT, ESS_DEFAULT, ESS_DEFAULT)}</script>
 """
-        title = "Essentials · AI & the Economy" if set_id == "all" else \
-            f"Essentials: {QUESTION_LABELS[set_id]} · AI & the Economy"
+        title = "Essentials · AI Fault Line" if set_id == "all" else \
+            f"Essentials: {QUESTION_LABELS[set_id]} · AI Fault Line"
         (d / "index.html").write_text(page(title, "essentials", body, root=depth), encoding="utf-8")
         if set_id != "all":
             blocks[set_id] = essentials_block(set_id, items, ctx)
@@ -4913,7 +4938,7 @@ def build_search():
     if not BACKEND_URL:
         d = OUT / "search"
         d.mkdir(parents=True, exist_ok=True)
-        (d / "index.html").write_text(page("Search · AI & the Economy", "", '<h1>Search the guide</h1>' + ux.search_html() + '<p><a href="../research/">Browse research</a> · <a href="../authors/">Browse researchers</a></p>'), encoding="utf-8")
+        (d / "index.html").write_text(page("Search · AI Fault Line", "", '<h1>Search the guide</h1>' + ux.search_html() + '<p><a href="../research/">Browse research</a> · <a href="../authors/">Browse researchers</a></p>'), encoding="utf-8")
         return
     d = OUT / "search"
     d.mkdir(parents=True, exist_ok=True)
@@ -4946,7 +4971,7 @@ claim on the site.</p>
 <a href="../data/api/">API and MCP server</a>.</p>
 </div>
 <script>{LIST_JS}{SEARCH_JS % json.dumps(BACKEND_URL)}</script>"""
-    (d / "index.html").write_text(page("Search · AI & the Economy", "search", body),
+    (d / "index.html").write_text(page("Search · AI Fault Line", "search", body),
                                   encoding="utf-8")
 
 
@@ -4990,9 +5015,9 @@ def build_agents():
     if not BACKEND_URL:
         return
     mcp = f"{BACKEND_URL}/mcp"
-    cfg = esc(json.dumps({"mcpServers": {"ai-economy": {"url": mcp}}}, indent=2))
-    cfg_vscode = esc(json.dumps({"servers": {"ai-economy": {"type": "http", "url": mcp}}}, indent=2))
-    cfg_bridge = esc(json.dumps({"mcpServers": {"ai-economy": {
+    cfg = esc(json.dumps({"mcpServers": {"ai-fault-line": {"url": mcp}}}, indent=2))
+    cfg_vscode = esc(json.dumps({"servers": {"ai-fault-line": {"type": "http", "url": mcp}}}, indent=2))
+    cfg_bridge = esc(json.dumps({"mcpServers": {"ai-fault-line": {
         "command": "npx", "args": ["-y", "mcp-remote", mcp]}}}, indent=2))
     tools = "".join(
         f"<tr><td class=\"nowrap\"><code>{n}</code></td><td>{esc(a)}</td><td>{esc(d)}</td></tr>"
@@ -5014,7 +5039,7 @@ server. Any MCP client can add it by URL:</p>
 <p class="small muted">Streamable HTTP transport, stateless, no sign-in.</p>
 
 <h3>Claude Code</h3>
-<pre class="code"><code>claude mcp add --transport http ai-economy {esc(mcp)}</code></pre>
+<pre class="code"><code>claude mcp add --transport http ai-fault-line {esc(mcp)}</code></pre>
 
 <h3>Claude (claude.ai and the desktop app)</h3>
 <p>Open Settings, then Connectors, choose <em>Add custom connector</em>, and paste the URL
@@ -5064,7 +5089,7 @@ AI-written, and give stance counts with their denominator (“n of N coded resea
 <a href="../../llms.txt">llms.txt</a>. Calls are logged anonymously to see which tools are
 used (<a href="../../about/#analytics">usage statistics</a>). Whole-collection CSV and JSON
 files are on <a href="../">Download</a>.</p>"""
-    (d / "index.html").write_text(page("API & MCP · AI & the Economy", "data/api", body, root="../.."),
+    (d / "index.html").write_text(page("API & MCP · AI Fault Line", "data/api", body, root="../.."),
                                   encoding="utf-8")
 
 
@@ -5072,12 +5097,12 @@ def build_llms():
     """/llms.txt: a plain-text map of the site and its agent interfaces."""
     if not BACKEND_URL:
         return
-    site = _url_env("SITE_URL", "https://bob-rietveld.github.io/wemustactnow")
+    site = _url_env("SITE_URL", "https://aifaultline.com")
     tools = "\n".join(f"  - {n}({a}): {d}" for n, a, d in AGENT_TOOLS)
     eps = "\n".join(f"  - GET {BACKEND_URL}{e}" + (f" [{q}]" if q else "") + f": {d}"
                      for e, q, d in AGENT_ENDPOINTS)
     exports = "\n".join(f"  - {BACKEND_URL}/export/{f}: {what}, {desc}" for f, what, desc in EXPORTS)
-    (OUT / "llms.txt").write_text(f"""# AI & the Economy: a field guide
+    (OUT / "llms.txt").write_text(f"""# AI Fault Line: a field guide
 
 > A neutral, evidence-cited learning resource about the debate on AI's economic impact,
 > around the wemustactnow.ai open letter. Neutral on the debate itself, opinionated only
@@ -5089,7 +5114,7 @@ def build_llms():
 ## Agent interfaces (read-only, no key)
 
 - MCP server (streamable HTTP, stateless): {BACKEND_URL}/mcp
-  Claude Code: claude mcp add --transport http ai-economy {BACKEND_URL}/mcp
+  Claude Code: claude mcp add --transport http ai-fault-line {BACKEND_URL}/mcp
 {tools}
 - JSON API: {BACKEND_URL}/api/openapi.json
 {eps}

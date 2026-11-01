@@ -148,7 +148,7 @@ region (`<name>.eu-west-1.convex.site`); without it every route returns 404.
 | `SITE_URL` | absolute links in API results and emails (default: the GitHub Pages URL) |
 | `RENDER_DEPLOY_HOOK_URL` | `store:rebuildSite` (`python3 scripts/store.py rebuild`): redeploys the site after each daily run |
 | `RESEND_API_KEY` | sending email |
-| `NEWSLETTER_FROM` | e.g. `AI & the Economy <briefing@your-domain>`; the domain must be verified in Resend |
+| `NEWSLETTER_FROM` | e.g. `AI Fault Line <briefing@your-domain>`; the domain must be verified in Resend |
 | `RESEND_WEBHOOK_SECRET` | bounce/complaint handling via `/resend-webhook` |
 | `RESEND_TEST_MODE` | set to `false` to mail real addresses (default: Resend test addresses only) |
 | `POSTHOG_KEY` | PostHog project API key (`phc_…`): logs API, MCP and newsletter activity (`analytics.ts`); unset = no tracking |

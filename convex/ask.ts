@@ -327,7 +327,7 @@ export const loadClaim = internalQuery({
     const n = (k: string) => s[k] ?? 0;
     return {
       ref: refOf("claim", claim), type: "claim", key: claim, title: d.title,
-      url: `${(process.env.SITE_URL || "https://wemustactnow.onrender.com").replace(/\/$/, "")}/debate/${claim}/`,
+      url: `${(process.env.SITE_URL || "https://aifaultline.com").replace(/\/$/, "")}/debate/${claim}/`,
       claim_as_coded: c.statement || null,
       state_of_the_debate: clip(c.note?.summary_md, 1800),
       where_views_differ: clip(c.note?.disagree_md, 1200),
@@ -373,7 +373,7 @@ async function searchGuide(ctx: ActionCtx, query: string, questions: Question[])
 
 // ----------------------------------------------------------------- agent
 
-const INSTRUCTIONS = `You answer visitors' questions on "AI & the Economy", a neutral, evidence-cited field guide to the debate on AI's economic impact. The guide is neutral on the debate itself.
+const INSTRUCTIONS = `You answer visitors' questions on "AI Fault Line", a neutral, evidence-cited field guide to the debate on AI's economic impact. The guide is neutral on the debate itself.
 
 Scope: the guide covers five debate questions:
 ${QUESTION_IDS.map((q) => `- ${q}: ${QUESTIONS[q]}`).join("\n")}

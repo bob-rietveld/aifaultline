@@ -7,7 +7,7 @@ import type { ActionCtx } from "./_generated/server";
 const PROTOCOL_VERSIONS = ["2025-06-18", "2025-03-26", "2024-11-05"];
 
 const INSTRUCTIONS =
-  "AI & the Economy is a neutral, evidence-cited field guide to the debate on AI's " +
+  "AI Fault Line is a neutral, evidence-cited field guide to the debate on AI's " +
   "economic impact around the wemustactnow.ai open letter. It is neutral on the debate " +
   "itself and opinionated only about curation: every paper, news item and profile here " +
   "passed an editorial publish gate. Summaries, explainers, claim notes and researcher " +
@@ -152,7 +152,7 @@ async function handleOne(ctx: ActionCtx, msg: any): Promise<object | null> {
         return ok({
           protocolVersion: PROTOCOL_VERSIONS.includes(asked) ? asked : PROTOCOL_VERSIONS[0],
           capabilities: { tools: { listChanged: false } },
-          serverInfo: { name: "ai-economy-field-guide", title: "AI & the Economy field guide", version: "1.0.0" },
+          serverInfo: { name: "ai-fault-line", title: "AI Fault Line field guide", version: "1.0.0" },
           instructions: INSTRUCTIONS,
         });
       }

@@ -5,8 +5,11 @@ Guidance for Claude Code sessions working in this repository.
 ## What this project is
 
 A set of daily data pipelines around [wemustactnow.ai](https://wemustactnow.ai)
-(an open letter on AI's economic impact), published as a static site at
-https://bob-rietveld.github.io/wemustactnow/. The site is positioned as a
+(an open letter on AI's economic impact), published as a static site named
+**AI Fault Line** at https://aifaultline.com (renamed 2026-11-01 when Bob bought
+the domain; `site/build.py: SITE_NAME`, `SITE_TAGLINE`, `SITE_DESCRIPTION`, the
+fault-line mark `FAULT_PATH`; "We Must Act Now" stays only as the letter's name
+and the design system's). The site is positioned as a
 **field guide**: a neutral, evidence-cited learning resource about the debate
 on AI's economic impact (learn the topic, follow the debate claims, know the
 key researchers, stay current, find where to go next) — neutral on the debate
@@ -98,7 +101,8 @@ itself, opinionated only about curation. Six subsystems:
    query and switches with one click. Nothing is stored.
 
 Everything is rebuilt into `_site/` by `site/build.py` from the Convex stores
-and hosted on Render (`render.yaml`, https://wemustactnow.onrender.com) on
+and hosted on Render (`render.yaml`, https://aifaultline.com, also
+https://wemustactnow.onrender.com) on
 every deploy of `main` and after every daily run (`store.py rebuild`). The
 GitHub Pages workflow only builds when the `CONVEX_DEPLOY_KEY` secret is set. With
 `CONVEX_SITE_URL` set at build time the site also gets the header search box,

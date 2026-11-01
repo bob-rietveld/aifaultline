@@ -49,7 +49,7 @@ def in_week(day, week):
 
 
 def site_url():
-    return (os.environ.get("SITE_URL") or "https://wemustactnow.onrender.com").rstrip("/")
+    return (os.environ.get("SITE_URL") or "https://aifaultline.com").rstrip("/")
 
 
 def absolute_links(fragment, base):
@@ -90,11 +90,11 @@ def assemble(week):
             lede_md = m.group(1)
 
     h, t = [], []
-    title = f"AI & the Economy: the week of {week}"
+    title = f"AI Fault Line: the week of {week}"
     h.append(f'<h1 style="font-size:22px;margin:0 0 4px">{esc(title)}</h1>'
              f'<p style="color:#5b5b57;margin:0 0 20px">A weekly briefing from the '
-             f'<a href="{base}/">AI &amp; the Economy field guide</a>.</p>')
-    t += [title, "=" * len(title), f"A weekly briefing from the AI & the Economy field guide: {base}/", ""]
+             f'<a href="{base}/">AI Fault Line field guide</a>.</p>')
+    t += [title, "=" * len(title), f"A weekly briefing from the AI Fault Line field guide: {base}/", ""]
 
     if lede_md:
         h.append('<p style="color:#5b5b57;font-size:13px;margin:0">This overview is AI-written. '

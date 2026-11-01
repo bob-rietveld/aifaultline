@@ -16,7 +16,7 @@ services:
       # .convex.cloud) — turns on search, newsletter signup, agent docs
       - key: CONVEX_SITE_URL
         sync: false
-      # the public address of the site, with https:// (e.g. https://ai-economics.com)
+      # the public address of the site, with https:// (https://aifaultline.com)
       - key: SITE_URL
         sync: false
       # PostHog project API key (phc_…): turns on anonymous activity tracking

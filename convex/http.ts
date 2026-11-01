@@ -266,7 +266,7 @@ http.route({
     return json({
       openapi: "3.1.0",
       info: {
-        title: "AI & the Economy field guide API",
+        title: "AI Fault Line field guide API",
         version: "1.0.0",
         description:
           "Read-only access to the field guide's published content. Summaries, explainers, " +
@@ -370,7 +370,7 @@ http.route({
       headers: {
         ...CORS,
         "Content-Type": row.contentType,
-        "Content-Disposition": `attachment; filename="ai-economy-${stem}-${day}.${ext}"`,
+        "Content-Disposition": `attachment; filename="aifaultline-${stem}-${day}.${ext}"`,
         "Cache-Control": "public, max-age=3600",
         "Last-Modified": new Date(row.generatedAt).toUTCString(),
       },
@@ -404,7 +404,7 @@ http.route({
 // ---------------------------------------------------------------- newsletter
 
 function page(title: string, body: string, status = 200) {
-  const site = (process.env.SITE_URL || "https://wemustactnow.onrender.com").replace(/\/$/, "");
+  const site = (process.env.SITE_URL || "https://aifaultline.com").replace(/\/$/, "");
   return new Response(
     `<!doctype html><html lang="en"><meta charset="utf-8">` +
       `<meta name="viewport" content="width=device-width, initial-scale=1"><title>${title}</title>` +
@@ -412,7 +412,7 @@ function page(title: string, body: string, status = 200) {
       `@media (prefers-color-scheme:dark){:root{--bg:#111110;--fg:#ededea;--muted:#a3a39e;--accent:#3987e5}}` +
       `body{background:var(--bg);color:var(--fg);font:16px/1.55 system-ui,sans-serif;max-width:34rem;margin:12vh auto;padding:0 16px}` +
       `a{color:var(--accent)}p{color:var(--muted)}button{font:inherit;padding:.5rem 1rem;cursor:pointer}</style>` +
-      `<h1>${title}</h1>${body}<p><a href="${site}/">Back to AI &amp; the Economy</a></p></html>`,
+      `<h1>${title}</h1>${body}<p><a href="${site}/">Back to AI Fault Line</a></p></html>`,
     { status, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } },
   );
 }
@@ -473,7 +473,7 @@ http.route({
   handler: httpAction(async (_ctx, req) => {
     const t = (params(req).get("token") || "").replace(/[^a-f0-9]/g, "");
     return page("Unsubscribe",
-      `<form method="post" action="?token=${t}"><p>Stop receiving the weekly AI &amp; the Economy briefing?</p>` +
+      `<form method="post" action="?token=${t}"><p>Stop receiving the weekly AI Fault Line briefing?</p>` +
       `<button type="submit">Unsubscribe</button></form>`);
   }),
 });

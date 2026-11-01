@@ -1,4 +1,4 @@
-# AI & the Economy — a field guide
+# AI Fault Line — a field guide
 
 [![Data freshness](https://github.com/bob-rietveld/wemustactnow/actions/workflows/data-freshness.yml/badge.svg)](https://github.com/bob-rietveld/wemustactnow/actions/workflows/data-freshness.yml)
 [![Deploy site](https://github.com/bob-rietveld/wemustactnow/actions/workflows/pages.yml/badge.svg)](https://github.com/bob-rietveld/wemustactnow/actions/workflows/pages.yml)
@@ -10,7 +10,7 @@ stay current, and find where to go next. The site is neutral on the debate
 itself — opinionated only about curation. Everything is produced by daily data
 pipelines in this repository and published as a static site.
 
-**→ [Live site](https://bob-rietveld.github.io/wemustactnow/)**
+**→ [Live site: aifaultline.com](https://aifaultline.com)**
 
 ## Where the data lives
 

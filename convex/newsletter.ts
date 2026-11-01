@@ -7,7 +7,7 @@
 // email can't be recalled, so sending is never a side effect of a sync.
 //
 // Needs, on the Convex deployment: RESEND_API_KEY, NEWSLETTER_FROM
-// ("AI & the Economy <briefing@your-domain>"), RESEND_WEBHOOK_SECRET for
+// ("AI Fault Line <briefing@your-domain>"), RESEND_WEBHOOK_SECRET for
 // bounce handling, and RESEND_TEST_MODE=false to mail real addresses.
 import { v } from "convex/values";
 import { Resend, vOnEmailEventArgs } from "@convex-dev/resend";
@@ -31,7 +31,7 @@ const EMAIL_RX = /^[^\s@<>()",;:]+@[^\s@<>()",;:]+\.[a-z]{2,}$/i;
 
 const backendUrl = () => (process.env.CONVEX_SITE_URL || "").replace(/\/$/, "");
 const siteUrl = () =>
-  (process.env.SITE_URL || "https://wemustactnow.onrender.com").replace(/\/$/, "");
+  (process.env.SITE_URL || "https://aifaultline.com").replace(/\/$/, "");
 const sendingEnabled = () => Boolean(process.env.RESEND_API_KEY && process.env.NEWSLETTER_FROM);
 
 function token() {
@@ -58,14 +58,14 @@ async function sendConfirmation(ctx: MutationCtx, sub: { _id: any; email: string
   const emailId = await resend.sendEmail(ctx, {
     from: process.env.NEWSLETTER_FROM!,
     to: sub.email,
-    subject: "Confirm your subscription to AI & the Economy",
+    subject: "Confirm your subscription to AI Fault Line",
     html:
-      `<p>Someone (hopefully you) asked to receive the weekly AI &amp; the Economy briefing ` +
+      `<p>Someone (hopefully you) asked to receive the weekly AI Fault Line briefing ` +
       `from <a href="${siteUrl()}/">${siteUrl().replace(/^https?:\/\//, "")}</a>.</p>` +
       `<p><a href="${link}">Confirm your subscription</a></p>` +
       `<p>If this wasn't you, ignore this email and nothing will be sent.</p>`,
     text:
-      `Someone (hopefully you) asked to receive the weekly AI & the Economy briefing.\n\n` +
+      `Someone (hopefully you) asked to receive the weekly AI Fault Line briefing.\n\n` +
       `Confirm: ${link}\n\nIf this wasn't you, ignore this email and nothing will be sent.\n`,
     headers: listHeaders(sub.unsubToken),
   });

@@ -98,11 +98,11 @@ function authorsCsv(people: any[]) {
 }
 
 const siteUrl = () =>
-  (process.env.SITE_URL || "https://wemustactnow.onrender.com").replace(/\/$/, "");
+  (process.env.SITE_URL || "https://aifaultline.com").replace(/\/$/, "");
 
 function envelope(what: string, generatedAt: string, records: any[]) {
   return JSON.stringify({
-    title: `AI & the Economy: ${what}`,
+    title: `AI Fault Line: ${what}`,
     source: siteUrl(),
     generated_at: generatedAt,
     count: records.length,

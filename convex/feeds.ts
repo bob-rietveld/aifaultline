@@ -28,7 +28,7 @@ export const CATEGORIES: Record<string, string> = {
 const REGIONS: Record<string, string> = { us: "US", eu: "EU", global: "Global" };
 
 const siteUrl = () =>
-  (process.env.SITE_URL || "https://wemustactnow.onrender.com").replace(/\/$/, "");
+  (process.env.SITE_URL || "https://aifaultline.com").replace(/\/$/, "");
 
 const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
 
@@ -150,7 +150,7 @@ export function feedTitle(f: FeedFilters, sourceName?: string): string {
   if (list(f.type).length) parts.push(name(list(f.type), TYPES));
   if (list(f.region).length) parts.push(name(list(f.region), REGIONS));
   if (f.topic) parts.push(f.topic);
-  return "AI & the Economy" + (parts.length ? ": " + parts.join(" · ") : "");
+  return "AI Fault Line" + (parts.length ? ": " + parts.join(" · ") : "");
 }
 
 export function renderRss(items: any[], f: FeedFilters, selfUrl: string): string {
