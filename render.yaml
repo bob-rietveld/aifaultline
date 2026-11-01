@@ -12,8 +12,9 @@ services:
     staticPublishPath: _site
     pullRequestPreviewsEnabled: true
     envVars:
-      # https://scintillating-mole-733.eu-west-1.convex.site (the .convex.site URL, not
-      # .convex.cloud) — turns on search, newsletter signup, agent docs
+      # https://api.aifaultline.com (the Convex HTTP-actions custom domain; the
+      # .convex.site URL also works, never .convex.cloud) — turns on search,
+      # newsletter signup, agent docs
       - key: CONVEX_SITE_URL
         sync: false
       # the public address of the site, with https:// (https://aifaultline.com)

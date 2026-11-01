@@ -134,7 +134,10 @@ the plan and not built yet.
 | `GET /newsletter/overview` | `SYNC_SECRET` | subscriber counts and recent issues (no addresses) |
 
 Add the MCP server to Claude (or any MCP client) by URL:
-`https://scintillating-mole-733.eu-west-1.convex.site/mcp` (production).
+`https://api.aifaultline.com/mcp` (production; the Convex custom domain for
+HTTP actions, added 2026-11-01, set as the deployment's default so
+`process.env.CONVEX_SITE_URL` returns it). The original
+`https://scintillating-mole-733.eu-west-1.convex.site/mcp` keeps working.
 
 Deployments (team ramp-up, project ai-economy, region eu-west-1): production
 `scintillating-mole-733`, dev `sleek-ladybug-409`. The site URLs include the
