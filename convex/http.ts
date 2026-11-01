@@ -11,14 +11,16 @@
 //                        POST /api/ask/rate {ask, helpful}, GET /api/ask/status
 //   newsletter           POST /newsletter/subscribe     (site signup form)
 //                        GET  /newsletter/confirm, GET+POST /newsletter/unsubscribe
-//                        POST /resend-webhook           (Resend delivery events)
+//                        POST /resend-webhook           (Resend delivery events + replies)
+//                        GET+POST /newsletter/review?week=&token=  (owner: preview, replies, approve)
 //   secret (SYNC_SECRET) POST /sync/start, /sync/upsert, /sync/finish, /sync/decisions,
 //                              /sync/screen-papers, /sync/screen-news, GET /sync/jev (Jev answers),
 //                              /sync/paper-stances, /sync/stance-checks, /sync/evidence-studies,
 //                              /sync/assumption-papers, /sync/assumption-checks (convex/jevCoding.ts),
 //                              /sync/clairic-papers (convex/clairic.ts)
 //                        POST /newsletter/issues, /newsletter/issues/send
-//                        GET  /newsletter/overview
+//                        POST /newsletter/issues/notify
+//                        GET  /newsletter/overview, /newsletter/replies
 import { httpRouter } from "convex/server";
 import { api, internal } from "./_generated/api";
 import { httpAction } from "./_generated/server";
@@ -27,7 +29,8 @@ import { checkLimits, enabled as askEnabled, LIMITS, MODEL, runAsk, type AskEven
 import { EXPORT_FILES } from "./exports";
 import { invalidFilters, renderRss } from "./feeds";
 import { handleMcp, mcpToolNames } from "./mcp";
-import { resend } from "./newsletter";
+import { Webhook } from "svix";
+import { resend, reviewToken } from "./newsletter";
 import { routeQuery } from "./route";
 
 const http = httpRouter();
@@ -403,19 +406,32 @@ http.route({
 
 // ---------------------------------------------------------------- newsletter
 
-function page(title: string, body: string, status = 200) {
+const PAGE_CSS =
+  `:root{--page:#fff;--ink:#061b31;--muted:#50617a;--rule:#e5edf5;--band:#f8fafd;--accent:#533afd;--on-accent:#fff}` +
+  `@media (prefers-color-scheme:dark){:root{--page:#061b31;--ink:#fff;--muted:#c4d0dc;--rule:#1d3a5c;--band:#0b2440;--accent:#9a8cff;--on-accent:#061b31}}` +
+  `body{background:var(--page);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;margin:0}` +
+  `main{max-width:34rem;margin:12vh auto;padding:0 16px}main.wide{max-width:46rem;margin:6vh auto}` +
+  `h1{font-size:32px;line-height:1.2;font-weight:300;margin:0 0 16px}h2{font-size:22px;font-weight:300;margin:32px 0 8px}` +
+  `a{color:var(--accent)}p{color:var(--muted)}.mark{display:inline-block;width:20px;height:2px;background:var(--accent);vertical-align:middle;margin-right:8px}` +
+  `.brand{font-weight:600;color:var(--ink);text-decoration:none;display:block;padding-bottom:16px;margin-bottom:32px;border-bottom:1px solid var(--rule)}` +
+  `button{font:inherit;font-size:14px;font-weight:500;padding:10px 18px;border:0;border-radius:4px;background:var(--accent);color:var(--on-accent);cursor:pointer}` +
+  `.row{border-top:1px solid var(--rule);padding:12px 0}.meta{font-size:12px;color:var(--muted)}.box{background:var(--band);border:1px solid var(--rule);border-radius:4px;padding:16px}` +
+  `pre{white-space:pre-wrap;font:inherit;font-size:14px;margin:6px 0 0}iframe{width:100%;height:80vh;border:1px solid var(--rule);border-radius:4px;background:#fff}`;
+
+function page(title: string, body: string, status = 200, wide = false) {
   const site = (process.env.SITE_URL || "https://aifaultline.com").replace(/\/$/, "");
   return new Response(
     `<!doctype html><html lang="en"><meta charset="utf-8">` +
-      `<meta name="viewport" content="width=device-width, initial-scale=1"><title>${title}</title>` +
-      `<style>:root{--bg:#fbfaf7;--fg:#0b0b0b;--muted:#5b5b57;--accent:#2a78d6}` +
-      `@media (prefers-color-scheme:dark){:root{--bg:#111110;--fg:#ededea;--muted:#a3a39e;--accent:#3987e5}}` +
-      `body{background:var(--bg);color:var(--fg);font:16px/1.55 system-ui,sans-serif;max-width:34rem;margin:12vh auto;padding:0 16px}` +
-      `a{color:var(--accent)}p{color:var(--muted)}button{font:inherit;padding:.5rem 1rem;cursor:pointer}</style>` +
-      `<h1>${title}</h1>${body}<p><a href="${site}/">Back to AI Fault Line</a></p></html>`,
+      `<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">` +
+      `<title>${title} · AI Fault Line</title><style>${PAGE_CSS}</style>` +
+      `<main${wide ? ' class="wide"' : ""}><a class="brand" href="${site}/"><span class="mark"></span>AI Fault Line</a>` +
+      `<h1>${title}</h1>${body}<p><a href="${site}/">Back to AI Fault Line</a></p></main></html>`,
     { status, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } },
   );
 }
+
+const escHtml = (s: string) =>
+  s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 http.route({
   path: "/newsletter/subscribe",
@@ -491,10 +507,121 @@ http.route({
   }),
 });
 
+// One Resend webhook for everything: delivery events (email.*) go to the
+// component, which updates its email status and calls handleEmailEvent;
+// replies (inbox.email.received from the newsletter's Resend inbox, or plain
+// email.received) are stored by recordReply. The signature is checked once
+// here with RESEND_WEBHOOK_SECRET, then again by the component for its share.
 http.route({
   path: "/resend-webhook",
   method: "POST",
-  handler: httpAction(async (ctx, req) => resend.handleResendEventWebhook(ctx, req)),
+  handler: httpAction(async (ctx, req) => {
+    const secret = process.env.RESEND_WEBHOOK_SECRET;
+    if (!secret) return new Response("webhook secret not set", { status: 500 });
+    const raw = await req.text();
+    const headers = {
+      "svix-id": req.headers.get("svix-id") ?? "",
+      "svix-timestamp": req.headers.get("svix-timestamp") ?? "",
+      "svix-signature": req.headers.get("svix-signature") ?? "",
+    };
+    let event: any;
+    try {
+      event = new Webhook(secret).verify(raw, headers);
+    } catch {
+      return new Response("invalid signature", { status: 400 });
+    }
+    const type = String(event?.type || "");
+    const d = event?.data || {};
+    if (type === "inbox.email.received") {
+      const e = d.email || {};
+      if (e.direction && e.direction !== "inbound") return new Response(null, { status: 204 });
+      await ctx.runMutation(internal.newsletter.recordReply, {
+        resendEmailId: String(d.email_id || e.id), source: "inbox",
+        inboxId: d.inbox_id ? String(d.inbox_id) : undefined,
+        threadId: d.thread_id ? String(d.thread_id) : undefined,
+        from: String(e.from || ""), to: (e.to || []).map(String),
+        subject: String(e.subject || d.thread?.subject || ""),
+        messageId: e.message_id ? String(e.message_id) : undefined,
+      });
+      return new Response(null, { status: 204 });
+    }
+    if (type === "email.received") {
+      await ctx.runMutation(internal.newsletter.recordReply, {
+        resendEmailId: String(d.email_id), source: "inbound",
+        from: String(d.from || ""), to: (d.to || []).map(String), subject: String(d.subject || ""),
+        messageId: d.message_id ? String(d.message_id) : undefined,
+      });
+      return new Response(null, { status: 204 });
+    }
+    if (type.startsWith("email.")) {
+      return resend.handleResendEventWebhook(ctx, new Request(req.url, { method: "POST", headers: req.headers, body: raw }));
+    }
+    return new Response(null, { status: 204 });   // other inbox.* events: nothing to do
+  }),
+});
+
+// The owner's review page, linked from the Sunday review email. The token is
+// an HMAC of the week (newsletter.reviewToken), so the link opens only that
+// week's issue. GET shows the draft, the subscriber count and the latest
+// replies; only the POST button sends (link scanners prefetch GETs).
+async function reviewGuard(req: Request) {
+  const p = params(req);
+  const week = p.get("week") || "";
+  const t = p.get("token") || "";
+  const ok = /^\d{4}-W\d{2}$/.test(week) && t.length > 0 && t === (await reviewToken(week));
+  return ok ? week : null;
+}
+
+const fmtTime = (ms: number) => new Date(ms).toISOString().slice(0, 16).replace("T", " ") + " UTC";
+
+http.route({
+  path: "/newsletter/review",
+  method: "GET",
+  handler: httpAction(async (ctx, req) => {
+    const week = await reviewGuard(req);
+    if (!week) return page("Link not valid", "<p>This review link is wrong or for another week.</p>", 404);
+    const d = await ctx.runQuery(internal.newsletter.reviewData, { week });
+    const replies = d.replies.length
+      ? d.replies.map((r) => `<div class="row"><div class="meta">${escHtml(fmtTime(r.receivedAt))}` +
+          `${r.issueWeek ? ` · reply to ${escHtml(r.issueWeek)}` : ""}${r.seen ? "" : " · new"}</div>` +
+          `<b>${escHtml(r.fromName || r.from)}</b> <span class="meta">${escHtml(r.from)}</span>` +
+          `<div>${escHtml(r.subject)}</div><pre>${escHtml(r.snippet.slice(0, 1200))}</pre></div>`).join("")
+      : "<p>No replies yet.</p>";
+    await ctx.runMutation(internal.newsletter.markRepliesSeen, {
+      ids: d.replies.filter((r) => !r.seen).map((r) => r.id) });
+    if (!d.issue) return page(`No issue for ${week}`, `<p>There is no draft for this week yet.</p><h2>Replies</h2>${replies}`, 404, true);
+    const i = d.issue;
+    const action = i.status === "draft"
+      ? (d.sendingConfigured
+          ? `<form method="post" class="box"><p style="margin:0 0 12px;color:inherit">Send “${escHtml(i.subject)}” to ` +
+            `<b>${d.confirmed}</b> confirmed subscriber${d.confirmed === 1 ? "" : "s"} now? A sent email can't be recalled.` +
+            (d.testMode ? " <b>Test mode is on</b> (RESEND_TEST_MODE): only Resend test addresses will receive it." : "") +
+            `</p><button type="submit">Send to ${d.confirmed} subscriber${d.confirmed === 1 ? "" : "s"}</button></form>`
+          : `<p class="box">Sending isn't configured yet (RESEND_API_KEY, NEWSLETTER_FROM).</p>`)
+      : `<p class="box">This issue is <b>${i.status}</b>${i.status === "sent" ? ` to ${i.recipients} subscribers` : ""}.</p>`;
+    return page(`Review ${week}`,
+      `<p>Draft last updated ${escHtml(fmtTime(i.updatedAt))}. It updates with every daily run until it is sent.</p>` +
+      action + `<h2>Replies</h2>${replies}<h2>The issue</h2>` +
+      `<iframe title="Issue preview" sandbox srcdoc="${escHtml(i.html.replaceAll("{{unsubscribe_url}}", "#"))}"></iframe>`,
+      200, true);
+  }),
+});
+
+http.route({
+  path: "/newsletter/review",
+  method: "POST",
+  handler: httpAction(async (ctx, req) => {
+    const week = await reviewGuard(req);
+    if (!week) return page("Link not valid", "<p>This review link is wrong or for another week.</p>", 404);
+    try {
+      const r: any = await ctx.runMutation(internal.newsletter.approveIssue, { week, via: "review_page" });
+      return r.status === "sending"
+        ? page("Sending", `<p>The ${escHtml(week)} issue is going out now. Reload the review page to see the count.</p>`)
+        : page(`Already ${r.status}`, `<p>The ${escHtml(week)} issue was already ${r.status}; nothing new was sent.</p>`);
+    } catch (e: any) {
+      return page("Not sent", `<p>${escHtml(String(e?.message || e))}</p>`, 400);
+    }
+  }),
 });
 
 // ---------------------------------------------------------------- secret routes
@@ -604,7 +731,21 @@ http.route({
 http.route({
   path: "/newsletter/issues/send",
   method: "POST",
-  handler: secretJson((ctx, b) => ctx.runMutation(internal.newsletter.approveIssue, { week: b.week })),
+  handler: secretJson((ctx, b) => ctx.runMutation(internal.newsletter.approveIssue, { week: b.week, via: "api" })),
+});
+http.route({
+  path: "/newsletter/issues/notify",
+  method: "POST",
+  handler: secretJson((ctx, b) =>
+    ctx.runMutation(internal.newsletter.notifyOwner, { week: b.week, force: Boolean(b.force) })),
+});
+http.route({
+  path: "/newsletter/replies",
+  method: "GET",
+  handler: httpAction(async (ctx, req) => {
+    if (!authorized(req)) return Response.json({ error: "unauthorized" }, { status: 401 });
+    return Response.json(await ctx.runQuery(internal.newsletter.listReplies, { limit: num(params(req).get("limit")) }));
+  }),
 });
 http.route({
   path: "/newsletter/overview",

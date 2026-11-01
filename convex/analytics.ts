@@ -72,6 +72,37 @@ export async function track(ctx: ActionCtx, req: Request, entity: string, activi
   }
 }
 
+/** A stable anonymous id for a record (a subscriber, an issue): never the email. */
+export async function anonId(prefix: string, value: string) {
+  const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value)));
+  return `${prefix}-` + Array.from(hash.slice(0, 12), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/** Log activities that have no HTTP request behind them (newsletter sends,
+ * Resend webhooks, replies), from a mutation or an action. */
+export async function trackServer(
+  ctx: { scheduler: { runAfter: (ms: number, fn: any, args: any) => Promise<any> } },
+  entity: string, distinctId: string, activities: Activity[],
+) {
+  if (!process.env.POSTHOG_KEY || !activities.length) return;
+  try {
+    const ts = new Date().toISOString();
+    const batch = activities.map(({ activity, features = {}, link }) => ({
+      event: activity,
+      distinct_id: distinctId,
+      timestamp: ts,
+      properties: {
+        ...features, entity, anonymous_customer_id: distinctId, activity, ts,
+        feature_json: features, link: link ?? "",
+        $lib: "activity-schema-convex", $process_person_profile: false,
+      },
+    }));
+    await ctx.scheduler.runAfter(0, internal.analytics.capture, { batch: JSON.stringify(batch) });
+  } catch (e) {
+    console.warn("analytics: could not schedule capture", e);
+  }
+}
+
 /** Activities for an MCP JSON-RPC request (single or batch). */
 export function mcpActivities(body: unknown): Activity[] {
   const msgs = Array.isArray(body) ? body : body ? [body] : [];

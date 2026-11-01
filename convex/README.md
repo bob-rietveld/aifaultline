@@ -126,12 +126,15 @@ the plan and not built yet.
 | `POST /newsletter/subscribe` | public | signup form (JSON or form post; rate limited, honeypot) |
 | `GET /newsletter/confirm?token=` | public | double opt-in confirmation |
 | `GET`/`POST /newsletter/unsubscribe?token=` | public | button page / one-click unsubscribe (RFC 8058) |
-| `POST /resend-webhook` | Resend | delivery, bounce and complaint events |
+| `POST /resend-webhook` | Resend (svix signature) | delivery, open, click, bounce and complaint events (to the component) and replies (`inbox.email.received`, `email.received`) |
+| `GET`/`POST /newsletter/review?week=&token=` | week token | owner's review page: draft preview, subscriber count, latest replies; the POST button approves and sends |
 | `POST /sync/start`, `/sync/upsert`, `/sync/finish` | `SYNC_SECRET` | the mirror |
 | `POST /sync/decisions` | `SYNC_SECRET` | record every paper/news in/out decision (private tables) |
 | `POST /newsletter/issues` | `SYNC_SECRET` | store/overwrite a draft issue |
 | `POST /newsletter/issues/send` | `SYNC_SECRET` | **approve and send** an issue |
-| `GET /newsletter/overview` | `SYNC_SECRET` | subscriber counts and recent issues (no addresses) |
+| `POST /newsletter/issues/notify` | `SYNC_SECRET` | mail the owner the review email now (`{"week", "force"}`) |
+| `GET /newsletter/overview` | `SYNC_SECRET` | subscriber counts, recent issues, reply counts (no addresses) |
+| `GET /newsletter/replies?limit=` | `SYNC_SECRET` | the latest replies (sender, subject, new text, issue) |
 
 Add the MCP server to Claude (or any MCP client) by URL:
 `https://api.aifaultline.com/mcp` (production; the Convex custom domain for
@@ -151,8 +154,10 @@ region (`<name>.eu-west-1.convex.site`); without it every route returns 404.
 | `SITE_URL` | absolute links in API results and emails (default: the GitHub Pages URL) |
 | `RENDER_DEPLOY_HOOK_URL` | `store:rebuildSite` (`python3 scripts/store.py rebuild`): redeploys the site after each daily run |
 | `RESEND_API_KEY` | sending email |
-| `NEWSLETTER_FROM` | e.g. `AI Fault Line <briefing@your-domain>`; the domain must be verified in Resend |
-| `RESEND_WEBHOOK_SECRET` | bounce/complaint handling via `/resend-webhook` |
+| `NEWSLETTER_FROM` | `AI Fault Line <briefing@aifaultline.com>`; the domain must be verified in Resend, and this address should be the Resend inbox that collects replies |
+| `NEWSLETTER_REPLY_TO` | optional: a different reply address (also a Resend inbox) |
+| `NEWSLETTER_OWNER_EMAIL` | where the Sunday review-and-send email goes (unset = no review email) |
+| `RESEND_WEBHOOK_SECRET` | the signing secret of the Resend webhook pointing at `/resend-webhook` |
 | `RESEND_TEST_MODE` | set to `false` to mail real addresses (default: Resend test addresses only) |
 | `POSTHOG_KEY` | PostHog project API key (`phc_…`): logs API, MCP and newsletter activity (`analytics.ts`); unset = no tracking |
 | `POSTHOG_HOST` | PostHog ingestion host (default `https://eu.i.posthog.com`; US projects: `https://us.i.posthog.com`) |
@@ -161,7 +166,13 @@ Server-side events use the same Activity Schema shape as the site's browser
 events: `requested_api` (endpoint, params, status, result count for search),
 `connected_mcp_client` (client name/version), `called_mcp_tool` (tool,
 arguments), `sent_mcp_request`, `requested_newsletter_signup`,
-`confirmed_newsletter`, `unsubscribed_newsletter`. API calls from the site's own
+`confirmed_newsletter`, `unsubscribed_newsletter`, and from the newsletter
+itself (`newsletter.ts`, keyed by a hash of the subscriber or issue id):
+`approved_newsletter_issue`, `sent_newsletter_issue` (week, recipients),
+`delivered_newsletter`, `opened_newsletter` and `clicked_newsletter_link` (only
+when open/click tracking is on for the domain in Resend; an unsubscribe click is
+logged as `unsubscribe`, never its token), `bounced_newsletter`,
+`complained_newsletter`, `replied_newsletter`. API calls from the site's own
 search page carry `src=site` and are logged with `entity: visitor`; all other
 API calls are `api_client`. Callers are identified only
 by a daily-rotating hash of IP and user agent; email addresses are never sent.
@@ -178,20 +189,43 @@ deploy key) set on the static site, every Render deploy of `main`
 runs `npx convex deploy` and `scripts/convex_sync.py` before building the site
 (`site/render_build.sh`); PR previews skip it.
 
-## Sending an issue
+## The weekly issue
 
-`convex.yml` drafts the current ISO week's issue every Sunday
-(`scripts/newsletter_issue.py`). Nothing is sent until someone approves it:
+Every Render deploy of `main` (so every daily run) refreshes the current ISO
+week's draft with `scripts/newsletter_issue.py`: of the papers and news items
+published that week, the five best papers (decision tier, then the decision
+models' validity + usefulness, at most two per source, data deposits last), the
+five best news items (the news model's score, one per outlet, one headline per
+story) and five sources (the busiest of each category, then the busiest
+overall). Scores choose; they never appear in the email.
+
+On Sunday at 17:00 UTC the `newsletter review` cron mails `NEWSLETTER_OWNER_EMAIL`
+the draft and a link to `/newsletter/review`, which shows the issue, how many
+confirmed subscribers will get it and the latest replies, and has the only Send
+button. Nothing is sent until it is pressed (or the API is called):
 
 ```bash
 curl -X POST "$CONVEX_SITE_URL/newsletter/issues/send" \
   -H "Authorization: Bearer $SYNC_SECRET" -H 'Content-Type: application/json' \
-  -d '{"week":"2026-W43"}'
+  -d '{"week":"2026-W44"}'
 ```
 
-Preview a draft locally first with
-`python3 scripts/newsletter_issue.py --week 2026-W43 --out /tmp/issue`.
+Preview a draft locally with
+`python3 scripts/newsletter_issue.py --week 2026-W44 --out /tmp/issue`.
 Sending is per subscriber and idempotent; re-approving a sent issue does nothing.
+
+## Replies
+
+Issues go out from `NEWSLETTER_FROM`, which is a Resend **inbox**
+(`briefing@aifaultline.com`; the domain's receiving MX record must be verified).
+One Resend webhook at `https://api.aifaultline.com/resend-webhook` carries the
+`email.*` delivery events and `inbox.email.received` (plus `email.received`,
+filtered to our addresses because the Resend account also receives for other
+domains). Each reply is stored in the private `replies` table with the sender,
+subject, the matched subscriber and the last issue they were sent, and its body
+is fetched from the Resend API (`fetchReplyBody`, quoted issue stripped). The
+replies show on the review page and at `GET /newsletter/replies`; the inbox in
+the Resend dashboard keeps the full threads and is where to answer them.
 
 ## Develop and test locally
 

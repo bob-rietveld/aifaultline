@@ -556,9 +556,14 @@ python3 scripts/store.py rebuild   # Render deploy hook (Convex env RENDER_DEPLO
 
 Each Render deploy of `main` (and each `rebuild`) deploys `convex/`, runs
 `python3 scripts/convex_sync.py` (`site/render_build.sh`), and builds the
-site from the stores. `.github/workflows/convex.yml` drafts the week's
-newsletter issue on Sundays (`scripts/newsletter_issue.py`). Sending an issue
-needs the owner's go, then `POST /newsletter/issues/send` (see `convex/README.md`).
+site from the stores. Each Render deploy also refreshes the
+week's newsletter draft (`scripts/newsletter_issue.py`: five papers, five news
+items, five sources from the week's published items, picked by the curation
+models, scores never shown). On Sundays 17:00 UTC Convex mails the owner a
+review link (`/newsletter/review`), whose Send button is the only way an issue
+goes out besides `POST /newsletter/issues/send` (see `convex/README.md`).
+Replies land in a Resend inbox and, via the webhook, in the private `replies`
+table (`GET /newsletter/replies`); the daily run can report new ones to Bob.
 
 Only code changes are committed and pushed; data never is.
 
