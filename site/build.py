@@ -439,6 +439,8 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 0;
 .ask { margin: 24px 0 32px; max-width: var(--measure); }
 .ask form { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0 0; }
 .ask input[type=text] { flex: 1 1 16em; font-size: 16px; height: 48px; }
+/* the button sits level with the 48px input (incl. the follow-up box) */
+.ask form button, .ask form .btn.primary { margin: 0; height: 48px; }
 .search-page .mode-help { flex-basis: 100%; margin: 0; }
 .search-page [data-search-only][hidden] { display: none; }
 .search-page .ask { margin-top: 0; }
@@ -4867,7 +4869,7 @@ ASK_JS = r"""
         if (e.thread && e.turnsLeft > 0) {
           var f = document.createElement('form'); f.className = 'ask-follow';
           f.innerHTML = '<input type="text" maxlength="400" aria-label="Ask a follow-up question" placeholder="Ask a follow-up ('
-            + e.turnsLeft + ' left)"><button type="submit" class="btn">Ask</button>';
+            + e.turnsLeft + ' left)"><button type="submit" class="btn primary">Ask</button>';
           f.addEventListener('submit', function(ev){ ev.preventDefault(); var q = f.querySelector('input').value.trim();
             if (q.length >= 3) { f.remove(); ask(q, e.thread); } });
           turn.appendChild(f);
