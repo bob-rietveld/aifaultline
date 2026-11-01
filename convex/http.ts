@@ -587,6 +587,9 @@ http.route({
           `<b>${escHtml(r.fromName || r.from)}</b> <span class="meta">${escHtml(r.from)}</span>` +
           `<div>${escHtml(r.subject)}</div><pre>${escHtml(r.snippet.slice(0, 1200))}</pre></div>`).join("")
       : "<p>No replies yet.</p>";
+    await track(ctx, req, "owner", [{ activity: "viewed_newsletter_review",
+      features: { week, status: d.issue?.status ?? "none", confirmed: d.confirmed,
+        unseen_replies: d.replies.filter((r) => !r.seen).length }, link: "" }]);
     await ctx.runMutation(internal.newsletter.markRepliesSeen, {
       ids: d.replies.filter((r) => !r.seen).map((r) => r.id) });
     if (!d.issue) return page(`No issue for ${week}`, `<p>There is no draft for this week yet.</p><h2>Replies</h2>${replies}`, 404, true);

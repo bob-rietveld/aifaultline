@@ -236,6 +236,8 @@ export const upsertIssue = internalMutation({
       return { status: "draft", changed: true };
     }
     await ctx.db.insert("issues", { ...args, status: "draft", createdAt: now, updatedAt: now });
+    await trackServer(ctx, "newsletter", await anonId("issue", args.week), [{
+      activity: "drafted_newsletter_issue", features: { week: args.week } }]);
     return { status: "draft", changed: true };
   },
 });
@@ -310,6 +312,9 @@ const EVENT_ACTIVITY: Record<string, string> = {
   "email.clicked": "clicked_newsletter_link",
   "email.bounced": "bounced_newsletter",
   "email.complained": "complained_newsletter",
+  "email.sent": "sent_newsletter_email",
+  "email.delivery_delayed": "delayed_newsletter_email",
+  "email.failed": "failed_newsletter_email",
 };
 
 export const handleEmailEvent = internalMutation({
@@ -379,6 +384,8 @@ export const notifyOwner = internalMutation({
         issue.text.replaceAll("{{unsubscribe_url}}", "#"),
     });
     await ctx.db.patch(issue._id, { notifiedAt: Date.now() });
+    await trackServer(ctx, "newsletter", await anonId("issue", w), [{
+      activity: "sent_newsletter_review", features: { week: w, confirmed, unseen_replies: newReplies } }]);
     return { notified: true, week: w };
   },
 });
@@ -513,7 +520,15 @@ export const getReply = internalQuery({
 
 export const setReplyBody = internalMutation({
   args: { id: v.id("replies"), text: v.string(), snippet: v.string() },
-  handler: (ctx, { id, text, snippet }) => ctx.db.patch(id, { text, snippet }),
+  handler: async (ctx, { id, text, snippet }) => {
+    await ctx.db.patch(id, { text, snippet });
+    const r = await ctx.db.get(id);
+    // the reply's size and shape, never its text or address
+    await trackServer(ctx, "subscriber", r?.subscriberId ? await subjectId(r.subscriberId) : await anonId("sender", r?.from ?? ""), [{
+      activity: "read_newsletter_reply",
+      features: { week: r?.issueWeek ?? "", subscriber: Boolean(r?.subscriberId),
+        chars: snippet.length, words: snippet.split(/\s+/).filter(Boolean).length } }]);
+  },
 });
 
 /** Email the owner each reply as it arrives (Reply-To the sender, so answering
@@ -545,6 +560,8 @@ export const notifyReply = internalMutation({
       text: `${who}${r.issueWeek ? ` (reply to ${r.issueWeek})` : ""}\n\n${body}\n\nAll replies: ${await reviewUrl(week)}\n`,
     });
     await ctx.db.patch(id, { notifiedAt: Date.now() });
+    await trackServer(ctx, "newsletter", await anonId("reply", id), [{
+      activity: "forwarded_newsletter_reply", features: { week: r.issueWeek ?? "", subscriber: Boolean(r.subscriberId) } }]);
   },
 });
 

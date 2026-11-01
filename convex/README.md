@@ -172,7 +172,11 @@ itself (`newsletter.ts`, keyed by a hash of the subscriber or issue id):
 `delivered_newsletter`, `opened_newsletter` and `clicked_newsletter_link` (only
 when open/click tracking is on for the domain in Resend; an unsubscribe click is
 logged as `unsubscribe`, never its token), `bounced_newsletter`,
-`complained_newsletter`, `replied_newsletter`. API calls from the site's own
+`complained_newsletter`, `sent_newsletter_email`, `delayed_newsletter_email`,
+`failed_newsletter_email`, `replied_newsletter`, `read_newsletter_reply` (length
+only), `forwarded_newsletter_reply`, `drafted_newsletter_issue`,
+`sent_newsletter_review`, `viewed_newsletter_review` (entity `owner`). Reply text
+and addresses stay in Convex. API calls from the site's own
 search page carry `src=site` and are logged with `entity: visitor`; all other
 API calls are `api_client`. Callers are identified only
 by a daily-rotating hash of IP and user agent; email addresses are never sent.
