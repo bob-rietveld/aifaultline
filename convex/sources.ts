@@ -27,7 +27,7 @@ import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import { internalAction, internalMutation, internalQuery } from "./_generated/server";
 import { addressOf, esc, nameOf, resend, sendingEnabled, shell, small } from "./newsletter";
-import { confirmation, extractLinks, isFurniture, isTracker, tidy, unwrapParam, type Link } from "./sourceLinks";
+import { confirmation, extractLinks, isFurniture, isTracker, newsletterName, tidy, unwrapParam, type Link } from "./sourceLinks";
 
 export const MAILS_STORE = "research/data/inbox_mails.jsonl";
 const MAX_LINKS = 80;
@@ -125,7 +125,7 @@ export const readSourceMail = internalAction({
     }
     const all = extractLinks(html, text);
     const conf = confirmation(m.subject, text, all);
-    const newsletter = m.fromName || m.from.split("@")[1] || m.from;
+    const newsletter = newsletterName(m.fromName, m.from);
     const senderHost = (m.from.split("@")[1] || "").toLowerCase();
 
     // furniture goes before anything is opened; then trackers are followed and

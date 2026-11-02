@@ -52,7 +52,9 @@ const SOCIAL = /(^|\.)(twitter\.com|x\.com|facebook\.com|fb\.com|instagram\.com|
 const FURNITURE_TEXT = /\b(unsubscribe|opt[ -]?out|manage (your )?(subscription|preferences|email)|update (your )?(preferences|profile|email)|email preferences|view (it |this )?(in|on) (your |the )?(browser|web)|view online|web version|read (it |this )?(in|on) (the )?(app|browser|web)|open in app|get the app|download the app|forward (this|to a friend)|refer a friend|leave a comment|privacy policy|terms of (service|use)|contact us|start writing|powered by|follow (us|me)|address book|whitelist)\b/i;
 // one-word buttons, only when they are the whole label ("Share", "Like now")
 const FURNITURE_WORD = /^\W*(share|share this( post| email)?|like|comment|comments|reply|restack|tweet|subscribe|subscribe now|upgrade|upgrade to paid|pledge|donate|sponsor|advertise|sign up|sign in|log ?in|terms|privacy|preferences|confirm|verify)\W*$/i;
-const FURNITURE_URL = /(unsubscribe|\/unsub|opt[-_]?out|list-manage\.com\/(profile|unsubscribe|vcard|about)|\/preferences|\/manage|\/account|\/settings|\/subscribe\b|\/signup|\/sign-up|\/login|\/sign-in|\/app-link|\/share\b|[?&]action=share|[?&]action=(like|restack|comment)|\/comments\b|\/comment\/|mailto:|tel:|\/privacy|\/terms|\/vcard|substack\.com\/(app|refer|signup)|\/refer\b|\.(png|jpe?g|gif|svg|webp|ico)(\?|$))/i;
+const FURNITURE_URL = /(unsubscribe|\/unsub|opt[-_]?out|list-manage\.com\/(profile|unsubscribe|vcard|about)|\/preferences|\/manage|\/account|\/settings|\/subscribe\b|\/signup|\/sign-up|\/login|\/sign-in|\/app-link|\/share\b|[?&]action=share|[?&]action=(like|restack|comment)|\/comments\b|\/comment\/|mailto:|tel:|\/privacy|\/terms|\/vcard|substack\.com\/(app|refer|signup)|\/refer\b|\/survey\/|\/archive\b|\/listen\b|\.(png|jpe?g|gif|svg|webp|ico)(\?|$))/i;
+// image and asset hosts (Substack's CDN paths end in an encoded URL, not an extension)
+const ASSET_HOST = /(^|\.)(substackcdn\.com|bucketeer-[\w-]+\.s3\.amazonaws\.com|beehiiv-images-production\.s3\.amazonaws\.com|media\.beehiiv\.com|cdn\.mcauto-images-production\.sendgrid\.net|gravatar\.com)$/i;
 
 /** The newsletter's own links, judged on what is visible before following anything. */
 export function isFurniture(l: Link): boolean {
@@ -60,7 +62,9 @@ export function isFurniture(l: Link): boolean {
   try { u = new URL(l.url); } catch { return true; }
   const host = u.hostname.toLowerCase().replace(/^www\./, "");
   if (SOCIAL.test(host) || SOCIAL.test(host + u.pathname.replace(/\/$/, ""))) return true;
-  if (FURNITURE_URL.test(l.url)) return true;
+  if (FURNITURE_URL.test(l.url) || ASSET_HOST.test(host)) return true;
+  // a site's home page is never a paper or an article (the newsletter's own, mostly)
+  if (u.pathname.replace(/\/+$/, "") === "" && !u.search) return true;
   // short furniture labels ("Share", "Unsubscribe here"); a long headline that
   // merely contains "comment" or "share" is a real link
   const t = l.text.trim();
@@ -120,4 +124,16 @@ export function confirmation(subject: string, text: string, links: Link[]): { is
     || /(confirm|verify|activate|opt[-_]?in)/i.test(l.url.replace(/^https?:\/\/[^/]+/, "")))
     .filter((l) => !/unsubscribe|opt[-_]?out/i.test(l.url + " " + l.text));
   return { is: ok.length > 0, links: ok.map((l) => l.url).slice(0, 3) };
+}
+
+const PLATFORMS = /(^|\.)(substack\.com|beehiiv\.com|mail\.beehiiv\.com|ghost\.io|buttondown\.email|buttondown\.com|convertkit\.com|kit\.com|mailerlite\.com|mailchimp\.com|mcsv\.net)$/i;
+
+/** A name for the newsletter: the sender's display name, or for a platform
+ * address without one (aisnakeoil@substack.com) the account, never "substack.com". */
+export function newsletterName(fromName: string | undefined, from: string): string {
+  const name = (fromName || "").trim();
+  if (name) return name;
+  const [local, domain = ""] = from.split("@");
+  if (PLATFORMS.test(domain) && local && !/^(no-?reply|hello|info|newsletter|team|mail)$/i.test(local)) return local;
+  return domain || from;
 }

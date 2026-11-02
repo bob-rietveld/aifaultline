@@ -66,4 +66,13 @@ assert.equal(c.is, true);
 assert.deepEqual(c.links, ['https://example.substack.com/subscribe/confirm?token=abc']);
 assert.equal(m.confirmation('This week in AI and jobs', 'Five new papers.', links).is, false);
 
+for (const drop of ['https://substackcdn.com/image/fetch/$s_!YzQY!,w_80,h_80/https%3A%2F%2Fx.png',
+  'https://mollykinder2.substack.com/survey/2771715', 'https://www.normaltech.ai/', 'https://joshuagans.substack.com/archive']) {
+  assert.ok(m.isFurniture({url: drop, text: 'Take Survey'}) || m.isFurniture({url: drop, text: 'x'}), `drops ${drop}`);
+}
+assert.ok(!m.isFurniture({url: 'https://aisnakeoil.substack.com/p/ai-as-normal-technology', text: 'AI as Normal Technology essay here'}));
+assert.equal(m.newsletterName('', 'aisnakeoil@substack.com'), 'aisnakeoil');
+assert.equal(m.newsletterName('Helen Toner from Rising Tide', 'helentoner@substack.com'), 'Helen Toner from Rising Tide');
+assert.equal(m.newsletterName(undefined, 'news@example.org'), 'example.org');
+
 console.log('source links ok');
