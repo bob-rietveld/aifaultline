@@ -1640,7 +1640,7 @@ SOURCE_CATEGORY_NOTES = {
     "labs": "Research by AI labs and institutes, published on their own sites and not peer reviewed.",
     "research": "Academic journals, working-paper series such as NBER, and preprint servers such as arXiv.",
     "news": "Newspapers, magazines and news sites.",
-    "newsletters": "Newsletters written by the economists and researchers in this guide.",
+    "newsletters": "Newsletters on AI and the economy that this guide follows, by economists, researchers and AI writers.",
     "podcasts": "Podcast shows and episodes with the researchers in this guide.",
 }
 QUESTION_LABELS = {"productivity": "Productivity", "jobs": "Jobs", "inequality": "Inequality",

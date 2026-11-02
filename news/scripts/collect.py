@@ -180,8 +180,8 @@ RSS_FEEDS = [
     ("rss:euobserver", "https://euobserver.com/rss", "eu"),
 ]
 
-# Substack newsletters written by featured signatories of the letter who post
-# on AI x economy/work/policy. id, feed url, default region, outlet label.
+# Substack newsletters on AI x economy/work/policy: featured signatories of the
+# letter, and the newsletters the project subscribes to. id, feed url, default region, outlet label.
 # Substack has no official API; the per-publication RSS feed is the public,
 # stable access path (full text in content:encoded). Off-topic posts are
 # dropped by the same AI x impact gate as any other feed.
@@ -218,6 +218,40 @@ NEWSLETTER_FEEDS = [
      "jasmi.news (Jasmine Sun)"),
     ("rss:substack-aigovlab", "https://aigovlab.substack.com/feed", "global",
      "AI Governance Lab (Rob Reich)"),
+    # Newsletters the project subscribes to at sources@aifaultline.com (Bob,
+    # 2026-11-02): their own posts are collected here too, so each shows on
+    # /sources/ under Newsletters; the links they recommend go through
+    # research/scripts/inbox.py.
+    ("rss:substack-mollick", "https://www.oneusefulthing.org/feed", "global",
+     "One Useful Thing (Ethan Mollick)"),
+    ("rss:substack-expview", "https://www.exponentialview.co/feed", "global",
+     "Exponential View (Azeem Azhar)"),
+    ("rss:substack-noahpinion", "https://www.noahpinion.blog/feed", "us",
+     "Noahpinion (Noah Smith)"),
+    ("rss:substack-understandingai", "https://www.understandingai.org/feed",
+     "us", "Understanding AI (Timothy B. Lee)"),
+    ("rss:substack-plannedobs", "https://www.planned-obsolescence.org/feed",
+     "global", "Planned Obsolescence (Ajeya Cotra)"),
+    ("rss:substack-interconnects", "https://www.interconnects.ai/feed",
+     "global", "Interconnects (Nathan Lambert)"),
+    ("rss:substack-secondbest", "https://www.secondbest.ca/feed", "us",
+     "Second Best (Samuel Hammond)"),
+    ("rss:substack-hyperdimensional", "https://www.hyperdimensional.co/feed",
+     "us", "Hyperdimensional (Dean W. Ball)"),
+    ("rss:substack-apricitas", "https://www.apricitas.io/feed", "us",
+     "Apricitas Economics (Joseph Politano)"),
+    ("rss:substack-epoch", "https://epochai.substack.com/feed", "global",
+     "Gradient Updates (Epoch AI)"),
+    ("rss:substack-toner", "https://helentoner.substack.com/feed", "global",
+     "Rising Tide (Helen Toner)"),
+    ("rss:substack-brundage", "https://milesbrundage.substack.com/feed",
+     "global", "Miles Brundage"),
+    ("rss:substack-ramp", "https://econlab.substack.com/feed", "us",
+     "Ramp Economics Lab (Ara Kharazian)"),
+    ("rss:substack-tedeschi", "https://ernietedeschi.substack.com/feed", "us",
+     "Ernie Tedeschi"),
+    ("rss:substack-economicsofai", "https://economicsofai.substack.com/feed",
+     "global", "The Economics of AI"),
 ]
 # Newsletters post weekly at most, so they get a longer lookback than news
 # feeds; dedup keeps re-scans idempotent (and backfills the first run).
