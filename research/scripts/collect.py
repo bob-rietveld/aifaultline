@@ -43,6 +43,7 @@ other enrichments are preserved).
 import argparse
 import csv
 import gzip
+import http.client
 import hashlib
 import html
 import json
@@ -551,7 +552,7 @@ def _fetch_text(url):
         req = urllib.request.Request(url, headers=UA)
         with urllib.request.urlopen(req, timeout=60) as r:
             data = r.read()
-    except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError) as e:
+    except (OSError, http.client.HTTPException) as e:  # incl. URLError, resets, short reads
         print(f"  ! fetch failed ({e}): {url[:120]}", file=sys.stderr)
         return None
     if data[:2] == b"\x1f\x8b":
