@@ -52,6 +52,7 @@ fi
 if "$QDIR/bin/quarto" render research/paper/paper.qmd --to html; then
   mkdir -p _site/paper
   python3 site/wrap_paper.py
+  python3 site/agent_md.py _site paper   # its index.md, from the rendered paper
 else
   echo "render_build: Quarto render failed; /paper/ keeps its placeholder" >&2
 fi

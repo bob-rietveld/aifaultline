@@ -7,11 +7,12 @@
 //                        GET  /rss?question=&type=&category=&source=&region=&topic=  (feeds.ts)
 //                        POST /mcp                      (MCP server)
 //   ask the guide        POST /api/ask {question, thread?, page?}  (ask.ts; streams NDJSON events)
+//                        GET  /api/lookup?q=  is this URL, DOI or title published? (lookup.ts)
 //   one box              GET  /api/route?q=   search (+ filters) or ask, decided by Jev (route.ts)
 //                        POST /api/ask/rate {ask, helpful}, GET /api/ask/status
 //   newsletter           POST /newsletter/subscribe     (site signup form)
 //                        GET  /newsletter/confirm, GET+POST /newsletter/unsubscribe
-//                        POST /resend-webhook           (Resend delivery events + replies)
+//                        POST /resend-webhook           (Resend delivery events, replies, newsletters at sources@)
 //                        GET+POST /newsletter/review?week=&token=  (owner: preview, replies, approve)
 //   secret (SYNC_SECRET) POST /sync/start, /sync/upsert, /sync/finish, /sync/decisions,
 //                              /sync/screen-papers, /sync/screen-news, GET /sync/jev (Jev answers),
@@ -31,6 +32,7 @@ import { invalidFilters, renderRss } from "./feeds";
 import { handleMcp, mcpToolNames } from "./mcp";
 import { Webhook } from "svix";
 import { resend, reviewToken } from "./newsletter";
+import { isSourceMail } from "./sources";
 import { routeQuery } from "./route";
 
 const http = httpRouter();
@@ -169,6 +171,17 @@ http.route({
   }),
 });
 
+// Is this URL, DOI, arXiv id or title on the site? Published items only.
+http.route({
+  path: "/api/lookup",
+  method: "GET",
+  handler: apiAction(async (ctx, req) => {
+    const q = (params(req).get("q") || params(req).get("url") || "").trim();
+    if (!q) return json({ error: "q is required (a URL, DOI, arXiv id or title)" }, 400);
+    return json(await ctx.runQuery(api.lookup.lookup, { q }), 200, { "Cache-Control": "public, max-age=60" });
+  }),
+});
+
 // One box, two functions: Jev reads the query and says whether it is a
 // keyword search (with filters) or a question for Ask the guide (route.ts).
 http.route({
@@ -284,6 +297,9 @@ http.route({
           q("region", "news region"), q("kind", "article or podcast"),
           q("question", "debate question: productivity, jobs, inequality, regulation or pace"),
         ]),
+        "/api/lookup": get("Is this URL, DOI, arXiv id or title published here? Matches with their " +
+          "page links; anything not published reads as not on the site", [
+          q("q", "a link, DOI, arXiv id or exact title", true)]),
         "/api/papers": get("Most recent published papers", [q("limit", "max results")]),
         "/api/papers/{id}": get("One paper by key or slug", [pth("id")]),
         "/api/news": get("Most recent news and podcast episodes", [
@@ -535,6 +551,16 @@ http.route({
     if (type === "inbox.email.received") {
       const e = d.email || {};
       if (e.direction && e.direction !== "inbound") return new Response(null, { status: 204 });
+      // newsletters we subscribe to (sources@) are a paper/news source, not replies
+      if (isSourceMail((e.to || []).map(String))) {
+        await ctx.runMutation(internal.sources.recordSourceMail, {
+          resendEmailId: String(d.email_id || e.id),
+          inboxId: d.inbox_id ? String(d.inbox_id) : undefined,
+          threadId: d.thread_id ? String(d.thread_id) : undefined,
+          from: String(e.from || ""), subject: String(e.subject || d.thread?.subject || ""),
+        });
+        return new Response(null, { status: 204 });
+      }
       await ctx.runMutation(internal.newsletter.recordReply, {
         resendEmailId: String(d.email_id || e.id), source: "inbox",
         inboxId: d.inbox_id ? String(d.inbox_id) : undefined,
@@ -546,6 +572,12 @@ http.route({
       return new Response(null, { status: 204 });
     }
     if (type === "email.received") {
+      if (isSourceMail((d.to || []).map(String))) {
+        await ctx.runMutation(internal.sources.recordSourceMail, {
+          resendEmailId: String(d.email_id), from: String(d.from || ""), subject: String(d.subject || ""),
+        });
+        return new Response(null, { status: 204 });
+      }
       await ctx.runMutation(internal.newsletter.recordReply, {
         resendEmailId: String(d.email_id), source: "inbound",
         from: String(d.from || ""), to: (d.to || []).map(String), subject: String(d.subject || ""),

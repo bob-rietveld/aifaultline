@@ -119,6 +119,7 @@ the plan and not built yet.
 | `GET /api/news?kind=&topic=&region=` | public | recent news and podcast episodes |
 | `GET /api/authors`, `/api/authors/<id>` | public | profiles with documented positions |
 | `GET /api/claims`, `/api/claims/<id>` | public | the five claims, claim notes, stance counts with denominator |
+| `GET /api/lookup?q=` | public | is this URL, DOI, arXiv id or exact title published? Matches with page links, else `on_site: false` plus similar items (`lookup.ts`; held items read as not on the site; the private answer is `scripts/lookup.py`) |
 | `GET /api/letter`, `/api/status`, `/api/openapi.json` | public | letter, last sync, API description |
 | `GET /export/`, `/export/{papers,authors}.{csv,json}` | public | downloads of the annotated papers and researcher profiles (manifest, files) |
 | `GET /rss?question=&type=&category=&source=&region=&topic=&limit=` | public | RSS 2.0 feed of the newest matching published items (`feeds.ts`; comma lists match any value; built on the site at `/sources/rss/`) |
@@ -183,11 +184,13 @@ by a daily-rotating hash of IP and user agent; email addresses are never sent.
 
 GitHub (for `.github/workflows/convex.yml`): secrets `CONVEX_DEPLOY_KEY` and
 `SYNC_SECRET`, repository variable `CONVEX_SITE_URL`. Render: `CONVEX_SITE_URL`
-and `SITE_URL` on the static site (`render.yaml`), plus `POSTHOG_KEY` (and
-`POSTHOG_HOST` for a US project) to turn on browser activity tracking.
-On Render, browser events go to the site's own `/rel/` path, which `render.yaml`
-rewrites to `eu.i.posthog.com` so tracker blockers don't drop them
-(`POSTHOG_PROXY_PATH`; change the route's destination for a US project).
+and `SITE_URL` on the static site (`render.yaml`), plus `POSTHOG_KEY` to turn on
+browser activity tracking. Browser events go to `POSTHOG_HOST` =
+`https://t.aifaultline.com`, PostHog's managed reverse proxy on our own
+subdomain (since 2026-11-01), so tracker blockers don't drop them. The older
+`/rel/` rewrite in `render.yaml` (`POSTHOG_PROXY_PATH`) still works and is used
+only when `POSTHOG_HOST` is unset. Backend events (`analytics.ts`) go straight
+to `eu.i.posthog.com`; no blocker sits between Convex and PostHog.
 Render also deploys the backend: with `CONVEX_PROD_DEPLOYMENT` (the **prod**
 deploy key) set on the static site, every Render deploy of `main`
 runs `npx convex deploy` and `scripts/convex_sync.py` before building the site
@@ -230,6 +233,20 @@ subject, the matched subscriber and the last issue they were sent, and its body
 is fetched from the Resend API (`fetchReplyBody`, quoted issue stripped). The
 replies show on the review page and at `GET /newsletter/replies`; the inbox in
 the Resend dashboard keeps the full threads and is where to answer them.
+
+## Newsletters as a source
+
+The project also subscribes to newsletters, at `sources@aifaultline.com`
+(a second Resend inbox, `SOURCES_ADDRESS` to change it). The same webhook hands
+mail to that address to `sources.ts` instead of the replies: it is deduped in
+the private `sourceMails` table, its body fetched from the Resend API, its links
+read by `sourceLinks.ts` (furniture dropped before anything is opened, trackers
+followed to their targets, tracking parameters removed) and appended as one row
+to the pipeline store `research/data/inbox_mails.jsonl`. The daily run judges
+the links (`research/scripts/inbox.py`); both scope screens decide what
+publishes. Subscription confirmations email `NEWSLETTER_OWNER_EMAIL` the
+confirm link; `SOURCES_AUTOCONFIRM` (comma-separated sender domains, empty by
+default) lets those senders be confirmed with one GET instead.
 
 ## Develop and test locally
 

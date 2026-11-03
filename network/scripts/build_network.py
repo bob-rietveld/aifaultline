@@ -218,6 +218,8 @@ def pending_stances(nodes, edges, works, limit):
              if w.get("abstract") and w.get("theme") != "Other"),
             key=lambda w: -(w.get("score") or 0),
         )[:6]
+        if not topical:
+            continue  # nothing to cite yet; waits until a topical work arrives
         out.append({
             "author_id": n["id"],
             "name": n["name"],
@@ -267,7 +269,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--pending-stances", action="store_true",
                     help="print top authors needing stance classification (JSON)")
-    ap.add_argument("--limit", type=int, default=25,
+    ap.add_argument("--limit", type=int, default=50,
                     help="max authors listed by --pending-stances")
     args = ap.parse_args()
 

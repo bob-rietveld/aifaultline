@@ -109,6 +109,14 @@ GitHub Pages workflow only builds when the `CONVEX_DEPLOY_KEY` secret is set. Wi
 `CONVEX_SITE_URL` set at build time the site also gets the header search box,
 `/search/`, the newsletter signup (home, `/about/`) and `/llms.txt`; without
 it the build is unchanged.
+Every build also writes `/robots.txt` (all crawlers, AI agents included,
+allowed, named one by one, with Content-Signal `search=yes, ai-input=yes,
+ai-train=no`; Bob, 2026-11-01) and `/sitemap.xml` listing every page it wrote
+except redirects and held-paper stubs (`build.py: build_robots_and_sitemap`), plus an
+`index.md` beside each of those pages (`site/agent_md.py`, stdlib HTML to
+markdown of `<main>`, linked as `rel="alternate" type="text/markdown"`).
+Requests with `Accept: text/markdown` get it through the Cloudflare Worker
+`cloudflare/markdown-worker.js` (route `aifaultline.com/*`, Bob's account).
 
 **Every visit runs through a question** (2026-10-31 site review, Bob: "a lot of
 features but it feels disjointed"; plan in the project's `site-review/plan.md`).
@@ -165,7 +173,19 @@ python3 scripts/store.py ls [prefix]      # every store, size, last write
 python3 scripts/store.py cat <name>       # print one
 python3 scripts/store.py export <dir>     # copy everything to files (backup, offline work)
 STORE_DIR=<dir> python3 ...               # run any script against such an export
+python3 scripts/lookup.py <url|doi|arXiv id|title>   # is it in? not seen / on a list /
+                                          #   held and why / published with its page
 ```
+
+"Is this in the database?" (Bob, 2026-11-01): `scripts/lookup.py` answers
+privately (decision and screen reasons included). To add a missing item,
+write a reference row and ingest it as a screened pick (`owner_picks`, in
+`fetch_references.py: SCREENED_LISTS`, so both scope screens still decide):
+`references.py add owner_picks <refs.json>` then
+`fetch_references.py owner_picks`. The public counterpart, published items
+only, is `GET /api/lookup?q=` and the MCP tool `lookup` (`convex/lookup.ts`,
+links matched through the `itemLinks` table the sync writes; its `normLink`
+must match `lookup.py: norm_link`, checked by `site/tests/test_lookup.cjs`).
 
 Never re-add data files to git, and never write a pipeline output to a file:
 add a store name and use `scripts/store.py`. Code and hand-maintained config
@@ -326,6 +346,32 @@ Unlike the other reference lists these are not `curated`: they are tagged
 (`fetch_references.py: SCREENED_LISTS`). Off-topic bookmarks (products,
 funding calls, CS methods) are skipped and never stored.
 
+Newsletters (added 2026-11-01 at Bob's request): the project subscribes to
+newsletters at `sources@aifaultline.com`, a Resend inbox of its own (replies
+to our own issue stay at `briefing@`). `convex/sources.ts` reads every email
+there (`/resend-webhook` routes by recipient), drops the newsletter's own
+links (unsubscribe, share, social, view in browser; `convex/sourceLinks.ts`)
+before opening anything, follows click trackers to their targets, and appends
+one row per email to the `research/data/inbox_mails.jsonl` store. Each daily
+run judges the new links:
+
+```bash
+python3 research/scripts/inbox.py --pending   # unjudged links + email text; known links skipped
+# → {url, verdict: paper|news|skip, reason, ref: {title, ...} | news: {title, ...}}, then:
+python3 research/scripts/inbox.py --merge <triage.json>   # verdicts → inbox_triage.jsonl,
+                                              #   papers → `newsletters` list, news → articles.jsonl
+python3 research/scripts/fetch_references.py newsletters
+python3 research/scripts/inbox.py --ls        # emails, link counts, verdicts
+```
+
+Keep a link only when it is a paper, report or article on one of the five
+debate questions. Both kinds are tagged `found_via: "newsletters"` (+
+`found_in`: the newsletter) and need both scope screens to publish. A
+subscription confirmation is never clicked blindly: Convex emails Bob the
+confirm link, unless the sender's domain is in the Convex env
+`SOURCES_AUTOCONFIRM`; `--pending` also lists confirmations still waiting.
+To subscribe to a new newsletter, sign up `sources@aifaultline.com` on its page.
+
 Summary quota: ~10/day until the backlog clears, prioritizing papers cited in
 the living paper's evidence table or referenced by paths/claim pages, then
 top-scored.
@@ -369,7 +415,8 @@ question/approach/findings storyboard on `/research/p/<slug>/` overview
 pages; papers without one still get a full metadata-driven overview, so the
 permanent backlog is by design.
 
-Data-point quota: ~10/day (the emitter's default limit): the core benchmark
+Data-point quota: ~30/day (the emitter's default limit; raised from 10 on
+2026-11-03, Bob: "ramp up the coding"): the core benchmark
 forecasts first, then evidence-table papers, then papers Jev codes as
 addressing a claim. The points (`research/data/paper_datapoints.jsonl`) feed
 per-question charts such as forecasts of AI's effect on growth by publication
@@ -458,11 +505,16 @@ clusters) are recomputed by `export_graph.py` every week and again by
 `site/build.py` on every build, so the site always matches the current
 graph; `data-freshness.yml` runs the `--check` daily.
 
-Stance quota: ~15/week, prioritizing profile targets, top-degree nodes, and
+Stance quota: 50/day, every day (`--pending-stances`, default limit 50;
+Bob, 2026-11-03; was ~15/week), prioritizing profile targets, top-degree nodes, and
 authors of macro-projection papers (documented disagreement is likeliest
-there). `--pending-stances` also lists `recheck`: coded stances whose cited
+there). Authors with no topical paper to cite are skipped until one
+arrives (`pending_stances`). `--pending-stances` also lists `recheck`: coded stances whose cited
 evidence Jev scored below 0.5 on "documents the position"; append a revision
-with evidence that does document it, or `unknown` when none can be cited.
+with evidence that does document it, or `unknown` when none can be cited. An `unknown` record is only an internal
+"reviewed, nothing documented" marker: the site never shows it, and the
+claim stays open on the profile and the map (Bob, 2026-11-03: "leave open
+if there is nothing to report").
 
 Claim notes (roughly biweekly; see `content/PLAN.md`):
 
@@ -510,7 +562,9 @@ the claim note's "Where views differ", with every count against its
 denominator and an economist / computer scientist table.
 
 ```bash
-python3 research/scripts/assumptions.py --pending   # ~10 papers/day lacking coded assumptions,
+python3 research/scripts/assumptions.py --pending   # ~30 papers/day (any published paper with text;
+                                                     #   curated, benchmark and charted first)
+                                                     #   lacking coded assumptions,
                                                      #   plus `recheck`: quotes Jev scored < 0.5
 # → {key, assumptions: [{driver, value, quote}]} (quote verbatim from the emitted
 #   texts) or {key, none: true}, then:
@@ -591,7 +645,8 @@ If you add a new pipeline with a data artifact, add its freshness check
 there. (Deliberate exception: `research/data/paper_explainers.jsonl` has no
 freshness check — it is optional enrichment with a permanent backlog by
 design, so a staleness alarm would only be noise. The same holds for
-`research/data/paper_datapoints.jsonl`, the Jev and Clairic stores, and for
+`research/data/paper_datapoints.jsonl`, the Jev and Clairic stores, the
+newsletter inbox stores (mail arrives only when a newsletter publishes), and for
 `research/data/paper_appraisals.jsonl`.)
 
 ## File map
@@ -611,6 +666,7 @@ Paths below that hold data are store names in Convex (see "Data stores").
 | `research/data/paper_screens.jsonl` | per-paper Claude scope screen: debate questions + in/out + reason (append-only; "out" holds a paper) |
 | `news/data/screens.jsonl`, `news/data/jev_screens.jsonl` | the same two scope screens (Claude, Jev) for news items |
 | `research/data/paper_stances.jsonl` | Jev's coding of each paper's finding on the five claims, written by `convex/jevCoding.ts` only (append-only, latest wins) |
+| `research/data/inbox_mails.jsonl`, `research/data/inbox_triage.jsonl` | newsletter emails received at sources@ with their links (written by `convex/sources.ts` only), and the session's verdict per link (`research/scripts/inbox.py --merge`; append-only, latest per link wins) |
 | `research/data/references.jsonl` | curated reference lists (one per debate question since 2026-10-21: `ai_jobs_forecasts`, `ai_pace_forecasts`, `ai_inequality_evidence`, `ai_regulation_views`, each quote checked at the source and grouped by `forecaster`: economist / ai_insider / ai_researcher / public; plus `ai_growth_forecasts`, the core benchmark set from Tom Cunningham's "Forecasts of AI & Economic Growth", with forecaster group economist/ai_insider, chart name and verbatim full-text excerpts; `ai_productivity_review`), via `research/scripts/references.py` (append-only, latest row per ref_id wins) |
 | `research/data/paper_assumptions.jsonl`, `content/data/crux_notes.jsonl` | per-paper coded assumptions with verbatim quotes (`merge_assumptions.py`), and one crux note per debate question (`content/scripts/cruxes.py`), both append-only, latest wins; feed "Why they disagree" (`site/disagree.py`) |
 | `research/data/jev_assumptions.jsonl`, `research/data/jev_assumption_checks.jsonl` | Jev's reading of each paper's assumptions and its check of each session quote, written by `convex/jevCoding.ts` only |
@@ -645,6 +701,7 @@ Paths below that hold data are store names in Convex (see "Data stores").
 | `site/viewpoints.py` | the question pages' data section: one Cunningham-style timeline per question (`TIMELINES`: growth, jobs at risk, the year AI could match humans, support for rules; 2026-10-21) and, for inequality, lower- vs higher-skilled effects side by side (`pairs()`, points with `subgroup`); also growth-forecast timeline, dot plots, from `datapoints.all_records`, marks green `--gain` / red `--loss` by whether the number shows a productivity gain (time saved counts; Bob, 2026-10-20, the one colour exception besides stance colours), papers by Jev-coded side; the growth timeline groups forecasts as economists (circles) or AI insiders (diamonds) with each group's middle half shaded, dates/groups/names from the references store (Cunningham's grouping, 2026-10-21) |
 | `convex/` | Convex backend: schema, mirror ingest, search/API (`content.ts`), MCP server (`mcp.ts`), newsletter (`newsletter.ts`), routes (`http.ts`); see `convex/README.md` |
 | `convex/ask.ts`, `convex/askEval.ts` | Ask the guide: agent, retrieval, citation check, limits; the fixed 50-question evaluation set |
+| `scripts/lookup.py`, `convex/lookup.ts` | is a URL, DOI, arXiv id or title in? Private CLI (held + why) and public `/api/lookup` + MCP `lookup` (published only) |
 | `scripts/store.py`, `convex/store.ts` | the data stores in Convex: Python client (read/write/diff, CLI) and its internal functions |
 | `scripts/convex_sync.py` | mirrors the published content into Convex (stdlib; `--dry-run` to inspect); each record carries its source, source category and debate questions for the feeds |
 | `convex/feeds.ts` | tailored RSS feeds at `/rss` (question, type, category, source, region, topic), built on the site at `/sources/rss/` |

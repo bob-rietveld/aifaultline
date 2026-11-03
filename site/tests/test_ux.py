@@ -25,6 +25,42 @@ class SiteTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.home=(ROOT/'_site/index.html').read_text()
+    def test_robots_and_sitemap(self):
+        import xml.etree.ElementTree as ET
+        robots=(ROOT/'_site/robots.txt').read_text()
+        self.assertIn('User-agent: *',robots);self.assertIn('Allow: /',robots)
+        self.assertEqual(robots.count('Content-Signal: search=yes, ai-input=yes, ai-train=no'),robots.count('Allow: /'))
+        for bot in ('GPTBot','OAI-SearchBot','ClaudeBot','Claude-Web','Google-Extended'):
+            self.assertIn(f'User-agent: {bot}\n',robots)
+        sm=re.search(r'^Sitemap: (\S+)/sitemap\.xml$',robots,re.M)
+        self.assertTrue(sm)
+        site=sm.group(1)
+        ns='{http://www.sitemaps.org/schemas/sitemap/0.9}'
+        locs=[e.text for e in ET.parse(ROOT/'_site/sitemap.xml').getroot().iter(ns+'loc')]
+        self.assertIn(site+'/',locs);self.assertIn(site+'/research/',locs)
+        self.assertEqual(len(locs),len(set(locs)))
+        for loc in locs:  # every entry is a real page, never a redirect or held stub
+            page=ROOT/'_site'/unquote(loc[len(site)+1:])/'index.html'
+            with self.subTest(loc=loc):
+                self.assertTrue(page.exists())
+                self.assertNotIn('http-equiv="refresh"',page.read_text()[:4000])
+        self.assertNotIn(site+'/start/',locs)
+    def test_markdown_copy_of_every_listed_page(self):
+        import xml.etree.ElementTree as ET
+        ns='{http://www.sitemaps.org/schemas/sitemap/0.9}'
+        locs=[e.text for e in ET.parse(ROOT/'_site/sitemap.xml').getroot().iter(ns+'loc')]
+        site=locs[0].split('/',3)[:3];site='/'.join(site)
+        for loc in locs:
+            d=ROOT/'_site'/unquote(loc[len(site)+1:])
+            with self.subTest(loc=loc):
+                md=(d/'index.md').read_text()
+                self.assertTrue(md.startswith('---\ntitle: "'))
+                self.assertIn(f'url: {loc}\n',md)
+                self.assertNotIn('<script',md);self.assertNotIn('<svg',md)
+                self.assertIn('type="text/markdown" href="index.md"',(d/'index.html').read_text())
+        jobs=(ROOT/'_site/debate/jobs/index.md').read_text()
+        self.assertIn('# Will AI destroy more jobs than it creates?',jobs)
+        self.assertIn('|---|',jobs)  # tables survive
     def test_every_content_page_gets_shared_shell(self):
         pages=list((ROOT/'_site').rglob('*.html'));count=0
         for p in pages:

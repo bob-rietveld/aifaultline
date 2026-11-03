@@ -55,14 +55,17 @@ def _url_env(name, default=""):
 BACKEND_URL = re.sub(r"\.convex\.cloud$", ".convex.site", _url_env("CONVEX_SITE_URL"))
 
 # PostHog activity tracking (see ANALYTICS_JS): the project API key (phc_…) and
-# its ingestion host. Without a key no tracking code is emitted at all.
-# POSTHOG_PROXY_PATH (e.g. /rel) sends events to that path on the site itself
-# instead, where the host rewrites them to PostHog (render.yaml: routes), so
-# blockers that drop requests to posthog.com don't drop them.
+# where the browser sends events (no key, no tracking code at all). POSTHOG_HOST wins when set: since 2026-11-01
+# that is PostHog's managed reverse proxy on our own subdomain
+# (https://t.aifaultline.com, set up by Bob in PostHog > Settings > Managed
+# reverse proxy), so blockers that drop requests to posthog.com don't drop them.
+# Without it, POSTHOG_PROXY_PATH (e.g. /rel) sends events to that path on the
+# site itself, where Render rewrites them to PostHog (render.yaml: routes), and
+# without either they go straight to PostHog EU.
 POSTHOG_KEY = os.environ.get("POSTHOG_KEY", "").strip()
 POSTHOG_PROXY_PATH = "/" + os.environ.get("POSTHOG_PROXY_PATH", "").strip().strip("/")
-POSTHOG_HOST = (POSTHOG_PROXY_PATH if POSTHOG_PROXY_PATH != "/"
-                else _url_env("POSTHOG_HOST", "https://eu.i.posthog.com"))
+POSTHOG_HOST = (_url_env("POSTHOG_HOST", "") or
+                (POSTHOG_PROXY_PATH if POSTHOG_PROXY_PATH != "/" else "https://eu.i.posthog.com"))
 
 # the publish gates (search → evaluate → publish) live with their pipelines;
 # the site only shows what passes them and never displays the assessments
@@ -80,6 +83,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import store as datastore  # noqa: E402  (every data store lives in Convex: scripts/store.py)
 
 import ux
+import agent_md  # noqa: E402  (index.md beside every page, for agents)
 import discovery
 import viewpoints  # noqa: E402  (question-page charts from the per-paper data points)
 import disagree  # noqa: E402  (question pages: why they disagree, from the crux notes)
@@ -1636,7 +1640,7 @@ SOURCE_CATEGORY_NOTES = {
     "labs": "Research by AI labs and institutes, published on their own sites and not peer reviewed.",
     "research": "Academic journals, working-paper series such as NBER, and preprint servers such as arXiv.",
     "news": "Newspapers, magazines and news sites.",
-    "newsletters": "Newsletters written by the economists and researchers in this guide.",
+    "newsletters": "Newsletters on AI and the economy that this guide follows, by economists, researchers and AI writers.",
     "podcasts": "Podcast shows and episodes with the researchers in this guide.",
 }
 QUESTION_LABELS = {"productivity": "Productivity", "jobs": "Jobs", "inequality": "Inequality",
@@ -3204,7 +3208,7 @@ function select(n) {
   }).join(', ');
   var stHtml = Object.keys(CLAIMS).map(function (c) {
     var s = n.stances[c];
-    if (!s) return '';
+    if (!s || s.stance === 'unknown') return '';
     var col = s.stance === 'mixed' ? 'var(--mixed)'
       : (s.stance === 'agree' || s.stance === 'lean_agree') ? 'var(--agree)' : 'var(--disagree)';
     var dotColor = s.stance === 'unknown' ? 'border:1px dashed var(--unknown)'
@@ -3636,11 +3640,7 @@ def build_authors(people, graph, stance_latest, papers, papers_by_key, news=(), 
                     f'<p class="desc">{why}</p>{ev}'
                     f'<p class="small"><a href="../../debate/{c}/#why">Why researchers disagree on this</a> · '
                     f'<a href="../../debate/{c}/people/">Who else says what</a></p></div>')
-            else:
-                stances_html.append(
-                    f'<div class="paper"><p class="t"><a href="../../debate/{c}/">{esc(CLAIM_QUESTIONS[c])}</a> '
-                    f'<span class="stance-badge unknown">unknown</span></p>'
-                    f'<p class="desc">No documented evidence reviewed yet.</p></div>')
+            # Nothing documented: leave the claim open, show nothing (Bob, 2026-11-03).
 
         works = []
         for w in p.get("notable_works") or []:
@@ -3703,8 +3703,7 @@ def build_authors(people, graph, stance_latest, papers, papers_by_key, news=(), 
 {meta_html}
 {render_sources(p.get("sources"), papers_by_key)}
 {net_html}
-<h2>Documented positions</h2>
-{"".join(stances_html)}
+{("<h2>Documented positions</h2>" + "".join(stances_html)) if stances_html else ""}
 {works_html}
 {co_html}
 {heard_html}
@@ -5097,6 +5096,64 @@ files are on <a href="../">Download</a>.</p>"""
                                   encoding="utf-8")
 
 
+# Redirect pages and held-paper stubs (meta refresh / noindex) stay out of the sitemap.
+SITEMAP_SKIP_RE = re.compile(r'http-equiv="refresh"|name="robots" content="noindex"')
+
+
+# Content Signals (contentsignals.org) in every robots.txt group: appear in
+# search and in AI answers, opt out of model training (Bob, 2026-11-01).
+CONTENT_SIGNAL = "search=yes, ai-input=yes, ai-train=no"
+
+# AI crawlers named in robots.txt, each allowed to fetch everything (Bob,
+# 2026-11-01: the guide is meant to be read and cited by AI assistants); the
+# ai-train=no signal states the training preference. To block training
+# crawlers outright, give the training group "Disallow: /".
+AI_CRAWLERS = [
+    ("AI search crawlers (pages AI assistants cite in answers)",
+     ["OAI-SearchBot", "Claude-SearchBot", "PerplexityBot"]),
+    ("AI training crawlers",
+     ["GPTBot", "ClaudeBot", "Google-Extended", "Applebot-Extended", "CCBot",
+      "Bytespider", "Amazonbot", "Claude-Web"]),
+    ("Fetches made when a user asks an assistant",
+     ["ChatGPT-User", "Claude-User", "Perplexity-User"]),
+]
+
+
+def build_robots_and_sitemap():
+    """/robots.txt (RFC 9309, with Content Signals) and /sitemap.xml
+    (sitemaps.org), rebuilt every
+    build from the pages actually written, so published and removed content
+    is always current. The site is meant to be read by agents too (llms.txt,
+    API, MCP), so every crawler, AI crawlers included, may read every page.
+    /paper/ is listed from its placeholder; the Quarto step later fills it."""
+    site = _url_env("SITE_URL", "https://aifaultline.com")
+    urls = []
+    for f in sorted(OUT.rglob("index.html")):
+        head = f.read_text(encoding="utf-8", errors="ignore")[:4000]
+        if SITEMAP_SKIP_RE.search(head):
+            continue
+        rel = f.parent.relative_to(OUT).as_posix()
+        urls.append(f"{site}/" if rel == "." else f"{site}/{urllib.parse.quote(rel)}/")
+        agent_md.write_page(f, urls[-1])  # index.md for agents (Accept: text/markdown)
+    body = "".join(f"  <url><loc>{html.escape(u)}</loc></url>\n" for u in urls)
+    (OUT / "sitemap.xml").write_text(
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        f"{body}</urlset>\n", encoding="utf-8")
+    groups = "".join(
+        f"# {label}\n" + "".join(f"User-agent: {b}\n" for b in bots)
+        + f"Content-Signal: {CONTENT_SIGNAL}\nAllow: /\n\n"
+        for label, bots in AI_CRAWLERS)
+    (OUT / "robots.txt").write_text(
+        "# AI Fault Line: a field guide to the debate on AI's economic impact.\n"
+        "# Every page is public and may be read by search engines and AI agents.\n"
+        f"# Agent map: {site}/llms.txt\n\n"
+        f"{groups}"
+        f"# Everyone else\nUser-agent: *\nContent-Signal: {CONTENT_SIGNAL}\nAllow: /\n\n"
+        f"Sitemap: {site}/sitemap.xml\n", encoding="utf-8")
+    return urls
+
+
 def build_llms():
     """/llms.txt: a plain-text map of the site and its agent interfaces."""
     if not BACKEND_URL:
@@ -5223,6 +5280,7 @@ def main():
     build_agents()
     build_llms()
     build_redirects()
+    build_robots_and_sitemap()
 
     n_files = sum(1 for _ in OUT.rglob("*") if _.is_file())
     total = sum(f.stat().st_size for f in OUT.rglob("*") if f.is_file())

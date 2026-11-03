@@ -25,7 +25,7 @@ Jev-only value counts only for a driver where Jev agrees with the session on
 at least AGREE_MIN of at least OVERLAP_MIN papers both coded, and only at
 confidence >= JEV_CONFIDENCE (Bob, 2026-10-31: "include Jev").
 
-  python3 research/scripts/assumptions.py --pending [--limit 10]  # papers to code (JSON)
+  python3 research/scripts/assumptions.py --pending [--limit 30]  # papers to code (JSON)
   python3 research/scripts/assumptions.py --agreement             # Jev vs session per driver (JSON)
 """
 import argparse
@@ -218,8 +218,8 @@ def pending(limit):
             continue
         curated = bool(references.all_for_paper(p, refs))
         has_points = bool((points.get(k) or {}).get("points"))
-        if not (curated or has_points or k in bench):
-            continue
+        # every published paper with text is coded (2026-11-03, Bob: "ramp up the
+        # coding"); curated, benchmark and charted papers still come first
         if not any(t for t in texts.get(k) or []):
             continue
         rank = (not curated, k not in bench, not has_points, -(p.get("cited_by") or 0))
@@ -252,7 +252,7 @@ def pending(limit):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--pending", action="store_true")
-    ap.add_argument("--limit", type=int, default=10)
+    ap.add_argument("--limit", type=int, default=30)
     ap.add_argument("--agreement", action="store_true")
     a = ap.parse_args()
     if a.pending:

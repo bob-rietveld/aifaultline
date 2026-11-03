@@ -422,8 +422,8 @@ export const markRepliesSeen = internalMutation({
 
 // ---------------------------------------------------------------- replies
 
-const addressOf = (s: string) => (s.match(/<([^>]+)>/)?.[1] ?? s).trim().toLowerCase();
-const nameOf = (s: string) => s.match(/^\s*"?([^"<]+?)"?\s*</)?.[1]?.trim();
+export const addressOf = (s: string) => (s.match(/<([^>]+)>/)?.[1] ?? s).trim().toLowerCase();
+export const nameOf = (s: string) => s.match(/^\s*"?([^"<]+?)"?\s*</)?.[1]?.trim();
 
 /** The addresses replies arrive at: the sender and the reply-to. */
 function replyAddresses() {

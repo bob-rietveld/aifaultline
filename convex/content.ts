@@ -11,7 +11,7 @@ export const SEARCH_TYPES = ["paper", "news", "author", "claim"] as const;
 export type SearchType = (typeof SEARCH_TYPES)[number];
 
 const siteUrl = () =>
-  (process.env.SITE_URL || "https://wemustactnow.onrender.com").replace(/\/$/, "");
+  (process.env.SITE_URL || "https://aifaultline.com").replace(/\/$/, "");
 
 const AI_LABEL =
   "AI-written, evidence-cited editorial content; see the methods and labeling rules at /about/";

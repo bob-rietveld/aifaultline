@@ -106,6 +106,19 @@ export default defineSchema({
     .index("by_name", ["name"])
     .index("by_syncRun", ["syncRun"]),
 
+  // every link a published paper or news item answers to, normalised by
+  // convex/lookup.ts: normLink() (scripts/lookup.py: norm_link()), so
+  // /api/lookup and the MCP tool `lookup` find an item by its URL, DOI or
+  // arXiv id. Written by sync.ts with each record; public (the item's own
+  // links, nothing else).
+  itemLinks: defineTable({
+    link: v.string(),
+    table: v.union(v.literal("papers"), v.literal("articles")),
+    key: v.string(),
+  })
+    .index("by_link", ["link"])
+    .index("by_table_key", ["table", "key"]),
+
   // ---- curation decisions (private: never in the API, MCP or exports) ----
   // the latest publish in/out call for every collected paper and news item,
   // mirrored from research/scripts/assess.py and news/scripts/assess.py on
@@ -409,6 +422,25 @@ export default defineSchema({
     receivedAt: v.number(),
     seenAt: v.optional(v.number()),
     notifiedAt: v.optional(v.number()),     // forwarded to the owner by email
+  })
+    .index("by_resendEmailId", ["resendEmailId"])
+    .index("by_receivedAt", ["receivedAt"]),
+
+  // newsletters the project subscribes to at sources@ (convex/sources.ts): one
+  // row per email, for dedupe and status; the links themselves go to the
+  // pipeline store research/data/inbox_mails.jsonl
+  sourceMails: defineTable({
+    resendEmailId: v.string(),
+    inboxId: v.optional(v.string()),
+    threadId: v.optional(v.string()),
+    from: v.string(),
+    fromName: v.optional(v.string()),
+    subject: v.string(),
+    status: v.union(v.literal("new"), v.literal("read"), v.literal("no_body")),
+    kind: v.optional(v.union(v.literal("issue"), v.literal("confirmation"))),
+    links: v.optional(v.number()),
+    confirmed: v.optional(v.boolean()),
+    receivedAt: v.number(),
   })
     .index("by_resendEmailId", ["resendEmailId"])
     .index("by_receivedAt", ["receivedAt"]),
