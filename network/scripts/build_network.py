@@ -218,6 +218,8 @@ def pending_stances(nodes, edges, works, limit):
              if w.get("abstract") and w.get("theme") != "Other"),
             key=lambda w: -(w.get("score") or 0),
         )[:6]
+        if not topical:
+            continue  # nothing to cite yet; waits until a topical work arrives
         out.append({
             "author_id": n["id"],
             "name": n["name"],

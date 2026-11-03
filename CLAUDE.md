@@ -508,7 +508,8 @@ graph; `data-freshness.yml` runs the `--check` daily.
 Stance quota: ~15/day (`--pending-stances --limit 15`, run daily since
 2026-11-03 to clear the backlog; was ~15/week), prioritizing profile targets, top-degree nodes, and
 authors of macro-projection papers (documented disagreement is likeliest
-there). `--pending-stances` also lists `recheck`: coded stances whose cited
+there). Authors with no topical paper to cite are skipped until one
+arrives (`pending_stances`). `--pending-stances` also lists `recheck`: coded stances whose cited
 evidence Jev scored below 0.5 on "documents the position"; append a revision
 with evidence that does document it, or `unknown` when none can be cited.
 
