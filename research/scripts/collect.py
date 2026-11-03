@@ -18,6 +18,9 @@ Sources:
     name AI (source "lab", flagged "institute")
   - OpenAlex works by authors at OPENALEX_INSTITUTIONS (labs, IMF, OECD,
     World Bank, ILO, BIS, Fed, ECB, Brookings), newest first
+  - OpenAlex works in the top and leading journals (source_rank.OPENALEX_VENUES:
+    the "top five", Science, Nature, the Tinbergen A list, AEJs, Management
+    Science, ...), newest first ("venues"; backfill with --days N --venue-pages K)
 
 Every candidate must mention both an AI term and an economics term
 (title + abstract). Relevance score combines keyword hits, seed-author and
@@ -295,6 +298,56 @@ def invert_abstract(inv):
 
 # ---------------- sources ----------------
 
+def openalex_work(w):
+    """One OpenAlex work as a candidate paper record."""
+    authors = [
+        {
+            "name": (a.get("author") or {}).get("display_name") or "?",
+            "institutions": [i["display_name"] for i in a.get("institutions", [])],
+        }
+        for a in w.get("authorships", [])[:12]
+    ]
+    doi = (w.get("doi") or "").replace("https://doi.org/", "") or None
+    return {
+        "source": "openalex",
+        "source_id": w["id"].rsplit("/", 1)[-1],
+        "doi": doi,
+        "title": w.get("display_name") or "",
+        "authors": authors,
+        "abstract": invert_abstract(w.get("abstract_inverted_index")),
+        "date": w.get("publication_date"),
+        "venue": ((w.get("primary_location") or {}).get("source") or {}).get("display_name"),
+        "url": (w.get("primary_location") or {}).get("landing_page_url") or w.get("doi") or w["id"],
+        "cited_by": w.get("cited_by_count", 0),
+        "open_access": (w.get("open_access") or {}).get("is_oa", False),
+    }
+
+
+def collect_top_venues(since, until, pages=1):
+    """AI-and-economy papers in the top and leading journals
+    (source_rank.OPENALEX_VENUES), newest first, so the guide's top research
+    is not left to the relevance-sorted keyword queries (2026-11-03, Bob: "a
+    guide to the top research"). They still need both scope screens."""
+    import source_rank
+    flt = (f"title_and_abstract.search:{OPENALEX_INSTITUTION_QUERY},"
+           f"from_publication_date:{since},to_publication_date:{until},"
+           "primary_location.source.id:" + "|".join(source_rank.OPENALEX_VENUES))
+    out, cursor = [], "*"
+    for _ in range(pages):
+        url = ("https://api.openalex.org/works?filter=" + urllib.parse.quote(flt)
+               + "&per-page=50&sort=publication_date:desc&cursor=" + urllib.parse.quote(cursor)
+               + openalex_auth())
+        data = fetch(url)
+        if not data:
+            break
+        out += [openalex_work(w) for w in data.get("results", [])]
+        cursor = (data.get("meta") or {}).get("next_cursor")
+        if not cursor:
+            break
+        time.sleep(1)
+    return out
+
+
 def collect_openalex(since, until):
     out = []
     window = f"from_publication_date:{since},to_publication_date:{until}"
@@ -314,34 +367,7 @@ def collect_openalex(since, until):
         data = fetch(url)
         if not data:
             continue
-        for w in data.get("results", []):
-            authors = [
-                {
-                    "name": (a.get("author") or {}).get("display_name") or "?",
-                    "institutions": [
-                        i["display_name"] for i in a.get("institutions", [])
-                    ],
-                }
-                for a in w.get("authorships", [])[:12]
-            ]
-            doi = (w.get("doi") or "").replace("https://doi.org/", "") or None
-            out.append({
-                "source": "openalex",
-                "source_id": w["id"].rsplit("/", 1)[-1],
-                "doi": doi,
-                "title": w.get("display_name") or "",
-                "authors": authors,
-                "abstract": invert_abstract(w.get("abstract_inverted_index")),
-                "date": w.get("publication_date"),
-                "venue": ((w.get("primary_location") or {}).get("source") or {}).get(
-                    "display_name"
-                ),
-                "url": (w.get("primary_location") or {}).get("landing_page_url")
-                or w.get("doi")
-                or w["id"],
-                "cited_by": w.get("cited_by_count", 0),
-                "open_access": (w.get("open_access") or {}).get("is_oa", False),
-            })
+        out += [openalex_work(w) for w in data.get("results", [])]
         time.sleep(1)
     return out
 
@@ -758,8 +784,10 @@ def main():
                     help="print top unsummarized papers as JSON and exit")
     ap.add_argument("--pending-explainers", action="store_true",
                     help="print papers lacking a structured explainer as JSON and exit")
-    ap.add_argument("--sources", default="openalex,arxiv,nber,labs",
+    ap.add_argument("--sources", default="openalex,venues,arxiv,nber,labs",
                     help="comma-separated sources to collect (default: all)")
+    ap.add_argument("--venue-pages", type=int, default=1,
+                    help="pages of 50 from the top-journal watch (raise with --days to backfill)")
     ap.add_argument("--limit", type=int, default=None,
                     help="max papers listed (default 25 for --pending, "
                          "5 for --pending-explainers)")
@@ -796,6 +824,7 @@ def main():
     wanted = set(args.sources.split(","))
     candidates = []
     for name, fn in [("openalex", collect_openalex),
+                     ("venues", lambda a, b: collect_top_venues(a, b, args.venue_pages)),
                      ("arxiv", collect_arxiv),
                      ("nber", collect_nber),
                      ("labs", lambda a, b: collect_labs(a, b, known_urls))]:
