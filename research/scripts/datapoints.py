@@ -18,7 +18,7 @@ paper's latest run count here after re-checking them with
 merge_datapoints.validate(); a session-coded record for the same paper always
 wins.
 
-  python3 research/scripts/datapoints.py --pending [--limit 10]  # papers to extract (JSON)
+  python3 research/scripts/datapoints.py --pending [--limit 30]  # papers to extract (JSON)
   python3 research/scripts/datapoints.py --gaps     # published papers with numbers, missing from the living paper's table
   python3 research/scripts/datapoints.py --claim pace  # the current points for one claim (JSON)
 
@@ -215,7 +215,7 @@ def claim_points(claim):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--pending", action="store_true")
-    ap.add_argument("--limit", type=int, default=10)
+    ap.add_argument("--limit", type=int, default=30)
     ap.add_argument("--gaps", action="store_true")
     ap.add_argument("--claim")
     a = ap.parse_args()

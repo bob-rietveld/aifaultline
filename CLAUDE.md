@@ -415,7 +415,8 @@ question/approach/findings storyboard on `/research/p/<slug>/` overview
 pages; papers without one still get a full metadata-driven overview, so the
 permanent backlog is by design.
 
-Data-point quota: ~10/day (the emitter's default limit): the core benchmark
+Data-point quota: ~30/day (the emitter's default limit; raised from 10 on
+2026-11-03, Bob: "ramp up the coding"): the core benchmark
 forecasts first, then evidence-table papers, then papers Jev codes as
 addressing a claim. The points (`research/data/paper_datapoints.jsonl`) feed
 per-question charts such as forecasts of AI's effect on growth by publication
@@ -504,7 +505,8 @@ clusters) are recomputed by `export_graph.py` every week and again by
 `site/build.py` on every build, so the site always matches the current
 graph; `data-freshness.yml` runs the `--check` daily.
 
-Stance quota: ~15/week, prioritizing profile targets, top-degree nodes, and
+Stance quota: ~15/day (`--pending-stances --limit 15`, run daily since
+2026-11-03 to clear the backlog; was ~15/week), prioritizing profile targets, top-degree nodes, and
 authors of macro-projection papers (documented disagreement is likeliest
 there). `--pending-stances` also lists `recheck`: coded stances whose cited
 evidence Jev scored below 0.5 on "documents the position"; append a revision
@@ -556,7 +558,9 @@ the claim note's "Where views differ", with every count against its
 denominator and an economist / computer scientist table.
 
 ```bash
-python3 research/scripts/assumptions.py --pending   # ~10 papers/day lacking coded assumptions,
+python3 research/scripts/assumptions.py --pending   # ~30 papers/day (any published paper with text;
+                                                     #   curated, benchmark and charted first)
+                                                     #   lacking coded assumptions,
                                                      #   plus `recheck`: quotes Jev scored < 0.5
 # → {key, assumptions: [{driver, value, quote}]} (quote verbatim from the emitted
 #   texts) or {key, none: true}, then:
