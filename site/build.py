@@ -3208,7 +3208,7 @@ function select(n) {
   }).join(', ');
   var stHtml = Object.keys(CLAIMS).map(function (c) {
     var s = n.stances[c];
-    if (!s) return '';
+    if (!s || s.stance === 'unknown') return '';
     var col = s.stance === 'mixed' ? 'var(--mixed)'
       : (s.stance === 'agree' || s.stance === 'lean_agree') ? 'var(--agree)' : 'var(--disagree)';
     var dotColor = s.stance === 'unknown' ? 'border:1px dashed var(--unknown)'
@@ -3640,11 +3640,7 @@ def build_authors(people, graph, stance_latest, papers, papers_by_key, news=(), 
                     f'<p class="desc">{why}</p>{ev}'
                     f'<p class="small"><a href="../../debate/{c}/#why">Why researchers disagree on this</a> · '
                     f'<a href="../../debate/{c}/people/">Who else says what</a></p></div>')
-            else:
-                stances_html.append(
-                    f'<div class="paper"><p class="t"><a href="../../debate/{c}/">{esc(CLAIM_QUESTIONS[c])}</a> '
-                    f'<span class="stance-badge unknown">unknown</span></p>'
-                    f'<p class="desc">No documented evidence reviewed yet.</p></div>')
+            # Nothing documented: leave the claim open, show nothing (Bob, 2026-11-03).
 
         works = []
         for w in p.get("notable_works") or []:
@@ -3707,8 +3703,7 @@ def build_authors(people, graph, stance_latest, papers, papers_by_key, news=(), 
 {meta_html}
 {render_sources(p.get("sources"), papers_by_key)}
 {net_html}
-<h2>Documented positions</h2>
-{"".join(stances_html)}
+{("<h2>Documented positions</h2>" + "".join(stances_html)) if stances_html else ""}
 {works_html}
 {co_html}
 {heard_html}
