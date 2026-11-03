@@ -47,8 +47,8 @@ const limiter = new RateLimiter(components.rateLimiter, {
 const BATCH = 100;
 const EMAIL_RX = /^[^\s@<>()",;:]+@[^\s@<>()",;:]+\.[a-z]{2,}$/i;
 
-const backendUrl = () => (process.env.CONVEX_SITE_URL || "").replace(/\/$/, "");
-const siteUrl = () =>
+export const backendUrl = () => (process.env.CONVEX_SITE_URL || "").replace(/\/$/, "");
+export const siteUrl = () =>
   (process.env.SITE_URL || "https://aifaultline.com").replace(/\/$/, "");
 export const sendingEnabled = () => Boolean(process.env.RESEND_API_KEY && process.env.NEWSLETTER_FROM);
 const replyTo = () => {
@@ -112,7 +112,7 @@ export function shell(inner: string) {
     `<a href="${siteUrl()}/" style="font-weight:600;color:#061b31;text-decoration:none">AI Fault Line</a></div>` +
     inner + `</div></body></html>`;
 }
-const button = (href: string, label: string) =>
+export const button = (href: string, label: string) =>
   `<p style="margin:24px 0"><a href="${href}" style="display:inline-block;padding:10px 18px;background:#533afd;` +
   `color:#ffffff;border-radius:4px;text-decoration:none;font-weight:500;font-size:14px">${label}</a></p>`;
 export const small = (html: string) => `<p style="font-size:12px;line-height:18px;color:#50617a">${html}</p>`;

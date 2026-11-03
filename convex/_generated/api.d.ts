@@ -25,6 +25,7 @@ import type * as newsletter from "../newsletter.js";
 import type * as route from "../route.js";
 import type * as sourceLinks from "../sourceLinks.js";
 import type * as sources from "../sources.js";
+import type * as stats from "../stats.js";
 import type * as store from "../store.js";
 import type * as sync from "../sync.js";
 
@@ -52,6 +53,7 @@ declare const fullApi: ApiFromModules<{
   route: typeof route;
   sourceLinks: typeof sourceLinks;
   sources: typeof sources;
+  stats: typeof stats;
   store: typeof store;
   sync: typeof sync;
 }>;
