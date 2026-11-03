@@ -70,6 +70,13 @@ for (const drop of ['https://substackcdn.com/image/fetch/$s_!YzQY!,w_80,h_80/htt
   'https://mollykinder2.substack.com/survey/2771715', 'https://www.normaltech.ai/', 'https://joshuagans.substack.com/archive']) {
   assert.ok(m.isFurniture({url: drop, text: 'Take Survey'}) || m.isFurniture({url: drop, text: 'x'}), `drops ${drop}`);
 }
+for (const drop of ['https://substack.com/@noahpinion', 'https://substack.com/profile/495098019-justin-wolfers',
+  'https://open.substack.com/pub/aiinvestment', 'https://paulkrugman.substack.com/gift', 'http://masterclass.com/pksubstack',
+  'https://www.exponentialview.co/api/v1/poll/vote/email', 'https://www.exponentialview.co/perks',
+  'https://sidsaladi.substack.com/?embedding_publication_id=396235']) {
+  assert.ok(m.isFurniture({url: drop, text: 'x'}), `drops ${drop}`);
+}
+assert.ok(!m.isFurniture({url: 'https://www.noahpinion.blog/p/ai-vs-the-railroads', text: 'take longer to materialize'}));
 assert.ok(!m.isFurniture({url: 'https://aisnakeoil.substack.com/p/ai-as-normal-technology', text: 'AI as Normal Technology essay here'}));
 assert.equal(m.newsletterName('', 'aisnakeoil@substack.com'), 'aisnakeoil');
 assert.equal(m.newsletterName('Helen Toner from Rising Tide', 'helentoner@substack.com'), 'Helen Toner from Rising Tide');
