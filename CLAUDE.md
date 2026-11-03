@@ -329,6 +329,28 @@ python3 research/scripts/datapoints.py --pending  # published papers lacking cha
 python3 research/scripts/merge_datapoints.py <datapoints.json>
 ```
 
+Source standing (added 2026-11-03 at Bob's request: "rank the research papers
+by source, the site needs to provide a guide to the top research";
+`research/scripts/source_rank.py`): every paper gets one label for where it
+appeared, from the frozen `TIERS` (top journal, leading field journal, leading
+working-paper series, ranked journal, AI lab or institute, book/report/
+commentary, preprint, unranked journal, venue not recorded), taken from public
+rankings economics departments use: the "top five" plus Science and Nature,
+the Tinbergen Institute A list (as printed in DNB's journal list), the
+RePEc/IDEAS aggregate rankings of journals (top 60 leading, top 300 ranked)
+and working-paper series (top 150), and CORE A* CS venues. It describes the
+venue, not the paper, and is shown on the site (paper pages, the research
+library's Source filter and "Top sources first" sort, `/about/#source-ranking`);
+"Key papers first" orders by it within each curation tier. It never enters
+`assess.py`'s decision models. The RePEc snapshot lives in the
+`research/data/source_ranks.jsonl` store (derived, rewritten by
+`source_rank.py --refresh`, about once a year); `--ls` counts published papers
+per tier, `--why "<venue>"` explains one. `collect.py`'s "venues" source
+watches the top and leading journals (`source_rank.OPENALEX_VENUES`) for AI
+papers on the economy, newest first; backfill with
+`collect.py --sources venues --days N --venue-pages K` (done 2026-11-03 for
+2023 onward: 118 papers, 79 screened in).
+
 Reader picks (added 2026-10-23 at Bob's request): links Bob saves in his
 Refader bookmark manager (the REFADER MCP connector) are a source. Each daily
 run lists the bookmarks saved since the newest `refader` row in the
@@ -646,7 +668,8 @@ there. (Deliberate exception: `research/data/paper_explainers.jsonl` has no
 freshness check — it is optional enrichment with a permanent backlog by
 design, so a staleness alarm would only be noise. The same holds for
 `research/data/paper_datapoints.jsonl`, the Jev and Clairic stores, the
-newsletter inbox stores (mail arrives only when a newsletter publishes), and for
+newsletter inbox stores (mail arrives only when a newsletter publishes), the
+RePEc snapshot `research/data/source_ranks.jsonl` (rankings move yearly), and for
 `research/data/paper_appraisals.jsonl`.)
 
 ## File map
@@ -676,6 +699,7 @@ Paths below that hold data are store names in Convex (see "Data stores").
 | `research/data/jev_evidence_checks.jsonl` | Jev's second read of the evidence table's strand, direction and is-it-evidence (append-only, review aid) |
 | `network/data/jev_stance_checks.jsonl` | Jev's check of each coded stance's cited evidence (documented 0-1), written by `convex/jevCoding.ts` only |
 | `research/data/jev_screens.jsonl` | Jev's debate questions + in/out per paper, written by `convex/jev.ts` only (append-only; "out" holds a paper) |
+| `research/scripts/source_rank.py`, `research/data/source_ranks.jsonl` | source standing: frozen tiers, curated top/leading journal lists, OpenAlex ids of the watched journals, and the RePEc journal + working-paper series rankings snapshot (derived, `--refresh`) |
 | `research/data/decisions.csv` | every paper's publish in/out, decision and screen (derived each `assess.py` run, no scores) |
 | `research/scripts/assess.py` | paper decision models: validity + usefulness scores and curation decision (rules + appraisals); renders `research/ASSESSMENT.md` (internal curation aid — deliberately not published on the site) |
 | `news/scripts/assess.py` | news publish gate: relevance, source class, evidence, tone → publish/hold; renders `news/ASSESSMENT.md` (not shown on the site) |

@@ -18,7 +18,7 @@ def browser(records, kind, list_js):
     paper = kind == "paper"
     intro = ('Find a study, understand its findings, and follow the evidence.' if paper else
              'Follow the latest coverage and podcasts on the five questions.')
-    options = [('theme', 'Theme'), ('source', 'Publisher')] if paper else [
+    options = [('standing', 'Source'), ('theme', 'Theme'), ('source', 'Publisher')] if paper else [
         ('source', 'Publisher'), ('region', 'Region'), ('kind', 'Format')]
     filters = ''.join(f'<label class="discovery-field">{label}<select id="{key}">'
                       f'<option value="">All {label.lower()}s</option></select></label>'
@@ -31,13 +31,13 @@ def browser(records, kind, list_js):
 <input type="search" id="q" placeholder="{'Title, author or keyword' if paper else 'Title, publisher or keyword'}"></label>
 {question_control()}{filters}
 <label class="discovery-field">Sort<select id="sort" data-default="{'collection' if paper else 'newest'}">{'<option value="collection">Key papers first</option>' if paper else ''}<option value="newest">Newest first</option>
-{'<option value="cites">Most cited</option>' if paper else '<option value="collection">Collection order</option>'}</select></label>
+{'<option value="standing">Top sources first</option><option value="cites">Most cited</option>' if paper else '<option value="collection">Collection order</option>'}</select></label>
 {'<label class="chk"><input type="checkbox" id="savedonly"> Saved papers</label>' if paper else ''}
 </div>
 <p id="question-context" class="small muted">Question filters use documented topic tags; they do not imply agreement with a claim.</p>
 <p id="count" class="count-line" role="status" tabindex="-1"></p>
 {'<section id="comparison" class="comparison" hidden aria-label="Compare selected papers"></section>' if paper else ''}
 <div id="list"></div><nav id="pager" class="pager" aria-label="Pages of {'papers' if paper else 'news'}"></nav>
-<p class="small muted discovery-note">Summaries are <a href="../about/">AI-written and evidence-cited</a>. {'Saved papers stay in this browser.' if paper else ''} Collection order follows the guide’s curation, not keyword relevance.</p>
+<p class="small muted discovery-note">Summaries are <a href="../about/">AI-written and evidence-cited</a>. {'Saved papers stay in this browser.' if paper else ''} Collection order follows the guide’s curation, not keyword relevance{', with papers from top sources first (<a href="../about/#source-ranking">how sources are ranked</a>)' if paper else ''}.</p>
 <script id="data" type="application/json">{payload}</script>
 <script>{list_js}</script><script>{Path(__file__).with_name('discovery-rules.js').read_text()}</script><script>{Path(__file__).with_name('discovery.js').read_text()}</script>'''

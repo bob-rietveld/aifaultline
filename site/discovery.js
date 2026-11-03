@@ -15,10 +15,13 @@
   catch (_) { storageAvailable = false; }
   const byId = new Map(rows.map(r => [r.id, r]));
   let page = urlPage(), hits = rows;
-  for (const key of ['theme','source','region','kind']) {
+  const filterKeys = ['standing','theme','source','region','kind'];
+  const standingRank = new Map(rows.map(r => [r.standing, r.standingRank]));
+  for (const key of filterKeys) {
     const select = $(key); if (!select) continue;
     const counts = new Map(); rows.forEach(r => { if (r[key]) counts.set(r[key], (counts.get(r[key]) || 0) + 1); });
-    [...counts].sort(([a],[b])=>a.localeCompare(b)).forEach(([v,n])=>select.add(new Option(v+' ('+n+')',v)));
+    const order = key === 'standing' ? ([a],[b]) => standingRank.get(a) - standingRank.get(b) : ([a],[b]) => a.localeCompare(b);
+    [...counts].sort(order).forEach(([v,n])=>select.add(new Option(v+' ('+n+')',v)));
   }
   function sortDefault(){return $('sort').dataset.default||'newest';}
   function restore() {
@@ -39,11 +42,12 @@
     hits=rows.filter(r=>{
       if(question && !(r.questions||[]).includes(question))return false;
       if(isPaper && $('savedonly').checked && !saved.has(r.id))return false;
-      for(const key of ['theme','source','region','kind'])if($(key)?.value && r[key]!==$(key).value)return false;
+      for(const key of filterKeys)if($(key)?.value && r[key]!==$(key).value)return false;
       return terms.every(t=>norm([r.title,r.authors,r.source,r.summary,r.abstract].join(' ')).includes(t));
     });
     if($('sort').value==='newest')hits.sort((a,b)=>(Date.parse(b.date)||0)-(Date.parse(a.date)||0));
     if($('sort').value==='cites')hits.sort((a,b)=>(b.citations||0)-(a.citations||0));
+    if($('sort').value==='standing')hits.sort((a,b)=>(a.standingRank??99)-(b.standingRank??99)||(Date.parse(b.date)||0)-(Date.parse(a.date)||0));
     const matched = hits.length;
     if(!isPaper)hits=GuideDiscovery.groupCoverage(hits);
     page=Math.max(1,Math.min(page,Math.ceil(hits.length/per)||1));
@@ -56,7 +60,7 @@
       :'Question filters use documented topic tags; they do not imply agreement with a claim.';
     $('list').innerHTML=hits.slice((page-1)*per,page*per).map(r=>{
       const summary=r.summary||r.abstract||'';
-      const meta=[r.authors,r.source,fmtDate(r.date),r.publication,r.review].filter(Boolean);
+      const meta=[r.authors,r.source,fmtDate(r.date),r.standing||r.publication,r.review].filter(Boolean);
       return '<article class="paper discovery-result"><h2 class="t"><a data-no-preview href="'+esc(r.href)+'">'+esc(r.title)+'</a></h2>'
         +(summary?'<p class="desc">'+(!r.summary?'<span class="excerpt-label">Source excerpt · </span>':'')+esc(clip(summary))+'</p>':'<p class="small muted">A summary is not available. Open the source for its findings.</p>')
         +'<p class="meta">'+meta.map(esc).join(' · ')+'</p>'

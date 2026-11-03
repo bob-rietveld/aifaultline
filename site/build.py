@@ -71,6 +71,7 @@ POSTHOG_HOST = (_url_env("POSTHOG_HOST", "") or
 # the site only shows what passes them and never displays the assessments
 sys.path.insert(0, str(ROOT / "research" / "scripts"))
 import assess  # noqa: E402
+import source_rank  # noqa: E402  (where each paper appeared, on public journal rankings)
 import importlib.util  # noqa: E402
 _spec = importlib.util.spec_from_file_location(
     "news_assess", ROOT / "news" / "scripts" / "assess.py")
@@ -1198,10 +1199,32 @@ def publication_meta(p):
     return labels.get(vt, "Publication"), review
 
 
+_SOURCE_RANKS = None
+_STANDING = {}
+
+
+def paper_standing(p):
+    """(tier id, label, basis) of where a paper appeared, from public journal
+    rankings (research/scripts/source_rank.py, 2026-11-03). A fact about the
+    venue, shown on the site; never a curation score."""
+    global _SOURCE_RANKS
+    key = p.get("key")
+    if key not in _STANDING:
+        if _SOURCE_RANKS is None:
+            try:
+                _SOURCE_RANKS = source_rank.load_ranks()
+            except Exception:  # noqa: BLE001  (no RePEc snapshot: curated lists only)
+                _SOURCE_RANKS = source_rank.load_ranks([])
+        tier, basis = source_rank.standing(p, _SOURCE_RANKS)
+        _STANDING[key] = (tier, source_rank.label(tier), basis)
+    return _STANDING[key]
+
+
 def key_first_order(papers):
     """Papers ordered "key papers first" (2026-10-31, site review): Essentials
-    picks, then the curation's core and supporting papers, then the rest, each
-    tier newest first. Only the order is used; no decision or score is shown."""
+    picks, then the curation's core and supporting papers, then the rest; within
+    each, papers from top sources first (2026-11-03, source_rank.TIERS), then
+    newest. Only the order is used; no decision or score is shown."""
     tier = {"core": 1, "supporting": 2}
     decisions = {}
     try:
@@ -1213,7 +1236,8 @@ def key_first_order(papers):
     for rec in load_essentials().values():
         picks |= {it.get("key") for it in rec.get("papers") or []}
     by_date = sorted(papers, key=lambda p: p.get("date") or "", reverse=True)
-    return sorted(by_date, key=lambda p: 0 if p["key"] in picks else decisions.get(p["key"], 3))
+    return sorted(by_date, key=lambda p: (0 if p["key"] in picks else decisions.get(p["key"], 3),
+                                          source_rank.TIER_ORDER[paper_standing(p)[0]]))
 
 
 def build_research(papers, slugs):
@@ -1222,12 +1246,16 @@ def build_research(papers, slugs):
     explainers = {r["id"]: r.get("explainer") or {} for r in ux.RECORDS if r["kind"] == "paper"}
     for p in key_first_order(papers):
         publication, review = publication_meta(p)
+        tier, standing, _ = paper_standing(p)
+        if tier in ("top", "leading", "ranked"):  # the label already says "journal"
+            review = ""
         records.append({"id": p["key"], "title": p.get("title") or "", "href": "p/" + slugs[p["key"]] + "/",
                         "authors": ", ".join(a.get("name", "") for a in (p.get("authors") or [])[:3]),
                         "date": p.get("date") or "", "source": source_name(paper_source(p), venue=True),
                         "theme": p.get("theme") or "Other", "questions": questions.get(("paper", p["key"]), []),
                         "summary": p.get("summary") or "", "abstract": p.get("abstract") or "",
                         "citations": p.get("cited_by") or 0, "publication": publication, "review": review,
+                        "standing": standing, "standingRank": source_rank.TIER_ORDER[tier],
                         "explainer": explainers.get(p["key"], {})})
     d = OUT / "research"
     d.mkdir(parents=True, exist_ok=True)
@@ -1354,6 +1382,9 @@ def build_paper_pages(papers, slugs, paper_explainers, project_refs, paper_stanc
         title = p.get("title") or key
         url = p.get("url") or ""
         vt, vt_label, vt_note = venue_type(p.get("source"), p.get("venue"))
+        st_tier, st_label, st_basis = paper_standing(p)
+        st_basis_line = (f"Placed by: {st_basis}. " if st_basis and st_tier in ("top", "leading", "series", "ranked")
+                         else "")
         year = paper_year(p.get("date"))
 
         authors = []
@@ -1521,7 +1552,8 @@ not the whole literature.</p>"""
 {explainer_html}
 {abstract_html}
 <h2>About this publication</h2>
-<p class="lede"><strong>{esc(vt_label)}.</strong> {esc(vt_note)}</p>
+<p class="lede"><strong>{esc(st_label)}.</strong> {esc(source_rank.TIER_NOTE[st_tier])}</p>
+<p class="small muted">{esc(st_basis_line)}<a href="{root}/about/#source-ranking">How sources are ranked</a>.</p>
 {facts_html}{cites_html}{timeline_html}{seed_html}
 {refs_html}
 {related_html}
@@ -2425,6 +2457,26 @@ unsubscribing stops all mail at once.</p>
 """
 
 
+def source_ranking_about_html():
+    """/about/#source-ranking: the frozen source tiers and the public rankings
+    behind them (research/scripts/source_rank.py)."""
+    rows = "".join(f'<li><strong>{esc(label)}.</strong> {esc(note)}</li>' for _, label, note in source_rank.TIERS)
+    return f"""<h2 id="source-ranking">How sources are ranked</h2>
+<p>Every paper is labeled by where it appeared, so you can find the most thoroughly vetted
+research first. The label describes the journal or series, not the paper or its authors: strong
+work appears in working papers and preprints too, and a top journal is no guarantee a finding
+holds. The research library lists papers from top sources first within the guide&rsquo;s key
+papers, and its Source filter narrows to one kind.</p>
+<ul>{rows}</ul>
+<p class="small muted">The lists are those economics departments use for hiring and tenure:
+the &ldquo;top five&rdquo; economics journals, the Tinbergen Institute&rsquo;s A list as printed in
+<a href="https://www.dnb.nl/media/zq2fn52k/final_list.pdf">De Nederlandsche Bank&rsquo;s journal list</a>,
+the RePEc/IDEAS aggregate rankings of <a href="https://ideas.repec.org/top/top.journals.all.html">economics
+journals</a> (top 60 leading, top 300 ranked) and of
+<a href="https://ideas.repec.org/top/top.wpseries.all.html">working-paper series</a> (top 150), and the
+CORE A* computer-science conferences. Science and Nature count as top journals.</p>"""
+
+
 def build_about(sigs):
     d = OUT / "about"
     d.mkdir(parents=True, exist_ok=True)
@@ -2446,7 +2498,8 @@ daily. Its signatories' universities and names seed the research collection.</p>
 <div class="md">{letter}</div>
 
 <h2>Where the data comes from</h2>
-<p>Papers are collected daily from OpenAlex, arXiv, NBER, and the economic
+<p>Papers are collected daily from OpenAlex (with a watch on the top economics,
+management and science journals), arXiv, NBER, and the economic
 reports and blog posts of AI labs and research institutes (such as Anthropic, OpenAI,
 Google, Ai2 and Stanford HAI). Lab and institute items are not peer reviewed and are
 labeled that way on every listing; news from geo-targeted news search and public RSS feeds. Each paper
@@ -2454,6 +2507,8 @@ and article is evaluated before it is published here, so the site shows a curate
 of what is collected. Researcher positions are coded from the co-authorship network around
 the letter's signatories. Every database is downloadable on the
 <a href="../data/">data page</a>.</p>
+
+{source_ranking_about_html()}
 
 <h2>How the AI is used — and labeled</h2>
 <p>Collection scripts never call AI models. A scheduled AI agent (a Claude
