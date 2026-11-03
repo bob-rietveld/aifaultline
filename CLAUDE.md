@@ -505,13 +505,16 @@ clusters) are recomputed by `export_graph.py` every week and again by
 `site/build.py` on every build, so the site always matches the current
 graph; `data-freshness.yml` runs the `--check` daily.
 
-Stance quota: ~15/day (`--pending-stances --limit 15`, run daily since
-2026-11-03 to clear the backlog; was ~15/week), prioritizing profile targets, top-degree nodes, and
+Stance quota: 50/day, every day (`--pending-stances`, default limit 50;
+Bob, 2026-11-03; was ~15/week), prioritizing profile targets, top-degree nodes, and
 authors of macro-projection papers (documented disagreement is likeliest
 there). Authors with no topical paper to cite are skipped until one
 arrives (`pending_stances`). `--pending-stances` also lists `recheck`: coded stances whose cited
 evidence Jev scored below 0.5 on "documents the position"; append a revision
-with evidence that does document it, or `unknown` when none can be cited.
+with evidence that does document it, or `unknown` when none can be cited. An `unknown` record is only an internal
+"reviewed, nothing documented" marker: the site never shows it, and the
+claim stays open on the profile and the map (Bob, 2026-11-03: "leave open
+if there is nothing to report").
 
 Claim notes (roughly biweekly; see `content/PLAN.md`):
 

@@ -269,7 +269,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--pending-stances", action="store_true",
                     help="print top authors needing stance classification (JSON)")
-    ap.add_argument("--limit", type=int, default=25,
+    ap.add_argument("--limit", type=int, default=50,
                     help="max authors listed by --pending-stances")
     args = ap.parse_args()
 
