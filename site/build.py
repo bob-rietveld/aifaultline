@@ -1252,6 +1252,8 @@ def build_research(papers, slugs):
         records.append({"id": p["key"], "title": p.get("title") or "", "href": "p/" + slugs[p["key"]] + "/",
                         "authors": ", ".join(a.get("name", "") for a in (p.get("authors") or [])[:3]),
                         "date": p.get("date") or "", "source": source_name(paper_source(p), venue=True),
+                        "sourceSlug": (ITEM_SOURCE.get(("paper", p["key"])) or ("", ""))[1],
+                        "allAuthors": " ".join(a.get("name", "") for a in (p.get("authors") or [])),
                         "theme": p.get("theme") or "Other", "questions": questions.get(("paper", p["key"]), []),
                         "summary": p.get("summary") or "", "abstract": p.get("abstract") or "",
                         "citations": p.get("cited_by") or 0, "publication": publication, "review": review,
@@ -1370,9 +1372,10 @@ def build_paper_pages(papers, slugs, paper_explainers, project_refs, paper_stanc
             if y:
                 cohorts.setdefault(y, []).append(p.get("cited_by") or 0)
 
-    by_theme = {}
-    for p in papers:
-        by_theme.setdefault(p.get("theme") or "Other", []).append(p)
+    by_author = papers_by_author(papers)
+    order = {p["key"]: i for i, p in enumerate(key_first_order(papers))}
+    paper_qs = {p["key"]: set(paper_questions.get(("paper", p["key"]), [])) & set(CLAIM_QUESTIONS)
+                for p in papers}
 
     for p in papers:
         key = p.get("key")
@@ -1515,16 +1518,40 @@ not the whole literature.</p>"""
             refs_html = (f'<h2>Cited elsewhere in this guide</h2>'
                          f'<ul class="latest">{items}</ul>')
 
-        related = [r for r in by_theme.get(p.get("theme") or "Other", [])
-                   if r.get("key") != key]
-        related.sort(key=lambda r: -(r.get("score") or 0))
-        rel_items = "".join(
-            f'<li><a href="../{slugs[r["key"]]}/">{esc(r.get("title") or "")}</a><br>'
-            f'<span class="small muted">{esc(paper_source(r))}'
-            f'{" · " + str(paper_year(r.get("date"))) if paper_year(r.get("date")) else ""}</span></li>'
-            for r in related[:4] if r.get("key") in slugs)
-        related_html = (f'<h2>More on this topic</h2><p class="small muted">Related by theme, not necessarily by method or conclusion.</p>'
+        def mini(r):
+            yr = paper_year(r.get("date"))
+            return (f'<li><a href="../{slugs[r["key"]]}/">{esc(r.get("title") or "")}</a><br>'
+                    f'<span class="small muted">{esc(_short_authors(r))} · {esc(paper_source(r))}'
+                    f'{" · " + str(yr) if yr else ""}</span></li>')
+
+        # more by these authors: published papers sharing an author name
+        same_authors, seen = [], {key}
+        for a in p.get("authors") or []:
+            for r in by_author.get(ux.normalize_name(a.get("name") or ""), []):
+                if r["key"] not in seen and r["key"] in slugs:
+                    seen.add(r["key"])
+                    same_authors.append(r)
+        same_authors.sort(key=lambda r: order.get(r["key"], 1e9))
+        by_html = (f'<h2>More by these authors</h2><ul class="latest">'
+                   f'{"".join(mini(r) for r in same_authors[:4])}</ul>') if same_authors else ""
+
+        # related: papers on the same debate questions (most shared first),
+        # then the same theme, in the library's key-papers-first order
+        mine_q = paper_qs.get(key) or set()
+        related = [r for r in papers if r["key"] not in seen and r["key"] in slugs
+                   and ((mine_q & paper_qs.get(r["key"], set()))
+                        or (not mine_q and r.get("theme") == p.get("theme")))]
+        related.sort(key=lambda r: (-len(mine_q & paper_qs.get(r["key"], set())),
+                                    r.get("theme") != p.get("theme"), order.get(r["key"], 1e9)))
+        rel_items = "".join(mini(r) for r in related[:4])
+        q_links = " · ".join(f'<a href="{root}/research/?question={q}">{esc(QUESTION_LABELS[q])}</a>'
+                             for q in CLAIM_QUESTIONS if q in mine_q)
+        related_html = (f'<h2>Related papers</h2><p class="small muted">On the same debate '
+                        f'question{"s" if len(mine_q) > 1 else ""}, key papers first; related by topic, '
+                        f'not by method or conclusion.'
+                        + (f' Browse all: {q_links}.' if q_links else '') + '</p>'
                         f'<ul class="latest">{rel_items}</ul>') if rel_items else ""
+        related_html = by_html + related_html
 
         summary_html = ""
         if p.get("summary"):
@@ -1542,10 +1569,16 @@ not the whole literature.</p>"""
                      f'target="_blank" rel="noopener">Read original source</a>{flags_html}</p>'
                      if url else (f'<p class="actions">{flags_html}</p>' if flags else ""))
 
+        # the venue links to its publisher's page (every item it has here)
+        src = ITEM_SOURCE.get(("paper", key))
+        venue_html = esc(p.get("venue") or (src[0] if src else ""))
+        if src and venue_html:
+            venue_html = f'<a href="{root}/sources/{src[1]}/" title="Everything from {esc(src[0])} in this guide">{venue_html}</a>'
+
         body = f"""
 <p class="back"><a href="../../">Research</a></p>
 <h1>{esc(title)}</h1>
-<p class="sub">{' · '.join(x for x in (author_line, esc(p.get('venue') or ''), esc(fmt_date(p.get('date')))) if x)}</p>
+<p class="sub">{' · '.join(x for x in (author_line, venue_html, esc(fmt_date(p.get('date')))) if x)}</p>
 {read_link}
 {claim_html}
 {summary_html}
@@ -1573,6 +1606,7 @@ def build_news(articles):
     for a in sorted(articles, key=lambda a: -(a.get("score") or 0)):
         records.append({"id": a["key"], "title": a.get("title") or "", "href": a.get("url") or "",
                         "source": source_name(a.get("show") or a.get("outlet")), "date": a.get("date") or "",
+                        "sourceSlug": (ITEM_SOURCE.get(("news", a["key"])) or ("", ""))[1],
                         "questions": questions.get(("news", a["key"]), []), "summary": a.get("summary") or "",
                         "abstract": a.get("description") or "", "region": {"us":"US", "eu":"EU", "global":"Global"}.get(a.get("region"), "Global"),
                         "kind": "Podcast" if a.get("kind") == "podcast" else "Article"})
@@ -2347,7 +2381,41 @@ def ai_chip(root=".."):
             'title="Written by an AI agent, evidence-cited — see about &amp; methods">AI-written</a>')
 
 
-def render_sources(sources, papers_by_key, heading="Sources"):
+# Cross-links (2026-11-04, Bob: "link everything together"): every published
+# paper's page and every item's source page, so a citation, a work on a
+# profile or a publisher name leads to our own page first. Set in main().
+PAPER_HREF = {}   # paper key -> "research/p/<slug>/" (published papers only)
+ITEM_SOURCE = {}  # ("paper" | "news", key) -> (source name, source slug, category)
+
+
+def paper_link(p, root, title=None):
+    """A paper's title linked to its page here when published, else to the
+    original source, else plain text."""
+    title = esc(title or p.get("title") or p.get("key") or "")
+    if p.get("key") in PAPER_HREF:
+        return f'<a href="{root}/{PAPER_HREF[p["key"]]}">{title}</a>'
+    url = p.get("url") or ""
+    return f'<a href="{esc(url)}">{title}</a>' if url else title
+
+
+def source_link(kind, key, root):
+    """The item's publisher linked to its /sources/<slug>/ page."""
+    src = ITEM_SOURCE.get((kind, key))
+    return f'<a href="{root}/sources/{src[1]}/">{esc(src[0])}</a>' if src else ""
+
+
+def papers_by_author(papers):
+    """{normalised author name: [published papers]}, key papers first."""
+    out = defaultdict(list)
+    for pp in key_first_order(papers):
+        for a in pp.get("authors") or []:
+            n = ux.normalize_name(a.get("name") or "")
+            if n and pp not in out[n]:
+                out[n].append(pp)
+    return out
+
+
+def render_sources(sources, papers_by_key, heading="Sources", root="../.."):
     items = []
     for s in sources or []:
         if not isinstance(s, dict):
@@ -2355,10 +2423,7 @@ def render_sources(sources, papers_by_key, heading="Sources"):
         if "paper_key" in s:
             p = papers_by_key.get(s["paper_key"])
             if p:
-                url = p.get("url") or ""
-                title = p.get("title") or s["paper_key"]
-                items.append(f'<li><a href="{esc(url)}">{esc(title)}</a></li>' if url
-                             else f"<li>{esc(title)}</li>")
+                items.append(f"<li>{paper_link(p, root)}</li>")
             else:
                 items.append(f"<li>{esc(s['paper_key'])}</li>")
         elif "quote" in s:
@@ -2658,7 +2723,8 @@ def build_debate(claim_notes, stance_latest, graph, papers, papers_by_key, evide
             rows_, lis = [], []
             for st, aid, r in members:
                 node = nodes.get(aid) or {}
-                ev = render_sources(r.get("evidence"), papers_by_key, heading="Evidence")
+                ev = render_sources(r.get("evidence"), papers_by_key, heading="Evidence",
+                                    root="../../..")
                 rows_.append(
                     f'<div class="paper"><p class="t">{name_link(aid, "../../..")} '
                     f'<span class="stance-badge {st}">{STANCE_LABELS[st]}</span></p>'
@@ -3656,6 +3722,7 @@ def build_authors(people, graph, stance_latest, papers, papers_by_key, news=(), 
                 heard_on[aid].append(a)
     nodes = {n["id"]: n for n in (graph or {}).get("nodes", [])}
     netstats = (graph or {}).get("netstats") or {}
+    by_author = papers_by_author(papers)
     coauthors = defaultdict(list)  # author_id -> [(papers together, other id)]
     for l in (graph or {}).get("links", []):
         coauthors[l["a"]].append((l.get("w") or 1, l["b"]))
@@ -3697,25 +3764,30 @@ def build_authors(people, graph, stance_latest, papers, papers_by_key, news=(), 
                     f'<a href="../../debate/{c}/people/">Who else says what</a></p></div>')
             # Nothing documented: leave the claim open, show nothing (Bob, 2026-11-03).
 
-        works = []
+        works, listed = [], set()
         for w in p.get("notable_works") or []:
-            if "paper_key" in w:
-                wp = papers_by_key.get(w["paper_key"])
-                if wp:
-                    url = wp.get("url") or ""
-                    t = f'<a href="{esc(url)}">{esc(wp.get("title") or "")}</a>' if url else esc(wp.get("title") or "")
-                    works.append(f"<li>{t}</li>")
-            elif w.get("title"):
-                url = w.get("url") or ""
-                t = f'<a href="{esc(url)}">{esc(w["title"])}</a>' if url else esc(w["title"])
-                works.append(f"<li>{t}</li>")
-        recent = [pp for pp in papers if (p.get("name") or "") in (pp.get("seed_authors") or [])]
-        recent.sort(key=lambda pp: -(pp.get("score") or 0))
-        for pp in recent[:4]:
-            url = pp.get("url") or ""
-            t = f'<a href="{esc(url)}">{esc(pp.get("title") or "")}</a>' if url else esc(pp.get("title") or "")
-            works.append(f'<li>{t} <br><span class="muted small">In the research collection</span></li>')
+            wp = papers_by_key.get(w["paper_key"]) if "paper_key" in w else None
+            if wp or w.get("title"):
+                works.append(f"<li>{paper_link(wp or w, '../..')}</li>")
+                listed.add((wp or {}).get("key"))
         works_html = f'<h2>Selected work</h2><ul class="latest">{"".join(works)}</ul>' if works else ""
+        # every published paper in this guide they wrote, matched by author
+        # name (seed_authors only covered letter signatories)
+        mine = [pp for pp in by_author.get(ux.normalize_name(p.get("name") or ""), [])
+                if pp["key"] not in listed]
+        guide_html = ""
+        if mine:
+            items = "".join(
+                f'<li>{paper_link(pp, "../..")}<br><span class="muted small">'
+                f'{source_link("paper", pp["key"], "../..") or esc(paper_source(pp))}'
+                f'{" · " + str(paper_year(pp.get("date"))) if paper_year(pp.get("date")) else ""}</span></li>'
+                for pp in mine[:6])
+            more = (f'<p class="small"><a href="../../research/?q={urllib.parse.quote(p.get("name") or "")}">'
+                    f'All {len(mine)} of their papers in the library</a></p>' if len(mine) > 6 else "")
+            count = (f'<p class="small muted">6 of {len(mine)}, key papers first.</p>'
+                     if len(mine) > 6 else "")
+            guide_html = (f'<h2>Their papers in this guide</h2>{count}'
+                          f'<ul class="latest">{items}</ul>{more}')
 
         meta = []
         if node.get("works"):
@@ -3760,6 +3832,7 @@ def build_authors(people, graph, stance_latest, papers, papers_by_key, news=(), 
 {net_html}
 {("<h2>Documented positions</h2>" + "".join(stances_html)) if stances_html else ""}
 {works_html}
+{guide_html}
 {co_html}
 {heard_html}
 <p><span class="small muted">Something wrong? <a
@@ -4378,9 +4451,8 @@ def _ess_person(it, person, set_id, ctx, root):
     works = []
     for w in (person.get("notable_works") or [])[:2]:
         wp = ctx["papers_by_key"].get(w.get("paper_key")) if w.get("paper_key") else None
-        title, url = ((wp.get("title"), wp.get("url")) if wp else (w.get("title"), w.get("url")))
-        if title:
-            works.append(f'<a href="{esc(url)}">{esc(title)}</a>' if url else esc(title))
+        if wp or w.get("title"):
+            works.append(paper_link(wp or w, root))
     works_html = (f'<p class="small" data-only="day">Key work: {"; ".join(works)}</p>' if works else "")
     href = f"{root}/authors/{aid}/"
     name = (f'<a href="{href}">{esc(person.get("name") or aid)}</a>'
@@ -5305,6 +5377,8 @@ def main():
     papers = [p for p in papers if p.get("key") in published]
     project_refs = build_project_refs(claim_notes, stance_latest, evidence_rows, graph)
 
+    PAPER_HREF.update({k: f"research/p/{slugs[k]}/" for k in published if k in slugs})
+    ITEM_SOURCE.update(item_sources(papers, news))
     ux.configure(papers, news, graph, people, stance_latest, claim_notes, paper_explainers, slugs, papers_by_key, evidence_rows, CLAIM_QUESTIONS, api=BACKEND_URL)
     build_research(papers, slugs)
     if news:
