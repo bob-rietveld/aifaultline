@@ -43,7 +43,7 @@
       if(question && !(r.questions||[]).includes(question))return false;
       if(isPaper && $('savedonly').checked && !saved.has(r.id))return false;
       for(const key of filterKeys)if($(key)?.value && r[key]!==$(key).value)return false;
-      return terms.every(t=>norm([r.title,r.authors,r.source,r.summary,r.abstract].join(' ')).includes(t));
+      return terms.every(t=>norm([r.title,r.allAuthors||r.authors,r.source,r.summary,r.abstract].join(' ')).includes(t));
     });
     if($('sort').value==='newest')hits.sort((a,b)=>(Date.parse(b.date)||0)-(Date.parse(a.date)||0));
     if($('sort').value==='cites')hits.sort((a,b)=>(b.citations||0)-(a.citations||0));
@@ -60,10 +60,11 @@
       :'Question filters use documented topic tags; they do not imply agreement with a claim.';
     $('list').innerHTML=hits.slice((page-1)*per,page*per).map(r=>{
       const summary=r.summary||r.abstract||'';
-      const meta=[r.authors,r.source,fmtDate(r.date),r.standing||r.publication,r.review].filter(Boolean);
+      const src=r.source?(r.sourceSlug?'<a href="../sources/'+esc(r.sourceSlug)+'/">'+esc(r.source)+'</a>':esc(r.source)):'';
+      const meta=[esc(r.authors),src,esc(fmtDate(r.date)),esc(r.standing||r.publication),esc(r.review)].filter(Boolean);
       return '<article class="paper discovery-result"><h2 class="t"><a data-no-preview href="'+esc(r.href)+'">'+esc(r.title)+'</a></h2>'
         +(summary?'<p class="desc">'+(!r.summary?'<span class="excerpt-label">Source excerpt · </span>':'')+esc(clip(summary))+'</p>':'<p class="small muted">A summary is not available. Open the source for its findings.</p>')
-        +'<p class="meta">'+meta.map(esc).join(' · ')+'</p>'
+        +'<p class="meta">'+meta.join(' · ')+'</p>'
         +'<div class="discovery-actions">'+(r.questions||[]).map(q=>'<a class="question-link" href="../debate/'+q+'/">'+esc(labels[q])+'</a>').join('')
         +(isPaper?'<a class="ux-preview-trigger" data-preview href="'+esc(r.href)+'" aria-label="Quick read: '+esc(r.title)+'">Quick read</a>'
           +'<button class="ux-clear save-paper" data-save="'+esc(r.id)+'" aria-pressed="'+saved.has(r.id)+'" aria-label="'+(saved.has(r.id)?'Unsave: ':'Save: ')+esc(r.title)+'">'+(saved.has(r.id)?'Saved':'Save')+'</button>'
