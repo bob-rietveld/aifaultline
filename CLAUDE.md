@@ -137,6 +137,20 @@ then core, then supporting, each newest first; only the order is used, nothing
 is shown) and the home page's latest research uses the same order among the 30
 newest. Researchers are listed with documented positions first.
 
+**Everything links to everything published** (2026-11-04, Bob: "link everything
+together so it's easy to find and discover new things"; plan in the doc linked from
+the project thread "Link papers, authors and news for discovery"). Citations of
+published papers open our paper page (`build.py: paper_link`); publishers link their
+`/sources/<slug>/` page (`source_link`); every author of a published paper has a page:
+the full profile, else a light page at `/authors/<slug>/` with only what the guide holds
+(`plan_author_pages`, `build_light_author_pages`; no bio, no positions), each with a
+`feed.xml` (their new papers here + news naming them). Paper pages show "Reaches a
+different conclusion" (Jev-coded opposite findings on the same question), "More by
+these authors", "Related papers" (shared questions, key papers first) and news naming
+the paper; news items list the researchers and papers they name (`news_mentions`,
+pattern matching only). Clicks on these blocks log `clicked_related_link` with the
+block name (`data-related`). Suggestions only ever come from published items.
+
 **The public site is deliberately small** (simplified 2026-10-18): home,
 `/essentials/` (added 2026-10-29 at the owner's request: the key papers,
 figures, people and sources per debate question, sized to the reader's time;
