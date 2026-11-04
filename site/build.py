@@ -31,7 +31,7 @@ import shutil
 import urllib.parse
 from collections import Counter, defaultdict
 import sys
-from datetime import date
+from datetime import date, datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -858,6 +858,16 @@ ANALYTICS_JS = r"""
         return track('clicked_search_result', f, u.href);
       }
       if (u.protocol === 'mailto:') return track('clicked_email_link', {area: f.area}, '');
+      // discovery trails (2026-11-04): which "more like this" block was used
+      var rel = a.closest('[data-related]');
+      if (rel) {
+        var item = a.closest('li');
+        f.block = rel.getAttribute('data-related');
+        f.position = item && item.parentNode === rel ? [].indexOf.call(rel.children, item) + 1 : null;
+        f.target_path = u.host === location.host ? u.pathname : '';
+        if (u.host !== location.host) f.domain = u.host;
+        return track('clicked_related_link', f, u.href);
+      }
       if (a.hasAttribute('download') || FILE.test(u.pathname)) {
         f.file = u.pathname.split('/').pop(); return track('downloaded_file', f, u.href);
       }
@@ -1254,6 +1264,8 @@ def build_research(papers, slugs):
                         "date": p.get("date") or "", "source": source_name(paper_source(p), venue=True),
                         "sourceSlug": (ITEM_SOURCE.get(("paper", p["key"])) or ("", ""))[1],
                         "allAuthors": " ".join(a.get("name", "") for a in (p.get("authors") or [])),
+                        "authorLinks": [[a.get("name", ""), author_href(a.get("name"))]
+                                        for a in (p.get("authors") or [])[:3]],
                         "theme": p.get("theme") or "Other", "questions": questions.get(("paper", p["key"]), []),
                         "summary": p.get("summary") or "", "abstract": p.get("abstract") or "",
                         "citations": p.get("cited_by") or 0, "publication": publication, "review": review,
@@ -1354,7 +1366,7 @@ def _timeline_svg(pub_year, collected_year, now_year):
 </svg>"""
 
 
-def build_paper_pages(papers, slugs, paper_explainers, project_refs, paper_stances=None):
+def build_paper_pages(papers, slugs, paper_explainers, project_refs, paper_stances=None, news_by_paper=None):
     """One self-contained overview page per paper: a ~3-minute read built
     from data the store already holds (tier 0), upgraded with the
     AI-authored structured explainer when one exists (tier 1)."""
@@ -1393,9 +1405,7 @@ def build_paper_pages(papers, slugs, paper_explainers, project_refs, paper_stanc
         authors = []
         for a in (p.get("authors") or [])[:10]:
             name = a.get("name") or ""
-            author_label = esc(name)
-            author_path = ux.author_path(name)
-            authors.append(f'<a href="{root}/{author_path}">{author_label}</a>' if author_path else author_label)
+            authors.append(author_link(name, root))
         more_authors = max(len(p.get("authors") or []) - 10, 0)
         author_line = ", ".join(authors) + (f" +{more_authors} more" if more_authors else "")
 
@@ -1532,12 +1542,43 @@ not the whole literature.</p>"""
                     seen.add(r["key"])
                     same_authors.append(r)
         same_authors.sort(key=lambda r: order.get(r["key"], 1e9))
-        by_html = (f'<h2>More by these authors</h2><ul class="latest">'
+        by_html = (f'<h2>More by these authors</h2><ul class="latest" data-related="by_authors">'
                    f'{"".join(mini(r) for r in same_authors[:4])}</ul>') if same_authors else ""
+
+        mine_q = paper_qs.get(key) or set()
+
+        # reaches a different conclusion: on each question where this paper's
+        # finding was coded, published papers coded the other way (the guide's
+        # key purpose: why studies looking at the same thing disagree)
+        other = {"supports": ("contradicts",), "contradicts": ("supports",),
+                 "mixed": ("supports", "contradicts")}
+        diff_rows = []
+        for q in CLAIM_QUESTIONS:
+            st = (coded_st.get(q) or {}).get("stance")
+            if q not in mine_q or st not in other:
+                continue
+            opp = [r for r in papers if r["key"] not in seen and r["key"] in slugs
+                   and (((paper_stances or {}).get(r["key"]) or {}).get("stances") or {}).get(q, {}).get("stance") in other[st]
+                   and q in paper_qs.get(r["key"], set())]
+            opp.sort(key=lambda r: order.get(r["key"], 1e9))
+            for r in opp[:2]:
+                seen.add(r["key"])
+                rst = paper_stances[r["key"]]["stances"][q]["stance"]
+                yr = paper_year(r.get("date"))
+                diff_rows.append(
+                    f'<li><a href="../{slugs[r["key"]]}/">{esc(r.get("title") or "")}</a><br>'
+                    f'<span class="small muted">{esc(QUESTION_LABELS[q])}: {FINDING_SIDES[rst]} · '
+                    f'{esc(_short_authors(r))}{" · " + str(yr) if yr else ""}</span></li>')
+        diff_html = ""
+        if diff_rows:
+            diff_html = (f'<h2>Reaches a different conclusion</h2><p class="small muted">Papers on the same '
+                         f'question whose finding points the other way, as read from the abstracts by an AI model '
+                         f'({ai_chip(root)}). <a href="{root}/debate/{next(q for q in CLAIM_QUESTIONS if q in mine_q)}/#why">'
+                         f'Why studies differ</a>.</p><ul class="latest" data-related="different_conclusion">'
+                         f'{"".join(diff_rows[:4])}</ul>')
 
         # related: papers on the same debate questions (most shared first),
         # then the same theme, in the library's key-papers-first order
-        mine_q = paper_qs.get(key) or set()
         related = [r for r in papers if r["key"] not in seen and r["key"] in slugs
                    and ((mine_q & paper_qs.get(r["key"], set()))
                         or (not mine_q and r.get("theme") == p.get("theme")))]
@@ -1550,8 +1591,9 @@ not the whole literature.</p>"""
                         f'question{"s" if len(mine_q) > 1 else ""}, key papers first; related by topic, '
                         f'not by method or conclusion.'
                         + (f' Browse all: {q_links}.' if q_links else '') + '</p>'
-                        f'<ul class="latest">{rel_items}</ul>') if rel_items else ""
-        related_html = by_html + related_html
+                        f'<ul class="latest" data-related="related_papers">{rel_items}</ul>') if rel_items else ""
+        related_html = diff_html + by_html + related_html + news_list_html(
+            (news_by_paper or {}).get(key), root, n=4, who="this paper by its title or link")
 
         summary_html = ""
         if p.get("summary"):
@@ -1600,13 +1642,18 @@ not the whole literature.</p>"""
             encoding="utf-8")
 
 
-def build_news(articles):
+def build_news(articles, mentions=None):
     questions = item_questions()
+    mentions = mentions or {}
     records = []
     for a in sorted(articles, key=lambda a: -(a.get("score") or 0)):
         records.append({"id": a["key"], "title": a.get("title") or "", "href": a.get("url") or "",
                         "source": source_name(a.get("show") or a.get("outlet")), "date": a.get("date") or "",
                         "sourceSlug": (ITEM_SOURCE.get(("news", a["key"])) or ("", ""))[1],
+                        "mentions": [{"t": nm, "href": "../" + path} for nm, path in
+                                     (mentions.get(a["key"]) or {}).get("people", [])][:4]
+                                    + [{"t": "Paper: " + (PAPER_TITLE.get(k) or ""), "href": "../" + PAPER_HREF[k]}
+                                       for k in (mentions.get(a["key"]) or {}).get("papers", [])][:2],
                         "questions": questions.get(("news", a["key"]), []), "summary": a.get("summary") or "",
                         "abstract": a.get("description") or "", "region": {"us":"US", "eu":"EU", "global":"Global"}.get(a.get("region"), "Global"),
                         "kind": "Podcast" if a.get("kind") == "podcast" else "Article"})
@@ -2385,6 +2432,7 @@ def ai_chip(root=".."):
 # paper's page and every item's source page, so a citation, a work on a
 # profile or a publisher name leads to our own page first. Set in main().
 PAPER_HREF = {}   # paper key -> "research/p/<slug>/" (published papers only)
+PAPER_TITLE = {}  # paper key -> title (published papers only)
 ITEM_SOURCE = {}  # ("paper" | "news", key) -> (source name, source slug, category)
 
 
@@ -2402,6 +2450,151 @@ def source_link(kind, key, root):
     """The item's publisher linked to its /sources/<slug>/ page."""
     src = ITEM_SOURCE.get((kind, key))
     return f'<a href="{root}/sources/{src[1]}/">{esc(src[0])}</a>' if src else ""
+
+
+AUTHOR_PAGE = {}  # normalised author name -> "authors/<id>/" (full profile or light page)
+AUTHOR_NAME = {}  # normalised author name -> the name as printed
+
+
+def author_href(name):
+    return AUTHOR_PAGE.get(ux.normalize_name(name or ""), "")
+
+
+def author_link(name, root):
+    h = author_href(name)
+    return f'<a href="{root}/{h}">{esc(name)}</a>' if h else esc(name)
+
+
+def _match_text(s):
+    """Lower-case, accent-free, punctuation-free text padded with spaces, so
+    a name or title matches only on whole words."""
+    return " " + re.sub(r"[^a-z0-9]+", " ", ux.normalize_name(s or "")) + " "
+
+
+def plan_author_pages(papers, people, graph):
+    """Give every author of a published paper a page (2026-11-04, Bob): their
+    full profile when they have one, else a light page listing only what this
+    guide holds. Fills AUTHOR_PAGE; returns {path: {name, node}} for the light
+    pages to write."""
+    nodes = {n["id"]: n for n in (graph or {}).get("nodes", [])}
+    profiled = {aid for aid in people if aid in nodes}
+    by_name = {ux.normalize_name(n.get("name") or ""): n for n in nodes.values()}
+    for aid in profiled:
+        AUTHOR_PAGE[ux.normalize_name(nodes[aid].get("name") or "")] = f"authors/{aid}/"
+        AUTHOR_NAME[ux.normalize_name(nodes[aid].get("name") or "")] = nodes[aid].get("name") or aid
+    used = set(nodes) | {"network", "a"}
+    light = {}
+    for pp in papers:
+        for a in pp.get("authors") or []:
+            name = (a.get("name") or "").strip()
+            n = ux.normalize_name(name)
+            if not n or n in AUTHOR_PAGE or len(n) < 4:
+                continue
+            node = by_name.get(n)
+            if node:  # on the map without a profile: the page takes the map id
+                slug = node["id"]
+            else:
+                slug = base = re.sub(r"[^a-z0-9]+", "-", n).strip("-") or "author"
+                i = 2
+                while slug in used:
+                    slug, i = f"{base}-{i}", i + 1
+                used.add(slug)
+            path = f"authors/{slug}/"
+            AUTHOR_PAGE[n] = path
+            AUTHOR_NAME[n] = name
+            light[path] = {"name": name, "node": node}
+    return light
+
+
+def news_mentions(news, papers, graph):
+    """Which published papers and researchers each published news item names:
+    a researcher by full name (two words or more) in the title, description or
+    summary, a podcast's matched guests, and a paper by its full title (five
+    words or more) or its link. Pattern matching only, no AI coding."""
+    nodes = {n["id"]: n for n in (graph or {}).get("nodes", [])}
+    names = {n: path for n, path in AUTHOR_PAGE.items() if len(n.split()) >= 2 and len(n) >= 8}
+    name_pat = {n: _match_text(n) for n in names}
+    titles = {}
+    for pp in papers:
+        t = _match_text(pp.get("title"))
+        if len(t.split()) >= 5 and pp["key"] in PAPER_HREF:
+            titles[t] = pp["key"]
+    urls = {(pp.get("url") or "").rstrip("/"): pp["key"] for pp in papers
+            if pp.get("url") and pp["key"] in PAPER_HREF}
+    by_news, by_path, by_paper = {}, defaultdict(list), defaultdict(list)
+    for a in news:
+        text = _match_text(" ".join(str(a.get(k) or "") for k in ("title", "description", "summary")))
+        people_, seen = [], set()
+        for aid in a.get("people") or []:
+            n = ux.normalize_name((nodes.get(aid) or {}).get("name") or "")
+            if n in AUTHOR_PAGE and n not in seen:
+                seen.add(n)
+                people_.append(((nodes[aid].get("name") or aid), AUTHOR_PAGE[n]))
+        for n, pat in name_pat.items():
+            if n not in seen and pat in text:
+                seen.add(n)
+                people_.append((AUTHOR_NAME.get(n) or n.title(), names[n]))
+        keys = [k for t, k in titles.items() if t in text]
+        u = (a.get("url") or "").rstrip("/")
+        if u in urls and urls[u] not in keys:
+            keys.append(urls[u])
+        if people_ or keys:
+            by_news[a["key"]] = {"people": people_, "papers": keys}
+        for _, path in people_:
+            by_path[path].append(a)
+        for k in keys:
+            by_paper[k].append(a)
+    return by_news, by_path, by_paper
+
+
+def _rfc822(d):
+    import email.utils
+    m = re.match(r"(\d{4})-(\d{2})-(\d{2})", iso_day(str(d or "")) or "")
+    if not m:
+        return ""
+    return email.utils.format_datetime(datetime(*map(int, m.groups()), tzinfo=timezone.utc))
+
+
+def write_author_feed(dirpath, name, page_path, papers, articles):
+    """feed.xml beside a researcher's page: their papers in this guide and the
+    news that names them, newest first (2026-11-04: follow a person)."""
+    site = _url_env("SITE_URL", "https://aifaultline.com")
+    items = [(iso_day(str(pp.get("date") or "")), pp.get("title") or "",
+              f"{site}/{PAPER_HREF[pp['key']]}", pp.get("summary") or "", "Paper")
+             for pp in papers if pp.get("key") in PAPER_HREF]
+    items += [(iso_day(str(a.get("date") or "")), a.get("title") or "", a.get("url") or "",
+               a.get("summary") or "", "Podcast" if a.get("kind") == "podcast" else "News")
+              for a in articles if a.get("url")]
+    items.sort(key=lambda x: x[0], reverse=True)
+    body = "".join(
+        f"<item><title>{esc(f'{kind}: {t}')}</title><link>{esc(u)}</link><guid>{esc(u)}</guid>"
+        + (f"<pubDate>{_rfc822(d)}</pubDate>" if _rfc822(d) else "")
+        + (f"<description>{esc(desc)}</description>" if desc else "") + "</item>\n"
+        for d, t, u, desc, kind in items[:50])
+    (dirpath / "feed.xml").write_text(
+        '<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel>'
+        f"<title>{esc(name)} · AI Fault Line</title><link>{esc(site)}/{page_path}</link>"
+        f"<description>New papers by {esc(name)} in the AI Fault Line guide, and news naming them.</description>\n"
+        f"{body}</channel></rss>\n", encoding="utf-8")
+
+
+def feed_head(html_text, name):
+    """Advertise a researcher's feed.xml to feed readers."""
+    return html_text.replace("</style>", "</style>\n<link rel=\"alternate\" type=\"application/rss+xml\" "
+                             f'title="{esc(name)} · AI Fault Line" href="feed.xml">', 1)
+
+
+def news_list_html(articles, root, n=5, heading="In the news", who=""):
+    if not articles:
+        return ""
+    arts = sorted(articles, key=lambda a: iso_day(str(a.get("date") or "")), reverse=True)
+    items = "".join(
+        f'<li><a href="{esc(a.get("url") or "")}">{esc(a.get("title") or "")}</a><br>'
+        f'<span class="muted small">{"Podcast · " if a.get("kind") == "podcast" else ""}'
+        f'{source_link("news", a["key"], root) or esc(news_source(a))} · {esc(fmt_date(a.get("date")))}</span></li>'
+        for a in arts[:n])
+    return (f'<h2>{heading}</h2><p class="small muted">Published news stories and podcast episodes that name '
+            f'{who} ({min(len(arts), n)} of {len(arts)} shown).</p><ul class="latest" data-related="in_the_news">{items}</ul>')
 
 
 def papers_by_author(papers):
@@ -3709,7 +3902,8 @@ def _plain(text):
     return re.sub(r"[*_`#>\[\]()]", " ", text or "")
 
 
-def build_authors(people, graph, stance_latest, papers, papers_by_key, news=(), blend=None):
+def build_authors(people, graph, stance_latest, papers, papers_by_key, news=(), blend=None,
+                  news_by_path=None):
     """The authors section: a searchable directory of every researcher on the
     co-authorship map, the network map itself, and one profile page per
     profiled researcher at authors/<id>/."""
@@ -3787,7 +3981,7 @@ def build_authors(people, graph, stance_latest, papers, papers_by_key, news=(), 
             count = (f'<p class="small muted">6 of {len(mine)}, key papers first.</p>'
                      if len(mine) > 6 else "")
             guide_html = (f'<h2>Their papers in this guide</h2>{count}'
-                          f'<ul class="latest">{items}</ul>{more}')
+                          f'<ul class="latest" data-related="their_papers">{items}</ul>{more}')
 
         meta = []
         if node.get("works"):
@@ -3801,7 +3995,8 @@ def build_authors(people, graph, stance_latest, papers, papers_by_key, news=(), 
         co_items = []
         for w, oid in co[:12]:
             oname = esc(nodes[oid].get("name") or oid)
-            href = f"../{oid}/" if oid in profiled_ids else f"../network/#map={oid}"
+            href = (f"../{oid}/" if oid in profiled_ids or author_href(nodes[oid].get("name")) == f"authors/{oid}/"
+                    else f"../network/#map={oid}")
             co_items.append(f'<a href="{href}">{oname}</a> <span class="muted">({w})</span>')
         co_html = ""
         if co_items:
@@ -3809,16 +4004,13 @@ def build_authors(people, graph, stance_latest, papers, papers_by_key, news=(), 
                        f'<p class="small muted">Co-authors on the map, by papers written together '
                        f'({len(co_items)} of {len(co)} shown).</p>')
 
-        eps = sorted(heard_on.get(aid, []), key=lambda a: a.get("date") or "", reverse=True)
-        heard_html = ""
-        if eps:
-            items = "".join(
-                f'<li><a href="{esc(a.get("url") or "")}">{esc(a.get("title") or "")}</a> '
-                f'<br><span class="muted small">{esc(source_name(a.get("show")) or "")} · {esc(fmt_date(a.get("date")))}</span></li>'
-                for a in eps[:5])
-            heard_html = (f'<h2>Heard on</h2><p class="small muted">Podcast episodes that name '
-                          f'{esc(p.get("name") or aid)} in their title or description '
-                          f'({min(len(eps), 5)} of {len(eps)} shown).</p><ul class="latest">{items}</ul>')
+        named = list({a["key"]: a for a in heard_on.get(aid, []) + list(
+            (news_by_path or {}).get(f"authors/{aid}/", []))}.values())
+        heard_html = news_list_html(named, "../..", who=esc(p.get("name") or aid))
+        follow_html = (f'<p class="small">Follow {esc(p.get("name") or aid)}: <a href="feed.xml">RSS feed</a> '
+                       f'of their new papers in this guide and news that names them.</p>')
+        write_author_feed(pd, p.get("name") or aid, f"authors/{aid}/", mine + [
+            pp for pp in by_author.get(ux.normalize_name(p.get("name") or ""), []) if pp not in mine], named)
 
         body = f"""
 <p class="back"><a href="../">Researchers</a></p>
@@ -3835,12 +4027,13 @@ def build_authors(people, graph, stance_latest, papers, papers_by_key, news=(), 
 {guide_html}
 {co_html}
 {heard_html}
+{follow_html}
 <p><span class="small muted">Something wrong? <a
 href="https://github.com/bob-rietveld/wemustactnow/issues">Request a correction</a>.</span></p>
 """
-        (pd / "index.html").write_text(
+        (pd / "index.html").write_text(feed_head(
             page(f'{p.get("name") or aid} · AI Fault Line', "authors", body, root="../.."),
-            encoding="utf-8")
+            p.get("name") or aid), encoding="utf-8")
         # the profiles used to live at people/<id>/
         old = OUT / "people" / aid
         old.mkdir(parents=True, exist_ok=True)
@@ -3876,7 +4069,7 @@ href="https://github.com/bob-rietveld/wemustactnow/issues">Request a correction<
         search = " ".join(filter(None, [
             n.get("name"), n.get("inst"), role, n.get("sector"), n.get("country"),
             _plain((p or {}).get("bio_md")), "signatory" if n.get("sig") else ""]))
-        href = f"{aid}/" if p else f"network/#map={aid}"
+        href = f"{aid}/" if p or author_href(n.get("name")) == f"authors/{aid}/" else f"network/#map={aid}"
         cards.append(
             f'<a class="au-card" href="{href}" data-id="{esc(aid)}" data-p="{1 if p else 0}" '
             f'data-g="{1 if n.get("sig") else 0}" data-questions="{esc(" ".join(c for c in CLAIMS_ORDER if (stance_latest.get((aid, c)) or {}).get("stance") in STANCE_ORDER))}" data-s="{esc(search)}">'
@@ -3910,6 +4103,72 @@ have a full profile so far; profiles are {ai_chip()}, built from cited sources o
         encoding="utf-8")
     if graph:
         build_network_page(graph, profiled_ids, blend)
+
+
+def build_light_author_pages(light, papers, news_by_path):
+    """A page for every author of a published paper who has no full profile
+    (2026-11-04, Bob: discovery by person): only what this guide holds, their
+    papers here, the questions those papers address, co-authors here and news
+    naming them, plus an RSS feed. No bio and no positions: those need the
+    sourced profile pipeline."""
+    by_author = papers_by_author(papers)
+    qs_of = item_questions()
+    for path, info in light.items():
+        name, node = info["name"], info["node"]
+        n = ux.normalize_name(name)
+        mine = by_author.get(n, [])
+        pd = OUT / path
+        pd.mkdir(parents=True, exist_ok=True)
+        items = "".join(
+            f'<li>{paper_link(pp, "../..")}<br><span class="muted small">'
+            f'{source_link("paper", pp["key"], "../..") or esc(paper_source(pp))}'
+            f'{" · " + str(paper_year(pp.get("date"))) if paper_year(pp.get("date")) else ""}</span></li>'
+            for pp in mine)
+        qcount = defaultdict(int)
+        for pp in mine:
+            for q in qs_of.get(("paper", pp["key"]), []):
+                if q in CLAIM_QUESTIONS:
+                    qcount[q] += 1
+        q_html = ""
+        if qcount:
+            q_html = ('<h2>Questions their papers address</h2><ul class="latest">' + "".join(
+                f'<li><a href="../../debate/{q}/">{esc(CLAIM_QUESTIONS[q])}</a> '
+                f'<span class="muted small">({qcount[q]} of {len(mine)} papers)</span></li>'
+                for q in CLAIM_QUESTIONS if q in qcount) + '</ul>')
+        co = {}
+        for pp in mine:
+            for a in pp.get("authors") or []:
+                cn = ux.normalize_name(a.get("name") or "")
+                if cn and cn != n:
+                    co.setdefault(cn, [a.get("name"), 0])[1] += 1
+        co_sorted = sorted(co.values(), key=lambda x: (-x[1], x[0] or ""))
+        co_html = ""
+        if co_sorted:
+            co_html = ('<h2>Writes with, in this guide</h2><p class="small" data-related="coauthors">'
+                       + ", ".join(f'{author_link(nm, "../..")} <span class="muted">({k})</span>'
+                                   for nm, k in co_sorted[:15])
+                       + f'</p><p class="small muted">Co-authors on their papers here ({min(len(co_sorted), 15)} '
+                       f'of {len(co_sorted)} shown).</p>')
+        map_html = (f'<p class="small"><a href="../network/#map={esc(node["id"])}">See {esc(name)} on the '
+                    f'co-authorship map</a></p>' if node else "")
+        named = news_by_path.get(path, [])
+        body = f"""
+<p class="back"><a href="../">Researchers</a></p>
+<h1>{esc(name)}</h1>
+<p class="sub">{esc((node or {}).get("inst") or "")}{"<br>" if node and node.get("inst") else ""}Author of {len(mine)} paper{"s" if len(mine) != 1 else ""} in this guide</p>
+<p class="small muted">No profile yet: this page lists only what the guide holds. Profiles with a sourced bio
+and documented positions are written for the researchers on the <a href="../network/">co-authorship map</a>.</p>
+{map_html}
+<h2>Their papers in this guide</h2>
+<ul class="latest" data-related="their_papers">{items}</ul>
+{q_html}
+{co_html}
+{news_list_html(named, "../..", who=esc(name))}
+<p class="small">Follow {esc(name)}: <a href="feed.xml">RSS feed</a> of their new papers in this guide and news that names them.</p>
+"""
+        write_author_feed(pd, name, path, mine, named)
+        (pd / "index.html").write_text(feed_head(
+            page(f"{name} · AI Fault Line", "authors", body, root="../.."), name), encoding="utf-8")
 
 
 def _authors_tabs(active, base):
@@ -5378,11 +5637,14 @@ def main():
     project_refs = build_project_refs(claim_notes, stance_latest, evidence_rows, graph)
 
     PAPER_HREF.update({k: f"research/p/{slugs[k]}/" for k in published if k in slugs})
+    PAPER_TITLE.update({p["key"]: p.get("title") or "" for p in papers if p.get("key") in published})
     ITEM_SOURCE.update(item_sources(papers, news))
     ux.configure(papers, news, graph, people, stance_latest, claim_notes, paper_explainers, slugs, papers_by_key, evidence_rows, CLAIM_QUESTIONS, api=BACKEND_URL)
+    light_authors = plan_author_pages(papers, people, graph)
+    mentions, news_by_path, news_by_paper = news_mentions(news, papers, graph)
     build_research(papers, slugs)
     if news:
-        build_news(news)
+        build_news(news, mentions)
     build_sources(papers, news, slugs)
     build_about(sigs)
     blend = None
@@ -5395,12 +5657,13 @@ def main():
               "href": f'research/p/{slugs[b["key"]]}/'}
              for b in blend["papers"] if b["key"] in by_key and b["key"] in slugs),
             key=lambda b: b["date"], reverse=True)
-    build_authors(people, graph, stance_latest, papers, papers_by_key, news, blend)
+    build_authors(people, graph, stance_latest, papers, papers_by_key, news, blend, news_by_path)
+    build_light_author_pages(light_authors, papers, news_by_path)
     ess_blocks = build_essentials(load_essentials(), essentials_ctx(
         papers, slugs, people, stance_latest, datapoint_records, paper_stances, papers_by_key, news))
     build_debate(claim_notes, stance_latest, graph, papers, papers_by_key, evidence_rows, slugs,
                  datapoint_records, paper_stances, ess_blocks, crux_notes, assumption_ctx)
-    build_paper_pages(papers, slugs, paper_explainers, project_refs, paper_stances)
+    build_paper_pages(papers, slugs, paper_explainers, project_refs, paper_stances, news_by_paper)
     build_held_paper_stubs(slugs, published)
     build_paper_placeholder()
     build_data()

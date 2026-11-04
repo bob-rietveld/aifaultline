@@ -61,7 +61,8 @@
     $('list').innerHTML=hits.slice((page-1)*per,page*per).map(r=>{
       const summary=r.summary||r.abstract||'';
       const src=r.source?(r.sourceSlug?'<a href="../sources/'+esc(r.sourceSlug)+'/">'+esc(r.source)+'</a>':esc(r.source)):'';
-      const meta=[esc(r.authors),src,esc(fmtDate(r.date)),esc(r.standing||r.publication),esc(r.review)].filter(Boolean);
+      const who=(r.authorLinks||[]).length?r.authorLinks.map(([n,h])=>h?'<a href="../'+esc(h)+'">'+esc(n)+'</a>':esc(n)).join(', '):esc(r.authors);
+      const meta=[who,src,esc(fmtDate(r.date)),esc(r.standing||r.publication),esc(r.review)].filter(Boolean);
       return '<article class="paper discovery-result"><h2 class="t"><a data-no-preview href="'+esc(r.href)+'">'+esc(r.title)+'</a></h2>'
         +(summary?'<p class="desc">'+(!r.summary?'<span class="excerpt-label">Source excerpt · </span>':'')+esc(clip(summary))+'</p>':'<p class="small muted">A summary is not available. Open the source for its findings.</p>')
         +'<p class="meta">'+meta.join(' · ')+'</p>'
@@ -70,6 +71,7 @@
           +'<button class="ux-clear save-paper" data-save="'+esc(r.id)+'" aria-pressed="'+saved.has(r.id)+'" aria-label="'+(saved.has(r.id)?'Unsave: ':'Save: ')+esc(r.title)+'">'+(saved.has(r.id)?'Saved':'Save')+'</button>'
           +'<button class="ux-clear" data-compare="'+esc(r.id)+'" aria-pressed="'+compared.has(r.id)+'" aria-label="Compare: '+esc(r.title)+'">'+(compared.has(r.id)?'Selected':'Compare')+'</button>'
           :'<span class="small muted">'+esc(r.kind)+' · Opens publisher</span>')+'</div>'
+        +((r.mentions||[]).length?'<p class="small muted" data-related="news_mentions">Mentions: '+r.mentions.map(m=>'<a href="'+esc(m.href)+'">'+esc(m.t)+'</a>').join(' · ')+'</p>':'')
         +((r.coverage||[]).length?'<div class="related-coverage"><p class="small muted">Similar headlines from other coverage</p><ul>'+r.coverage.map(other=>'<li><a href="'+esc(other.href)+'">'+esc(other.title)+'</a> <span class="small muted">'+esc(other.source)+'</span></li>').join('')+'</ul></div>':'')+'</article>';
     }).join('');
     $('pager').innerHTML=pagerHtml(hits.length,page,per);
