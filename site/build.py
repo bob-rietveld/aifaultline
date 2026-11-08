@@ -445,6 +445,19 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 0;
 .signup button:disabled, .btn:disabled { opacity: .5; cursor: not-allowed; }
 .signup .msg { color: var(--ink-2); flex-basis: 100%; font-size: 14px; }
 .signup .hp { position: absolute; left: -9999px; width: 1px; height: 1px; }
+.share { margin: 40px 0 0; padding: 16px 0 0; border-top: 1px solid var(--grid); }
+.share h2 { margin: 0 0 12px; }
+.share-copy { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 0 0 12px; }
+.share-mail { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 0 0 8px; }
+.share-mail input[type=email], .share-mail input[type=text]:not(.hp) { flex: 1 1 14em; max-width: 20em; }
+.share-mail button { font: inherit; font-size: 14px; cursor: pointer; border: 1px solid transparent;
+  background: var(--accent); color: var(--on-accent); border-radius: var(--radius);
+  height: var(--control-h); padding: 0 16px; white-space: nowrap; }
+.share-mail button:hover { background: var(--accent-hover); }
+.share-mail button:disabled { opacity: .5; cursor: not-allowed; }
+.share .msg { color: var(--ink-2); font-size: 14px; }
+.share-mail .msg { flex-basis: 100%; }
+.share .hp { position: absolute; left: -9999px; width: 1px; height: 1px; }
 .search-page form { display: flex; gap: 8px; flex-wrap: wrap; margin: 24px 0 16px; }
 .search-page form .filters { flex-basis: 100%; margin: 4px 0 0; }
 .search-page input[type=search] { flex: 1; font-size: 16px; height: 48px; }
@@ -1028,6 +1041,56 @@ function __subscribe(f){{
       (r.error==='rate_limited'?'Too many attempts; try again later.':'Please enter a valid email address.');
     if(r.ok)f.email.value='';
   }}).catch(function(){{m.textContent='Something went wrong; try again later.'}})
+  .finally(function(){{b.disabled=false}});
+  return false;
+}}
+</script>
+</section>"""
+
+
+def share_html(kind, noun):
+    """Share row for a paper or question page (Bob, 2026-11-08): copy the
+    page's link, or send it by email through the Convex backend (POST
+    /api/share, convex/share.ts builds the email from our own record; only
+    the recipient and an optional first name come from the form). Always
+    visible, no fold-out. Without CONVEX_SITE_URL only the copy button shows.
+    Logs shared_link {method: copy | email, page_kind, ok}."""
+    mail = ""
+    if BACKEND_URL:
+        mail = f"""<form class="share-mail" method="post" action="{BACKEND_URL}/api/share" onsubmit="return __shareMail(this)">
+<input type="email" name="to" required placeholder="Their email address" aria-label="Recipient's email address">
+<input type="text" name="name" maxlength="40" placeholder="Your first name (optional)" aria-label="Your first name (optional)">
+<input type="text" name="website" tabindex="-1" autocomplete="off" class="hp" aria-hidden="true">
+<button type="submit">Send by email</button>
+<span class="msg" role="status"></span>
+</form>
+<p class="small muted">We send one email with the link and a short summary, and don't keep the address.</p>"""
+    return f"""<section class="share" data-kind="{esc(kind)}">
+<h2>Share this {esc(noun)}</h2>
+<p class="share-copy"><button type="button" class="ux-filter" onclick="__shareCopy(this)">Copy link</button>
+<span class="msg" role="status"></span></p>
+{mail}
+<script>
+function __shareUrl(){{var b={json.dumps(_url_env("SITE_URL"))};return (b||location.origin)+location.pathname}}
+function __shareKind(){{var s=document.querySelector('.share');return s?s.getAttribute('data-kind'):''}}
+function __shareCopy(b){{
+  var u=__shareUrl(),m=b.parentNode.querySelector('.msg');
+  var done=function(ok){{m.textContent=ok?'Link copied.':'Copy this link: '+u;
+    if(window.__track)__track('shared_link',{{method:'copy',page_kind:__shareKind(),ok:ok}})}};
+  if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(u).then(function(){{done(true)}},function(){{done(false)}});
+  else done(false);
+}}
+function __shareMail(f){{
+  var m=f.querySelector('.msg'),b=f.querySelector('button');b.disabled=true;m.textContent='Sending…';
+  fetch(f.action,{{method:'POST',headers:{{'Content-Type':'application/json'}},
+    body:JSON.stringify({{to:f.to.value,name:f.name.value,website:f.website.value,path:location.pathname}})}})
+  .then(function(r){{return r.json()}}).then(function(r){{
+    m.textContent=r.ok?'Sent. Thanks for sharing.':
+      (r.error==='rate_limited'?'Too many emails for now; try again later or copy the link.':
+       r.error==='invalid_email'?'Please enter a valid email address.':'Email is not available right now; copy the link instead.');
+    if(r.ok)f.to.value='';
+    if(window.__track)__track('shared_link',{{method:'email',page_kind:__shareKind(),ok:!!r.ok,error:r.error||''}});
+  }}).catch(function(){{m.textContent='Something went wrong; copy the link instead.'}})
   .finally(function(){{b.disabled=false}});
   return false;
 }}
@@ -1632,6 +1695,7 @@ not the whole literature.</p>"""
 {facts_html}{cites_html}{timeline_html}{seed_html}
 {refs_html}
 {related_html}
+{share_html("paper", "paper")}
 <p class="small muted">Overview assembled automatically from collected metadata.
 <a href="{root}/about/">How this site is built</a>.</p>
 """
@@ -2980,6 +3044,7 @@ def build_debate(claim_notes, stance_latest, graph, papers, papers_by_key, evide
 {lib_links}
 </section>
 {ask_html("../..", c)}
+{share_html("question", "question")}
 """
         (cd / "index.html").write_text(
             page(f"{CLAIM_QUESTIONS[c]} · AI Fault Line", f"debate/{c}", body, root="../.."),
