@@ -486,6 +486,31 @@ http.route({
   }),
 });
 
+// Share a published paper or question page by email (share.ts). JSON only:
+// {to, path, name?, website (honeypot)}. The email is built from our record.
+http.route({
+  path: "/api/share",
+  method: "POST",
+  handler: httpAction(async (ctx, req) => {
+    const b = await req.json().catch(() => ({}));
+    const noStore = { ...CORS, "Cache-Control": "no-store" };
+    if (b?.website) return Response.json({ ok: true }, { headers: noStore }); // bot filled the honeypot
+    const to = String(b?.to || "").slice(0, 300);
+    const path = String(b?.path || "").slice(0, 400);
+    const digest = await crypto.subtle.digest("SHA-256",
+      new TextEncoder().encode(`share:${to.trim().toLowerCase()}`));
+    const recipientKey = Array.from(new Uint8Array(digest).slice(0, 16), (x) => x.toString(16).padStart(2, "0")).join("");
+    const r: { ok: boolean; error?: string; kind?: string } = await ctx.runMutation(internal.share.send, {
+      to, path, name: String(b?.name || "").slice(0, 100), recipientKey,
+      client: req.headers.get("CF-Connecting-IP") || req.headers.get("X-Forwarded-For")?.split(",")[0].trim() || "unknown",
+    });
+    await track(ctx, req, "visitor", [{ activity: "sent_share_email",
+      features: { ok: r.ok, error: r.error || "", page_kind: r.kind || "", path: path.slice(0, 200) },
+      link: path.slice(0, 200) }]);
+    return Response.json(r, { status: r.ok ? 200 : r.error === "rate_limited" ? 429 : 400, headers: noStore });
+  }),
+});
+
 http.route({
   path: "/newsletter/confirm",
   method: "GET",

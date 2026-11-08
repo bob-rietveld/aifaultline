@@ -151,6 +151,15 @@ the paper; news items list the researchers and papers they name (`news_mentions`
 pattern matching only). Clicks on these blocks log `clicked_related_link` with the
 block name (`data-related`). Suggestions only ever come from published items.
 
+**Share a page** (2026-11-08, Bob: "share a link from an article through a copy of the
+link or send by email"): paper pages and the five question pages end with a share row
+(`build.py: share_html`): Copy link, and Send by email, which posts {to, optional first
+name, path} to `POST /api/share` (`convex/share.ts`). The email is built from our own
+published record through the Resend component (no free text or links from the visitor);
+limits 5 an hour per client, 3 a day per recipient (hashed key), 200 a day overall, plus a
+honeypot; bounced/complained addresses are skipped; nothing is stored. Logged as
+`shared_link` {method: copy | email, page_kind, ok} (browser) and `sent_share_email` (Convex).
+
 **The public site is deliberately small** (simplified 2026-10-18): home,
 `/essentials/` (added 2026-10-29 at the owner's request: the key papers,
 figures, people and sources per debate question, sized to the reader's time;

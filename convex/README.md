@@ -125,6 +125,7 @@ the plan and not built yet.
 | `GET /rss?question=&type=&category=&source=&region=&topic=&limit=` | public | RSS 2.0 feed of the newest matching published items (`feeds.ts`; comma lists match any value; built on the site at `/sources/rss/`) |
 | `POST /mcp` | public | MCP server (streamable HTTP, stateless, read-only tools) |
 | `POST /newsletter/subscribe` | public | signup form (JSON or form post; rate limited, honeypot) |
+| `POST /api/share` | public | email a published paper or question page to one address (JSON `{to, path, name?}`; built from our record, rate limited per client/recipient/day, honeypot; `share.ts`) |
 | `GET /newsletter/confirm?token=` | public | double opt-in confirmation |
 | `GET`/`POST /newsletter/unsubscribe?token=` | public | button page / one-click unsubscribe (RFC 8058) |
 | `POST /resend-webhook` | Resend (svix signature) | delivery, open, click, bounce and complaint events (to the component) and replies (`inbox.email.received`, `email.received`) |
