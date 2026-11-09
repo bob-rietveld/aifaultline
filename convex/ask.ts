@@ -646,7 +646,7 @@ export async function runAsk(
         records.forEach(keepNumbers);
         if (!records.length) return { records: [], note: "Nothing published matches this." };
         return { records: records.map(({ key: _k, questions: _q, numbers: nums, ...r }: any) =>
-          (nums.length ? { ...r, numbers: nums.map(numberForModel) } : r)) };
+          (nums?.length ? { ...r, numbers: nums.map(numberForModel) } : r)) };
       },
     }),
     get_debate: tool({
