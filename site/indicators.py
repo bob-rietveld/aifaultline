@@ -81,9 +81,20 @@ CSS = """
 .ind-card { display: block; border: 1px solid var(--grid); border-radius: var(--radius); padding: 20px;
   color: var(--ink-1); text-decoration: none; }
 .ind-card:hover { border-color: var(--border-control); }
-.ind-card h3 { margin: 0 0 4px; color: var(--accent); font-size: 16px; }
+.ind-card { display: flex; flex-direction: column; }
+.ind-card h3 { margin: 4px 0 8px; color: var(--ink-1); font-size: 16px; }
+.ind-card .ind-more { margin-top: auto; padding-top: 16px; font-size: 14px; color: var(--accent);
+  text-decoration: underline; text-underline-offset: 3px; }
+.ind-card:hover .ind-more { text-decoration-thickness: 2px; }
+.ind-kicker { display: block; font-size: 12px; text-transform: uppercase; letter-spacing: .05em;
+  color: var(--ink-2); }
+.ind-read { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 24px; margin: 0 0 32px; }
+@media (max-width: 760px) { .ind-read { grid-template-columns: 1fr; } }
+.ind-read > div { border-top: 1px solid var(--grid); padding: 12px 0 0; }
+.ind-read p { margin: 4px 0 0; font-size: 14px; }
 .ind-card p { margin: 0 0 12px; font-size: 14px; color: var(--ink-2); }
-.ind-card dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0; font-size: 14px; }
+.ind-card dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0; font-size: 14px;
+  border-top: 1px solid var(--grid); padding-top: 12px; }
 .ind-card dt { color: var(--ink-2); }
 .ind-card dd { margin: 0; }
 .ind-tabs { display: flex; flex-wrap: wrap; gap: 8px 24px; font-size: 14px; margin: 0 0 24px;
@@ -146,6 +157,61 @@ CSS = """
 .ind-note { font-size: 14px; color: var(--ink-2); max-width: var(--measure); }
 .ind-list { padding-left: 20px; max-width: var(--measure); }
 """
+
+READ_GUIDES = {
+    "canaries": [
+        ("What it shows", "How many young people work in the jobs generative AI can do most of, "
+         "compared with older workers and with less exposed jobs. Stanford found US employment of "
+         "22 to 25 year olds in the most exposed jobs falling after ChatGPT; this page asks whether "
+         "the same shows in the Netherlands and the EU."),
+        ("How to read the charts", "Each line is employment indexed to late 2022 = 100. Above 100: "
+         "more people at work than then; below: fewer. Darker lines are the more exposed jobs. "
+         "The dashed line marks ChatGPT’s launch."),
+        ("What it cannot tell you", "Why employment moved. Interest rates and the post-pandemic "
+         "hiring cycle move these lines too, and European data are coarser than the US payroll "
+         "records, so compare directions, not levels."),
+    ],
+    "transformation": [
+        ("What it shows", "Whether broad economic figures (growth, productivity, investment in "
+         "software and computers, energy use, interest rates) have left the path their own "
+         "history before 2020 would predict, as they should if AI is changing the economy as "
+         "a whole."),
+        ("How to read the charts", "The shaded band is the range history predicts. A line above "
+         "it reads Mild (above the 80th percentile) or Strong (above the 95th); inside it, "
+         "Neutral; below it, Contradictory. The table first, then one chart per indicator."),
+        ("What it cannot tell you", "Whether AI is the reason. A Strong reading says a figure is "
+         "unusual for its history; the pandemic, energy prices and interest rates also push "
+         "these series."),
+    ],
+    "adoption": [
+        ("What it shows", "How many people and firms use AI, and how many job ads ask for it, in "
+         "the Netherlands, the EU and the United States. Use comes before any change in work "
+         "or output."),
+        ("How to read the charts", "Bars and lines are shares in percent. European figures come "
+         "from yearly official surveys; US figures from other surveys with other questions, so "
+         "levels across the Atlantic compare only roughly."),
+        ("What it cannot tell you", "How much work AI does. Having used a tool once is not the "
+         "same as relying on it."),
+    ],
+    "surplus": [
+        ("What it shows", "What generative AI is worth to the people who use it, beyond what they "
+         "pay. Free tools add almost nothing to GDP, so this value has to be asked of users."),
+        ("How to read it", "The US figure is what the average user would need to be paid to give "
+         "up these tools for a month, multiplied by the number of users."),
+        ("What it cannot tell you", "Anything for Europe yet: no Dutch or European survey asks "
+         "this question."),
+    ],
+}
+
+STANFORD_NOTE = {
+    "canaries": "the US lines below are Stanford’s own published data, the Dutch and EU lines "
+                "are rebuilt from open statistics.",
+    "transformation": "Stanford does not publish its test results, so the US column is our rerun "
+                      "of its method on public US statistics, as are the Dutch and EU columns.",
+    "adoption": "the US figures below are the ones Stanford tracks, the Dutch and EU figures come "
+                "from official European surveys.",
+    "surplus": "the US figures below are Stanford’s own.",
+}
 
 CURRENT = ' aria-current="page"'
 PAGES = [("", "Overview", "overview"), ("canaries/", "Canaries in the Coal Mine", "canaries"),
@@ -403,6 +469,20 @@ def fig(title, lede, body, source, fid=None, esc=str):
             f'<p class="ind-src">{source}</p></section>')
 
 
+def vs_late_2022(v):
+    """An index with late 2022 = 100, in words: '12% below late 2022'."""
+    d = round(v - 100)
+    if d == 0:
+        return "level with late 2022"
+    return f"{abs(d)}% {'above' if d > 0 else 'below'} late 2022"
+
+
+def read_guide(items):
+    """The three-part 'what this is / how to read it / what it cannot tell you' strip."""
+    return ('<div class="ind-read">' + "".join(
+        f'<div><span class="ind-kicker">{k}</span><p>{v}</p></div>' for k, v in items) + "</div>")
+
+
 def pts(s):
     return [(t_of(p), s[p]) for p in ordered(s)]
 
@@ -441,10 +521,11 @@ class Site:
         return (f'<p class="back"><a href="{"../" if key != "overview" else ""}">AI economic indicators</a></p>'
                 if key != "overview" else "") + (
             f'<h1>{self.esc(title)}</h1><p class="sub">{sub}</p>{self.tabs(key)}'
+            + (read_guide(READ_GUIDES[key]) if key in READ_GUIDES else "")
             + (f'<p class="ind-note">This dashboard follows Stanford’s '
                f'<a href="{st}">{self.esc(dict((k, l) for _, l, k in PAGES)[key])}</a> '
-               f'for the United States; the US lines below are Stanford’s own published data, '
-               f'the Dutch and EU lines are rebuilt from open statistics.</p>' if key != "overview" else ""))
+               f'for the United States; {STANFORD_NOTE.get(key, STANFORD_NOTE["canaries"])}</p>'
+               if key != "overview" else ""))
 
     def last_period(self, ids):
         ps = [last(self.s.get(i, {}))[0] for i in ids]
@@ -572,7 +653,7 @@ class Site:
             "adjusted; 12-month average). Counts are published in thousands, so small groups move "
             "in steps.", fid="nl-industries", esc=e)
         hl = " ".join(
-            f"{GEO_NAMES[g]}: {fmt(headline[g][1], 0)} ({period_label(headline[g][0])})."
+            f"{GEO_NAMES[g]}: {vs_late_2022(headline[g][1])} ({period_label(headline[g][0])})."
             for g in ("US", "NL", "EU") if headline.get(g))
         body = self.header(
             "Canaries in the Coal Mine",
@@ -580,7 +661,7 @@ class Site:
             "by age and exposure since the launch of ChatGPT, for the United States, the "
             "Netherlands and the European Union.", "canaries")
         body += (f'<h2>Most exposed occupations, youngest workers</h2>'
-                 f'<p>Index for the youngest workers in the most exposed group (late 2022 = 100). {e(hl)}</p>'
+                 f'<p>Employment of the youngest workers in the most exposed group. {e(hl)}</p>'
                  + "".join(figs) + spot_fig + jobs_fig
                  + "<h2>How exposure is measured</h2>"
                  "<p>Stanford sorts US occupations into five equal groups by Eloundou et al.’s "
@@ -881,25 +962,46 @@ class Site:
     def page_overview(self, canaries, counts, adoption, surplus):
         e = self.esc
         n_avail = sum(1 for i in evidence.INDICATORS if i.get("available") is not False)
-        dl = lambda items: "<dl>" + "".join(f"<dt>{k}</dt><dd>{v}</dd>" for k, v in items) + "</dl>"
-        can = dl([(g, f"{fmt(canaries[g][1], 0)} ({period_label(canaries[g][0])})")
-                  for g in ("NL", "EU", "US") if canaries.get(g)])
-        tr = dl([(g, f"{counts[g].get('strong', 0)} strong, {counts[g].get('mild', 0)} mild of {n_avail}")
-                 for g in evidence.GEOS])
-        ad = dl([("NL", f"{fmt(adoption['NL'][1])}% ({adoption['NL'][0]})"),
-                 ("EU", f"{fmt(adoption['EU'][1])}% ({adoption['EU'][0]})"),
-                 ("US", f"{fmt(adoption['US'][1], 0)}% ({period_label(adoption['US'][0])}, other survey)")])
-        su = dl([("US", f"${fmt(surplus[1], 0)} billion a year ({period_label(surplus[0])})"),
-                 ("NL, EU", "not measured yet")])
+
+        def rows(items):
+            return ('<dl>' + "".join(f"<dt>{k}</dt><dd>{v}</dd>" for k, v in items) + "</dl>")
+
+        can = rows([(GEO_NAMES[g], f"{vs_late_2022(canaries[g][1])} ({period_label(canaries[g][0])})")
+                    for g in ("US", "NL", "EU") if canaries.get(g)])
+        tr = rows([(GEO_NAMES[g], f"{counts[g].get('strong', 0)} clearly off it, "
+                    f"{counts[g].get('mild', 0)} somewhat")
+                   for g in ("US", "NL", "EU")])
+        ad = rows([("United States", f"{fmt(adoption['US'][1], 0)}% of adults ({period_label(adoption['US'][0])}, "
+                    "a different survey)"),
+                   ("Netherlands", f"{fmt(adoption['NL'][1], 0)}% of 16-74 year olds ({adoption['NL'][0]})"),
+                   ("European Union", f"{fmt(adoption['EU'][1], 0)}% of 16-74 year olds ({adoption['EU'][0]})")])
+        su = rows([("United States", f"${fmt(surplus[1], 0)} billion a year ({period_label(surplus[0])})"),
+                   ("Netherlands, EU", "not measured yet")])
+
+        def card(href, name, question, why, result):
+            return (f'<a class="ind-card" href="{href}"><span class="ind-kicker">{e(name)}</span>'
+                    f'<h3>{e(question)}</h3><p>{why}</p>{result}'
+                    f'<span class="ind-more">Open {e(name)}</span></a>')
+
         cards = (
-            f'<a class="ind-card" href="canaries/"><h3>Canaries in the Coal Mine</h3>'
-            f'<p>Employment of the youngest workers in the most AI-exposed jobs, late 2022 = 100.</p>{can}</a>'
-            f'<a class="ind-card" href="transformation/"><h3>Transformation Evidence</h3>'
-            f'<p>Macro indicators outside their pre-2020 path: strong or mild evidence.</p>{tr}</a>'
-            f'<a class="ind-card" href="adoption/"><h3>Adoption Monitor</h3>'
-            f'<p>Share of people who used generative AI.</p>{ad}</a>'
-            f'<a class="ind-card" href="surplus/"><h3>Consumer Surplus</h3>'
-            f'<p>What generative AI is worth to its users beyond its price.</p>{su}</a>')
+            card("canaries/", "Canaries in the Coal Mine",
+                 "Are young workers in AI-exposed jobs losing ground?",
+                 "If AI replaces work, the first sign may be fewer entry-level hires in the jobs AI "
+                 "does best. Employment of the youngest workers in the most exposed jobs, against "
+                 "late 2022, when ChatGPT launched:", can)
+            + card("transformation/", "Transformation Evidence",
+                   "Are growth, productivity or investment leaving their old path?",
+                   f"If AI changes the economy as a whole, it should show up in figures like these. "
+                   f"Each of {n_avail} indicators is tested against what its pre-2020 history "
+                   "predicts. How many read as off their path:", tr)
+            + card("adoption/", "Adoption Monitor",
+                   "How many people use generative AI?",
+                   "Nothing changes before people and firms use the tools. Share who used "
+                   "generative AI:", ad)
+            + card("surplus/", "Consumer Surplus",
+                   "What is AI worth to its users beyond what they pay?",
+                   "Free tools barely show up in GDP, so their value has to be asked of users "
+                   "directly:", su))
         all_ids = list(self.s)
         latest = self.last_period([i for i in all_ids if not i.startswith("US.surplus") and i != "US.genai_any_use"])
         fetched = max(self.d["fetched"].values()) if self.d["fetched"] else ""
@@ -918,47 +1020,33 @@ class Site:
                "<th>Stanford (US)</th><th>Here (NL, EU)</th><th>Match</th></tr></thead><tbody>"
                + "".join(f"<tr><td>{e(a)}</td><td>{e(b)}</td><td>{e(c)}</td><td>{e(d)}</td></tr>"
                          for a, b, c, d in coverage) + "</tbody></table></div>")
-        hl = []
-        if canaries.get("US") and canaries.get("NL"):
-            hl.append(f"In the United States, employment of 22 to 25 year olds in the most exposed "
-                      f"fifth of occupations stands at {fmt(canaries['US'][1], 0)} against 100 in "
-                      f"November 2022 ({period_label(canaries['US'][0])}). For 15 to 24 year olds in "
-                      f"the most exposed third of occupation groups it is {fmt(canaries['NL'][1], 0)} "
-                      f"in the Netherlands and {fmt(canaries['EU'][1], 0) if canaries.get('EU') else 'n/a'} "
-                      f"in the EU ({period_label(canaries['NL'][0])}).")
-        hl.append(f"Of the {n_avail} macro indicators tested, the number with strong evidence of "
-                  "a break from the pre-2020 path is "
-                  + ", ".join(f"{counts[g].get('strong', 0)} in the {GEO_NAMES[g]}" for g in evidence.GEOS)
-                  + ". Most of those are investment shares that were already rising before 2020, "
-                  "which the test counts because it holds the trend at its 2010 level.")
-        hl.append(f"{fmt(adoption['NL'][1], 0)}% of Dutch 16-74 year olds used generative AI in "
-                  f"{adoption['NL'][0]}, against {fmt(adoption['EU'][1], 0)}% across the EU; "
-                  f"{fmt(adoption['firms_NL'][1], 0)}% of Dutch firms used some form of AI, against "
-                  f"{fmt(adoption['firms_EU'][1], 0)}% in the EU.")
+        read = read_guide([
+            ("What this is", "Public statistics that would move first if AI were reshaping work "
+             "and growth: jobs, the wider economy, use of the tools, and their value to users. "
+             f"The set and its methods come from the Stanford Digital Economy Lab’s "
+             f"<a href=\"{STANFORD}\">AI Economic Indicators</a> for the US; this page rebuilds "
+             "them for the Netherlands and the EU."),
+            ("How to read it", "Every number is compared with something: the same economy before "
+             "ChatGPT (late 2022), its own trend before 2020, or the other two economies. Each "
+             "dashboard puts the United States, the Netherlands and the EU side by side."),
+            ("What it cannot tell you", "Why a number moved. Interest rates, the pandemic recovery "
+             "and energy prices move these series too, so a difference here is a difference between "
+             "economies or against their history, never proof that AI caused it."),
+        ])
         body = (
             "<h1>AI economic indicators</h1>"
-            "<p class=\"sub\">Is AI changing the economy yet? Four dashboards for the Netherlands, "
-            "the European Union and the United States, built the way the Stanford Digital Economy "
-            f"Lab builds its <a href=\"{STANFORD}\">AI Economic Indicators</a>, so the two read "
-            "side by side.</p>" + self.tabs("overview")
+            "<p class=\"sub\">Is AI showing up in the economy yet? Four sets of public statistics "
+            "that would move first if it were, for the United States, the Netherlands and the "
+            "European Union side by side.</p>" + self.tabs("overview") + read
+            + "<h2>Four things to watch</h2>"
             + f'<div class="ind-cards">{cards}</div>'
-            + "<h2>Selected results</h2><ul class=\"ind-list\">"
-            + "".join(f"<li>{e(x)}</li>" for x in hl) + "</ul>"
-            + "<p class=\"ind-note\">These are differences between economies and against their own "
-              "history. None of these indicators can say on its own that AI caused a change.</p>"
-            + "<h2>How this compares to Stanford</h2>" + cov
-            + "<h2>Questions these indicators help answer</h2><ul class=\"ind-list\">"
-              "<li>Are young workers in AI-exposed jobs losing ground, and is that happening in "
-              "Europe as in the US? (<a href=\"canaries/\">Canaries</a>)</li>"
-              "<li>Is growth, productivity, investment or energy use leaving its pre-AI path? "
-              "(<a href=\"transformation/\">Transformation</a>)</li>"
-              "<li>How many people and firms use AI, and is Europe behind? "
-              "(<a href=\"adoption/\">Adoption</a>)</li>"
-              "<li>What is AI worth to its users that GDP does not count? "
-              "(<a href=\"surplus/\">Consumer surplus</a>)</li>"
-              "<li>How does this evidence bear on the debate? See "
+            + "<p class=\"ind-note\">For how this evidence bears on the debate, see the questions on "
               "<a href=\"../debate/productivity/\">productivity and growth</a> and "
-              "<a href=\"../debate/jobs/\">jobs</a>.</li></ul>"
+              "<a href=\"../debate/jobs/\">jobs</a>.</p>"
+            + "<h2>How this compares to Stanford</h2>"
+            + "<p>The US figures are Stanford’s own where it publishes them. European statistics "
+              "are less detailed, so some dashboards match Stanford’s closely and some only in part.</p>"
+            + cov
             + "<h2>Updates</h2>"
             + ("<p>Every series and test result is free to download as CSV and JSON under "
               "<a href=\"../data/#indicators\">Data downloads</a>.</p>"
