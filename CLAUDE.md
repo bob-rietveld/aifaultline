@@ -100,6 +100,33 @@ itself, opinionated only about curation. Six subsystems:
    errors or is unsure, fixed rules decide. The page says how it read the
    query and switches with one click. Nothing is stored.
 
+9. **AI economic indicators** (`indicators/`, `site/indicators.py`; added
+   2026-11-09 at Bob's request: "build it with the full scope of EU, Dutch and
+   US in mind and place it under its own page. Try to stay close to the
+   Stanford way of visualization and structure"; plan in the project's
+   `dutch-indicators/plan.md`). A European replication of the Stanford Digital
+   Economy Lab's AI Economic Indicators at `/indicators/`, its own top-level
+   menu item (Overview, Canaries in the Coal Mine, Transformation Evidence,
+   Adoption Monitor, Consumer Surplus), Netherlands, EU and US side by side.
+   `indicators/scripts/fetch.py` reads the open sources (CBS StatLine,
+   Eurostat, ECB, AMECO, FRED, BEA, EIA, Indeed Hiring Lab, Stanford's
+   published downloads, ILO 2025 exposure index; stdlib, no keys);
+   `collect.py` stores observations in `indicators/data/series.jsonl`
+   (append-only: a row only when a period is new or revised, latest wins) and
+   the ILO occupations in `indicators/data/exposure.jsonl`; `evidence.py`
+   runs Stanford's transformation test (linear trend + AR(p) on 1995-2019,
+   bootstrapped, trend held at its 2010 level; contradictory <= 20th
+   percentile, mild 80-95th, strong >= 95th; frozen `INDICATORS`, 10 of 12,
+   the two NAPCS price indicators "not yet") into
+   `indicators/data/evidence.jsonl` (derived, rewritten each run). Canaries
+   for NL/EU use Eurostat `lfsq_eegais` (9 ISCO groups by age, ranked by ILO
+   exposure into thirds) plus CBS 83451NED (monthly payroll jobs by age and
+   industry) and 86320NED (spotlight occupations, all ages); the US lines are
+   Stanford's own downloads. Consumer surplus is US-only (quoted, cited);
+   nothing European measures it. No text on these pages is AI-written: every
+   number sentence is a template over the data, worded as differences
+   between economies, never as AI's effect.
+
 Everything is rebuilt into `_site/` by `site/build.py` from the Convex stores
 and hosted on Render (`render.yaml`, https://aifaultline.com, also
 https://wemustactnow.onrender.com, whose pages send visitors to the new domain
@@ -121,7 +148,7 @@ Requests with `Accept: text/markdown` get it through the Cloudflare Worker
 **Every visit runs through a question** (2026-10-31 site review, Bob: "a lot of
 features but it feels disjointed"; plan in the project's `site-review/plan.md`).
 The menu groups by what a visitor wants: Questions (the five question pages) ·
-Essentials · Researchers (People, Network) · Library (Research, News, Sources) ·
+Essentials · Researchers (People, Network) · Library (Research, News, Sources) · Indicators ·
 About (About, Data downloads, API & MCP); every URL is unchanged
 (`site/build.py: NAV_ITEMS`, `NAV_SUB`, `NAV_PARENT`). A question page tells one
 story in this order: short answer, why they disagree (crux rows, then the claim
@@ -171,7 +198,8 @@ and profiles at `/authors/<id>/`, linked from the debate pages), `/news/`, `/sou
 2026-10-20 at the owner's request: Data > Download, the CSV/JSON exports served
 from Convex, and Data > API & MCP at `/data/api/`, formerly `/agents/`, which
 redirects), plus `/search/` (added 2026-10-19 at the owner's request, served by
-the Convex backend). Glossary, explainers, learning paths, resources, briefings,
+the Convex backend) and `/indicators/` (added 2026-11-09 at the owner's request,
+see subsystem 9). Glossary, explainers, learning paths, resources, briefings,
 daily digests, and the signature dashboard are no longer rendered; their
 pipelines and stores still exist, and the old URLs redirect
 (`site/build.py: REDIRECTS`). Don't add a new top-level section without the
@@ -510,6 +538,16 @@ python3 news/scripts/assess.py             # evaluate: publish or hold → news/
 python3 news/scripts/digest.py             # digest (published articles only) + README
 ```
 
+AI economic indicators (daily; cheap, ~30 s; sources publish monthly to yearly):
+
+```bash
+python3 indicators/scripts/collect.py        # fetch → series.jsonl, exposure.jsonl, rescore evidence.jsonl
+python3 indicators/scripts/collect.py --ls   # every series, its last period and value
+python3 indicators/scripts/evidence.py       # latest test result per indicator and region
+```
+
+One failing source does not stop the others (the run lists it at the end).
+
 Network (weekly, after the research run):
 
 ```bash
@@ -685,7 +723,8 @@ It reads each store's last write time from the backend's public
 notification) if `data/history.csv` or `research/data/decisions.csv` (written
 by every paper run) is > 2 days stale, `news/ASSESSMENT.md` is > 3 days
 stale, or `network/graph.json` is > 9 days stale (weekly rebuild). Claim notes (> 16 days) are also checked.
-Essentials and crux notes (> 30 days) are checked too, without failing when missing.
+Essentials and crux notes (> 30 days) are checked too, without failing when missing,
+as is `indicators/data/evidence.jsonl` (> 9 days).
 If you add a new pipeline with a data artifact, add its freshness check
 there. (Deliberate exception: `research/data/paper_explainers.jsonl` has no
 freshness check — it is optional enrichment with a permanent backlog by
@@ -744,6 +783,7 @@ Paths below that hold data are store names in Convex (see "Data stores").
 | `content/data/` | editorial stores: glossary, explainers, paths, claim_notes, resources (append-only) |
 | `briefing/PLAN.md` | weekly briefing plan (assembly, lede merge, caps) |
 | `briefing/briefings/` | one markdown briefing per ISO week (generated + merged lede) |
+| `indicators/data/series.jsonl`, `indicators/data/exposure.jsonl`, `indicators/data/evidence.jsonl` | AI economic indicators: observations per series and period (append-only, latest wins), ILO 2025 exposure per ISCO-08 occupation, and the transformation test per indicator, region and period (derived); `indicators/scripts/`, rendered by `site/indicators.py` at `/indicators/` |
 | `site/build.py` | static site generator → `_site/` |
 | `site/viewpoints.py` | the question pages' data section: one Cunningham-style timeline per question (`TIMELINES`: growth, jobs at risk, the year AI could match humans, support for rules; 2026-10-21) and, for inequality, lower- vs higher-skilled effects side by side (`pairs()`, points with `subgroup`); also growth-forecast timeline, dot plots, from `datapoints.all_records`, marks green `--gain` / red `--loss` by whether the number shows a productivity gain (time saved counts; Bob, 2026-10-20, the one colour exception besides stance colours), papers by Jev-coded side; the growth timeline groups forecasts as economists (circles) or AI insiders (diamonds) with each group's middle half shaded, dates/groups/names from the references store (Cunningham's grouping, 2026-10-21) |
 | `convex/` | Convex backend: schema, mirror ingest, search/API (`content.ts`), MCP server (`mcp.ts`), newsletter (`newsletter.ts`), routes (`http.ts`); see `convex/README.md` |

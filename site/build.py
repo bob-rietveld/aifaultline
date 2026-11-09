@@ -88,6 +88,7 @@ import agent_md  # noqa: E402  (index.md beside every page, for agents)
 import discovery
 import viewpoints  # noqa: E402  (question-page charts from the per-paper data points)
 import disagree  # noqa: E402  (question pages: why they disagree, from the crux notes)
+import indicators as indicators_page  # noqa: E402  (/indicators/: NL, EU and US, after Stanford)
 
 esc = html.escape
 
@@ -944,6 +945,7 @@ NAV_ITEMS = [
     ("Essentials", "essentials/", "essentials"),
     ("Researchers", "authors/", "authors"),
     ("Library", "research/", "library"),
+    ("Indicators", "indicators/", "indicators"),
     ("About", "about/", "about"),
 ]
 
@@ -957,6 +959,11 @@ NAV_SUB = {
                 ("Network", "authors/network/", "network")],
     "library": [("Research", "research/", "research"), ("News", "news/", "news"),
                 ("Sources", "sources/", "sources")],
+    "indicators": [("Overview", "indicators/", "overview"),
+                   ("Canaries in the Coal Mine", "indicators/canaries/", "canaries"),
+                   ("Transformation Evidence", "indicators/transformation/", "transformation"),
+                   ("Adoption Monitor", "indicators/adoption/", "adoption"),
+                   ("Consumer Surplus", "indicators/surplus/", "surplus")],
     "about": [("About the guide", "about/", "about")],
 }
 if BACKEND_URL:  # the downloads and /data/api/ are served by the Convex backend
@@ -5735,6 +5742,7 @@ def main():
     build_held_paper_stubs(slugs, published)
     build_paper_placeholder()
     build_data()
+    indicators_page.build(page, OUT, esc)
     build_index(papers, news, graph, claim_notes, stance_latest, slugs, crux_notes)
     build_search()
     build_agents()
