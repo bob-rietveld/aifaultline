@@ -155,7 +155,17 @@ PAGES = [("", "Overview", "overview"), ("canaries/", "Canaries in the Coal Mine"
 
 # ------------------------------------------------------------------ data ---
 
+_CACHE = {}
+
+
 def load():
+    if "data" in _CACHE:  # read once per build (pages and downloads)
+        return _CACHE["data"]
+    _CACHE["data"] = _load()
+    return _CACHE["data"]
+
+
+def _load():
     rows = datastore.read_jsonl(SERIES_STORE)
     series, fetched = {}, {}
     for r in rows:
@@ -950,7 +960,10 @@ class Site:
               "<a href=\"../debate/productivity/\">productivity and growth</a> and "
               "<a href=\"../debate/jobs/\">jobs</a>.</li></ul>"
             + "<h2>Updates</h2>"
-              f"<p>The data are collected every month from CBS, Eurostat, the ECB, the European "
+            + ("<p>Every series and test result is free to download as CSV and JSON under "
+              "<a href=\"../data/#indicators\">Data downloads</a>.</p>"
+               if (self.out / "data" / "index.html").exists() else "")
+            + (f"<p>The data are collected every month from CBS, Eurostat, the ECB, the European "
               f"Commission (AMECO), the US statistical agencies (via FRED, BEA, EIA), Indeed "
               f"Hiring Lab, the ILO and Stanford’s published downloads. Latest observation: "
               f"{period_label(latest)}; last collected {e(fetched)}. Most European series are "
@@ -958,8 +971,110 @@ class Site:
               "<p class=\"ind-note\">Credit: the dashboard structure, the canaries design and the "
               "transformation test are the Stanford Digital Economy Lab’s (Brynjolfsson, Chandar, "
               "Chen and colleagues). This is an independent replication for Europe, not affiliated "
-              "with Stanford.</p>")
+              "with Stanford.</p>"))
         self.write("", "AI economic indicators: Netherlands, EU and US", "indicators/overview", body, "..")
+
+
+# ------------------------------------------------------------- downloads ---
+# Built with the site into /data/indicators/ (like the other build outputs,
+# never into the repo). Stanford's own US canary series are left out: their
+# licence is Stanford's to give, so the files point to Stanford's downloads.
+
+SERIES_SOURCES = [
+    ("gdp_growth", "Real GDP growth on a year earlier, %", "Eurostat namq_10_gdp; US: BEA via FRED GDPC1"),
+    ("lp_growth", "Labour productivity growth per hour, %", "Eurostat nama_10_lp_ulc; US: BLS via FRED OPHNFB"),
+    ("tfp_growth", "Total factor productivity growth, %", "European Commission AMECO (ZVGDF)"),
+    ("capital_share", "Capital share of income (100 minus adjusted wage share), % of GDP", "European Commission AMECO (ALCD0)"),
+    ("real_rate", "10-year real interest rate, %", "ECB IRS minus ECB SPF long-term inflation expectation; US: FRED DFII10"),
+    ("ict_equipment_share", "ICT equipment share of equipment stock, %", "Eurostat nama_10_nfa_st; US: BEA Fixed Assets"),
+    ("software_share_ip", "Software share of software + R&D stock, %", "Eurostat nama_10_nfa_st; US: BEA Fixed Assets"),
+    ("swrd_share_nonres", "Software + R&D share of nonresidential stock, %", "Eurostat nama_10_nfa_st; US: BEA Fixed Assets"),
+    ("electricity", "Net electricity production (monthly, GWh; US: million kWh)", "Eurostat nrg_cb_pem; US: EIA Monthly Energy Review"),
+    ("energy", "Primary energy (yearly ktoe; US: monthly trillion Btu)", "Eurostat nrg_bal_s; US: EIA Monthly Energy Review"),
+    ("lfs.", "Employees by ISCO-08 major group and age, thousands", "Eurostat lfsq_eegais"),
+    ("occ.", "Employed labour force by occupation, all ages, thousands", "CBS StatLine 86320NED"),
+    ("jobs.", "Employee jobs by industry and age, thousands, not seasonally adjusted", "CBS StatLine 83451NED"),
+    ("genai.", "Individuals using generative AI, % of 16-74 year olds (indicator.group)", "Eurostat isoc_ai_iaiu"),
+    ("firms.", "Enterprises (10+ employees) using AI, %", "Eurostat isoc_eb_ai"),
+    ("ai_postings", "Share of job postings mentioning AI, % (monthly mean of daily share)", "Indeed Hiring Lab AI tracker (CC BY 4.0)"),
+    ("genai_any_use", "Generative AI use, % of adults (quoted)", "Bick, Blandin and Deming via Stanford DEL Adoption Monitor"),
+    ("surplus_", "GDP-B consumer surplus figures (quoted)", "Stanford DEL GDP-B Surplus Observer"),
+]
+DOWNLOAD_FILES = [
+    ("indicators_series.csv", "Indicator series", "every observation for NL, the EU, the US and other European countries, one row per series and period"),
+    ("indicators_series.json", "Indicator series", "the same, grouped by series, with description and source"),
+    ("indicators_evidence.csv", "Transformation test", "category, percentile and expected range per indicator, region and period"),
+    ("indicators_exposure.csv", "AI exposure by occupation", "ILO (2025) generative AI exposure for each ISCO-08 occupation"),
+]
+
+
+def describe(sid):
+    geo, _, measure = sid.partition(".")
+    for key, what, src in SERIES_SOURCES:
+        if measure == key or (key.endswith((".", "_")) and measure.startswith(key)):
+            return geo, measure, what, src
+    return geo, measure, "", ""
+
+
+def publishable(sid):
+    return not sid.startswith(("US.canary.", "US.occ."))
+
+
+def write_downloads(dirpath):
+    """Write the indicator files into dirpath; returns [(file, what, desc, records, bytes)]."""
+    import csv
+    import io
+    import json
+    data = load()
+    if not data["series"]:
+        return []
+    dirpath.mkdir(parents=True, exist_ok=True)
+    files = {}
+    buf = io.StringIO()
+    w = csv.writer(buf)
+    w.writerow(["series", "geo", "measure", "period", "value", "description", "source"])
+    js, n_obs = [], 0
+    for sid in sorted(data["series"]):
+        if not publishable(sid):
+            continue
+        geo, measure, what, src = describe(sid)
+        obs = data["series"][sid]
+        for p in ordered(obs):
+            w.writerow([sid, geo, measure, p, obs[p], what, src])
+            n_obs += 1
+        js.append({"series": sid, "geo": geo, "measure": measure, "description": what, "source": src,
+                   "observations": [{"period": p, "value": obs[p]} for p in ordered(obs)]})
+    files["indicators_series.csv"] = (buf.getvalue(), n_obs)
+    files["indicators_series.json"] = (json.dumps({
+        "about": "AI economic indicators for the Netherlands, the EU and the US, after the Stanford "
+                 "Digital Economy Lab's AI Economic Indicators. https://aifaultline.com/indicators/",
+        "us_canaries": "Stanford's US canary series are not included; download them from "
+                       "https://digitaleconomy.stanford.edu/project/indicators/canaries/",
+        "series": js}, ensure_ascii=False), len(js))
+    buf = io.StringIO()
+    w = csv.writer(buf)
+    cols = ["indicator", "name", "geo", "period", "value", "p20", "p50", "p80", "p95",
+            "percentile", "category", "ar_lags", "fit_sample"]
+    w.writerow(cols)
+    ev = sorted(data["evidence"], key=lambda r: (r["indicator"], r["geo"], t_of(r["period"])))
+    for r in ev:
+        w.writerow([r["indicator"], evidence.BY_ID[r["indicator"]]["name"], r["geo"], r["period"],
+                    r["value"], r["p20"], r["p50"], r["p80"], r["p95"], r["pct"], r["category"],
+                    r.get("ar"), r.get("fit")])
+    files["indicators_evidence.csv"] = (buf.getvalue(), len(ev))
+    buf = io.StringIO()
+    w = csv.writer(buf)
+    w.writerow(["isco08", "title", "exposure_score", "tasks", "exposure_gradient", "source"])
+    for r in data["exposure"]:
+        w.writerow([r["isco"], r["title"], r["score"], r["tasks"], r.get("gradient") or "",
+                    r.get("source", "")])
+    files["indicators_exposure.csv"] = (buf.getvalue(), len(data["exposure"]))
+    out = []
+    for f, what, desc in DOWNLOAD_FILES:
+        text, n = files[f]
+        (dirpath / f).write_text(text, encoding="utf-8")
+        out.append((f, what, desc, n, len(text.encode("utf-8"))))
+    return out
 
 
 def build(page, out, esc):

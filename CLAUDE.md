@@ -123,7 +123,12 @@ itself, opinionated only about curation. Six subsystems:
    exposure into thirds) plus CBS 83451NED (monthly payroll jobs by age and
    industry) and 86320NED (spotlight occupations, all ages); the US lines are
    Stanford's own downloads. Consumer surplus is US-only (quoted, cited);
-   nothing European measures it. No text on these pages is AI-written: every
+   nothing European measures it. The data are downloadable on `/data/#indicators`
+   (Bob, 2026-11-09): `indicators_series.csv/.json`, `indicators_evidence.csv`,
+   `indicators_exposure.csv`, written into `_site/data/indicators/` by every build
+   (`indicators.write_downloads`, needs the backend like the rest of `/data/`);
+   Stanford's US canary series are left out (their licence; the page links
+   Stanford's downloads). No text on these pages is AI-written: every
    number sentence is a template over the data, worded as differences
    between economies, never as AI's effect.
 

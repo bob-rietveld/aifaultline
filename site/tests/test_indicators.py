@@ -71,6 +71,23 @@ class Pages(unittest.TestCase):
         self.assertTrue(svg.startswith("<svg") and "ChatGPT" in svg and "http" not in svg.replace(
             'xmlns="http', ""))
 
+    def test_downloads_leave_out_stanford_series(self):
+        import tempfile
+        indicators._CACHE["data"] = {
+            "series": {"NL.gdp_growth": {"2025-Q1": 1.0}, "US.canary.q5.22-25": {"2025-01": 90.0},
+                       "NL.jobs.J.20-25": {"2025-01": 21.0}},
+            "fetched": {}, "evidence": [], "exposure": [{"isco": "2512", "title": "Software developers",
+                                                         "score": 0.5, "tasks": 10, "gradient": "x"}]}
+        try:
+            with tempfile.TemporaryDirectory() as d:
+                files = indicators.write_downloads(Path(d))
+                text = (Path(d) / "indicators_series.csv").read_text()
+                self.assertEqual(len(files), 4)
+                self.assertNotIn("US.canary", text)
+                self.assertIn("CBS StatLine 83451NED", text)
+        finally:
+            indicators._CACHE.clear()
+
     def test_built_pages_when_present(self):
         out = ROOT / "_site" / "indicators"
         if not out.exists():
