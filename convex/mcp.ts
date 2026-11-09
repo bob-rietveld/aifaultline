@@ -24,15 +24,17 @@ const TOOLS = [
     name: "search",
     description:
       "Full-text search across the field guide's published papers, news and podcast " +
-      "episodes, researcher profiles and the five debate claims. Returns short results with " +
-      "a type, id, title, url and snippet; fetch details with get_paper, get_author or get_claim.",
+      "episodes, researcher profiles, the five debate claims, the text of every site page " +
+      "(why experts disagree, Essentials, source pages, researcher pages) and the AI economic " +
+      "indicators. Returns short results with a type, id, title, url and snippet; fetch details " +
+      "with get_paper, get_author, get_claim, get_page or get_indicator.",
     inputSchema: {
       type: "object",
       properties: {
         query: str("Words to search for, e.g. 'generative AI productivity call centers'"),
         types: {
           type: "array",
-          items: { type: "string", enum: ["paper", "news", "author", "claim"] },
+          items: { type: "string", enum: ["paper", "news", "author", "claim", "page", "indicator"] },
           description: "Restrict to these result types (default: all)",
         },
         limit: int("Maximum results (default 10)"),
@@ -105,6 +107,35 @@ const TOOLS = [
     },
   },
   {
+    name: "get_page",
+    description:
+      "The full text of one page of the site, as markdown: a question page (/debate/jobs/: short " +
+      "answer, why they disagree, who says what, what to read), Essentials (/essentials/inequality/), " +
+      "a researcher or author page (/authors/<id>/), a source page (/sources/<slug>/), the indicator " +
+      "dashboards (/indicators/canaries/) or the network (/authors/network/).",
+    inputSchema: { type: "object", properties: { path: str("Site path, e.g. '/debate/jobs/'") }, required: ["path"] },
+  },
+  {
+    name: "list_indicators",
+    description:
+      "The AI economic indicators for the Netherlands (NL), the EU and the US, after the Stanford " +
+      "Digital Economy Lab's AI Economic Indicators: published series (kind 'series', latest value), the " +
+      "canary lines (kind 'canary': employment of young workers by AI exposure, late 2022 = 100) and the " +
+      "transformation test per indicator (kind 'evidence'). Official statistics, not a measured effect of AI.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        region: str("NL, EU, US, or another European country code; omit for all"),
+        kind: { type: "string", enum: ["series", "canary", "evidence"] },
+      },
+    },
+  },
+  {
+    name: "get_indicator",
+    description: "One indicator by id (from list_indicators or search) with every observation.",
+    inputSchema: { type: "object", properties: { id: str("Indicator id, e.g. 'NL.canary_tier.Y15-24.high'") }, required: ["id"] },
+  },
+  {
     name: "get_letter",
     description: "The wemustactnow.ai open letter: verbatim text and a labeled AI summary.",
     inputSchema: { type: "object", properties: {} },
@@ -116,8 +147,9 @@ async function callTool(ctx: ActionCtx, name: string, a: any): Promise<unknown> 
   switch (name) {
     case "search":
       if (typeof a?.query !== "string" || !a.query.trim()) throw new ToolError("query is required");
-      return await ctx.runQuery(api.content.search, { q: a.query, types: a.types, limit,
-        question: typeof a?.question === "string" ? a.question : undefined });
+      return await ctx.runQuery(api.content.search, { q: a.query,
+        types: Array.isArray(a.types) && a.types.length ? a.types : ["paper", "news", "author", "claim", "page", "indicator"],
+        limit, question: typeof a?.question === "string" ? a.question : undefined });
     case "lookup":
       if (typeof a?.query !== "string" || !a.query.trim()) throw new ToolError("query is required");
       return await ctx.runQuery(api.lookup.lookup, { q: a.query });
@@ -133,6 +165,15 @@ async function callTool(ctx: ActionCtx, name: string, a: any): Promise<unknown> 
       return await ctx.runQuery(api.content.recentNews, {
         limit, kind: a?.kind, topic: a?.topic, region: a?.region,
       });
+    case "get_page":
+      return await found(ctx.runQuery(api.content.getSitePage, { path: String(a?.path ?? "") }), "page");
+    case "list_indicators":
+      return await ctx.runQuery(api.content.listIndicators, {
+        region: typeof a?.region === "string" && a.region ? a.region : undefined,
+        kind: typeof a?.kind === "string" && a.kind ? a.kind : undefined,
+      });
+    case "get_indicator":
+      return await found(ctx.runQuery(api.content.getIndicator, { id: String(a?.id ?? "") }), "indicator");
     case "get_letter":
       return await found(ctx.runQuery(api.content.getPage, { name: "letter" }), "letter");
     default:

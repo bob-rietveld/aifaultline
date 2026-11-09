@@ -7,8 +7,12 @@ import { query } from "./_generated/server";
 import type { Doc } from "./_generated/dataModel";
 import { QUESTION_FLAGS } from "./schema";
 
+// the site's search box shows these by default; "page" (a section of any site
+// page) and "indicator" (an AI economic indicator series or test) are returned
+// only when asked for, as the MCP server and Ask do
 export const SEARCH_TYPES = ["paper", "news", "author", "claim"] as const;
-export type SearchType = (typeof SEARCH_TYPES)[number];
+export const ALL_TYPES = [...SEARCH_TYPES, "page", "indicator"] as const;
+export type SearchType = (typeof ALL_TYPES)[number];
 
 const siteUrl = () =>
   (process.env.SITE_URL || "https://aifaultline.com").replace(/\/$/, "");
@@ -88,6 +92,43 @@ export function personOut(d: Doc<"people">, full = false) {
   };
 }
 
+export function indicatorOut(d: Doc<"indicators">, full = false) {
+  const x = d.data || {};
+  const obs: any[] = x.observations || [];
+  return {
+    type: "indicator" as const,
+    id: d.key,
+    kind: d.kind, // series | canary | evidence
+    title: d.title,
+    url: x.url || `${siteUrl()}/indicators/`,
+    region: d.geo,
+    region_name: x.geo_name || d.geo,
+    description: x.description || x.name || null,
+    source: x.source || null,
+    snippet: snippet(d.kind === "evidence"
+      ? `${x.name}, ${x.geo_name}, ${x.period}: ${x.category_label} (percentile ${x.percentile})`
+      : `${x.description || d.title}. Latest: ${obs.length ? `${obs[obs.length - 1].period} = ${obs[obs.length - 1].value}` : "none"}`),
+    ...(d.kind === "evidence"
+      ? { test: { period: x.period, value: x.value, expected_range: x.expected_range, percentile: x.percentile,
+          result: x.category_label, method: x.method } }
+      : full ? { observations: obs, groups: x.groups || undefined }
+        : { latest: obs[obs.length - 1] || null, observations_count: obs.length }),
+    labels: ["Official statistics as the /indicators/ dashboards show them; differences between economies, not a measured effect of AI"],
+  };
+}
+
+export function pageDocOut(d: Doc<"pageDocs">) {
+  const x = d.data || {};
+  return {
+    type: "page" as const,
+    id: d.key,
+    title: x.heading ? `${d.title}: ${x.heading}` : d.title,
+    url: x.url || `${siteUrl()}${d.path}`,
+    path: d.path,
+    snippet: snippet(d.searchText),
+  };
+}
+
 export function claimOut(d: Doc<"claims">, full = false) {
   const c = d.data || {};
   return {
@@ -131,7 +172,7 @@ export const search = query({
     const limit = clamp(args.limit, 1, 50, 20);
     const wanted = new Set(
       (args.types?.length ? args.types : SEARCH_TYPES).filter((t) =>
-        (SEARCH_TYPES as readonly string[]).includes(t)),
+        (ALL_TYPES as readonly string[]).includes(t)),
     );
     if (!q) return { query: q, results: [] };
     const groups: any[][] = [];
@@ -176,6 +217,19 @@ export const search = query({
       const docs = await read(ctx.db.query("claims").withSearchIndex("search", (s) =>
         s.search("searchText", q).eq("published", true)));
       groups.push(docs.filter((d) => !flag || d.claim === args.question).map((d) => claimOut(d)));
+    }
+    if (wanted.has("page")) {
+      const docs = await read(ctx.db.query("pageDocs").withSearchIndex("search", (s) =>
+        s.search("searchText", q).eq("published", true)));
+      groups.push(docs.map((d) => pageDocOut(d)));
+    }
+    if (wanted.has("indicator")) {
+      const docs = await read(ctx.db.query("indicators").withSearchIndex("search", (s) => {
+        let x = s.search("searchText", q).eq("published", true);
+        if (args.region) x = x.eq("geo", args.region);
+        return x;
+      }));
+      groups.push(docs.map((d) => indicatorOut(d)));
     }
     // each group is relevance-ordered; interleave so one type can't crowd out the rest
     const results: any[] = [];
@@ -274,16 +328,68 @@ export const getPage = query({
   handler: async (ctx, { name }) => getPageData(ctx, name),
 });
 
+/** One site page's full text (its markdown copy), by path, e.g. "/debate/jobs/". */
+export const getSitePage = query({
+  args: { path: v.string() },
+  handler: async (ctx, { path }) => {
+    let p = path.trim().replace(/^https?:\/\/[^/]+/, "").split(/[?#]/)[0] || "/";
+    if (!p.startsWith("/")) p = "/" + p;
+    if (!p.endsWith("/")) p += "/";
+    const docs = (await ctx.db.query("pageDocs").withIndex("by_path", (q) => q.eq("path", p)).collect())
+      .filter((d) => d.published).sort((a, b) => (a.data?.section ?? 0) - (b.data?.section ?? 0));
+    if (!docs.length) return null;
+    return {
+      type: "page", path: p, title: docs[0].title, url: docs[0].data?.url || `${siteUrl()}${p}`,
+      markdown: docs.map((d) => d.searchText).join("\n\n"),
+      labels: ["The site page as published; sections marked AI-written are AI-written, see /about/"],
+    };
+  },
+});
+
+/** The AI economic indicators: series, canary lines and transformation tests, newest data included. */
+export const listIndicators = query({
+  args: { region: v.optional(v.string()), kind: v.optional(v.string()) },
+  handler: async (ctx, { region, kind }) => {
+    const docs = region
+      ? await ctx.db.query("indicators").withIndex("by_published_geo", (q) => q.eq("published", true).eq("geo", region)).collect()
+      : (await ctx.db.query("indicators").collect()).filter((d) => d.published);
+    return docs.filter((d) => !kind || d.kind === kind).map((d) => indicatorOut(d))
+      .sort((a, b) => a.id.localeCompare(b.id));
+  },
+});
+
+export const getIndicator = query({
+  args: { id: v.string() },
+  handler: async (ctx, { id }) => {
+    const d = await ctx.db.query("indicators").withIndex("by_key", (q) => q.eq("key", id)).unique();
+    return d && d.published ? indicatorOut(d, true) : null;
+  },
+});
+
+const MIRROR_TABLES = ["papers", "articles", "people", "claims", "pages", "indicators", "pageDocs"];
+
 export const status = query({
   args: {},
   handler: async (ctx) => {
-    const runs = await ctx.db.query("syncRuns").order("desc").take(5);
-    const last = runs.find((r) => r.finishedAt);
+    const runs = (await ctx.db.query("syncRuns").order("desc").take(30)).filter((r) => r.finishedAt);
+    // the last full content sync (the page index syncs on its own, after the build)
+    const last = runs.find((r) => (r.counts as any)?.papers !== undefined) ?? runs[0];
+    // when each public table was last synced and how many records it received,
+    // so check_freshness.py --convex can tell a table the sync stopped filling
+    const mirror: Record<string, { synced: string; sent: number }> = {};
+    for (const r of runs) {
+      for (const [t, n] of Object.entries((r.counts as any) || {})) {
+        if (typeof n === "number" && !(t in mirror) && MIRROR_TABLES.includes(t)) {
+          mirror[t] = { synced: new Date(r.finishedAt!).toISOString(), sent: n };
+        }
+      }
+    }
     return {
       site: siteUrl(),
       last_sync: last ? new Date(last.finishedAt!).toISOString() : null,
       commit: last?.commit ?? null,
       counts: last?.counts ?? null,
+      mirror,
       // when each pipeline store was last written (names and times only; the
       // stores themselves are private), for site/check_freshness.py
       stores: Object.fromEntries(

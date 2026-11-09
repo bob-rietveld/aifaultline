@@ -5167,7 +5167,7 @@ ASK_JS = r"""
     }
     return '<figure class="ask-fig"><figcaption>' + esc(f.title) + '</figcaption>' + body + '<p class="note">' + note + '</p></figure>';
   }
-  var KIND = {paper: 'Research', news: 'News', claim: 'Debate'};
+  var KIND = {paper: 'Research', news: 'News', claim: 'Debate', page: 'Guide', indicator: 'Indicator', author: 'Researcher'};
   var TYPES = {paper: 'Research', news: 'News & podcasts', author: 'Authors', claim: 'Questions'},
       REGIONS = {us: 'US', eu: 'EU', global: 'Global'},
       DEBATES = {productivity: 'Productivity', jobs: 'Jobs', inequality: 'Inequality', regulation: 'Regulation', pace: 'Pace'};
@@ -5347,7 +5347,7 @@ ASK_JS = r"""
         if (e.type === 'status') status.textContent = e.text;
         else if (e.type === 'text') {
           raw += e.text; status.textContent = 'Writing…';
-          ans.innerHTML = blocks(raw.replace(/\[[PND]-[a-z0-9,; PND-]*\]?/g, ''), null, function(x){ return x; });
+          ans.innerHTML = blocks(raw.replace(/\[[PNDSIR]-[a-z0-9,; PNDSIR-]*\]?/g, ''), null, function(x){ return x; });
         } else if (e.type === 'done') done(e);
       }
       function done(e){
@@ -5358,11 +5358,9 @@ ASK_JS = r"""
         (e.figures || []).forEach(function(f){ figs[f.id] = figure(f, tag); });
         ans.innerHTML = blocks(e.answer, figs, sup);
         if (e.outcome !== 'answered') { status.textContent = ''; status.hidden = true; return; }
-        var np = srcs.filter(function(s){ return s.type === 'paper'; }).length,
-            nn = srcs.filter(function(s){ return s.type === 'news'; }).length;
+        var ns = srcs.length;
         status.innerHTML = '<a class="ai-chip" href="' + root + '/about/">AI-written</a> answer from '
-          + np + (np === 1 ? ' paper' : ' papers') + ' and ' + nn + ' news ' + (nn === 1 ? 'item' : 'items')
-          + ' in this guide. Check the sources.';
+          + ns + (ns === 1 ? ' source' : ' sources') + ' in this guide. Check the sources.';
         var list = document.createElement('ol'); list.className = 'ask-sources';
         list.innerHTML = srcs.map(function(s, i){
           var href = s.type === 'news' ? s.url : local(s.url, root);

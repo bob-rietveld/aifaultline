@@ -90,6 +90,16 @@ itself, opinionated only about curation. Six subsystems:
    Answers can carry tables and charts (Bob, 2026-10-22), built server-side
    only from published papers' checked data points (`data.points`, synced by
    `convex_sync.py: point_fields`), never from numbers the model writes.
+   Since 2026-11-09 (Bob: "all data to live in Convex") Ask and the MCP server
+   reach everything the site publishes: the sync also mirrors the indicators
+   (`indicators` table), each paper's coded findings, assumptions and source
+   standing, researchers' network facts, and after the build the text of every
+   page (`convex_sync.py --pages _site` → `pageDocs`: why they disagree,
+   Essentials, profiles, sources, dashboards). Ask's tools: `search_guide`
+   (papers, news, page sections), `get_debate`, `get_researcher`,
+   `get_indicators`, `get_numbers`, `add_figure`; MCP adds `get_page`,
+   `list_indicators`, `get_indicator`. A new page needs no code; a new dataset
+   that Ask must compute or chart gets a table in `convex_sync.py: collect()`.
    Evaluation set: `convex/askEval.ts`.
    **One box** (2026-10-31, Bob): the home box and `/search/` take anything;
    `GET /api/route?q=` (`convex/route.ts`) has Jev (TypeSafe through the
@@ -722,7 +732,7 @@ Only code changes are committed and pushed; data never is.
 ## Monitoring
 
 `.github/workflows/data-freshness.yml` runs `site/check_freshness.py` daily
-(and `--convex`, which fails if the Convex mirror hasn't synced in 2 days).
+(and `--convex`, which fails if the Convex mirror, or any one of its public tables, hasn't synced in 2 days).
 It reads each store's last write time from the backend's public
 `/api/status` (names and times only) and fails (red badge + owner
 notification) if `data/history.csv` or `research/data/decisions.csv` (written

@@ -253,6 +253,37 @@ http.route({
 });
 
 http.route({
+  path: "/api/indicators",
+  method: "GET",
+  handler: apiAction(async (ctx, req) => {
+    const p = params(req);
+    return json(await ctx.runQuery(api.content.listIndicators, {
+      region: opt(p.get("region")), kind: opt(p.get("kind")),
+    }), 200, { "Cache-Control": "public, max-age=300" });
+  }),
+});
+
+http.route({
+  pathPrefix: "/api/indicators/",
+  method: "GET",
+  handler: apiAction(async (ctx, req) => {
+    const r = await ctx.runQuery(api.content.getIndicator, { id: tail(req, "/api/indicators/") });
+    return r ? json(r) : notFound("indicator");
+  }),
+});
+
+http.route({
+  path: "/api/page",
+  method: "GET",
+  handler: apiAction(async (ctx, req) => {
+    const path = params(req).get("path") || "";
+    if (!path.trim()) return json({ error: "path is required, e.g. /debate/jobs/" }, 400);
+    const r = await ctx.runQuery(api.content.getSitePage, { path });
+    return r ? json(r) : notFound("page");
+  }),
+});
+
+http.route({
   path: "/api/letter",
   method: "GET",
   handler: apiAction(async (ctx) => {
