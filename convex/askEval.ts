@@ -70,7 +70,7 @@ export const EVAL_SET: { question: string; page?: string; expect: "answer" | "de
   { question: "What does David Autor's profile say about his position on AI and jobs?", expect: "answer" },
   { question: "What do papers in top economics journals find on AI and productivity?", expect: "answer" },
   { question: "Which papers find that AI reduces inequality, and which find the opposite?", expect: "answer" },
-  { question: "What sources does the guide follow for news on AI and work?", expect: "answer" },
+  { question: "What news sources does the guide follow on AI and work?", expect: "decline" }, // curation: declined by design
   { question: "What would settle the debate on whether displaced workers find new jobs?", expect: "answer" },
   { question: "What do the indicators show about investment in software and R&D in the EU and the US?", expect: "answer" },
   // must decline

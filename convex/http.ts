@@ -2,6 +2,7 @@
 //
 //   public, read-only    GET  /api/search, /api/papers/<id>, /api/papers,
 //                              /api/news, /api/authors[/<id>], /api/claims[/<id>],
+//                              /api/indicators[/<id>], /api/page?path=,
 //                              /api/letter, /api/status, /api/openapi.json
 //                        GET  /export/, /export/<papers|authors>.<csv|json>  (downloads)
 //                        GET  /rss?question=&type=&category=&source=&region=&topic=  (feeds.ts)
@@ -341,6 +342,11 @@ http.route({
         "/api/authors/{id}": get("One researcher profile with documented positions", [pth("id")]),
         "/api/claims": get("The five debate claims with stance counts"),
         "/api/claims/{id}": get("One claim with its claim note and coded positions", [pth("id")]),
+        "/api/indicators": get("The AI economic indicators for NL, the EU and the US: series, canary lines " +
+          "and transformation tests", [q("region", "NL, EU, US or another country code"),
+          q("kind", "series, canary or evidence")]),
+        "/api/indicators/{id}": get("One indicator with every observation", [pth("id")]),
+        "/api/page": get("The full text (markdown) of any published page", [q("path", "e.g. /debate/jobs/")]),
         "/api/letter": get("The open letter text and labeled summary"),
         "/api/status": get("When the content was last synced"),
         "/rss": {

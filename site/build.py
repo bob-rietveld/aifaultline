@@ -5466,8 +5466,9 @@ claim on the site.</p>
 
 # The MCP tools as convex/mcp.ts (TOOLS) defines them; keep the two in step.
 AGENT_TOOLS = [
-    ("search", "query (required); types: paper, news, author, claim; limit 1–50",
-     "Full-text search over papers, news and podcasts, researcher profiles and the five claims."),
+    ("search", "query (required); types: paper, news, author, claim, page, indicator; limit 1–50",
+     "Full-text search over papers, news and podcasts, researcher profiles, the five claims, "
+     "the text of every page and the AI economic indicators."),
     ("get_paper", "id (required): a paper key from search, or its site slug",
      "Bibliographic data, abstract, AI-written summary and explainer when there is one."),
     ("get_author", "id (required), e.g. daron-acemoglu",
@@ -5478,6 +5479,12 @@ AGENT_TOOLS = [
      "The claim, its state-of-the-debate note with sources, and the coded positions."),
     ("list_recent_news", "kind: article or podcast; topic; region (e.g. US, EU); limit 1–50",
      "The newest published news articles and podcast episodes."),
+    ("get_page", "path (required), e.g. /debate/jobs/ or /essentials/inequality/",
+     "The full text of any page: why experts disagree, Essentials, researcher and source pages, dashboards."),
+    ("list_indicators", "region: NL, EU, US or another country code; kind: series, canary or evidence",
+     "The AI economic indicators for the Netherlands, the EU and the US, latest values and tests."),
+    ("get_indicator", "id (required), e.g. NL.canary_tier.Y15-24.high",
+     "One indicator series with every observation, or one transformation test."),
     ("get_letter", "none", "The wemustactnow.ai letter: verbatim text and a labeled AI summary."),
 ]
 
@@ -5491,8 +5498,11 @@ AGENT_ENDPOINTS = [
     ("/api/authors/{id}", "", "One profile with documented positions"),
     ("/api/claims", "", "The five debate claims with stance counts"),
     ("/api/claims/{id}", "", "One claim with its note and coded positions"),
+    ("/api/indicators", "region, kind", "The AI economic indicators: series, canary lines, transformation tests"),
+    ("/api/indicators/{id}", "", "One indicator with every observation"),
+    ("/api/page?path=…", "path, e.g. /debate/jobs/", "The full text of any published page, as markdown"),
     ("/api/letter", "", "The open letter"),
-    ("/api/status", "", "Record counts and the time of the last sync"),
+    ("/api/status", "", "Record counts and the time of the last sync, per table"),
     ("/export/", "", "The CSV and JSON downloads: files, record counts, sizes, build time"),
 ]
 
