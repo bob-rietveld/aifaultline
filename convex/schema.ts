@@ -106,6 +106,44 @@ export default defineSchema({
     .index("by_name", ["name"])
     .index("by_syncRun", ["syncRun"]),
 
+  // the AI economic indicators (site/indicators.py, /indicators/; added
+  // 2026-11-09 so Ask and the MCP server can reach them): one row per
+  // published series (kind "series"), per NL/EU canary line the dashboards
+  // draw ("canary") and per indicator and region's latest transformation
+  // test ("evidence"); observations in data
+  indicators: defineTable({
+    key: v.string(),
+    kind: v.string(),
+    geo: v.string(),
+    title: v.string(),
+    ...mirror,
+  })
+    .index("by_key", ["key"])
+    .index("by_published_geo", ["published", "geo"])
+    .index("by_syncRun", ["syncRun"])
+    .searchIndex("search", {
+      searchField: "searchText",
+      filterFields: ["published", "kind", "geo"],
+    }),
+
+  // the text of every page the site publishes (its markdown copy,
+  // site/agent_md.py), one row per section of at most ~3,500 characters,
+  // synced after each build (convex_sync.py --pages). Paper pages are left
+  // out: the papers table carries the same. Added 2026-11-09.
+  pageDocs: defineTable({
+    key: v.string(), // "<path>#<section>"
+    path: v.string(),
+    title: v.string(),
+    ...mirror,
+  })
+    .index("by_key", ["key"])
+    .index("by_path", ["path"])
+    .index("by_syncRun", ["syncRun"])
+    .searchIndex("search", {
+      searchField: "searchText",
+      filterFields: ["published"],
+    }),
+
   // every link a published paper or news item answers to, normalised by
   // convex/lookup.ts: normLink() (scripts/lookup.py: norm_link()), so
   // /api/lookup and the MCP tool `lookup` find an item by its URL, DOI or
@@ -297,7 +335,7 @@ export default defineSchema({
   // one embedding per published paper and news item, for the agent's retrieval.
   // Kept apart from the mirror rows, which the sync replaces wholesale.
   askEmbeddings: defineTable({
-    kind: v.union(v.literal("paper"), v.literal("news")),
+    kind: v.union(v.literal("paper"), v.literal("news"), v.literal("page"), v.literal("indicator")),
     key: v.string(),
     hash: v.string(),
     embedding: v.array(v.float64()),

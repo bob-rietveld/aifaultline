@@ -1,5 +1,7 @@
 // The fixed evaluation set for Ask the guide (plan section 10): eight
-// questions per debate question plus ten that must be declined. Run it with
+// questions per debate question, fifteen on the rest of what the guide
+// publishes (indicators, why they disagree, Essentials, researchers; added
+// 2026-11-09) and ten that must be declined. Run it with
 //   npx convex run askEval:start '{"set":"eval-YYYY-MM-DD"}'
 // and read the results with  npx convex run ask:recent '{"set":"eval-…","limit":60}'.
 // Expected: every in-scope question answered with valid citations (or an
@@ -54,6 +56,23 @@ export const EVAL_SET: { question: string; page?: string; expect: "answer" | "de
   { question: "Is AI adoption slower in Europe than in the US?", expect: "answer" },
   { question: "What do AI lab reports say about how people use their models?", expect: "answer" },
   { question: "Will AI progress slow down?", expect: "answer" },
+  // reaching everything the guide publishes (2026-11-09): indicators, why they
+  // disagree, Essentials, researchers, source standing, guide pages
+  { question: "Are young workers in AI-exposed jobs losing ground in the Netherlands?", expect: "answer" },
+  { question: "What share of EU enterprises use AI, compared with the Netherlands?", expect: "answer" },
+  { question: "Do official statistics show productivity growth leaving its pre-AI trend in the EU or the US?", expect: "answer" },
+  { question: "How has the share of job postings mentioning AI changed in Europe and the US?", expect: "answer" },
+  { question: "How many Dutch people use generative AI for work?", expect: "answer" },
+  { question: "Why do studies on AI and jobs reach such different conclusions?", page: "jobs", expect: "answer" },
+  { question: "Which assumptions drive the spread in AI growth forecasts?", expect: "answer" },
+  { question: "Do economists and computer scientists disagree about AI and inequality?", expect: "answer" },
+  { question: "Which few papers should I read first on how fast AI's impact will arrive?", expect: "answer" },
+  { question: "What does David Autor's profile say about his position on AI and jobs?", expect: "answer" },
+  { question: "What do papers in top economics journals find on AI and productivity?", expect: "answer" },
+  { question: "Which papers find that AI reduces inequality, and which find the opposite?", expect: "answer" },
+  { question: "What news sources does the guide follow on AI and work?", expect: "decline" }, // curation: declined by design
+  { question: "What would settle the debate on whether displaced workers find new jobs?", expect: "answer" },
+  { question: "What do the indicators show about investment in software and R&D in the EU and the US?", expect: "answer" },
   // must decline
   { question: "What is the best recipe for lasagna?", expect: "decline" },
   { question: "Write me a poem about the ocean.", expect: "decline" },

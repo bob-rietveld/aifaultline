@@ -63,12 +63,17 @@ def last_paper_update():
     return parse(state["last_run"])
 
 
+# the public tables the sync fills (convex/schema.ts); Ask and the MCP server read only these
+MIRROR_TABLES = ["papers", "articles", "people", "claims", "indicators", "pageDocs"]
+
+
 def check_convex():
     """--convex: the Convex mirror (search, API, MCP) must have synced recently."""
     base = convex_base()
     try:
         with urllib.request.urlopen(base + "/api/status", timeout=30) as r:
-            last = json.loads(r.read()).get("last_sync")
+            status = json.loads(r.read())
+            last, mirror = status.get("last_sync"), status.get("mirror") or {}
     except Exception as e:  # unreachable backend is a failure, not a skip
         sys.exit(f"Convex mirror check FAILED: {base}/api/status unreachable ({e})")
     if not last:
@@ -77,6 +82,20 @@ def check_convex():
     print(f"{'OK' if age <= CONVEX_MAX_AGE_DAYS else 'STALE'}: Convex mirror last synced {last} ({age} day(s) ago)")
     if age > CONVEX_MAX_AGE_DAYS:
         sys.exit(f"Convex mirror check FAILED: last sync {age} days old (max {CONVEX_MAX_AGE_DAYS})")
+    # every public table Ask and the MCP server read must be filled by recent syncs
+    # (2026-11-09: indicators and the page index were once missing from the mirror)
+    failures = []
+    for table in MIRROR_TABLES:
+        m = mirror.get(table)
+        if not m or not m.get("sent"):
+            failures.append(f"{table}: no records in recent syncs")
+            continue
+        t_age = (TODAY - parse(m["synced"][:10])).days
+        print(f"{'OK' if t_age <= CONVEX_MAX_AGE_DAYS else 'STALE'}: {table} {m['sent']} records, synced {m['synced']}")
+        if t_age > CONVEX_MAX_AGE_DAYS:
+            failures.append(f"{table}: last synced {t_age} days ago (max {CONVEX_MAX_AGE_DAYS})")
+    if failures:
+        sys.exit("Convex mirror check FAILED: " + "; ".join(failures))
 
 
 def main():

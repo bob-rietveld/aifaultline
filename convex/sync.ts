@@ -4,7 +4,7 @@ import { v } from "convex/values";
 import { internalMutation } from "./_generated/server";
 import { QUESTION_FLAGS } from "./schema";
 
-const TABLES = ["papers", "articles", "people", "claims", "pages"] as const;
+const TABLES = ["papers", "articles", "people", "claims", "pages", "indicators", "pageDocs"] as const;
 type Table = (typeof TABLES)[number];
 export const vTable = v.union(...TABLES.map((t) => v.literal(t)));
 
@@ -15,6 +15,8 @@ const KEY: Record<Table, string> = {
   people: "personId",
   claims: "claim",
   pages: "name",
+  indicators: "key",
+  pageDocs: "key",
 };
 const INDEX_NAME: Record<Table, string> = {
   papers: "by_key",
@@ -22,6 +24,8 @@ const INDEX_NAME: Record<Table, string> = {
   people: "by_personId",
   claims: "by_claim",
   pages: "by_name",
+  indicators: "by_key",
+  pageDocs: "by_key",
 };
 const FIELDS: Record<Table, Record<string, "string" | "number" | "optString" | "optNumber">> = {
   papers: { key: "string", slug: "string", title: "string", year: "optNumber", theme: "optString" },
@@ -32,6 +36,8 @@ const FIELDS: Record<Table, Record<string, "string" | "number" | "optString" | "
   people: { personId: "string", name: "string" },
   claims: { claim: "string", title: "string" },
   pages: { name: "string" },
+  indicators: { key: "string", kind: "string", geo: "string", title: "string" },
+  pageDocs: { key: "string", path: "string", title: "string" },
 };
 
 function clean(table: Table, rec: any) {
@@ -61,6 +67,14 @@ function clean(table: Table, rec: any) {
     for (const [q, flag] of Object.entries(QUESTION_FLAGS)) if (qs.includes(q)) out[flag] = true;
   }
   return out;
+}
+
+// the indexed fields besides searchText and data (title, year, question flags…),
+// patched along with an unchanged row in case only they moved
+function flagsOf(table: Table, doc: Record<string, unknown>) {
+  const { searchText: _s, data: _d, published: _p, syncRun: _r, ...rest } = doc;
+  void table;
+  return rest;
 }
 
 export const startRun = internalMutation({
@@ -96,7 +110,11 @@ export const upsert = internalMutation({
       const existing = await (ctx.db.query(table) as any)
         .withIndex(INDEX_NAME[table], (q: any) => q.eq(KEY[table], key))
         .unique();
-      if (existing) {
+      if (existing && existing.searchText === doc.searchText &&
+          JSON.stringify(existing.data) === JSON.stringify(doc.data)) {
+        // unchanged: only mark it as sent in this run (keeps big tables cheap to sync)
+        await ctx.db.patch(existing._id, { published: true, syncRun: runId, ...flagsOf(table, doc) });
+      } else if (existing) {
         await ctx.db.replace(existing._id, doc as any);
         updated++;
       } else {

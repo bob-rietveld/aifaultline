@@ -11,10 +11,12 @@ daily routine (Python pipelines) ──scripts/store.py (deploy key)──▶ Co
         └─ store.py rebuild ──▶ Render deploy hook ──▶ site/render_build.sh
                                   ├─ npx convex deploy          (functions + schema)
                                   ├─ scripts/convex_sync.py     (published content → public tables)
-                                  └─ site/build.py              (reads the stores → _site/)
+                                  ├─ site/build.py              (reads the stores → _site/)
+                                  └─ convex_sync.py --pages     (every page's markdown copy → pageDocs)
 Convex
   tables     storeRows, storeDocs, storeMeta            (every pipeline store: the source of truth, private)
-             papers, articles, people, claims, pages   (mirror of what the site shows)
+             papers, articles, people, claims, pages,  (mirror of everything the site publishes;
+             indicators, pageDocs                        Ask and the MCP server read only these)
              decisions, decisionLog                     (every curation in/out call, private)
              subscribers, issues, deliveries            (newsletter, private)
              exports                                    (CSV/JSON downloads in file storage)
@@ -72,12 +74,31 @@ Ask the guide (`ask.ts`, added 2026-10-21) answers visitors' questions on
 `/search/` and the question pages. `POST /api/ask {question, thread?, page?}`
 streams newline-delimited JSON events (`start`, `status`, `text`, `done` with
 the checked answer and its numbered sources). The agent (`@convex-dev/agent`,
-`anthropic/claude-opus-5.5` via the Convex AI Gateway, ZDR routing) has five
+`anthropic/claude-opus-5.5` via the Convex AI Gateway, ZDR routing) has seven
 tools: `search_guide` (vector search over the private `askEmbeddings` table
-fused with the full-text index, published records only, in the public API's
-shapes), `get_debate` (claim note and stance counts with their denominator),
-`get_numbers` (every published number on one debate question), `add_figure`
-and `decline`. Tables and charts (added 2026-10-22 at Bob's request): each
+fused with the full-text index, published records only: papers with their
+coded findings, assumptions and source standing, news, and sections of every
+site page from `pageDocs`), `get_debate` (claim note and stance counts with
+their denominator), `get_researcher` (a profile with documented positions and
+network facts), `get_indicators` (the AI economic indicators: series, canary
+lines and transformation tests, with number ids for figures), `get_numbers`
+(every published number on one debate question), `add_figure` and `decline`.
+Refs: P- paper, N- news, D- debate question, S- page section, I- indicator,
+R- researcher.
+
+**Everything the site publishes is in the public tables (2026-11-09, Bob:
+"all data to live in Convex").** Besides papers, news, profiles, claims and the
+letter, `convex_sync.py` sends the indicators (`indicators`: every published
+series, the NL/EU canary lines the dashboards draw, the latest transformation
+test per indicator and region; Stanford's own US series stay out, as in the
+downloads) and, after the build, the text of every page (`--pages _site`:
+`pageDocs`, one row per section of each page's markdown copy, paper pages
+left out since the paper records carry the same). So why they disagree,
+Essentials, source pages, light author pages and the dashboards' text reach
+Ask and the MCP server with no code per section, and a new page is covered
+on the next deploy. Unchanged rows are only re-stamped, not rewritten.
+`/api/status` lists each public table's last sync (`mirror`), and
+`check_freshness.py --convex` fails when one stops being filled. Tables and charts (added 2026-10-22 at Bob's request): each
 published paper carries its checked data points in `data.points`
 (`convex_sync.py: point_fields`, the numbers the question pages chart, each
 with its verbatim quote); the model picks numbers by id (`V-…`) and the server
@@ -120,7 +141,9 @@ the plan and not built yet.
 | `GET /api/authors`, `/api/authors/<id>` | public | profiles with documented positions |
 | `GET /api/claims`, `/api/claims/<id>` | public | the five claims, claim notes, stance counts with denominator |
 | `GET /api/lookup?q=` | public | is this URL, DOI, arXiv id or exact title published? Matches with page links, else `on_site: false` plus similar items (`lookup.ts`; held items read as not on the site; the private answer is `scripts/lookup.py`) |
-| `GET /api/letter`, `/api/status`, `/api/openapi.json` | public | letter, last sync, API description |
+| `GET /api/indicators?region=&kind=`, `/api/indicators/<id>` | public | the AI economic indicators (series, canary lines, transformation tests), one with every observation |
+| `GET /api/page?path=/debate/jobs/` | public | the full text (markdown) of any published page |
+| `GET /api/letter`, `/api/status`, `/api/openapi.json` | public | letter, last sync and per-table sync (`mirror`), API description |
 | `GET /export/`, `/export/{papers,authors}.{csv,json}` | public | downloads of the annotated papers and researcher profiles (manifest, files) |
 | `GET /rss?question=&type=&category=&source=&region=&topic=&limit=` | public | RSS 2.0 feed of the newest matching published items (`feeds.ts`; comma lists match any value; built on the site at `/sources/rss/`) |
 | `POST /mcp` | public | MCP server (streamable HTTP, stateless, read-only tools) |

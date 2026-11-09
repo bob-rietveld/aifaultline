@@ -10,6 +10,17 @@ so search, the /api routes and the MCP server answer from the same set.
   python3 scripts/convex_sync.py            # sync (needs CONVEX_SITE_URL, SYNC_SECRET)
   python3 scripts/convex_sync.py --dry-run  # build the records, print counts, send nothing
   python3 scripts/convex_sync.py --dump DIR # also write each table's records as JSON
+  python3 scripts/convex_sync.py --mirror-only   # only the public tables (no Jev, Clairic
+                                                 #   or decision posts; for testing on dev)
+  python3 scripts/convex_sync.py --pages _site   # after the build: every page's markdown
+                                                 #   copy (site/agent_md.py) into pageDocs
+
+The public tables hold everything the site publishes, so Ask the guide and
+the MCP server can reach it (2026-11-09, Bob: "all data to live in Convex"):
+papers (with their coded findings, assumptions and source standing), news,
+researcher profiles, the debate claims, the letter, the AI economic
+indicators (series, the canary lines the dashboards draw, the transformation
+test) and, from the built site, the text of every page (`pageDocs`).
 
 Records that drop out of the publish set are unpublished on the Convex side,
 never deleted. Re-running is safe: every record is an upsert by key.
@@ -36,6 +47,9 @@ sys.path.insert(0, str(ROOT / "research" / "scripts"))
 import references  # noqa: E402  (the curated reference lists: full-text excerpts for Clairic)
 import datapoints  # noqa: E402  (the per-paper numbers behind the question-page charts)
 import viewpoints  # noqa: E402  (site/: forecaster groups and gain/loss direction)
+import source_rank  # noqa: E402  (where each paper appeared: public journal rankings)
+import assumptions as assumptions_mod  # noqa: E402  (each paper's coded assumptions)
+import indicators as indicators_site  # noqa: E402  (site/indicators.py: series names, canary lines)
 
 CHUNK = 50
 
@@ -96,8 +110,54 @@ def point_fields(papers):
     return out
 
 
+def paper_extras(papers):
+    """paper key -> what the paper pages say about where a paper sits in the
+    debate: its finding on each question as Jev coded it (the "papers by
+    side" and "reaches a different conclusion" blocks), its coded
+    assumptions with their verbatim quotes ("Why they disagree") and where it
+    appeared (source standing, from public rankings; never a curation
+    score, so the field is not called a tier)."""
+    stances = build.latest_by(build.load_optional_jsonl(
+        ROOT / "research" / "data" / "paper_stances.jsonl"), "key")
+    try:
+        coded = assumptions_mod.coded()
+    except Exception as e:  # noqa: BLE001  (no assumption stores: leave them out)
+        print(f"convex_sync: assumptions unavailable ({e})", file=sys.stderr)
+        coded = {}
+    try:
+        ranks = source_rank.load_ranks()
+    except Exception:  # noqa: BLE001  (no RePEc snapshot: curated lists only)
+        ranks = source_rank.load_ranks([])
+    out = {}
+    for p in papers:
+        key = p.get("key")
+        if not key:
+            continue
+        x = {}
+        st = (stances.get(key) or {}).get("stances") or {}
+        found = {q: v.get("stance") for q, v in st.items()
+                 if isinstance(v, dict) and v.get("stance") in ("supports", "mixed", "contradicts")}
+        if found:
+            x["findings"] = found
+        drivers = []
+        for d, a in sorted((coded.get(key) or {}).items()):
+            spec = assumptions_mod.DRIVERS.get(d) or {}
+            drivers.append({k: v for k, v in {
+                "driver": d, "question": spec.get("question"), "value": a.get("value"),
+                "meaning": (spec.get("values") or {}).get(a.get("value")),
+                "quote": a.get("quote"), "read_by": "AI model" if a.get("by") == "jev" else "checked quote",
+            }.items() if v})
+        if drivers:
+            x["assumptions"] = drivers
+        tier, basis = source_rank.standing(p, ranks)
+        x["source_standing"] = {"label": source_rank.label(tier), "basis": basis or None}
+        out[key] = x
+    return out
+
+
 def paper_records(papers, slugs, explainers, feeds=None, points=None):
     published = build.assess.published_keys(papers)
+    extras = paper_extras([p for p in papers if p.get("key") in published])
     out = []
     for p in papers:
         key = p.get("key")
@@ -105,6 +165,7 @@ def paper_records(papers, slugs, explainers, feeds=None, points=None):
             continue
         data = {k: v for k, v in p.items() if k not in DROP_PAPER}
         data.update((feeds or {}).get(("paper", key), {}))
+        data.update(extras.get(key) or {})
         if (points or {}).get(key):
             data["points"] = points[key]
         ex = explainers.get(key)
@@ -194,7 +255,8 @@ def stance_out(r, refs):
             "classified": r.get("classified")}
 
 
-def people_records(people, stance_latest, refs):
+def people_records(people, stance_latest, refs, graph=None):
+    nodes = {n["id"]: n for n in (graph or {}).get("nodes", [])}
     by_author = {}
     for (aid, _claim), r in stance_latest.items():
         if r.get("stance") in build.STANCE_ORDER:
@@ -209,6 +271,14 @@ def people_records(people, stance_latest, refs):
                                       "sources", "updated")}
         data["stances"] = stances
         data["sources"] = cite(data["sources"], refs)
+        n = nodes.get(aid) or {}
+        if n:
+            # the co-authorship map's facts about this researcher (network stats)
+            data["network"] = {k: v for k, v in {
+                "field": n.get("field"), "coauthors_on_map": n.get("degree"),
+                "steps_from_centre": n.get("steps"), "influence_rank": n.get("pr_rank"),
+                "bridge_rank": n.get("bt_rank"), "of_researchers": len(nodes),
+            }.items() if v is not None}
         out.append({
             "personId": aid, "name": p.get("name") or aid, "data": data,
             "searchText": text(p.get("name"), p.get("role_line"), p.get("bio_md"),
@@ -261,6 +331,166 @@ def page_records():
     return out
 
 
+INDICATOR_PAGE = (("lfs.", "canaries"), ("occ.", "canaries"), ("jobs.", "canaries"),
+                  ("canary_tier.", "canaries"), ("genai", "adoption"), ("firms.", "adoption"),
+                  ("ai_postings", "adoption"), ("surplus_", "surplus"))
+AGE_LABEL = {"Y15-24": "15-24", "Y25-29": "25-29", "Y30-59": "30-59"}
+TIER_LABEL = {"high": "most exposed third of occupations", "middle": "middle third of occupations",
+              "low": "least exposed third of occupations"}
+
+
+def site_url():
+    return build._url_env("SITE_URL", "https://aifaultline.com").rstrip("/")
+
+
+def indicator_page(measure):
+    page = next((pg for pre, pg in INDICATOR_PAGE if measure.startswith(pre)), "transformation")
+    return f"{site_url()}/indicators/{page}/"
+
+
+def series_detail(measure):
+    """The plain words for a series' codes (technology, use, group, industry,
+    occupation, age), from the dashboards' own label lists."""
+    part = measure.split(".")
+    I = indicators_site  # noqa: E741,N806
+    lookup = {**dict(I.FIRM_TECH), "E_AI_TANY": "at least one AI technology", **dict(I.GENAI_USES),
+              **{k: f"aged {v}" if v[0].isdigit() else v for k, v in I.GENAI_GROUPS}, "IND_TOTAL": "aged 16-74",
+              **I.ISCO_NAMES, **dict(I.SPOTLIGHT)}
+    if part[0] == "jobs" and len(part) == 3:
+        ind = dict(I.INDUSTRIES).get(part[1], part[1])
+        return f"{ind}, " + ("all ages" if part[2] == "all" else f"aged {part[2]}")
+    if part[0] == "lfs" and len(part) == 3:
+        return f"{I.ISCO_NAMES.get(part[1], part[1])}, aged {part[2][1:]}"
+    words = [lookup.get(x) for x in part[1:]]
+    return ", ".join(w for w in words if w) if any(words) else ""
+
+
+def indicator_records():
+    """The AI economic indicators (site/indicators.py, /indicators/): every
+    published series with its observations, the NL and EU canary lines the
+    dashboards draw (employment by age and exposure, late 2022 = 100), and
+    the latest transformation-test result per indicator and region. Stanford's
+    own US series stay out, as in the downloads (their licence)."""
+    data = indicators_site.load()
+    if not data["series"]:
+        return []
+    out = []
+    geo_name = lambda g: indicators_site.GEO_NAMES.get(g) or indicators_site.COUNTRY_NAMES.get(g) or g  # noqa: E731
+    for sid in sorted(data["series"]):
+        if not indicators_site.publishable(sid):
+            continue
+        geo, measure, what, src = indicators_site.describe(sid)
+        what = what.replace(" (indicator.group)", "")
+        detail = series_detail(measure)
+        what = f"{what}: {detail}" if detail and what else (what or detail)
+        obs = data["series"][sid]
+        periods = indicators_site.ordered(obs)
+        if not periods:
+            continue
+        out.append({
+            "key": sid, "kind": "series", "geo": geo, "title": f"{what or measure} ({geo_name(geo)})",
+            "data": {"geo_name": geo_name(geo), "measure": measure, "description": what, "source": src,
+                     "url": indicator_page(measure),
+                     "observations": [{"period": p, "value": obs[p]} for p in periods]},
+            "searchText": text(geo_name(geo), geo, measure.replace(".", " "), what, src),
+        })
+    tiers, _ = indicators_site.exposure_tiers(data["exposure"])
+    for geo in ("NL", "EU"):
+        for age in AGE_LABEL:
+            lines = indicators_site.tier_lines(data["series"], geo, age, tiers)
+            for tier, line in lines.items():
+                periods = indicators_site.ordered(line)
+                if not periods:
+                    continue
+                title = (f"Employees aged {AGE_LABEL[age]} in the {TIER_LABEL[tier]} by generative AI "
+                         f"exposure, index late 2022 = 100 ({geo_name(geo)})")
+                out.append({
+                    "key": f"{geo}.canary_tier.{age}.{tier}", "kind": "canary", "geo": geo, "title": title,
+                    "data": {"geo_name": geo_name(geo), "measure": f"canary_tier.{age}.{tier}",
+                             "description": title, "age": AGE_LABEL[age], "exposure_group": tier,
+                             "groups": [indicators_site.ISCO_NAMES.get(g, g) for g in tiers[tier]],
+                             "source": "Eurostat lfsq_eegais, 4-quarter average; exposure thirds from the "
+                                       "ILO (2025) generative AI exposure index",
+                             "url": indicator_page("canary_tier."),
+                             "observations": [{"period": p, "value": round(line[p], 1)} for p in periods]},
+                    "searchText": text(geo_name(geo), title, "canaries young workers employment exposure"),
+                })
+    latest = {}
+    for r in data["evidence"]:
+        k = (r["indicator"], r["geo"])
+        if k not in latest or indicators_site.t_of(r["period"]) > indicators_site.t_of(latest[k]["period"]):
+            latest[k] = r
+    for (ind, geo), r in sorted(latest.items()):
+        spec = indicators_site.evidence.BY_ID.get(ind) or {}
+        name = spec.get("name") or ind
+        cat = r.get("category")
+        out.append({
+            "key": f"evidence.{ind}.{geo}", "kind": "evidence", "geo": geo,
+            "title": f"Transformation test: {name} ({geo_name(geo)})",
+            "data": {"geo_name": geo_name(geo), "indicator": ind, "name": name, "group": spec.get("group"),
+                     "period": r["period"], "value": r["value"],
+                     "expected_range": {"p20": r.get("p20"), "p50": r.get("p50"), "p80": r.get("p80"),
+                                        "p95": r.get("p95")},
+                     "percentile": r.get("pct"), "category": cat,
+                     "category_label": indicators_site.CAT_LABEL.get(cat, cat),
+                     "method": "Stanford DEL transformation test: linear trend + AR(p) fitted on "
+                               f"{r.get('fit') or '1995-2019'}, bootstrapped; contradictory at or below the "
+                               "20th percentile, mild 80th-95th, strong at or above the 95th",
+                     "url": indicator_page("evidence")},
+            "searchText": text(geo_name(geo), name, spec.get("group"), "transformation test evidence", cat),
+        })
+    return out
+
+
+def page_doc_records(site_dir):
+    """Every page's markdown copy (site/agent_md.py) split into sections of
+    at most ~3,500 characters, so Ask and the MCP server can find and quote
+    any page: question pages (why they disagree, who says what), Essentials,
+    profiles and light author pages, sources, the indicator dashboards, the
+    network. Paper pages are left out: the paper records carry the same."""
+    site_dir = Path(site_dir)
+    out = []
+    for md in sorted(site_dir.rglob("index.md")):
+        rel = md.parent.relative_to(site_dir).as_posix()
+        path = "/" if rel == "." else f"/{rel}/"
+        if path.startswith(("/research/p/", "/search/")):
+            continue
+        raw = md.read_text(encoding="utf-8")
+        meta, body = {}, raw
+        if raw.startswith("---\n"):
+            head, _, body = raw[4:].partition("\n---\n")
+            for line in head.splitlines():
+                k, _, v = line.partition(":")
+                meta[k.strip()] = v.strip().strip('"')
+        title = meta.get("title") or path
+        url = meta.get("url") or site_url() + path
+        sections, cur, heading = [], [], ""
+        for line in body.splitlines():
+            if line.startswith("## ") and cur:
+                sections.append((heading, "\n".join(cur).strip()))
+                cur, heading = [], line[3:].strip()
+            elif line.startswith("## "):
+                heading = line[3:].strip()
+            cur.append(line)
+        sections.append((heading, "\n".join(cur).strip()))
+        chunks = []
+        for h, t in sections:
+            while len(t) > 3500:
+                cut = t.rfind("\n\n", 0, 3500)
+                cut = cut if cut > 1000 else 3500
+                chunks.append((h, t[:cut].strip()))
+                t = t[cut:].strip()
+            if t:
+                chunks.append((h, t))
+        for i, (h, t) in enumerate(chunks):
+            # the section's text is the searchText itself (not repeated in data), so a
+            # sync of ~4,000 sections stays well inside Convex's per-call limits
+            out.append({"key": f"{path}#{i}", "path": path, "title": title,
+                        "data": {"url": url, "heading": h or None, "section": i, "sections": len(chunks)},
+                        "searchText": t})
+    return out
+
+
 def collect():
     papers = build.load_jsonl(ROOT / "research" / "data" / "papers.jsonl")
     news = build.load_jsonl(ROOT / "news" / "data" / "articles.jsonl")
@@ -283,9 +513,10 @@ def collect():
     return {
         "papers": paper_records(papers, slugs, explainers, feeds, point_fields(papers)),
         "articles": article_records(news, feeds),
-        "people": people_records(people, stance_latest, refs),
+        "people": people_records(people, stance_latest, refs, graph),
         "claims": claim_records(claim_notes, stance_latest, graph, refs),
         "pages": page_records(),
+        "indicators": indicator_records(),
     }
 
 
@@ -349,13 +580,64 @@ def post(base, secret, path, body):
         sys.exit(f"convex_sync: {path} failed with HTTP {e.code}: {detail}")
 
 
+def git_commit():
+    try:
+        return subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT,
+                              capture_output=True, text=True).stdout.strip() or None
+    except OSError:
+        return None
+
+
+def target():
+    base = os.environ.get("CONVEX_SITE_URL", "").strip()
+    secret = os.environ.get("SYNC_SECRET", "").strip()
+    if not base or not secret:
+        sys.exit("convex_sync: set CONVEX_SITE_URL and SYNC_SECRET (or use --dry-run)")
+    return base, secret
+
+
+def sync_pages(args):
+    recs = page_doc_records(args.pages)
+    if len({r["path"] for r in recs}) < 20:
+        # a failed or partial build would unpublish the whole page index
+        sys.exit(f"convex_sync: only {len(recs)} page sections in {args.pages}; refusing to sync pages")
+    if args.dry_run:
+        print(json.dumps({"dry_run": True, "counts": {"pageDocs": len(recs),
+                          "pages": len({r["path"] for r in recs})}}))
+        return
+    base, secret = target()
+    commit = git_commit()
+    run_id = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-pages"
+    post(base, secret, "/sync/start", {"runId": run_id, "commit": commit or "unknown"})
+    ins = upd = 0
+    for i in range(0, len(recs), CHUNK):
+        r = post(base, secret, "/sync/upsert", {"table": "pageDocs", "runId": run_id, "records": recs[i:i + CHUNK]})
+        ins += r.get("inserted", 0)
+        upd += r.get("updated", 0)
+    fin = post(base, secret, "/sync/finish",
+               {"runId": run_id, "tables": ["pageDocs"], "counts": {"pageDocs": len(recs)}})
+    print(json.dumps({"run": run_id, "pageDocs": {"sent": len(recs), "inserted": ins, "updated": upd,
+                                                  "unpublished": (fin.get("unpublished") or {}).get("pageDocs")}}))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--dump", metavar="DIR")
+    ap.add_argument("--mirror-only", action="store_true",
+                    help="send only the public tables (no Jev, Clairic or decision posts)")
+    ap.add_argument("--pages", metavar="SITE_DIR",
+                    help="sync only pageDocs, from the built site's index.md files")
     args = ap.parse_args()
+    if args.pages:
+        return sync_pages(args)
 
     tables = collect()
+    if not tables["indicators"]:
+        # the store read failed or the indicators run never ran: leave the
+        # mirror's indicators as they are instead of unpublishing them
+        print("convex_sync: no indicator data; indicators left as they are", file=sys.stderr)
+        tables.pop("indicators")
     if not tables["papers"]:
         # an empty store means a wrong deploy key or a failed read; syncing
         # would unpublish every record on the public site
@@ -415,19 +697,15 @@ def main():
         print(json.dumps({"dry_run": True, "counts": counts}))
         return
 
-    base = os.environ.get("CONVEX_SITE_URL", "").strip()
-    secret = os.environ.get("SYNC_SECRET", "").strip()
-    if not base or not secret:
-        sys.exit("convex_sync: set CONVEX_SITE_URL and SYNC_SECRET (or use --dry-run)")
-    try:
-        commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT,
-                                capture_output=True, text=True).stdout.strip() or None
-    except OSError:
-        commit = None
+    base, secret = target()
+    commit = git_commit()
     run_id = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + (f"-{commit}" if commit else "")
 
     post(base, secret, "/sync/start", {"runId": run_id, "commit": commit})
     totals = {}
+    if args.mirror_only:
+        screen_papers = screen_news = stance_checks = evidence_studies = assumption_checks = []
+        clairic_papers = decisions = []
     for table, recs in tables.items():
         ins = upd = 0
         for i in range(0, len(recs), CHUNK):

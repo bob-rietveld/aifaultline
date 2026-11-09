@@ -41,6 +41,7 @@ fi
 
 python3 site/build.py
 
+
 QUARTO_VERSION="${QUARTO_VERSION:-1.6.42}"
 QDIR="${XDG_CACHE_HOME:-$HOME/.cache}/quarto-$QUARTO_VERSION"
 if [ ! -x "$QDIR/bin/quarto" ]; then
@@ -55,4 +56,11 @@ if "$QDIR/bin/quarto" render research/paper/paper.qmd --to html; then
   python3 site/agent_md.py _site paper   # its index.md, from the rendered paper
 else
   echo "render_build: Quarto render failed; /paper/ keeps its placeholder" >&2
+fi
+
+# the text of every page, for Ask the guide and the MCP server (convex/schema.ts:
+# pageDocs); last, because the markdown copies (the living paper's too) only exist now
+if [ -n "${SYNC_SECRET:-}" ] && [ -n "${CONVEX_SITE_URL:-}" ] && [ "${IS_PULL_REQUEST:-false}" != "true" ]; then
+  python3 scripts/convex_sync.py --pages _site \
+    || echo "render_build: page index sync failed; the site still deploys" >&2
 fi

@@ -5167,7 +5167,7 @@ ASK_JS = r"""
     }
     return '<figure class="ask-fig"><figcaption>' + esc(f.title) + '</figcaption>' + body + '<p class="note">' + note + '</p></figure>';
   }
-  var KIND = {paper: 'Research', news: 'News', claim: 'Debate'};
+  var KIND = {paper: 'Research', news: 'News', claim: 'Debate', page: 'Guide', indicator: 'Indicator', author: 'Researcher'};
   var TYPES = {paper: 'Research', news: 'News & podcasts', author: 'Authors', claim: 'Questions'},
       REGIONS = {us: 'US', eu: 'EU', global: 'Global'},
       DEBATES = {productivity: 'Productivity', jobs: 'Jobs', inequality: 'Inequality', regulation: 'Regulation', pace: 'Pace'};
@@ -5347,7 +5347,7 @@ ASK_JS = r"""
         if (e.type === 'status') status.textContent = e.text;
         else if (e.type === 'text') {
           raw += e.text; status.textContent = 'Writing…';
-          ans.innerHTML = blocks(raw.replace(/\[[PND]-[a-z0-9,; PND-]*\]?/g, ''), null, function(x){ return x; });
+          ans.innerHTML = blocks(raw.replace(/\[[PNDSIR]-[a-z0-9,; PNDSIR-]*\]?/g, ''), null, function(x){ return x; });
         } else if (e.type === 'done') done(e);
       }
       function done(e){
@@ -5358,11 +5358,9 @@ ASK_JS = r"""
         (e.figures || []).forEach(function(f){ figs[f.id] = figure(f, tag); });
         ans.innerHTML = blocks(e.answer, figs, sup);
         if (e.outcome !== 'answered') { status.textContent = ''; status.hidden = true; return; }
-        var np = srcs.filter(function(s){ return s.type === 'paper'; }).length,
-            nn = srcs.filter(function(s){ return s.type === 'news'; }).length;
+        var ns = srcs.length;
         status.innerHTML = '<a class="ai-chip" href="' + root + '/about/">AI-written</a> answer from '
-          + np + (np === 1 ? ' paper' : ' papers') + ' and ' + nn + ' news ' + (nn === 1 ? 'item' : 'items')
-          + ' in this guide. Check the sources.';
+          + ns + (ns === 1 ? ' source' : ' sources') + ' in this guide. Check the sources.';
         var list = document.createElement('ol'); list.className = 'ask-sources';
         list.innerHTML = srcs.map(function(s, i){
           var href = s.type === 'news' ? s.url : local(s.url, root);
@@ -5468,8 +5466,9 @@ claim on the site.</p>
 
 # The MCP tools as convex/mcp.ts (TOOLS) defines them; keep the two in step.
 AGENT_TOOLS = [
-    ("search", "query (required); types: paper, news, author, claim; limit 1–50",
-     "Full-text search over papers, news and podcasts, researcher profiles and the five claims."),
+    ("search", "query (required); types: paper, news, author, claim, page, indicator; limit 1–50",
+     "Full-text search over papers, news and podcasts, researcher profiles, the five claims, "
+     "the text of every page and the AI economic indicators."),
     ("get_paper", "id (required): a paper key from search, or its site slug",
      "Bibliographic data, abstract, AI-written summary and explainer when there is one."),
     ("get_author", "id (required), e.g. daron-acemoglu",
@@ -5480,6 +5479,12 @@ AGENT_TOOLS = [
      "The claim, its state-of-the-debate note with sources, and the coded positions."),
     ("list_recent_news", "kind: article or podcast; topic; region (e.g. US, EU); limit 1–50",
      "The newest published news articles and podcast episodes."),
+    ("get_page", "path (required), e.g. /debate/jobs/ or /essentials/inequality/",
+     "The full text of any page: why experts disagree, Essentials, researcher and source pages, dashboards."),
+    ("list_indicators", "region: NL, EU, US or another country code; kind: series, canary or evidence",
+     "The AI economic indicators for the Netherlands, the EU and the US, latest values and tests."),
+    ("get_indicator", "id (required), e.g. NL.canary_tier.Y15-24.high",
+     "One indicator series with every observation, or one transformation test."),
     ("get_letter", "none", "The wemustactnow.ai letter: verbatim text and a labeled AI summary."),
 ]
 
@@ -5493,8 +5498,11 @@ AGENT_ENDPOINTS = [
     ("/api/authors/{id}", "", "One profile with documented positions"),
     ("/api/claims", "", "The five debate claims with stance counts"),
     ("/api/claims/{id}", "", "One claim with its note and coded positions"),
+    ("/api/indicators", "region, kind", "The AI economic indicators: series, canary lines, transformation tests"),
+    ("/api/indicators/{id}", "", "One indicator with every observation"),
+    ("/api/page?path=…", "path, e.g. /debate/jobs/", "The full text of any published page, as markdown"),
     ("/api/letter", "", "The open letter"),
-    ("/api/status", "", "Record counts and the time of the last sync"),
+    ("/api/status", "", "Record counts and the time of the last sync, per table"),
     ("/export/", "", "The CSV and JSON downloads: files, record counts, sizes, build time"),
 ]
 
