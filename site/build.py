@@ -2340,6 +2340,31 @@ def build_downloads():
         for f, what, desc in EXPORTS)
     fields = "".join(f"<h3>{esc(t)}</h3><p class=\"small muted\">{esc(f)}</p>"
                      for t, f in EXPORT_FIELDS)
+    # the AI economic indicators: written with the build (site/indicators.py)
+    ind_files = indicators_page.write_downloads(d / "indicators")
+    ind_html = ""
+    if ind_files:
+        size_txt = lambda b: (f"{b / 1024 / 1024:.1f} MB" if b >= 1024 * 1024
+                              else f"{max(b // 1024, 1)} KB")
+        ind_rows = "".join(
+            f'<tr><td class="nowrap"><a href="indicators/{f}" data-export="indicators/{f}" download>{f}</a></td>'
+            f'<td>{esc(what)}: {esc(desc)}</td><td class="nowrap n">{n:,}</td>'
+            f'<td class="nowrap muted sz">{size_txt(size)}</td></tr>'
+            for f, what, desc, n, size in ind_files)
+        ind_html = f"""
+<h2 id="indicators">AI economic indicators</h2>
+<p>The data behind <a href="../indicators/">AI economic indicators</a> for the Netherlands,
+the EU and the US: every observation with its source, the transformation test per indicator
+and region, and the ILO exposure score per occupation. Rebuilt with the site every day.</p>
+<div class="table-scroll"><table class="db">
+<thead><tr><th>File</th><th>Contents</th><th>Records</th><th>Size</th></tr></thead>
+<tbody>{ind_rows}</tbody></table></div>
+<p class="small muted">Series ids read <code>geo.measure</code> (for example <code>NL.gdp_growth</code>,
+<code>EU.lfs.OC4.Y15-24</code>, <code>NL.jobs.J.20-25</code>). Periods are <code>2025</code>,
+<code>2025-Q3</code> or <code>2025-09</code>. Each source's own licence applies (Eurostat, CBS, ECB and
+the European Commission allow reuse with attribution; Indeed's tracker is CC BY 4.0).
+Stanford's US canary series are not repeated here: get them from
+<a href="https://digitaleconomy.stanford.edu/project/indicators/canaries/">Stanford's downloads</a>.</p>"""
     body = f"""<h1>Data downloads</h1>
 <p class="sub">Every paper and researcher profile published in this guide, with its
 annotations, as CSV for spreadsheets and JSON for code. Rebuilt every day. Free to use,
@@ -2348,6 +2373,8 @@ no account or key.</p>
 <thead><tr><th>File</th><th>Contents</th><th>Records</th><th>Size</th></tr></thead>
 <tbody>{rows}</tbody></table></div>
 <p class="small muted" id="updated">Files are dated with the day they were built.</p>
+
+{ind_html}
 
 <h2>What is in the files</h2>
 {fields}
