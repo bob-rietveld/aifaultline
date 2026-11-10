@@ -4596,18 +4596,29 @@ def _latest_list(items, href_of, meta_of, n=5):
 
 
 def build_index(papers, news, graph, claim_notes, stance_latest, slugs, crux_notes=None):
-    def newest(rows):
-        return sorted(rows, key=lambda r: (r.get("collected") or r.get("date") or "")[:10],
-                      reverse=True)
-
     def paper_href(p):
         slug = slugs.get(p.get("key"))
         return f"research/p/{slug}/" if slug else p.get("url")
 
-    # the newest papers that carry weight (key-first tiers among the 30
-    # newest additions), so a minor preprint doesn't lead the home page
-    recent = newest(papers)[:30]
-    order = {p["key"]: i for i, p in enumerate(key_first_order(recent))}
+    # newest by publication date, not by the day our run found the item
+    # (Bob, 2026-11-10); month- or year-only dates sort before dated items
+    # of that month or year, and dates in the future are skipped
+    today = date.today().isoformat()
+
+    def pub_key(it):
+        d = str(it.get("date") or "").strip()
+        m = re.match(r"(\d{4})(?:-(\d{2}))?(?:-(\d{2}))?$", d[:10])
+        if m:
+            return f"{m.group(1)}-{m.group(2) or '00'}-{m.group(3) or '00'}"
+        m = re.match(r"([A-Za-z]{3})[a-z]*\.?\s+(\d{4})$", d)
+        if m and m.group(1).title() in MONTHS:
+            return f"{m.group(2)}-{MONTHS.index(m.group(1).title()) + 1:02d}-00"
+        m = re.search(r"\b(\d{4})\b", d)
+        return f"{m.group(1)}-00-00" if m else ""
+
+    def by_publish(rows):
+        return sorted((r for r in rows if pub_key(r) and pub_key(r) <= today),
+                      key=pub_key, reverse=True)
     qs_of = item_questions()
 
     def kicker(kind, it, source, date):
@@ -4629,10 +4640,10 @@ def build_index(papers, news, graph, claim_notes, stance_latest, slugs, crux_not
                 else '<p class="muted">Nothing yet.</p>')
 
     latest_papers = latest_rows(
-        sorted(recent, key=lambda p: order[p["key"]]), paper_href,
+        by_publish(papers), paper_href,
         lambda p: kicker("paper", p, paper_source(p), p.get("date")), n=5)
     latest_news = latest_rows(
-        newest(news), lambda a: a.get("url"),
+        by_publish(news), lambda a: a.get("url"),
         lambda a: kicker("news", a, source_name(a.get("show") or a.get("outlet")),
                          (a.get("date") or "")[:10]), n=5)
 
