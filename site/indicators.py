@@ -370,9 +370,9 @@ def nice_ticks(lo, hi, n=4):
 
 
 def line_panel(lines, x0, x1, y0, y1, *, band=None, p95=None, base=None, marker=True,
-               esc=str, width=300, height=190, ylab=None):
+               esc=str, width=300, height=190, ylab=None, xstep=None, mr=78):
     """One small-multiple line chart. lines: [{label, pts:[(t, v)], cls, op, w}]."""
-    ml, mr, mt, mb = 34, 78, 14, 22
+    ml, mt, mb = 34, 14, 22
     W, H = width, height
     px = lambda t: ml + (t - x0) / (x1 - x0) * (W - ml - mr)
     py = lambda v: mt + (1 - (v - y0) / (y1 - y0)) * (H - mt - mb)
@@ -382,7 +382,7 @@ def line_panel(lines, x0, x1, y0, y1, *, band=None, p95=None, base=None, marker=
         out.append(f'<line class="grid" x1="{ml}" x2="{W - mr}" y1="{py(v):.1f}" y2="{py(v):.1f}"/>'
                    f'<text x="{ml - 4}" y="{py(v) + 4:.1f}" text-anchor="end">{fmt(v, 0 if abs(yt[-1] - yt[0]) >= 8 else 1)}</text>')
     span = x1 - x0
-    step = 1 if span <= 8 else (2 if span <= 16 else 5)
+    step = xstep or (1 if span <= 8 else (2 if span <= 16 else 5))
     for y in range(math.ceil(x0), int(x1) + 1):
         if y % step == 0:
             out.append(f'<text x="{px(y):.1f}" y="{H - 6}" text-anchor="middle">{y}</text>'
@@ -1061,6 +1061,126 @@ class Site:
               "Chen and colleagues). This is an independent replication for Europe, not affiliated "
               "with Stanford.</p>"))
         self.write("", "AI economic indicators: Netherlands, EU and US", "indicators/overview", body, "..")
+
+
+# ------------------------------------------------------------------ home ---
+# Three indicators on the home page (Bob, 2026-11-10: "some of the indicators
+# are great for the home page, do a selection of 3"): the ones a newcomer reads
+# at a glance and that move month to month. Young workers in the most exposed
+# jobs (Canaries), who uses generative AI (Adoption), and job postings that
+# mention AI (Indeed). Worded as differences between economies, like the
+# dashboards themselves, never as AI's effect.
+
+HOME_CSS = """
+.home-ind { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 900px) { .home-ind { grid-template-columns: 1fr; } }
+.home-ind .ind-card { padding: 20px 20px 16px; }
+.home-ind .ind-card h3 { margin: 4px 0 12px; }
+.home-ind .ind-card dl.ind-trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px; margin: 0 0 12px; border-top: 0; padding-top: 0; }
+.ind-trio div { border-top: 1px solid var(--grid); padding-top: 8px; }
+.ind-trio dt { font-size: 12px; color: var(--ink-2); }
+.ind-trio dd { margin: 0 !important; font-size: 22px; font-weight: 300; line-height: 1.2; color: var(--ink-1);
+  font-variant-numeric: tabular-nums; }
+.home-ind .ind-card p.ind-lede { margin: 0 0 8px; }
+.home-ind .ind-svg { margin: 4px 0 0; }
+.home-ind .ind-card p.ind-src { font-size: 12px; margin: 8px 0 0; }
+"""
+
+
+def _home_lines(spec):
+    return [{"label": lbl, "pts": p, "cls": cls, "w": w, "gap": gap}
+            for lbl, p, cls, w, gap in spec if p]
+
+
+def home(esc, root="."):
+    """The home page's indicator strip, or "" when the stores are empty."""
+    data = load()
+    if not data["series"]:
+        return ""
+    site = Site(data, None, None, esc)
+    s = site.s
+    e = esc
+    W, H = 280, 170
+
+    def trio(items):
+        return ('<dl class="ind-trio">' + "".join(
+            f"<div><dt>{k}</dt><dd>{v}</dd></div>" for k, v in items if v) + "</dl>")
+
+    def pct(v, nd=0):
+        return f"{fmt(v, nd)}%" if v is not None else ""
+
+    def chg(v):
+        d = round(v - 100)
+        return "±0%" if d == 0 else f"{'+' if d > 0 else '−'}{abs(d)}%"
+
+    # 1. Canaries: youngest workers, most exposed jobs, late 2022 = 100
+    tiers = site.tiers
+    nl = tier_lines(s, "NL", "Y15-24", tiers).get("high", {})
+    eu = tier_lines(s, "EU", "Y15-24", tiers).get("high", {})
+    us = s.get("US.canary.q5.22-25", {})
+    lines = _home_lines([("US", pts(us), "ink", 1.75, 0.2), ("EU", pts(eu), "muted", 1.75, 0.6),
+                         ("NL", pts(nl), "accent", 2.25, 0.6)])
+    x0 = 2021.75
+    vals = [v for ln in lines for t, v in ln["pts"] if t >= x0]
+    x1 = max([t for ln in lines for t, _ in ln["pts"]] + [x0 + 1]) + 0.1
+    y0, y1 = y_range(vals, include=100)
+    can_chart = line_panel(lines, x0, x1, y0, y1, base=100, esc=e, width=W, height=H, mr=30,
+                           ylab="Employment of the youngest workers in the most AI-exposed jobs, late 2022 = 100")
+    l_nl, l_eu, l_us = last(nl), last(eu), last(us)
+    can = (trio([(GEO_NAMES["NL"], chg(l_nl[1]) if l_nl[0] else ""),
+                 ("EU", chg(l_eu[1]) if l_eu[0] else ""), ("US", chg(l_us[1]) if l_us[0] else "")])
+           + f'<p class="ind-lede">Employment of the youngest workers in the most exposed jobs, '
+             f'against late 2022. Latest: {period_label(l_nl[0])} (NL, EU), '
+             f'{period_label(l_us[0])} (US).</p>')
+
+    # 2. Adoption: firms using AI over time, people's use as context
+    y = lambda sid: last(s.get(sid, {}))
+    f_nl, f_eu = s.get("NL.firms.E_AI_TANY", {}), s.get("EU.firms.E_AI_TANY", {})
+    lines = _home_lines([("EU", pts(f_eu), "muted", 1.75, 2.1), ("NL", pts(f_nl), "accent", 2.25, 2.1)])
+    vals = [v for ln in lines for _, v in ln["pts"]]
+    ad_chart = (line_panel(lines, 2020.5, 2025.5, 0, max(vals + [10]) * 1.15, esc=e, width=W,
+                           height=H, mr=30, ylab="Firms using AI") if vals else "")
+    a_nl, a_eu, a_us = y("NL.genai.I_IUAI.IND_TOTAL"), y("EU.genai.I_IUAI.IND_TOTAL"), y("US.genai_any_use")
+    first_nl = ordered(f_nl)[0] if f_nl else None
+    ad = (trio([(GEO_NAMES["NL"], pct(y("NL.firms.E_AI_TANY")[1])), ("EU", pct(y("EU.firms.E_AI_TANY")[1]))])
+          + f'<p class="ind-lede">Firms with 10 or more employees using AI, {y("NL.firms.E_AI_TANY")[0]}'
+          + (f' (NL {pct(f_nl[first_nl])} in {first_nl})' if first_nl else "")
+          + (f'. People who used generative AI, {a_nl[0]}: NL {pct(a_nl[1])}, EU {pct(a_eu[1])}' if a_nl[0] else "")
+          + ".</p>")
+
+    # 3. Job postings that mention AI (Indeed), monthly
+    po = {c: s.get(f"{c}.ai_postings", {}) for c in ("NL", "US", "DE", "FR")}
+    lines = _home_lines([("DE", pts(po["DE"]), "muted", 1.25, 0.2),
+                         ("FR", pts(po["FR"]), "muted", 1.25, 0.2),
+                         ("US", pts(po["US"]), "ink", 1.75, 0.2),
+                         ("NL", pts(po["NL"]), "accent", 2.25, 0.2)])
+    for ln in lines:
+        if ln["cls"] == "muted":
+            ln["op"] = .6
+    vals = [v for ln in lines for _, v in ln["pts"]]
+    po_chart = (line_panel(lines, 2019, 2026.9, 0, max(vals) * 1.1, esc=e, width=W, height=H,
+                           mr=30, xstep=2, ylab="Share of job postings that mention AI") if vals else "")
+    p_nl, p_us, p_de = last(po["NL"]), last(po["US"]), last(po["DE"])
+    post = (trio([(GEO_NAMES["NL"], pct(p_nl[1], 1)), ("Germany", pct(p_de[1], 1)), ("US", pct(p_us[1], 1))])
+            + f'<p class="ind-lede">Share of job postings on Indeed that mention AI or generative AI, '
+              f'{period_label(p_nl[0])}. No EU-wide series; Germany and France shown in grey.</p>')
+
+    def card(href, kicker, question, result, chart, source, more):
+        return (f'<a class="ind-card" href="{root}/indicators/{href}"><span class="ind-kicker">{e(kicker)}</span>'
+                f'<h3>{e(question)}</h3>{result}{chart}<p class="ind-src">{source}</p>'
+                f'<span class="ind-more">Open {e(more)}</span></a>')
+
+    cards = (
+        card("canaries/", "Jobs", "Are young workers in AI-exposed jobs losing ground?", can, can_chart,
+             "Sources: Stanford Digital Economy Lab (US), Eurostat Labour Force Survey (NL, EU).",
+             "Canaries in the Coal Mine")
+        + card("adoption/#firms", "Adoption", "How many firms use AI?", ad, ad_chart,
+               "Source: Eurostat surveys of enterprises and households.", "Adoption Monitor")
+        + card("adoption/#postings", "Hiring", "How many job ads mention AI?", post, po_chart,
+               "Source: Indeed Hiring Lab, monthly.", "Adoption Monitor"))
+    return (f"<style>{CSS}{HOME_CSS}</style>"
+            f'<div class="home-ind">{cards}</div>')
 
 
 # ------------------------------------------------------------- downloads ---

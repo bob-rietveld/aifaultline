@@ -559,6 +559,11 @@ ul.latest li { padding: 12px 0; border-bottom: 1px solid var(--grid); line-heigh
 ul.latest li > a { color: var(--ink-1); text-decoration: none; }
 ul.latest li > a:hover { color: var(--accent); text-decoration: underline; }
 ul.latest .small { display: inline-block; margin-top: 4px; }
+.home-latest li > a { font-size: 16px; font-weight: 600; }
+.home-latest .kicker { display: block; font-size: 12px; color: var(--ink-2); margin-bottom: 4px; }
+.home-sum { margin: 4px 0 0; font-size: 14px; color: var(--ink-2); display: -webkit-box;
+  -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.home-all { margin: 16px 0 0; font-size: 14px; }
 
 /* Card: boxes are kept for destinations only. */
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
@@ -4603,14 +4608,33 @@ def build_index(papers, news, graph, claim_notes, stance_latest, slugs, crux_not
     # newest additions), so a minor preprint doesn't lead the home page
     recent = newest(papers)[:30]
     order = {p["key"]: i for i, p in enumerate(key_first_order(recent))}
-    latest_papers = _latest_list(
-        sorted(recent, key=lambda p: order[p["key"]]), paper_href, n=4, meta_of=
-        lambda p: " · ".join(x for x in (paper_source(p), fmt_date(p.get("date"))) if x))
-    latest_news = _latest_list(
+    qs_of = item_questions()
+
+    def kicker(kind, it, source, date):
+        qs = [QUESTION_LABELS[q] for q in qs_of.get((kind, it.get("key")), []) if q in QUESTION_LABELS]
+        return " · ".join(x for x in (", ".join(qs[:2]), source, fmt_date(date)) if x)
+
+    def latest_rows(items, href_of, meta_of, n):
+        # more prominent (Bob, 2026-11-10): kicker, title, and the first lines
+        # of the AI-written summary, so a visitor sees what each item says
+        rows = []
+        for it in items[:n]:
+            url = href_of(it)
+            t = esc(it.get("title") or "")
+            t = f'<a href="{esc(url)}">{t}</a>' if url else t
+            summ = (it.get("summary") or "").strip()
+            summ = f'<p class="home-sum">{esc(summ)}</p>' if summ else ""
+            rows.append(f'<li><span class="kicker">{esc(meta_of(it))}</span>{t}{summ}</li>')
+        return (f'<ul class="latest home-latest">{"".join(rows)}</ul>' if rows
+                else '<p class="muted">Nothing yet.</p>')
+
+    latest_papers = latest_rows(
+        sorted(recent, key=lambda p: order[p["key"]]), paper_href,
+        lambda p: kicker("paper", p, paper_source(p), p.get("date")), n=5)
+    latest_news = latest_rows(
         newest(news), lambda a: a.get("url"),
-        lambda a: " · ".join(x for x in (source_name(a.get("show") or a.get("outlet")),
-                                          fmt_date((a.get("date") or "")[:10])) if x),
-        n=4)
+        lambda a: kicker("news", a, source_name(a.get("show") or a.get("outlet")),
+                         (a.get("date") or "")[:10]), n=5)
 
     def section(key, label, heading, intro, content):
         return (f'<section class="home-sec" aria-labelledby="h-{key}">'
@@ -4630,20 +4654,29 @@ def build_index(papers, news, graph, claim_notes, stance_latest, slugs, crux_not
           'position, out of everyone on the co-authorship map: a curated network, not a '
           'representative survey.</p>')
     latest = section(
-        "latest", "Latest", "New in the guide",
-        "Collected and screened daily. Summaries are "
-        '<a href="about/">AI-written and evidence-cited</a>.',
-        f'''<div class="cols">
+        "latest", "Latest", "New research and news",
+        "Collected and screened every day, and kept only when it bears on one of the five "
+        'questions below. Summaries are <a href="about/">AI-written and evidence-cited</a>.',
+        f'''<div class="cols home-cols">
   <div><h3>Research</h3>{latest_papers}
-    <p class="small"><a href="research/">All {len(papers):,} papers</a></p></div>
+    <p class="home-all"><a href="research/">All {len(papers):,} papers</a></p></div>
   <div><h3>News</h3>{latest_news}
-    <p class="small"><a href="news/">All news</a></p></div>
+    <p class="home-all"><a href="news/">All {len(news):,} news items</a></p></div>
 </div>''')
+    ind = indicators_page.home(esc, ".")
+    indicators = section(
+        "indicators", "Indicators", "Is AI showing up in the economy?",
+        "Three of the public statistics we track for the Netherlands, the EU and the United "
+        "States. They show differences between economies and against their own past, not "
+        "what caused them.",
+        ind + '<p class="home-all"><a href="indicators/">All AI economic indicators</a></p>'
+    ) if ind else ""
     body = f"""
 {ux.search_html(hero=True, quiet=True)}
 {ask_html(".", "home", hero=True)}
-{questions}
 {latest}
+{indicators}
+{questions}
 {signup_html()}
 """
     (OUT / "index.html").write_text(
