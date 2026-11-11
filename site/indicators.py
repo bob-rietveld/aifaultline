@@ -92,6 +92,23 @@ CSS = """
 @media (max-width: 760px) { .ind-read { grid-template-columns: 1fr; } }
 .ind-read > div { border-top: 1px solid var(--grid); padding: 12px 0 0; }
 .ind-read p { margin: 4px 0 0; font-size: 14px; }
+.ind-howto { margin: 8px 0 4px; max-width: 360px; }
+.ind-vis { margin: 4px 0 0; }
+.ind-vis .ind-key { margin-top: 4px; }
+.ind-cardnote { font-size: 12px !important; margin: 4px 0 0 !important; }
+.ind-figure { padding: 8px 0 4px; }
+.ind-figure b { display: block; font-size: 32px; font-weight: 300; line-height: 1.2; color: var(--ink-1); }
+.ind-figure span { font-size: 14px; color: var(--ink-2); }
+.ind-svg rect.dot { stroke-width: 1; }
+.ind-svg rect.dot.strong { fill: var(--accent); stroke: var(--accent); }
+.ind-svg rect.dot.mild { fill: var(--accent-soft); stroke: var(--accent); }
+.ind-svg rect.dot.neutral { fill: none; stroke: var(--ink-2); }
+.ind-svg rect.dot.contradictory { fill: none; stroke: var(--ink-2); stroke-dasharray: 2 2; }
+.ind-svg rect.dot.na { fill: none; stroke: var(--grid); stroke-dasharray: 1 2; }
+.ind-key i.dot { width: 10px; height: 10px; border: 1px solid var(--ink-2); border-radius: 2px; }
+.ind-key i.dot.strong { background: var(--accent); border-color: var(--accent); }
+.ind-key i.dot.mild { background: var(--accent-soft); border-color: var(--accent); }
+.ind-key i.dot.contradictory { border-style: dashed; }
 .ind-card p { margin: 0 0 12px; font-size: 14px; color: var(--ink-2); }
 .ind-card dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0; font-size: 14px;
   border-top: 1px solid var(--grid); padding-top: 12px; }
@@ -160,46 +177,33 @@ CSS = """
 
 READ_GUIDES = {
     "canaries": [
-        ("What it shows", "How many young people work in the jobs generative AI can do most of, "
-         "compared with older workers and with less exposed jobs. Stanford found US employment of "
-         "22 to 25 year olds in the most exposed jobs falling after ChatGPT; this page asks whether "
-         "the same shows in the Netherlands and the EU."),
-        ("How to read the charts", "Each line is employment indexed to late 2022 = 100. Above 100: "
-         "more people at work than then; below: fewer. Darker lines are the more exposed jobs. "
-         "The dashed line marks ChatGPT’s launch."),
-        ("What it cannot tell you", "Why employment moved. Interest rates and the post-pandemic "
-         "hiring cycle move these lines too, and European data are coarser than the US payroll "
-         "records, so compare directions, not levels."),
+        ("What it shows", "Jobs for young workers in the occupations generative AI can do most "
+         "of, against older workers and less exposed jobs."),
+        ("How to read the charts", "Above 100: more people at work than in late 2022. Darker "
+         "lines: more exposed jobs.", "howto_index"),
+        ("What it cannot tell you", "Why employment moved: interest rates and the hiring cycle "
+         "move it too. Compare directions, not levels."),
     ],
     "transformation": [
-        ("What it shows", "Whether broad economic figures (growth, productivity, investment in "
-         "software and computers, energy use, interest rates) have left the path their own "
-         "history before 2020 would predict, as they should if AI is changing the economy as "
-         "a whole."),
-        ("How to read the charts", "The shaded band is the range history predicts. A line above "
-         "it reads Mild (above the 80th percentile) or Strong (above the 95th); inside it, "
-         "Neutral; below it, Contradictory. The table first, then one chart per indicator."),
-        ("What it cannot tell you", "Whether AI is the reason. A Strong reading says a figure is "
-         "unusual for its history; the pandemic, energy prices and interest rates also push "
-         "these series."),
+        ("What it shows", "Whether growth, productivity, investment, energy use and interest "
+         "rates have left the path their pre-2020 history predicts."),
+        ("How to read the charts", "Above the band: Mild (80th percentile) or Strong (95th). "
+         "Inside: Neutral. Below: Contradictory.", "howto_band"),
+        ("What it cannot tell you", "Whether AI is the reason. The pandemic, energy prices and "
+         "interest rates push these series too."),
     ],
     "adoption": [
-        ("What it shows", "How many people and firms use AI, and how many job ads ask for it, in "
-         "the Netherlands, the EU and the United States. Use comes before any change in work "
-         "or output."),
-        ("How to read the charts", "Bars and lines are shares in percent. European figures come "
-         "from yearly official surveys; US figures from other surveys with other questions, so "
-         "levels across the Atlantic compare only roughly."),
-        ("What it cannot tell you", "How much work AI does. Having used a tool once is not the "
-         "same as relying on it."),
+        ("What it shows", "How many people and firms use AI, and how many job ads ask for it."),
+        ("How to read the charts", "Shares in percent. US surveys ask other questions, so compare "
+         "levels across the Atlantic only roughly."),
+        ("What it cannot tell you", "How much work AI does: using a tool once is not relying on it."),
     ],
     "surplus": [
-        ("What it shows", "What generative AI is worth to the people who use it, beyond what they "
-         "pay. Free tools add almost nothing to GDP, so this value has to be asked of users."),
-        ("How to read it", "The US figure is what the average user would need to be paid to give "
-         "up these tools for a month, multiplied by the number of users."),
-        ("What it cannot tell you", "Anything for Europe yet: no Dutch or European survey asks "
-         "this question."),
+        ("What it shows", "What generative AI is worth to its users beyond what they pay, which GDP "
+         "barely counts."),
+        ("How to read it", "What the average user would need to be paid to give it up for a month, "
+         "times the number of users."),
+        ("What it cannot tell you", "Anything for Europe yet: no Dutch or EU survey asks this."),
     ],
 }
 
@@ -478,9 +482,58 @@ def vs_late_2022(v):
 
 
 def read_guide(items):
-    """The three-part 'what this is / how to read it / what it cannot tell you' strip."""
+    """The three-part 'what it shows / how to read it / what it cannot tell you' strip;
+    an item may name a small annotated diagram (a howto_* function) as its third element."""
     return ('<div class="ind-read">' + "".join(
-        f'<div><span class="ind-kicker">{k}</span><p>{v}</p></div>' for k, v in items) + "</div>")
+        f'<div><span class="ind-kicker">{it[0]}</span>{globals()[it[2]]() if len(it) > 2 else ""}'
+        f'<p>{it[1]}</p></div>'
+        for it in items) + "</div>")
+
+
+def howto_index():
+    """Annotated example: an index against late 2022 = 100 (illustration, no data)."""
+    W, H, b = 300, 118, 58
+    return (f'<svg class="ind-svg ind-howto" viewBox="0 0 {W} {H}" role="img" aria-label="How to read: '
+            'lines above 100 mean more jobs than in late 2022, below 100 fewer">'
+            f'<line class="base" x1="10" x2="{W - 10}" y1="{b}" y2="{b}"/>'
+            f'<text x="10" y="{b - 5}">100 = late 2022</text>'
+            f'<line class="mark" x1="96" x2="96" y1="8" y2="{H - 14}"/><text x="100" y="16">ChatGPT</text>'
+            '<path class="line accent" stroke-width="2" opacity=".3" d="M10,64 L50,60 L96,58 L140,48 L180,40 L200,36"/>'
+            '<path class="line accent" stroke-width="2" d="M10,54 L50,57 L96,58 L140,68 L180,80 L200,84"/>'
+            '<text class="lab" x="206" y="40">Less exposed</text>'
+            '<text class="lab" x="206" y="88">More exposed</text>'
+            f'<text x="10" y="22">↑ more jobs</text><text x="10" y="{H - 4}">↓ fewer jobs</text></svg>')
+
+
+def howto_band():
+    """Annotated example: the transformation test's expected band (illustration, no data)."""
+    W, H = 300, 118
+    return (f'<svg class="ind-svg ind-howto" viewBox="0 0 {W} {H}" role="img" aria-label="How to read: the '
+            'shaded band is what pre-2020 history predicts; a line above it counts as evidence">'
+            '<polygon class="band" points="10,84 120,72 200,64 200,96 120,98 10,100"/>'
+            '<path class="line ink" stroke-width="2" d="M10,92 L40,90 L80,86 L120,85 L150,72 L180,48 L200,34"/>'
+            f'<line class="mark" x1="125" x2="125" y1="8" y2="{H - 14}"/><text x="129" y="16">2020</text>'
+            '<text x="10" y="114">Shaded: what history predicts</text>'
+            '<text class="lab" x="206" y="38">Above: evidence</text>'
+            '<text class="lab" x="206" y="84">Inside: neutral</text>'
+            '</svg>')
+
+
+def cat_dots(ev, indicators, geos, esc=str):
+    """One row of squares per economy, one square per indicator, filled by test category."""
+    W, cw, lw = 440, 22, 120
+    rows = []
+    for i, g in enumerate(geos):
+        y = 4 + i * 32
+        rows.append(f'<text class="lab" x="0" y="{y + 15}">{esc(GEO_NAMES[g])}</text>')
+        for j, ind in enumerate(indicators):
+            r = ev.get((ind["id"], g))
+            cat = r["category"] if r else "na"
+            rows.append(f'<rect class="dot {cat}" x="{lw + j * (cw + 8)}" y="{y}" width="{cw}" height="{cw}" '
+                        f'rx="2"><title>{esc(ind["name"])}: {CAT_LABEL.get(cat if r else None)}</title></rect>')
+    H = 4 + len(geos) * 32
+    return (f'<svg class="ind-svg" viewBox="0 0 {W} {H}" role="img" aria-label="Test result per indicator and '
+            f'economy">{"".join(rows)}</svg>')
 
 
 def pts(s):
@@ -499,6 +552,7 @@ class Site:
         self.tiers, self.tier_mean = exposure_tiers(data["exposure"])
         self.ev = evidence.latest_by(data["evidence"])
         self.ev_rows = {}
+        self.canary_series = {}
         for r in data["evidence"]:
             self.ev_rows.setdefault((r["indicator"], r["geo"]), []).append(r)
 
@@ -555,8 +609,10 @@ class Site:
                               "w": 2 if t != "middle" else 1.5} for t, lbl in TIERS if t in tl]
                 if key == "young" and "high" in tl:
                     headline[g] = last(tl["high"])
+                    self.canary_series[g] = tl["high"]
             if key == "young" and us.get(5):
                 headline["US"] = last(us[5])
+                self.canary_series["US"] = us[5]
             vals = [v for g in panels for ln in panels[g] for t, v in ln["pts"] if t >= x0]
             y0, y1 = y_range(vals, include=100)
             x1 = max([t for g in panels for ln in panels[g] for t, _ in ln["pts"]] + [x0 + 1]) + 0.1
@@ -963,45 +1019,52 @@ class Site:
         e = self.esc
         n_avail = sum(1 for i in evidence.INDICATORS if i.get("available") is not False)
 
-        def rows(items):
-            return ('<dl>' + "".join(f"<dt>{k}</dt><dd>{v}</dd>" for k, v in items) + "</dl>")
+        short = {"US": "US", "NL": "NL", "EU": "EU"}
+        cls = {"US": "ink", "NL": "accent", "EU": "muted"}
+        x0 = 2021.75
+        lines = []
+        for g in ("US", "NL", "EU"):
+            ser = self.canary_series.get(g)
+            if ser:
+                d = round(last(ser)[1] - 100)
+                lines.append({"label": f"{short[g]} {'+' if d > 0 else ''}{d}%", "pts": pts(ser),
+                              "cls": cls[g], "w": 2, "gap": 0.3})
+        vals = [v for ln in lines for t, v in ln["pts"] if t >= x0]
+        y0, y1 = y_range(vals, include=100)
+        x1 = max([t for ln in lines for t, _ in ln["pts"]] + [x0 + 1]) + 0.05
+        can = line_panel(lines, x0, x1, y0, y1, base=100, esc=e, width=440, height=200,
+                         ylab="Employment of the youngest workers in the most exposed jobs, late 2022 = 100")
+        avail = [i for i in evidence.INDICATORS if i.get("available") is not False]
+        tr = (cat_dots(self.ev, avail, ("US", "NL", "EU"), esc=e)
+              + key_html([("dot strong", "", "Strong"), ("dot mild", "", "Mild"),
+                          ("dot neutral", "", "Neutral"), ("dot contradictory", "", "Contradictory")]))
+        ad = hbars([("United States*", adoption["US"][1], ""), ("Netherlands", adoption["NL"][1], ""),
+                    ("European Union", adoption["EU"][1], "")], esc=e, width=440, row_h=30, maxv=100,
+                   label_w=110)
+        su = (f'<div class="ind-figure"><b>${fmt(surplus[1], 0)} billion</b>'
+              f'<span>a year in the United States ({period_label(surplus[0])})</span></div>'
+              '<p class="ind-cardnote">Netherlands and EU: not measured yet.</p>')
 
-        can = rows([(GEO_NAMES[g], f"{vs_late_2022(canaries[g][1])} ({period_label(canaries[g][0])})")
-                    for g in ("US", "NL", "EU") if canaries.get(g)])
-        tr = rows([(GEO_NAMES[g], f"{counts[g].get('strong', 0)} clearly off it, "
-                    f"{counts[g].get('mild', 0)} somewhat")
-                   for g in ("US", "NL", "EU")])
-        ad = rows([("United States", f"{fmt(adoption['US'][1], 0)}% of adults ({period_label(adoption['US'][0])}, "
-                    "a different survey)"),
-                   ("Netherlands", f"{fmt(adoption['NL'][1], 0)}% of 16-74 year olds ({adoption['NL'][0]})"),
-                   ("European Union", f"{fmt(adoption['EU'][1], 0)}% of 16-74 year olds ({adoption['EU'][0]})")])
-        su = rows([("United States", f"${fmt(surplus[1], 0)} billion a year ({period_label(surplus[0])})"),
-                   ("Netherlands, EU", "not measured yet")])
-
-        def card(href, name, question, why, result):
+        def card(href, name, question, why, visual, note=""):
             return (f'<a class="ind-card" href="{href}"><span class="ind-kicker">{e(name)}</span>'
-                    f'<h3>{e(question)}</h3><p>{why}</p>{result}'
-                    f'<span class="ind-more">Open {e(name)}</span></a>')
+                    f'<h3>{e(question)}</h3><p>{why}</p><div class="ind-vis">{visual}</div>'
+                    + (f'<p class="ind-cardnote">{note}</p>' if note else "")
+                    + f'<span class="ind-more">Open {e(name)}</span></a>')
 
         cards = (
             card("canaries/", "Canaries in the Coal Mine",
                  "Are young workers in AI-exposed jobs losing ground?",
-                 "If AI replaces work, the first sign may be fewer entry-level hires in the jobs AI "
-                 "does best. Employment of the youngest workers in the most exposed jobs, against "
-                 "late 2022, when ChatGPT launched:", can)
+                 "Youngest workers in the most exposed jobs, late 2022 = 100.", can)
             + card("transformation/", "Transformation Evidence",
                    "Are growth, productivity or investment leaving their old path?",
-                   f"If AI changes the economy as a whole, it should show up in figures like these. "
-                   f"Each of {n_avail} indicators is tested against what its pre-2020 history "
-                   "predicts. How many read as off their path:", tr)
+                   f"{len(avail)} indicators, each tested against its pre-2020 history.", tr)
             + card("adoption/", "Adoption Monitor",
                    "How many people use generative AI?",
-                   "Nothing changes before people and firms use the tools. Share who used "
-                   "generative AI:", ad)
+                   "Share of people who used it.", ad,
+                   "*A different US survey, so compare roughly.")
             + card("surplus/", "Consumer Surplus",
                    "What is AI worth to its users beyond what they pay?",
-                   "Free tools barely show up in GDP, so their value has to be asked of users "
-                   "directly:", su))
+                   "What users would need to be paid to give it up.", su))
         all_ids = list(self.s)
         latest = self.last_period([i for i in all_ids if not i.startswith("US.surplus") and i != "US.genai_any_use"])
         fetched = max(self.d["fetched"].values()) if self.d["fetched"] else ""
@@ -1021,17 +1084,12 @@ class Site:
                + "".join(f"<tr><td>{e(a)}</td><td>{e(b)}</td><td>{e(c)}</td><td>{e(d)}</td></tr>"
                          for a, b, c, d in coverage) + "</tbody></table></div>")
         read = read_guide([
-            ("What this is", "Public statistics that would move first if AI were reshaping work "
-             "and growth: jobs, the wider economy, use of the tools, and their value to users. "
-             f"The set and its methods come from the Stanford Digital Economy Lab’s "
-             f"<a href=\"{STANFORD}\">AI Economic Indicators</a> for the US; this page rebuilds "
-             "them for the Netherlands and the EU."),
-            ("How to read it", "Every number is compared with something: the same economy before "
-             "ChatGPT (late 2022), its own trend before 2020, or the other two economies. Each "
-             "dashboard puts the United States, the Netherlands and the EU side by side."),
-            ("What it cannot tell you", "Why a number moved. Interest rates, the pandemic recovery "
-             "and energy prices move these series too, so a difference here is a difference between "
-             "economies or against their history, never proof that AI caused it."),
+            ("What this is", "Public statistics that would move first if AI were reshaping work and "
+             f"growth, built after Stanford’s <a href=\"{STANFORD}\">AI Economic Indicators</a>."),
+            ("How to read it", "Each number is set against the same economy before ChatGPT, its "
+             "pre-2020 trend, or the other two economies."),
+            ("What it cannot tell you", "Why a number moved. A difference here is never proof that AI "
+             "caused it."),
         ])
         body = (
             "<h1>AI economic indicators</h1>"
