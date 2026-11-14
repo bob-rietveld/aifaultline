@@ -4585,6 +4585,157 @@ site</a>, or the source at
         page("Living paper · AI Fault Line", "research", body), encoding="utf-8")
 
 
+# --------------------------------------------------------------- today ---
+# One short daily edition (Bob, 2026-11-14: "the best of the day, you visit,
+# view this and be done"): the day's lead paper, the paper that reaches the
+# opposite conclusion, and three news stories. The picks are frozen per day in
+# the content/data/daily_editions.jsonl store (content/scripts/today.py,
+# written by the Render build after the day's evaluation); this only renders
+# them. A picked item that is no longer published is skipped. Labels only:
+# no text here is written for the edition, and no score is shown.
+
+TODAY_SIDES = {"supports": "supports the claim", "mixed": "it depends",
+               "contradicts": "against the claim"}
+TODAY_CSS = """<style>
+.today-head .sub { margin: 0 0 32px; }
+.today-list { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--grid); }
+.today-list li { padding: 16px 0; border-bottom: 1px solid var(--grid); }
+.today-list .kicker { display: block; font-size: 12px; color: var(--ink-2); margin-bottom: 4px; }
+.today-list p { margin: 4px 0 0; font-size: 14px; color: var(--ink-2); }
+.today-cols h3 { margin: 0 0 8px; }
+.today-end { margin: 24px 0 0; font-size: 14px; color: var(--ink-2); }
+</style>"""
+
+
+def first_sentence(text, n=180):
+    """The first sentence of a summary, clipped: one line per item."""
+    t = (text or "").strip()
+    m = re.match(r"(.+?[.!?])(\s|$)", t)
+    t = m.group(1) if m else t
+    return t if len(t) <= n else t[:n].rsplit(" ", 1)[0] + "…"
+
+
+def load_editions(papers=None, news=None):
+    """Stored editions, oldest first (the first stored for a date wins). With
+    none stored (a local preview or a PR preview), today's picks are computed
+    in memory so the page can be seen; nothing is written."""
+    sys.path.insert(0, str(ROOT / "content" / "scripts"))
+    import today as today_mod
+    editions = today_mod.load_editions()
+    if editions or papers is None:
+        return editions
+    pub, pub_news, ctx = today_mod.context(papers, news or [])
+    rec = today_mod.pick(datetime.now(timezone.utc).date().isoformat(), pub, pub_news, ctx, [])
+    return [rec] if (rec["lead"] or rec["news"]) else []
+
+
+def today_items(ed, ctx):
+    """[(kind, record, kicker)] for an edition: lead, other side, news. A
+    picked item that is no longer published is skipped."""
+    P, N, slugs, qs, stances = ctx["papers"], ctx["news"], ctx["slugs"], ctx["questions"], ctx["stances"]
+
+    def side(key, only=None):
+        coded = ((stances.get(key) or {}).get("stances")) or {}
+        for q in CLAIMS_ORDER:
+            st = (coded.get(q) or {}).get("stance")
+            if q in (only or qs.get(("paper", key), [])) and st in TODAY_SIDES:
+                return q, st
+        return None, None
+
+    def paper_kicker(p, label, only=None):
+        q, st = side(p["key"], only)
+        q = q or next(iter(qs.get(("paper", p["key"]), [])), None)
+        what = QUESTION_LABELS.get(q, "") + (f": {TODAY_SIDES[st]}" if st else "")
+        return " · ".join(x for x in (label, what, paper_standing(p)[1]) if x), q
+
+    out, lead_q = [], None
+    lp = P.get(ed.get("lead"))
+    if lp and lp["key"] in slugs:
+        kick, lead_q = paper_kicker(lp, "This week's paper" if ed.get("quiet") else "Today's paper")
+        out.append(("paper", lp, kick))
+    cp = P.get(ed.get("counter"))
+    if cp and cp["key"] in slugs and lead_q:
+        out.append(("paper", cp, paper_kicker(cp, "The other side", [lead_q])[0]))
+    for k in ed.get("news") or []:
+        a = N.get(k)
+        if a:
+            aq = ", ".join(QUESTION_LABELS[q] for q in qs.get(("news", k), [])[:2] if q in QUESTION_LABELS)
+            src = ITEM_SOURCE.get(("news", k), (news_source(a),))[0]
+            out.append(("news", a, " · ".join(x for x in (aq, src) if x)))
+    return out
+
+
+def today_edition_html(ed, ctx, root):
+    """One ruled list, one line per item. Returns (html, n_items)."""
+    rows = {"paper": [], "news": []}
+    for kind, it, kick in today_items(ed, ctx):
+        href = f'{root}/{PAPER_HREF.get(it["key"], "research/p/" + ctx["slugs"].get(it["key"], "") + "/")}' \
+            if kind == "paper" else (it.get("url") or "")
+        line = first_sentence(it.get("summary"))
+        rows[kind].append(f'<li data-related="today_{kind}"><span class="kicker">{esc(kick)}</span>'
+                          f'<a href="{esc(href)}">{esc(it.get("title") or "")}</a>'
+                          + (f'<p>{esc(line)}</p>' if line else "") + '</li>')
+    return today_columns(rows), len(rows["paper"]) + len(rows["news"])
+
+
+def today_columns(rows):
+    """Research left, news right (Bob, 2026-11-14); stacked on a phone."""
+    return '<div class="cols today-cols">' + "".join(
+        f'<div><h3>{label}</h3><ul class="today-list">{"".join(rows[k])}</ul></div>'
+        for k, label in (("paper", "Research"), ("news", "News")) if rows[k]) + '</div>'
+
+
+def build_today(editions, papers, news, slugs, datapoint_records, paper_stances):
+    """/today/ (the newest edition), /today/<date>/ (every edition) and
+    /today/feed.xml. Returns the newest edition's context for the home block."""
+    if not editions:
+        return None
+    ctx = {"papers": {p["key"]: p for p in papers}, "news": {a["key"]: a for a in news},
+           "slugs": slugs, "questions": item_questions(), "stances": paper_stances or {}}
+    site = _url_env("SITE_URL", "https://aifaultline.com")
+    feed_items = []
+    dates = [e["date"] for e in editions]
+    for i, ed in enumerate(editions):
+        newest = i == len(editions) - 1
+        for where in (["today", f"today/{ed['date']}"] if newest else [f"today/{ed['date']}"]):
+            root = "/".join([".."] * len(where.split("/")))
+            items, n = today_edition_html(ed, ctx, root)
+            links = []
+            if i:
+                links.append(f'<a href="{root}/today/{dates[i - 1]}/">Previous</a>')
+            if not newest:
+                links.append(f'<a href="{root}/today/{dates[i + 1]}/">Next</a>')
+            links.append(f'<a href="{root}/today/feed.xml">RSS</a>')
+            body = f"""{TODAY_CSS}
+<header class="today-head">
+<h1>Today, {fmt_date(ed['date'])}</h1>
+<p class="sub">{n} picks from the new research and news. Read them and you're done.</p>
+</header>
+{items}
+<p class="today-end">That's today. {" · ".join(links)}<br>One-line summaries are
+<a href="{root}/about/">AI-written</a>.</p>"""
+            d = OUT / where
+            d.mkdir(parents=True, exist_ok=True)
+            title = f"Today on {SITE_NAME}, {fmt_date(ed['date'])}"
+            html_text = page(title, "today", body, root=root).replace(
+                "</style>", '</style>\n<link rel="alternate" type="application/rss+xml" '
+                f'title="AI Fault Line: today" href="{root}/today/feed.xml">', 1)
+            (d / "index.html").write_text(html_text, encoding="utf-8")
+        desc = " · ".join(it.get("title") or "" for _, it, _ in today_items(ed, ctx))
+        feed_items.append((ed["date"], f"Today, {fmt_date(ed['date'])}", f"{site}/today/{ed['date']}/", desc))
+    body = "".join(
+        f"<item><title>{esc(t)}</title><link>{esc(u)}</link><guid>{esc(u)}</guid>"
+        f"<pubDate>{_rfc822(dd)}</pubDate><description>{esc(desc)}</description></item>\n"
+        for dd, t, u, desc in reversed(feed_items[-30:]))
+    (OUT / "today" / "feed.xml").write_text(
+        '<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel>'
+        f"<title>AI Fault Line: today</title><link>{esc(site)}/today/</link>"
+        "<description>The day's best new research and news on AI and the economy, in five picks."
+        "</description>\n"
+        f"{body}</channel></rss>\n", encoding="utf-8")
+    return {"edition": editions[-1], "ctx": ctx}
+
+
 def _latest_list(items, href_of, meta_of, n=5):
     rows = []
     for it in items[:n]:
@@ -4595,7 +4746,7 @@ def _latest_list(items, href_of, meta_of, n=5):
     return f'<ul class="latest">{"".join(rows)}</ul>' if rows else '<p class="muted">Nothing yet.</p>'
 
 
-def build_index(papers, news, graph, claim_notes, stance_latest, slugs, crux_notes=None):
+def build_index(papers, news, graph, claim_notes, stance_latest, slugs, crux_notes=None, today_ed=None):
     def paper_href(p):
         slug = slugs.get(p.get("key"))
         return f"research/p/{slug}/" if slug else p.get("url")
@@ -4674,6 +4825,21 @@ def build_index(papers, news, graph, claim_notes, stance_latest, slugs, crux_not
   <div><h3>News</h3>{latest_news}
     <p class="home-all"><a href="news/">All {len(news):,} news items</a></p></div>
 </div>''')
+    today_sec = ""
+    if today_ed:  # the daily edition, first (Bob, 2026-11-14): kicker and title per pick
+        ed = today_ed["edition"]
+        cols = {"paper": [], "news": []}
+        for kind, it, kick in today_items(ed, today_ed["ctx"]):
+            cols[kind].append(
+                f'<li><span class="kicker">{esc(kick)}</span><a href="'
+                + esc(PAPER_HREF.get(it["key"], "") if kind == "paper" else (it.get("url") or ""))
+                + f'">{esc(it.get("title") or "")}</a></li>')
+        if cols["paper"] or cols["news"]:
+            rows = today_columns(cols).replace('today-list', 'latest home-latest')
+            today_sec = section(
+                "today", "Today", fmt_date(ed['date']),
+                "Five picks from the new research and news. Read them and you're done.",
+                rows + '<p class="home-all"><a href="today/">Today\'s edition</a></p>')
     ind = indicators_page.home(esc, ".")
     indicators = section(
         "indicators", "Indicators", "Is AI showing up in the economy?",
@@ -4685,6 +4851,7 @@ def build_index(papers, news, graph, claim_notes, stance_latest, slugs, crux_not
     body = f"""
 {ux.search_html(hero=True, quiet=True)}
 {ask_html(".", "home", hero=True)}
+{today_sec}
 {latest}
 {indicators}
 {questions}
@@ -5748,6 +5915,7 @@ def main():
         sys.exit("build: the paper store is empty (wrong Convex deploy key?); "
                  "refusing to build an empty site")
     news = load_jsonl(ROOT / "news" / "data" / "articles.jsonl")
+    all_papers, all_news = papers, news   # full stores, for a preview edition
     news_published = news_assess.published_keys(news)
     news = [a for a in news if a.get("key") in news_published]
     graph = datastore.read_json(ROOT / "network" / "graph.json")
@@ -5822,7 +5990,9 @@ def main():
     build_paper_placeholder()
     build_data()
     indicators_page.build(page, OUT, esc)
-    build_index(papers, news, graph, claim_notes, stance_latest, slugs, crux_notes)
+    today_ed = build_today(load_editions(all_papers, all_news), papers, news, slugs,
+                           datapoint_records, paper_stances)
+    build_index(papers, news, graph, claim_notes, stance_latest, slugs, crux_notes, today_ed)
     build_search()
     build_agents()
     build_llms()

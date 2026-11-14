@@ -29,6 +29,10 @@ if [ -n "${CONVEX_DEPLOY_KEY:-}" ] && [ "${IS_PULL_REQUEST:-false}" != "true" ];
   if [ -n "${SYNC_SECRET:-}" ] && [ -n "${CONVEX_SITE_URL:-}" ]; then
     python3 scripts/convex_sync.py \
       || echo "render_build: Convex content sync failed; the site still deploys" >&2
+    # store today's daily edition (/today/) once the day's evaluation has run;
+    # a no-op on any other deploy that day (content/scripts/today.py)
+    python3 content/scripts/today.py --write \
+      || echo "render_build: daily edition failed; the site still deploys" >&2
     # refresh this week's newsletter draft (never sends: the owner approves each issue)
     python3 scripts/newsletter_issue.py \
       || echo "render_build: newsletter draft failed; the site still deploys" >&2
