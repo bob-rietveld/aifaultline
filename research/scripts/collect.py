@@ -70,7 +70,11 @@ SEEDS_EXTRA = ROOT / "research" / "seeds_extra.json"
 STORE = ROOT / "research" / "data" / "papers.jsonl"
 sys.path.insert(0, str(ROOT / "scripts"))
 import store as datastore  # noqa: E402  (the stores live in Convex: scripts/store.py)
-UA = {"User-Agent": "wemustactnow-research/1.0 (mailto:bob.rietveld@gmail.com)"}
+# A contact for polite-pool APIs comes from the environment (CONTACT_EMAIL),
+# never from the code; without it the client names only the site.
+CONTACT_EMAIL = os.environ.get("CONTACT_EMAIL", "").strip()
+UA = {"User-Agent": "aifaultline-research/1.0 (+https://aifaultline.com%s)"
+      % ("; mailto:" + CONTACT_EMAIL if CONTACT_EMAIL else "")}
 # Optional: an OpenAlex API key lifts the keyless rate limit (keyless runs
 # from shared cloud IPs often get HTTP 429). Read from the environment only;
 # the project environment names it OPEN_ALEX_KEY.
@@ -82,7 +86,9 @@ def openalex_auth():
     """Query-string suffix for OpenAlex requests ('' when no key is set)."""
     if OPENALEX_API_KEY:
         return "&api_key=" + urllib.parse.quote(OPENALEX_API_KEY)
-    return "&mailto=bob.rietveld@gmail.com"
+    if CONTACT_EMAIL:
+        return "&mailto=" + urllib.parse.quote(CONTACT_EMAIL)
+    return ""
 
 AI_TERMS = [
     "artificial intelligence", " ai ", "generative ai", "genai",

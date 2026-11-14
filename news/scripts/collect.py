@@ -54,7 +54,11 @@ ROOT = Path(__file__).resolve().parent.parent.parent
 STORE = ROOT / "news" / "data" / "articles.jsonl"
 sys.path.insert(0, str(ROOT / "scripts"))
 import store as datastore  # noqa: E402  (the stores live in Convex: scripts/store.py)
-UA = {"User-Agent": "wemustactnow-news/1.0 (mailto:bob.rietveld@gmail.com)"}
+# A contact for polite-pool APIs comes from the environment (CONTACT_EMAIL),
+# never from the code; without it the client names only the site.
+CONTACT_EMAIL = os.environ.get("CONTACT_EMAIL", "").strip()
+UA = {"User-Agent": "aifaultline-news/1.0 (+https://aifaultline.com%s)"
+      % ("; mailto:" + CONTACT_EMAIL if CONTACT_EMAIL else "")}
 
 DROP_BELOW = 3
 
