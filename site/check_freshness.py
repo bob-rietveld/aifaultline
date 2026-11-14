@@ -21,6 +21,7 @@ PAPER_MAX_AGE_DAYS = 9  # living paper: reported only (no scheduled run updates 
 NETWORK_MAX_AGE_DAYS = 9  # network graph is rebuilt weekly
 NEWS_MAX_AGE_DAYS = 3  # daily, but lenient while the news pipeline beds in
 CLAIM_NOTES_MAX_AGE_DAYS = 16  # claim notes are refreshed roughly biweekly
+TODAY_MAX_AGE_DAYS = 2  # the daily edition (/today/), written by the Render build after each run
 ESSENTIALS_MAX_AGE_DAYS = 30  # Essentials sets are refreshed every two weeks
 CRUX_NOTES_MAX_AGE_DAYS = 30  # "Why they disagree" notes, refreshed with the claim notes
 INDICATORS_MAX_AGE_DAYS = 9  # /indicators/: the daily run rescores them (evidence.jsonl)
@@ -117,6 +118,7 @@ def main():
         ("claim notes (content/data/claim_notes.jsonl)", t.get("content/data/claim_notes.jsonl"), CLAIM_NOTES_MAX_AGE_DAYS, False),
         ("essentials (content/data/essentials.jsonl)", t.get("content/data/essentials.jsonl"), ESSENTIALS_MAX_AGE_DAYS, False),
         ("crux notes (content/data/crux_notes.jsonl)", t.get("content/data/crux_notes.jsonl"), CRUX_NOTES_MAX_AGE_DAYS, False),
+        ("daily edition (content/data/daily_editions.jsonl)", t.get("content/data/daily_editions.jsonl"), TODAY_MAX_AGE_DAYS, False),
         ("AI economic indicators (indicators/data/evidence.jsonl)", t.get("indicators/data/evidence.jsonl"), INDICATORS_MAX_AGE_DAYS, False),
     ]
     for name, last, max_age, required in checks:

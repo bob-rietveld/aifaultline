@@ -4585,6 +4585,201 @@ site</a>, or the source at
         page("Living paper · AI Fault Line", "research", body), encoding="utf-8")
 
 
+# --------------------------------------------------------------- today ---
+# One short daily edition (Bob, 2026-11-14: "the best of the day, you visit,
+# view this and be done"): the day's lead paper, the paper that reaches the
+# opposite conclusion, and three news stories. The picks are frozen per day in
+# the content/data/daily_editions.jsonl store (content/scripts/today.py,
+# written by the Render build after the day's evaluation); this only renders
+# them. A picked item that is no longer published is skipped. Labels only:
+# no text here is written for the edition, and no score is shown.
+
+TODAY_SIDES = {"supports": "Finding supports the claim", "mixed": "Finding: it depends",
+               "contradicts": "Finding goes against the claim"}
+TODAY_CSS = """<style>
+.today-head { margin-bottom: 8px; }
+.today-head .sub { margin: 0; }
+.today-item { border-top: 1px solid var(--grid); padding: 32px 0 8px; }
+.today-item .label { margin-bottom: 8px; }
+.today-item .kicker { display: block; font-size: 12px; color: var(--ink-2); margin-bottom: 4px; }
+.today-item h2 { margin: 0 0 8px; }
+.today-item p { margin: 0 0 8px; max-width: var(--measure); }
+.today-item .num { font-size: 22px; font-weight: 300; margin-right: 8px; }
+.today-news { list-style: none; padding: 0; margin: 0; }
+.today-news li { padding: 16px 0; border-top: 1px solid var(--grid); }
+.today-news li:first-child { border-top: 0; padding-top: 0; }
+.today-news p { margin: 4px 0 0; font-size: 14px; color: var(--ink-2); }
+.today-end { border-top: 1px solid var(--grid); margin-top: 32px; padding-top: 24px; }
+.today-end h2 { margin: 0 0 8px; }
+.today-pager { display: flex; justify-content: space-between; gap: 16px; font-size: 14px; }
+</style>"""
+
+
+def load_editions(papers=None, news=None):
+    """Stored editions, oldest first (the first stored for a date wins). With
+    none stored (a local preview or a PR preview), today's picks are computed
+    in memory so the page can be seen; nothing is written."""
+    sys.path.insert(0, str(ROOT / "content" / "scripts"))
+    import today as today_mod
+    editions = today_mod.load_editions()
+    if editions or papers is None:
+        return editions
+    pub, pub_news, ctx = today_mod.context(papers, news or [])
+    rec = today_mod.pick(datetime.now(timezone.utc).date().isoformat(), pub, pub_news, ctx, [])
+    return [rec] if (rec["lead"] or rec["news"]) else []
+
+
+def _today_point(rec, q):
+    pts = [pt for pt in (rec or {}).get("points") or [] if pt.get("value") is not None]
+    pts = [pt for pt in pts if pt.get("claim") == q] or pts
+    if not pts:
+        return ""
+    pt = pts[0]
+    value = str(int(pt["value"])) if pt.get("unit") == "year" else viewpoints.fmt_value(pt)
+    when = f', {esc(str(pt["horizon"]))}' if pt.get("horizon") else ""
+    return f'<p><span class="num">{esc(value)}</span>{esc(pt.get("label") or "")}{when}</p>'
+
+
+def today_edition_html(ed, ctx, root):
+    """The edition's items: lead, counterpoint, news. Returns (html, n_items)."""
+    P, N, slugs, qs = ctx["papers"], ctx["news"], ctx["slugs"], ctx["questions"]
+    stances = ctx["stances"]
+    out, n = [], 0
+
+    def side(key, only=None):
+        coded = ((stances.get(key) or {}).get("stances")) or {}
+        for q in CLAIMS_ORDER:
+            st = (coded.get(q) or {}).get("stance")
+            if q in (only or qs.get(("paper", key), [])) and st in TODAY_SIDES:
+                return q, st
+        return None, None
+
+    def paper_block(key, label, only=None, intro=""):
+        p = P.get(key)
+        if not p or key not in slugs:
+            return "", None
+        q, st = side(key, only)
+        q = q or next(iter(qs.get(("paper", key), [])), None)
+        kick = " · ".join(x for x in (QUESTION_LABELS.get(q, ""), TODAY_SIDES.get(st, ""),
+                                      paper_standing(p)[1], fmt_date(p.get("date"))) if x)
+        summ = (f'<p>{esc(p["summary"])} {ai_chip(root)}</p>' if p.get("summary") else "")
+        src = source_link("paper", key, root) or esc(paper_source(p))
+        return (f'<section class="today-item" data-related="today_{label.split()[0].lower()}">'
+                f'<span class="label">{esc(label)}</span>{intro}'
+                f'<span class="kicker">{esc(kick)}</span>'
+                f'<h2><a href="{root}/{PAPER_HREF.get(key, "research/p/" + slugs[key] + "/")}">{esc(p.get("title") or "")}</a></h2>'
+                f'{_today_point(ctx["points"].get(key), q)}{summ}'
+                f'<p class="small muted">{esc(_short_authors(p))} · {src}</p></section>'), (q, st)
+
+    lead_html, lead_side = paper_block(ed.get("lead"), "Today's paper")
+    if lead_html:
+        out.append(lead_html)
+        n += 1
+    if ed.get("counter") and lead_side and lead_side[0]:
+        q = lead_side[0]
+        intro = (f'<p class="small muted">Another paper on the same question, '
+                 f'<a href="{root}/debate/{q}/">{esc(CLAIM_QUESTIONS[q])}</a>, whose finding points the '
+                 f'other way, as read from the abstracts by an AI model. '
+                 f'<a href="{root}/debate/{q}/#why">Why studies differ</a>.</p>')
+        html_c, _ = paper_block(ed["counter"], "Reaches a different conclusion", [q], intro)
+        if html_c:
+            out.append(html_c)
+            n += 1
+    rows = []
+    for k in ed.get("news") or []:
+        a = N.get(k)
+        if not a:
+            continue
+        aq = ", ".join(QUESTION_LABELS[q] for q in qs.get(("news", k), [])[:2] if q in QUESTION_LABELS)
+        kick = " · ".join(x for x in (aq, ITEM_SOURCE.get(("news", k), (news_source(a),))[0],
+                                      fmt_date((a.get("date") or "")[:10])) if x)
+        summ = f'<p>{esc(a["summary"])}</p>' if a.get("summary") else ""
+        rows.append(f'<li><span class="kicker">{esc(kick)}</span>'
+                    f'<a href="{esc(a.get("url") or "")}">{esc(a.get("title") or "")}</a>{summ}</li>')
+    if rows:
+        out.append(f'<section class="today-item" data-related="today_news"><span class="label">In the news</span>'
+                   f'<ul class="today-news">{"".join(rows)}</ul></section>')
+        n += len(rows)
+    return "".join(out), n
+
+
+def build_today(editions, papers, news, slugs, datapoint_records, paper_stances):
+    """/today/ (the newest edition), /today/<date>/ (every edition) and
+    /today/feed.xml. Returns the newest edition's context for the home block."""
+    if not editions:
+        return None
+    ctx = {"papers": {p["key"]: p for p in papers}, "news": {a["key"]: a for a in news},
+           "slugs": slugs, "questions": item_questions(), "stances": paper_stances or {},
+           "points": datapoint_records or {}}
+    site = _url_env("SITE_URL", "https://aifaultline.com")
+    feed_items = []
+    dates = [e["date"] for e in editions]
+    for i, ed in enumerate(editions):
+        newest = i == len(editions) - 1
+        for where in (["today", f"today/{ed['date']}"] if newest else [f"today/{ed['date']}"]):
+            root = "/".join([".."] * len(where.split("/")))
+            items, n = today_edition_html(ed, ctx, root)
+            prev_l = (f'<a href="{root}/today/{dates[i - 1]}/">Previous edition, {fmt_date(dates[i - 1])}</a>'
+                      if i else "<span></span>")
+            next_l = (f'<a href="{root}/today/{dates[i + 1]}/">Next edition, {fmt_date(dates[i + 1])}</a>'
+                      if not newest else (f'<a href="{root}/today/">Today</a>' if where != "today" else ""))
+            added = ed.get("added") or {}
+            quiet = ('<p class="small muted">No new paper from a journal, leading working-paper series '
+                     'or institute came in this time, so the paper is one from the past week.</p>'
+                     if ed.get("quiet") else "")
+            more = []
+            if added.get("papers"):
+                more.append(f'<a href="{root}/research/">{added["papers"]} new paper{"s" if added["papers"] != 1 else ""}</a>')
+            if added.get("news"):
+                more.append(f'<a href="{root}/news/">{added["news"]} news item{"s" if added["news"] != 1 else ""}</a>')
+            more_html = (f'<p>{" and ".join(more)} came in since the last edition. These {n} '
+                         f'were picked from them.</p>' if more else "")
+            archive = ""
+            if where == "today" and len(editions) > 1:
+                rows = "".join(f'<li><a href="{root}/today/{e["date"]}/">{fmt_date(e["date"])}</a></li>'
+                               for e in reversed(editions[-15:-1]))
+                archive = f'<h3>Earlier editions</h3><ul class="latest">{rows}</ul>'
+            body = f"""{TODAY_CSS}
+<header class="today-head">
+<h1>{"Today" if where == "today" else "Daily edition"}, {fmt_date(ed['date'])}</h1>
+<p class="sub lede">The best new research and news on <a href="{root}/debate/">the five questions</a>, in {n} items.
+Picked each morning by fixed rules from what passed the <a href="{root}/about/">publish gate</a>: journals and
+leading working-paper series first, a paper that reaches the opposite conclusion, and news from different outlets.
+Read them and you are up to date.</p>{quiet}
+</header>
+{items}
+<section class="today-end">
+<h2>That's today.</h2>
+{more_html}
+<p class="today-pager">{prev_l}{next_l}</p>
+<p class="small muted"><a href="{root}/today/feed.xml">Follow the daily edition by RSS</a>.</p>
+{archive}
+</section>
+{signup_html()}"""
+            d = OUT / where
+            d.mkdir(parents=True, exist_ok=True)
+            title = f"Today on {SITE_NAME}, {fmt_date(ed['date'])}"
+            html_text = page(title, "today", body, root=root).replace(
+                "</style>", '</style>\n<link rel="alternate" type="application/rss+xml" '
+                f'title="AI Fault Line: today" href="{root}/today/feed.xml">', 1)
+            (d / "index.html").write_text(html_text, encoding="utf-8")
+        lead = ctx["papers"].get(ed.get("lead")) or {}
+        desc = " · ".join(t for t in [lead.get("title")] + [ctx["news"].get(k, {}).get("title")
+                                                            for k in ed.get("news") or []] if t)
+        feed_items.append((ed["date"], f"Today, {fmt_date(ed['date'])}", f"{site}/today/{ed['date']}/", desc))
+    body = "".join(
+        f"<item><title>{esc(t)}</title><link>{esc(u)}</link><guid>{esc(u)}</guid>"
+        f"<pubDate>{_rfc822(dd)}</pubDate><description>{esc(desc)}</description></item>\n"
+        for dd, t, u, desc in reversed(feed_items[-30:]))
+    (OUT / "today" / "feed.xml").write_text(
+        '<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel>'
+        f"<title>AI Fault Line: today</title><link>{esc(site)}/today/</link>"
+        "<description>One short daily edition: the day's best new research and news on why experts "
+        "disagree about AI and the economy.</description>\n"
+        f"{body}</channel></rss>\n", encoding="utf-8")
+    return {"edition": editions[-1], "ctx": ctx}
+
+
 def _latest_list(items, href_of, meta_of, n=5):
     rows = []
     for it in items[:n]:
@@ -4595,7 +4790,7 @@ def _latest_list(items, href_of, meta_of, n=5):
     return f'<ul class="latest">{"".join(rows)}</ul>' if rows else '<p class="muted">Nothing yet.</p>'
 
 
-def build_index(papers, news, graph, claim_notes, stance_latest, slugs, crux_notes=None):
+def build_index(papers, news, graph, claim_notes, stance_latest, slugs, crux_notes=None, today_ed=None):
     def paper_href(p):
         slug = slugs.get(p.get("key"))
         return f"research/p/{slug}/" if slug else p.get("url")
@@ -4674,6 +4869,29 @@ def build_index(papers, news, graph, claim_notes, stance_latest, slugs, crux_not
   <div><h3>News</h3>{latest_news}
     <p class="home-all"><a href="news/">All {len(news):,} news items</a></p></div>
 </div>''')
+    today_sec = ""
+    if today_ed:  # the daily edition, first (Bob, 2026-11-14): the lead, then one line per item
+        ed, tctx = today_ed["edition"], today_ed["ctx"]
+        rows = []
+        lp = tctx["papers"].get(ed.get("lead"))
+        if lp and lp["key"] in slugs:
+            rows.append(lp)
+        cp = tctx["papers"].get(ed.get("counter"))
+        if cp and cp["key"] in slugs and rows:
+            rows.append(cp)
+        rows += [tctx["news"][k] for k in ed.get("news") or [] if k in tctx["news"]]
+        if rows:
+            items = latest_rows(
+                rows, lambda it: paper_href(it) if it in (lp, cp) else it.get("url"),
+                lambda it: (("Today's paper · " if it is lp else "Reaches a different conclusion · ")
+                            + kicker("paper", it, paper_source(it), it.get("date"))) if it in (lp, cp)
+                else kicker("news", it, source_name(it.get("show") or it.get("outlet")), (it.get("date") or "")[:10]),
+                n=len(rows))
+            today_sec = section(
+                "today", "Today", f"The best of {fmt_date(ed['date'])}",
+                f"{len(rows)} items, picked each morning from what came in: the day's paper, one that "
+                "reaches the opposite conclusion, and the news. Read them and you are up to date.",
+                items + '<p class="home-all"><a href="today/">Read today\'s edition</a></p>')
     ind = indicators_page.home(esc, ".")
     indicators = section(
         "indicators", "Indicators", "Is AI showing up in the economy?",
@@ -4685,6 +4903,7 @@ def build_index(papers, news, graph, claim_notes, stance_latest, slugs, crux_not
     body = f"""
 {ux.search_html(hero=True, quiet=True)}
 {ask_html(".", "home", hero=True)}
+{today_sec}
 {latest}
 {indicators}
 {questions}
@@ -5748,6 +5967,7 @@ def main():
         sys.exit("build: the paper store is empty (wrong Convex deploy key?); "
                  "refusing to build an empty site")
     news = load_jsonl(ROOT / "news" / "data" / "articles.jsonl")
+    all_papers, all_news = papers, news   # full stores, for a preview edition
     news_published = news_assess.published_keys(news)
     news = [a for a in news if a.get("key") in news_published]
     graph = datastore.read_json(ROOT / "network" / "graph.json")
@@ -5822,7 +6042,9 @@ def main():
     build_paper_placeholder()
     build_data()
     indicators_page.build(page, OUT, esc)
-    build_index(papers, news, graph, claim_notes, stance_latest, slugs, crux_notes)
+    today_ed = build_today(load_editions(all_papers, all_news), papers, news, slugs,
+                           datapoint_records, paper_stances)
+    build_index(papers, news, graph, claim_notes, stance_latest, slugs, crux_notes, today_ed)
     build_search()
     build_agents()
     build_llms()

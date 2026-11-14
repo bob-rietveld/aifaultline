@@ -202,6 +202,20 @@ limits 5 an hour per client, 3 a day per recipient (hashed key), 200 a day overa
 honeypot; bounced/complained addresses are skipped; nothing is stored. Logged as
 `shared_link` {method: copy | email, page_kind, ok} (browser) and `sent_share_email` (Convex).
 
+**Today, the daily edition** (2026-11-14, Bob: "the best of the day, you visit, view this
+and be done"): `/today/` shows one short edition per day, at most five items: the lead
+paper (journals, leading working-paper series and labs before preprints; then summary,
+curation tier, a clear coded side, internal score), the published paper whose Jev-coded
+finding on the lead's question points the other way, and three news items (news score, one
+per outlet, one per story, spread over the questions); quiet days take the best unfeatured
+paper of the past week. Labels only, nothing written for the edition, no score shown. The
+picks are frozen in the append-only `content/data/daily_editions.jsonl` store by
+`content/scripts/today.py --write`, which the Render build runs before `build.py` and which
+writes once per UTC day, only after that day's `decisions.csv` write (so the daily routine
+needs no extra step); `--ls` lists editions, no flag previews today's picks. Past editions
+stay at `/today/<date>/`, with `/today/feed.xml`; home opens with a "Today" block. No menu
+item. With no edition stored (local or PR preview) the build shows an unsaved preview.
+
 **The public site is deliberately small** (simplified 2026-10-18): home,
 `/essentials/` (added 2026-10-29 at the owner's request: the key papers,
 figures, people and sources per debate question, sized to the reader's time;
@@ -795,6 +809,7 @@ Paths below that hold data are store names in Convex (see "Data stores").
 | `content/PLAN.md` | editorial layer plan (schemas, enums, editorial rules, quotas) |
 | `content/letter.md` | the letter's verbatim text + labeled AI summary (feeds `/about/`) |
 | `content/scripts/essentials.py`, `content/data/essentials.jsonl` | Essentials: candidate ranking, merge validation, and the picks per set (append-only, latest per set id wins; feeds `/essentials/`) |
+| `content/scripts/today.py`, `content/data/daily_editions.jsonl` | the daily edition: picker and the frozen keys picked per day (append-only, written by the Render build; feeds `/today/`) |
 | `content/data/` | editorial stores: glossary, explainers, paths, claim_notes, resources (append-only) |
 | `briefing/PLAN.md` | weekly briefing plan (assembly, lede merge, caps) |
 | `briefing/briefings/` | one markdown briefing per ISO week (generated + merged lede) |

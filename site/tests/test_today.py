@@ -1,0 +1,101 @@
+"""Daily edition (/today/): picks, freezing and rendering (Bob, 2026-11-14)."""
+import os
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "content" / "scripts"))
+os.environ.setdefault("STORE_DIR", str(Path(tempfile.gettempdir()) / "guide-test-empty"))
+import build
+import today
+
+
+def paper(key, day, summary="A summary."):
+    return {"key": key, "title": f"Paper {key}", "collected": day, "date": day, "summary": summary,
+            "authors": [{"name": "A Researcher"}], "source": "openalex"}
+
+
+def news(key, day, outlet, title):
+    return {"key": key, "title": title, "collected": day, "date": day, "outlet": outlet,
+            "url": f"https://example.org/{key}", "summary": "News summary."}
+
+
+def ctx(papers, articles, rank, qs, stances, scores):
+    return {"rank": rank, "news_score": scores, "questions": qs, "stances": stances,
+            "order": {p["key"]: i for i, p in enumerate(papers)},
+            "outlet": {a["key"]: a["outlet"] for a in articles}}
+
+
+class PickTests(unittest.TestCase):
+    def setUp(self):
+        self.papers = [paper("pre", "2026-11-14"), paper("jnl", "2026-11-14"), paper("old", "2026-10-01")]
+        self.news = [news("n1", "2026-11-14", "a", "Jobs report shows AI hiring slows"),
+                     news("n2", "2026-11-14", "a", "Another story from outlet a"),
+                     news("n3", "2026-11-14", "b", "AI hiring slows, jobs report shows"),
+                     news("n4", "2026-11-14", "c", "Productivity puzzle persists in Europe"),
+                     news("n5", "2026-11-14", "d", "Regulators weigh new AI rules")]
+        rank = {"pre": (1, "preprint", -9), "jnl": (1, "top", -1), "old": (0, "top", -5)}
+        qs = {("paper", "pre"): ["jobs"], ("paper", "jnl"): ["jobs"], ("paper", "old"): ["jobs"],
+              ("news", "n1"): ["jobs"], ("news", "n3"): ["jobs"], ("news", "n4"): ["productivity"],
+              ("news", "n5"): ["regulation"], ("news", "n2"): ["jobs"]}
+        stances = {"jnl": {"stances": {"jobs": {"stance": "supports"}}},
+                   "old": {"stances": {"jobs": {"stance": "contradicts"}}}}
+        scores = {"n1": 9, "n2": 8, "n3": 7, "n4": 5, "n5": 4}
+        self.ctx = ctx(self.papers, self.news, rank, qs, stances, scores)
+
+    def test_journal_leads_and_counter_disagrees(self):
+        e = today.pick("2026-11-14", self.papers, self.news, self.ctx, [])
+        self.assertEqual(e["lead"], "jnl")          # top journal before a preprint
+        self.assertEqual(e["counter"], "old")       # coded the other way on the same question
+        self.assertFalse(e["quiet"])
+
+    def test_news_one_per_outlet_one_per_story_spread(self):
+        e = today.pick("2026-11-14", self.papers, self.news, self.ctx, [])
+        self.assertEqual(len(e["news"]), 3)
+        self.assertNotIn("n2", e["news"])           # second item from outlet a
+        self.assertNotIn("n3", e["news"])           # same story as n1
+        self.assertEqual(set(e["news"]), {"n1", "n4", "n5"})
+
+    def test_nothing_featured_twice_and_no_scores_stored(self):
+        first = today.pick("2026-11-13", self.papers, self.news, self.ctx, [])
+        second = today.pick("2026-11-14", self.papers, self.news, self.ctx, [first])
+        for k in ("lead",):
+            if first[k]:
+                self.assertNotEqual(first[k], second[k])
+        self.assertFalse(set(first["news"]) & set(second["news"]))
+        self.assertNotIn("score", str(second))
+
+    def test_quiet_day_uses_the_past_week(self):
+        papers = [paper("pre", "2026-11-14"), paper("wk", "2026-11-10")]
+        self.ctx["rank"]["wk"] = (1, "series", -1)
+        self.ctx["questions"][("paper", "wk")] = ["jobs"]
+        e = today.pick("2026-11-14", papers, self.news, self.ctx,
+                       [{"date": "2026-11-13", "lead": None, "news": []}])
+        self.assertEqual(e["lead"], "wk")
+        self.assertTrue(e["quiet"])
+
+
+class RenderTests(unittest.TestCase):
+    def test_page_and_feed(self):
+        p = paper("jnl", "2026-11-14")
+        a = news("n1", "2026-11-14", "a", "Jobs report")
+        ed = {"date": "2026-11-14", "lead": "jnl", "counter": None, "news": ["n1"],
+              "added": {"papers": 4, "news": 20}, "quiet": False}
+        with tempfile.TemporaryDirectory() as tmp, patch.object(build, "OUT", Path(tmp)), \
+                patch.object(build, "item_questions", lambda: {("paper", "jnl"): ["jobs"]}):
+            out = build.build_today([ed], [p], [a], {"jnl": "paper-jnl"}, {}, {})
+            html_text = (Path(tmp) / "today/index.html").read_text()
+            self.assertTrue((Path(tmp) / "today/2026-11-14/index.html").exists())
+            self.assertIn("<item>", (Path(tmp) / "today/feed.xml").read_text())
+        self.assertEqual(out["edition"], ed)
+        self.assertIn("That's today.", html_text)
+        self.assertIn("Paper jnl", html_text)
+        self.assertNotIn("<details", html_text)
+        self.assertNotIn("score", html_text.split("<main")[1].split("</main>")[0].lower())
+
+
+if __name__ == "__main__":
+    unittest.main()
