@@ -4601,7 +4601,8 @@ TODAY_CSS = """<style>
 .today-list { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--grid); }
 .today-list li { padding: 16px 0; border-bottom: 1px solid var(--grid); }
 .today-list .kicker { display: block; font-size: 12px; color: var(--ink-2); margin-bottom: 4px; }
-.today-list p { margin: 4px 0 0; font-size: 14px; color: var(--ink-2); max-width: var(--measure); }
+.today-list p { margin: 4px 0 0; font-size: 14px; color: var(--ink-2); }
+.today-cols h3 { margin: 0 0 8px; }
 .today-end { margin: 24px 0 0; font-size: 14px; color: var(--ink-2); }
 </style>"""
 
@@ -4660,21 +4661,28 @@ def today_items(ed, ctx):
         if a:
             aq = ", ".join(QUESTION_LABELS[q] for q in qs.get(("news", k), [])[:2] if q in QUESTION_LABELS)
             src = ITEM_SOURCE.get(("news", k), (news_source(a),))[0]
-            out.append(("news", a, " · ".join(x for x in ("News", aq, src) if x)))
+            out.append(("news", a, " · ".join(x for x in (aq, src) if x)))
     return out
 
 
 def today_edition_html(ed, ctx, root):
     """One ruled list, one line per item. Returns (html, n_items)."""
-    rows = []
+    rows = {"paper": [], "news": []}
     for kind, it, kick in today_items(ed, ctx):
         href = f'{root}/{PAPER_HREF.get(it["key"], "research/p/" + ctx["slugs"].get(it["key"], "") + "/")}' \
             if kind == "paper" else (it.get("url") or "")
         line = first_sentence(it.get("summary"))
-        rows.append(f'<li data-related="today_{kind}"><span class="kicker">{esc(kick)}</span>'
-                    f'<a href="{esc(href)}">{esc(it.get("title") or "")}</a>'
-                    + (f'<p>{esc(line)}</p>' if line else "") + '</li>')
-    return f'<ul class="today-list">{"".join(rows)}</ul>', len(rows)
+        rows[kind].append(f'<li data-related="today_{kind}"><span class="kicker">{esc(kick)}</span>'
+                          f'<a href="{esc(href)}">{esc(it.get("title") or "")}</a>'
+                          + (f'<p>{esc(line)}</p>' if line else "") + '</li>')
+    return today_columns(rows), len(rows["paper"]) + len(rows["news"])
+
+
+def today_columns(rows):
+    """Research left, news right (Bob, 2026-11-14); stacked on a phone."""
+    return '<div class="cols today-cols">' + "".join(
+        f'<div><h3>{label}</h3><ul class="today-list">{"".join(rows[k])}</ul></div>'
+        for k, label in (("paper", "Research"), ("news", "News")) if rows[k]) + '</div>'
 
 
 def build_today(editions, papers, news, slugs, datapoint_records, paper_stances):
@@ -4820,17 +4828,18 @@ def build_index(papers, news, graph, claim_notes, stance_latest, slugs, crux_not
     today_sec = ""
     if today_ed:  # the daily edition, first (Bob, 2026-11-14): kicker and title per pick
         ed = today_ed["edition"]
-        rows = "".join(
-            f'<li><span class="kicker">{esc(kick)}</span><a href="'
-            + esc(PAPER_HREF.get(it["key"], "") if kind == "paper" else (it.get("url") or ""))
-            + f'">{esc(it.get("title") or "")}</a></li>'
-            for kind, it, kick in today_items(ed, today_ed["ctx"]))
-        if rows:
+        cols = {"paper": [], "news": []}
+        for kind, it, kick in today_items(ed, today_ed["ctx"]):
+            cols[kind].append(
+                f'<li><span class="kicker">{esc(kick)}</span><a href="'
+                + esc(PAPER_HREF.get(it["key"], "") if kind == "paper" else (it.get("url") or ""))
+                + f'">{esc(it.get("title") or "")}</a></li>')
+        if cols["paper"] or cols["news"]:
+            rows = today_columns(cols).replace('today-list', 'latest home-latest')
             today_sec = section(
                 "today", "Today", fmt_date(ed['date']),
                 "Five picks from the new research and news. Read them and you're done.",
-                f'<ul class="latest home-latest">{rows}</ul>'
-                '<p class="home-all"><a href="today/">Today\'s edition</a></p>')
+                rows + '<p class="home-all"><a href="today/">Today\'s edition</a></p>')
     ind = indicators_page.home(esc, ".")
     indicators = section(
         "indicators", "Indicators", "Is AI showing up in the economy?",
