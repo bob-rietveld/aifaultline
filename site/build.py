@@ -564,6 +564,14 @@ ul.latest .small { display: inline-block; margin-top: 4px; }
 .home-sum { margin: 4px 0 0; font-size: 14px; color: var(--ink-2); display: -webkit-box;
   -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .home-all { margin: 16px 0 0; font-size: 14px; }
+/* Today: the one boxed section on home, so the day's picks read first. */
+.home-today { border: 1px solid var(--accent); border-top-width: 4px; border-radius: 4px;
+  background: var(--accent-soft); padding: 40px 40px 32px; margin-top: 40px; }
+.home-today .home-head h2 { font-size: 32px; font-weight: 300; letter-spacing: -0.02em; }
+.home-today ul.latest, .home-today ul.latest li { border-color: color-mix(in srgb, var(--accent) 30%, transparent); }
+.home-today .home-all a { font-weight: 600; }
+.home-today .cols { row-gap: 32px; }
+@media (max-width: 640px) { .home-today { padding: 24px 16px 20px; margin-top: 24px; } }
 
 /* Card: boxes are kept for destinations only. */
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
@@ -4767,8 +4775,22 @@ def build_index(papers, news, graph, claim_notes, stance_latest, slugs, crux_not
         m = re.search(r"\b(\d{4})\b", d)
         return f"{m.group(1)}-00-00" if m else ""
 
+    # today's picks are shown once, in the Today block, so Latest leaves them
+    # out, and any other outlet's headline on the same story (Bob, 2026-11-16:
+    # "it feels that you are reading the same content twice")
+    sys.path.insert(0, str(ROOT / "content" / "scripts"))
+    from today import same_story
+    picked = list(today_items(today_ed["edition"], today_ed["ctx"])) if today_ed else []
+    picked_keys = {it.get("key") for _, it, _ in picked}
+    picked_titles = [it.get("title") or "" for _, it, _ in picked]
+
+    def shown_today(it):
+        t = it.get("title") or ""
+        return it.get("key") in picked_keys or any(same_story(t, x) for x in picked_titles)
+
     def by_publish(rows):
-        return sorted((r for r in rows if pub_key(r) and pub_key(r) <= today),
+        return sorted((r for r in rows if pub_key(r) and pub_key(r) <= today
+                       and not shown_today(r)),
                       key=pub_key, reverse=True)
     qs_of = item_questions()
 
@@ -4816,9 +4838,10 @@ def build_index(papers, news, graph, claim_notes, stance_latest, slugs, crux_not
           'position, out of everyone on the co-authorship map: a curated network, not a '
           'representative survey.</p>')
     latest = section(
-        "latest", "Latest", "New research and news",
+        "latest", "Latest", "More new research and news" if picked else "New research and news",
         "Collected and screened every day, and kept only when it bears on one of the five "
-        'questions below. Summaries are <a href="about/">AI-written and evidence-cited</a>.',
+        "questions below" + (", leaving out today's picks" if picked else "")
+        + '. Summaries are <a href="about/">AI-written and evidence-cited</a>.',
         f'''<div class="cols home-cols">
   <div><h3>Research</h3>{latest_papers}
     <p class="home-all"><a href="research/">All {len(papers):,} papers</a></p></div>
@@ -4826,20 +4849,25 @@ def build_index(papers, news, graph, claim_notes, stance_latest, slugs, crux_not
     <p class="home-all"><a href="news/">All {len(news):,} news items</a></p></div>
 </div>''')
     today_sec = ""
-    if today_ed:  # the daily edition, first (Bob, 2026-11-14): kicker and title per pick
-        ed = today_ed["edition"]
+    if picked:  # the daily edition, first and set apart (Bob, 2026-11-14, 2026-11-16):
+        ed = today_ed["edition"]  # kicker, title and the summary's first sentence per pick
         cols = {"paper": [], "news": []}
-        for kind, it, kick in today_items(ed, today_ed["ctx"]):
+        for kind, it, kick in picked:
+            line = first_sentence(it.get("summary"))
             cols[kind].append(
-                f'<li><span class="kicker">{esc(kick)}</span><a href="'
+                f'<li data-related="home_today_{kind}"><span class="kicker">{esc(kick)}</span><a href="'
                 + esc(PAPER_HREF.get(it["key"], "") if kind == "paper" else (it.get("url") or ""))
-                + f'">{esc(it.get("title") or "")}</a></li>')
-        if cols["paper"] or cols["news"]:
-            rows = today_columns(cols).replace('today-list', 'latest home-latest')
-            today_sec = section(
-                "today", "Today", fmt_date(ed['date']),
-                "Five picks from the new research and news. Read them and you're done.",
-                rows + '<p class="home-all"><a href="today/">Today\'s edition</a></p>')
+                + f'">{esc(it.get("title") or "")}</a>'
+                + (f'<p class="home-sum">{esc(line)}</p>' if line else "") + '</li>')
+        rows = today_columns(cols).replace('today-list', 'latest home-latest')
+        n = {1: "One", 2: "Two", 3: "Three", 4: "Four", 5: "Five"}.get(len(picked), str(len(picked)))
+        today_sec = section(
+            "today", "Daily edition", f"Today, {fmt_date(ed['date'])}",
+            f"{n} picks from the new research and news, one of them a paper that "
+            "reaches the other conclusion. Read them and you're done." if len(cols["paper"]) > 1
+            else f"{n} picks from the new research and news. Read them and you're done.",
+            rows + '<p class="home-all"><a href="today/">Open today\'s edition</a></p>'
+        ).replace('class="home-sec"', 'class="home-sec home-today"', 1)
     ind = indicators_page.home(esc, ".")
     indicators = section(
         "indicators", "Indicators", "Is AI showing up in the economy?",
