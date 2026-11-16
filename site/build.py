@@ -350,6 +350,10 @@ h2 { font-size: 22px; letter-spacing: -0.01em; margin: 56px 0 16px; }
 .label { display: block; font-size: 12px; font-weight: 600; text-transform: uppercase;
   letter-spacing: .05em; color: var(--ink-2); margin: 0 0 8px; }
 .lede { max-width: var(--measure); }
+.paper-by { margin: 0 0 4px; font-size: 16px; max-width: var(--measure); }
+.paper-by + .sub { margin-bottom: 24px; }
+.paper-abstract { max-width: var(--measure); }
+.paper-abstract .lede { margin-top: 4px; }
 .paper-debate { margin: 16px 0; }
 .paper-debate ul { list-style: none; padding: 0; margin: 4px 0; }
 .paper-debate li { padding: 4px 0; }
@@ -1486,6 +1490,11 @@ def build_paper_pages(papers, slugs, paper_explainers, project_refs, paper_stanc
             authors.append(author_link(name, root))
         more_authors = max(len(p.get("authors") or []) - 10, 0)
         author_line = ", ".join(authors) + (f" +{more_authors} more" if more_authors else "")
+        if author_line:
+            by_line = "By " + author_line
+        else:  # lab and institute pages: the feed or page gave no names
+            by_line = (f'By {esc(p.get("lab") or p.get("venue") or "the publisher")} '
+                       f'<span class="muted">(author names not recorded here; see the original)</span>')
 
         # --- at a glance -----------------------------------------------
         age = ""
@@ -1677,17 +1686,23 @@ not the whole literature.</p>"""
         if p.get("summary"):
             summary_html = (f'<h2>Key takeaway {ai_chip(root)}</h2>'
                             f'<p>{esc(p["summary"])}</p>')
+        # the reader's first stop: who wrote it and what it says, straight
+        # under the title, before any of the guide's own material (Bob,
+        # 2026-11-16: "I want to know the authors and read the abstract
+        # excerpt, then I'll decide what to do next")
         abstract_html = ""
         if p.get("abstract"):
             abstract_label = 'Source excerpt' if p.get('source') in ('lab', 'manual') else 'Abstract'
-            abstract_html = f'<h2>{abstract_label}</h2><p class="lede">{esc(p["abstract"])}</p>'
+            text = re.sub(r"^abstract[\s.:—-]+(?=[A-Z])", "", p["abstract"].strip(), flags=re.I)
+            if p.get("source") == "lab" and len(text) >= 2000 and not text.endswith((".", "!", "?", "”", '"')):
+                text += "…"  # collectors keep the first 2,000 characters of a lab page
+            abstract_html = (f'<div class="paper-abstract" data-jumps-after><p class="label">{abstract_label}</p>'
+                             f'<p class="lede">{esc(text)}</p></div>')
 
         flags = [x for x in ("Open access" if p.get("open_access") else "",
                              "Not peer reviewed" if vt == "lab-research" else "") if x]
-        flags_html = "".join(f'<span class="small muted">{f}</span>' for f in flags)
-        read_link = (f'<p class="actions"><a class="ux-primary" href="{esc(url)}" data-no-preview '
-                     f'target="_blank" rel="noopener">Read original source</a>{flags_html}</p>'
-                     if url else (f'<p class="actions">{flags_html}</p>' if flags else ""))
+        read_link = (f'<p class="actions" data-jumps-after><a class="ux-primary" href="{esc(url)}" data-no-preview '
+                     f'target="_blank" rel="noopener">Read original source</a></p>' if url else "")
 
         # the venue links to its publisher's page (every item it has here)
         src = ITEM_SOURCE.get(("paper", key))
@@ -1698,12 +1713,13 @@ not the whole literature.</p>"""
         body = f"""
 <p class="back"><a href="../../">Research</a></p>
 <h1>{esc(title)}</h1>
-<p class="sub">{' · '.join(x for x in (author_line, venue_html, esc(fmt_date(p.get('date')))) if x)}</p>
-{read_link}
-{claim_html}
-{summary_html}
-{explainer_html}
+<p class="paper-by">{by_line}</p>
+<p class="sub">{' · '.join(x for x in (venue_html, esc(fmt_date(p.get('date'))), *flags) if x)}</p>
 {abstract_html}
+{read_link}
+{summary_html}
+{claim_html}
+{explainer_html}
 <h2>About this publication</h2>
 <p class="lede"><strong>{esc(st_label)}.</strong> {esc(source_rank.TIER_NOTE[st_tier])}</p>
 <p class="small muted">{esc(st_basis_line)}<a href="{root}/about/#source-ranking">How sources are ranked</a>.</p>
