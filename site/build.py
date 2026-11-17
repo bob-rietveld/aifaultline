@@ -4729,6 +4729,7 @@ def build_today(editions, papers, news, slugs, datapoint_records, paper_stances)
                 links.append(f'<a href="{root}/today/{dates[i - 1]}/">Previous</a>')
             if not newest:
                 links.append(f'<a href="{root}/today/{dates[i + 1]}/">Next</a>')
+            links.append(f'<a href="{root}/today/archive/">All editions</a>')
             links.append(f'<a href="{root}/today/feed.xml">RSS</a>')
             body = f"""{TODAY_CSS}
 <header class="today-head">
@@ -4747,6 +4748,21 @@ def build_today(editions, papers, news, slugs, datapoint_records, paper_stances)
             (d / "index.html").write_text(html_text, encoding="utf-8")
         desc = " · ".join(it.get("title") or "" for _, it, _ in today_items(ed, ctx))
         feed_items.append((ed["date"], f"Today, {fmt_date(ed['date'])}", f"{site}/today/{ed['date']}/", desc))
+    # every edition in one list, newest first (Bob, 2026-11-17: "store the
+    # today's update somewhere users can review them")
+    rows = []
+    for ed in reversed(editions):
+        titles = [it.get("title") or "" for _, it, _ in today_items(ed, ctx)]
+        rows.append(f'<li><a href="../{ed["date"]}/">{fmt_date(ed["date"])}</a><br>'
+                    f'<span class="small muted">{esc(" · ".join(titles))}</span></li>')
+    body = f"""<h1>Every daily edition</h1>
+<p class="sub">Each day's picks stay as they were published. Newest first.</p>
+<ul class="latest">{"".join(rows)}</ul>
+<p class="small"><a href="../">Today's edition</a> · <a href="../feed.xml">RSS</a></p>"""
+    d = OUT / "today" / "archive"
+    d.mkdir(parents=True, exist_ok=True)
+    (d / "index.html").write_text(page(f"Daily editions on {SITE_NAME}", "today", body, root="../.."),
+                                  encoding="utf-8")
     body = "".join(
         f"<item><title>{esc(t)}</title><link>{esc(u)}</link><guid>{esc(u)}</guid>"
         f"<pubDate>{_rfc822(dd)}</pubDate><description>{esc(desc)}</description></item>\n"
@@ -4882,7 +4898,7 @@ def build_index(papers, news, graph, claim_notes, stance_latest, slugs, crux_not
             f"{n} picks from the new research and news, one of them a paper that "
             "reaches the other conclusion. Read them and you're done." if len(cols["paper"]) > 1
             else f"{n} picks from the new research and news. Read them and you're done.",
-            rows + '<p class="home-all"><a href="today/">Open today\'s edition</a></p>'
+            rows + '<p class="home-all"><a href="today/">Open today\'s edition</a> · <a href="today/archive/">Past editions</a></p>'
         ).replace('class="home-sec"', 'class="home-sec home-today"', 1)
     ind = indicators_page.home(esc, ".")
     indicators = section(

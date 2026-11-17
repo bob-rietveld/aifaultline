@@ -216,7 +216,7 @@ picks are frozen in the append-only `content/data/daily_editions.jsonl` store by
 `content/scripts/today.py --write`, which the Render build runs before `build.py` and which
 writes once per UTC day, only after that day's `decisions.csv` write (so the daily routine
 needs no extra step); `--ls` lists editions, no flag previews today's picks. Past editions
-stay at `/today/<date>/`, with `/today/feed.xml`; home opens with a "Today" block. No menu
+stay at `/today/<date>/`, listed newest first at `/today/archive/` (Bob, 2026-11-17), with `/today/feed.xml`; home opens with a "Today" block. No menu
 item. With no edition stored (local or PR preview) the build shows an unsaved preview.
 
 **The public site is deliberately small** (simplified 2026-10-18): home,
