@@ -15,9 +15,14 @@ be done". Each day after the daily run, one edition of at most five items:
   3. news     three published news items, highest news score first, one per
               outlet, never two on one story, spread over the questions.
 
-Only items that passed the publish gates are picked, and no item is featured
-twice. On a quiet day (no new paper, or only preprints and unranked venues)
-the lead can be the best unfeatured paper of the last 7 days. The scores only order the candidates; they are never stored
+Only new items are picked (Bob, 2026-11-17: "only new papers and news from
+the last 24 hours"): news dated today or yesterday, papers dated within the
+last PAPER_DAYS days (papers reach the indexes a few days after release), each
+added to the library in the last two days (so an item the deploy's Jev screen
+publishes a day late still counts) and never featured before. The counterpoint
+comes from the same new pool. A day with fewer new items gets a shorter
+edition, never older ones. Only items that passed the publish gates are
+picked. The scores only order the candidates; they are never stored
 in an edition or shown. Editions are frozen: the append-only store
 content/data/daily_editions.jsonl keeps the keys picked each day, so a past
 edition never changes; the site renders them at /today/.
@@ -29,6 +34,7 @@ edition never changes; the site renders them at /today/.
 """
 import argparse
 import json
+import re
 import sys
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
@@ -42,8 +48,9 @@ import store as datastore  # noqa: E402
 STORE = ROOT / "content" / "data" / "daily_editions.jsonl"
 DECISIONS = "research/data/decisions.csv"
 N_NEWS = 3
-FALLBACK_DAYS = 7          # quiet day: the lead comes from the last week
-COUNTER_REST_DAYS = 30     # a counterpoint is not repeated within a month
+NEWS_DAYS = 1              # news dated today or yesterday
+PAPER_DAYS = 7             # papers dated within the last week
+ADDED_DAYS = 2             # added to the library today or yesterday
 DECISION_RANK = {"core": 0, "supporting": 1, "caution": 2, "background": 3}
 # where a paper appeared, coarsely (research/scripts/source_rank.py: TIERS):
 # journals, leading series and labs first, then ranked journals and reports,
@@ -56,6 +63,13 @@ OTHER_SIDE = {"supports": ("contradicts",), "contradicts": ("supports",),
 
 def day_of(d):
     return str(d or "")[:10]
+
+
+def published_on(d):
+    """ISO date of a record's publication date, or None when it is coarser
+    than a day ('June 2026', '2026', 'November 2')."""
+    m = re.match(r"(\d{4})-(\d{2})-(\d{2})", str(d or ""))
+    return m.group(0) if m else None
 
 
 def side_on(stances, key, questions):
@@ -89,11 +103,18 @@ def pick(day, papers, news, ctx, editions):
     seen = featured(editions)
     qs = ctx["questions"]
 
-    def fresh(rows, since):
-        return [r for r in rows if since < day_of(r.get("collected")) <= day and r["key"] not in seen]
+    def back(n):
+        return (date.fromisoformat(day) - timedelta(days=n)).isoformat()
 
-    new_papers = fresh(papers, prev)
-    new_news = fresh(news, prev)
+    def fresh(rows, days):
+        """Items new in the window: dated within `days`, added in the last
+        ADDED_DAYS days, never featured."""
+        return [r for r in rows if r["key"] not in seen
+                and back(ADDED_DAYS) < day_of(r.get("collected")) <= day
+                and back(days) <= (published_on(r.get("date")) or "") <= day]
+
+    new_papers = fresh(papers, PAPER_DAYS)
+    new_news = fresh(news, NEWS_DAYS)
 
     def paper_rank(p):
         decision, tier, score = ctx["rank"][p["key"]]
@@ -102,27 +123,20 @@ def pick(day, papers, news, ctx, editions):
         return (STANDING_GROUP.get(tier, 2), not p.get("summary"), decision, clear,
                 build.source_rank.TIER_ORDER.get(tier, 9), score)
 
-    # a quiet day, or only preprints and unranked venues: the best unfeatured
-    # paper of the past week can lead instead
-    week = fresh(papers, (date.fromisoformat(day) - timedelta(days=FALLBACK_DAYS)).isoformat())
-    strong = [p for p in new_papers if paper_rank(p)[0] < 2]
-    pool = new_papers if strong else (new_papers + week)
-    lead = min(pool, key=paper_rank) if pool else None
+    lead = min(new_papers, key=paper_rank) if new_papers else None
 
     counter = None
     if lead:
         q, st = side_on(ctx["stances"], lead["key"], qs.get(("paper", lead["key"]), []))
         if q:
-            rest = featured(editions, (date.fromisoformat(day) - timedelta(days=COUNTER_REST_DAYS)).isoformat())
-            opp = [p for p in papers if p["key"] != lead["key"] and p["key"] not in rest
+            opp = [p for p in new_papers if p["key"] != lead["key"]
                    and q in qs.get(("paper", p["key"]), [])
                    and side_on(ctx["stances"], p["key"], [q])[1] in OTHER_SIDE[st]]
             if opp:
-                counter = min(opp, key=lambda p: ctx["order"].get(p["key"], 1e9))
+                counter = min(opp, key=paper_rank)
 
     # news: best first, one per outlet, one per story, then spread the questions
-    news_pool = new_news or fresh(news, (date.fromisoformat(day) - timedelta(days=2)).isoformat())
-    ranked = sorted(news_pool, key=lambda a: (-ctx["news_score"].get(a["key"], 0), not a.get("summary"),
+    ranked = sorted(new_news, key=lambda a: (-ctx["news_score"].get(a["key"], 0), not a.get("summary"),
                                               a["key"]))
     covered = set(qs.get(("paper", lead["key"]), [])[:1]) if lead else set()
     picks, outlets = [], set()
@@ -144,7 +158,7 @@ def pick(day, papers, news, ctx, editions):
             "counter": counter["key"] if counter else None,
             "news": [a["key"] for a in picks],
             "added": {"papers": len(new_papers), "news": len(new_news)},
-            "quiet": bool(lead) and lead not in new_papers,
+            "quiet": False,
             "since": prev}
 
 

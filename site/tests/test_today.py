@@ -46,11 +46,16 @@ class PickTests(unittest.TestCase):
         scores = {"n1": 9, "n2": 8, "n3": 7, "n4": 5, "n5": 4}
         self.ctx = ctx(self.papers, self.news, rank, qs, stances, scores)
 
-    def test_journal_leads_and_counter_disagrees(self):
+    def test_journal_leads_and_old_counter_is_left_out(self):
         e = today.pick("2026-11-14", self.papers, self.news, self.ctx, [])
         self.assertEqual(e["lead"], "jnl")          # top journal before a preprint
-        self.assertEqual(e["counter"], "old")       # coded the other way on the same question
+        self.assertIsNone(e["counter"])             # "old" disagrees but is not new
         self.assertFalse(e["quiet"])
+
+    def test_counter_comes_from_new_papers(self):
+        self.ctx["stances"]["pre"] = {"stances": {"jobs": {"stance": "contradicts"}}}
+        e = today.pick("2026-11-14", self.papers, self.news, self.ctx, [])
+        self.assertEqual((e["lead"], e["counter"]), ("jnl", "pre"))
 
     def test_news_one_per_outlet_one_per_story_spread(self):
         e = today.pick("2026-11-14", self.papers, self.news, self.ctx, [])
@@ -68,14 +73,28 @@ class PickTests(unittest.TestCase):
         self.assertFalse(set(first["news"]) & set(second["news"]))
         self.assertNotIn("score", str(second))
 
-    def test_quiet_day_uses_the_past_week(self):
-        papers = [paper("pre", "2026-11-14"), paper("wk", "2026-11-10")]
-        self.ctx["rank"]["wk"] = (1, "series", -1)
-        self.ctx["questions"][("paper", "wk")] = ["jobs"]
-        e = today.pick("2026-11-14", papers, self.news, self.ctx,
+    def test_only_new_items(self):
+        # Bob, 2026-11-17: only papers and news from the last 24 hours
+        papers = [paper("wk", "2026-11-10"),                                  # dated and added last week
+                  dict(paper("fresh", "2026-11-14"), date="2024-01-01"),     # old paper, just added
+                  dict(paper("coarse", "2026-11-14"), date="November 2026")]  # no day: not new
+        for k in ("wk", "fresh", "coarse"):
+            self.ctx["rank"][k] = (0, "top", -1)
+        articles = [news("n1", "2026-11-14", "a", "Jobs report shows AI hiring slows"),
+                    dict(news("n6", "2026-11-14", "e", "Old story"), date="2026-10-14"),
+                    news("n7", "2026-11-13", "f", "Story from yesterday")]
+        self.ctx["news_score"].update({"n6": 99, "n7": 1})
+        self.ctx["outlet"].update({"n6": "e", "n7": "f"})
+        e = today.pick("2026-11-14", papers, articles, self.ctx,
                        [{"date": "2026-11-13", "lead": None, "news": []}])
-        self.assertEqual(e["lead"], "wk")
-        self.assertTrue(e["quiet"])
+        self.assertIsNone(e["lead"])
+        self.assertEqual(e["news"], ["n1", "n7"])  # fewer than three: no padding
+
+    def test_paper_from_this_week_added_yesterday(self):
+        papers = [dict(paper("late", "2026-11-13"), date="2026-11-09")]  # Jev published it a day late
+        self.ctx["rank"]["late"] = (0, "top", -1)
+        e = today.pick("2026-11-14", papers, self.news, self.ctx, [])
+        self.assertEqual(e["lead"], "late")
 
 
 class RenderTests(unittest.TestCase):
@@ -89,9 +108,13 @@ class RenderTests(unittest.TestCase):
             out = build.build_today([ed], [p], [a], {"jnl": "paper-jnl"}, {}, {})
             html_text = (Path(tmp) / "today/index.html").read_text()
             self.assertTrue((Path(tmp) / "today/2026-11-14/index.html").exists())
+            archive = (Path(tmp) / "today/archive/index.html").read_text()
+            self.assertIn('href="../2026-11-14/"', archive)
+            self.assertIn("Paper jnl", archive)
             self.assertIn("<item>", (Path(tmp) / "today/feed.xml").read_text())
         self.assertEqual(out["edition"], ed)
         self.assertIn("That's today.", html_text)
+        self.assertIn("today/archive/", html_text)
         self.assertIn("Paper jnl", html_text)
         self.assertNotIn("<details", html_text)
         self.assertNotIn("score", html_text.split("<main")[1].split("</main>")[0].lower())

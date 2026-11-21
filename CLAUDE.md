@@ -205,15 +205,18 @@ honeypot; bounced/complained addresses are skipped; nothing is stored. Logged as
 **Today, the daily edition** (2026-11-14, Bob: "the best of the day, you visit, view this
 and be done"): `/today/` shows one short edition per day, at most five items: the lead
 paper (journals, leading working-paper series and labs before preprints; then summary,
-curation tier, a clear coded side, internal score), the published paper whose Jev-coded
+curation tier, a clear coded side, internal score), a new paper whose Jev-coded
 finding on the lead's question points the other way, and three news items (news score, one
-per outlet, one per story, spread over the questions); quiet days take the best unfeatured
-paper of the past week. Labels only, nothing written for the edition, no score shown. The
+per outlet, one per story, spread over the questions). Only new items (Bob, 2026-11-17:
+"only new papers and news from the last 24 hours"): news dated today or yesterday, papers
+dated within 7 days (`today.py: PAPER_DAYS`; papers reach the indexes days after release),
+added in the last two days (Jev may publish an item a day late), never featured before; a
+day with fewer new items gets a shorter edition, never older ones. Labels only, nothing written for the edition, no score shown. The
 picks are frozen in the append-only `content/data/daily_editions.jsonl` store by
 `content/scripts/today.py --write`, which the Render build runs before `build.py` and which
 writes once per UTC day, only after that day's `decisions.csv` write (so the daily routine
 needs no extra step); `--ls` lists editions, no flag previews today's picks. Past editions
-stay at `/today/<date>/`, with `/today/feed.xml`; home opens with a "Today" block. No menu
+stay at `/today/<date>/`, listed newest first at `/today/archive/` (Bob, 2026-11-17), with `/today/feed.xml`; home opens with a "Today" block. No menu
 item. With no edition stored (local or PR preview) the build shows an unsaved preview.
 
 **The public site is deliberately small** (simplified 2026-10-18): home,
