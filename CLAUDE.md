@@ -410,7 +410,18 @@ python3 research/scripts/datapoints.py --pending  # published papers lacking cha
 #   region?, label, quote}]} or {key, none: true}: only numbers the abstract (or
 #   the evidence-table row) states, each with its verbatim quote, then:
 python3 research/scripts/merge_datapoints.py <datapoints.json>
+python3 research/scripts/arguments.py --pending   # ~30 papers lacking main-argument coding (JSON)
+# → {key, question, arguments: [{argument, quote}]} or {key, question, none: true}, quotes
+#   verbatim from the emitted texts (see "The main arguments" below), then:
+python3 research/scripts/merge_arguments.py <arguments.json>
+python3 research/scripts/paper_map.py --pending-labels   # research-map areas without a name (JSON)
+# → [{question, group, label, evidence}] (see "The research map" below), then:
+python3 research/scripts/paper_map.py --merge <labels.json>
 ```
+
+The last four steps (main arguments and map names) are part of every daily
+run since 2026-11-22 (Bob: "Yes run it daily"); both emitters print an empty
+list when nothing is due.
 
 Source standing (added 2026-11-03 at Bob's request: "rank the research papers
 by source, the site needs to provide a guide to the top research";
