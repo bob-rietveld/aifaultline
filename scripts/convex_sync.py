@@ -49,6 +49,7 @@ import datapoints  # noqa: E402  (the per-paper numbers behind the question-page
 import viewpoints  # noqa: E402  (site/: forecaster groups and gain/loss direction)
 import source_rank  # noqa: E402  (where each paper appeared: public journal rankings)
 import assumptions as assumptions_mod  # noqa: E402  (each paper's coded assumptions)
+import arguments as arguments_mod  # noqa: E402  (the main-argument lists, for Jev's reading)
 import indicators as indicators_site  # noqa: E402  (site/indicators.py: series names, canary lines)
 
 CHUNK = 50
@@ -545,6 +546,19 @@ def stance_check_records(papers, works, stance_latest):
     return out
 
 
+def argument_paper_records(papers, published):
+    """Each published paper with an abstract, once per debate question that has
+    an argument list and that its screen names, for Jev's reading of the main
+    arguments (convex/jevCoding.ts: argumentPapers_<question>)."""
+    out = []
+    for q in arguments_mod.ARGUMENTS:
+        keys = arguments_mod.question_keys(q, published)
+        out += [{"key": p["key"], "question": q, "title": (p.get("title") or p["key"])[:500],
+                 "abstract": p["abstract"][:3000]}
+                for p in papers if p.get("key") in keys and p.get("abstract")]
+    return out
+
+
 def assumption_check_records(session):
     """Each session-coded assumption with its quote, for Jev's "does the quote
     document it?" check (convex/jevCoding.ts: assumptionChecks)."""
@@ -680,6 +694,9 @@ def main():
     assumption_checks = assumption_check_records(
         build.latest_by(build.load_optional_jsonl(ROOT / "research" / "data" / "paper_assumptions.jsonl"), "key"))
     counts["assumptionPapers"] = len(screen_papers)
+    argument_papers = argument_paper_records(
+        build.load_jsonl(ROOT / "research" / "data" / "papers.jsonl"), published)
+    counts["argumentPapers"] = len(argument_papers)
     counts["assumptionChecks"] = len(assumption_checks)
     screen_news = [{"key": n["key"], "title": n.get("title") or n["key"],
                     "text": (n.get("summary") or n.get("description") or "")[:2000],
@@ -705,6 +722,7 @@ def main():
     totals = {}
     if args.mirror_only:
         screen_papers = screen_news = stance_checks = evidence_studies = assumption_checks = []
+        argument_papers = []
         clairic_papers = decisions = []
     for table, recs in tables.items():
         ins = upd = 0
@@ -728,7 +746,8 @@ def main():
                              ("/sync/stance-checks", stance_checks, "stanceChecks"),
                              ("/sync/evidence-studies", evidence_studies, "evidenceStudies"),
                              ("/sync/assumption-papers", screen_papers, "assumptionPapers"),
-                             ("/sync/assumption-checks", assumption_checks, "assumptionChecks")):
+                             ("/sync/assumption-checks", assumption_checks, "assumptionChecks"),
+                             ("/sync/argument-papers", argument_papers, "argumentPapers")):
         sent = chg = 0
         for i in range(0, len(recs), CHUNK):
             r = post(base, secret, path, {"records": recs[i:i + CHUNK]})

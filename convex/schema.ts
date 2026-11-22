@@ -34,6 +34,13 @@ const mirror = {
   searchText: v.string(),
 };
 
+const argumentPaperTable = defineTable({
+  key: v.string(),
+  title: v.string(),
+  abstract: v.optional(v.string()),
+  coded: v.optional(v.string()),
+}).index("by_key", ["key"]);
+
 export default defineSchema({
   papers: defineTable({
     key: v.string(),
@@ -247,6 +254,13 @@ export default defineSchema({
     venue: v.optional(v.string()),
     coded: v.optional(v.string()),
   }).index("by_key", ["key"]),
+  // one table per debate question for Jev's reading of the main arguments
+  // (convex/jevCoding.ts; Jevex indexes one table per question list)
+  argumentPapers_productivity: argumentPaperTable,
+  argumentPapers_jobs: argumentPaperTable,
+  argumentPapers_inequality: argumentPaperTable,
+  argumentPapers_pace: argumentPaperTable,
+  argumentPapers_regulation: argumentPaperTable,
   assumptionChecks: defineTable({
     ref: v.string(),
     key: v.string(),

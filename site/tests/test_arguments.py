@@ -31,6 +31,33 @@ class Lists(unittest.TestCase):
         self.assertEqual(len(ids), len(set(ids)))
 
 
+    def test_every_question_has_a_list_with_both_main_sides(self):
+        import debate
+        self.assertEqual(set(arguments.ARGUMENTS), set(debate.QUESTIONS))
+        for q, spec in arguments.ARGUMENTS.items():
+            used = {s["side"] for s in spec["arguments"].values()}
+            self.assertEqual(used, set(spec["sides"]), q)
+
+    def test_convex_list_is_generated_from_the_frozen_lists(self):
+        ts = (ROOT / "convex" / "argumentList.ts").read_text(encoding="utf-8")
+        self.assertEqual(ts, arguments.ts_module(), "run arguments.py --ts > convex/argumentList.ts")
+
+
+class Agreement(unittest.TestCase):
+    def test_counts_and_kappa(self):
+        recs = {("a", "productivity"): {"arguments": [{"argument": "bottlenecks", "quote": "x"}]},
+                ("b", "productivity"): {"none": True},
+                ("c", "productivity"): {"arguments": [{"argument": "bottlenecks", "quote": "x"}]}}
+        jev = {("a", "productivity"): {"bottlenecks": 0.9}, ("b", "productivity"): {"bottlenecks": 0.1},
+               ("c", "productivity"): {"bottlenecks": 0.2}}
+        r = arguments.agreement(recs, jev)["productivity"]
+        self.assertEqual(r["papers"], 3)
+        b = r["arguments"]["bottlenecks"]
+        self.assertEqual((b["both"], b["session_only"], b["jev_only"], b["neither"]), (1, 1, 0, 1))
+        self.assertEqual(b["agree"], 0.67)
+        self.assertEqual(arguments.kappa(5, 0, 0, 5), 1.0)
+
+
 class Merge(unittest.TestCase):
     def rec(self, **kw):
         return {"key": "a", "question": "productivity",

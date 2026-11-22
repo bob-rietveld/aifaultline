@@ -779,6 +779,11 @@ http.route({
   handler: secretJson((ctx, b) => ctx.runMutation(internal.jevCoding.upsertAssumptionChecks, { records: b.records })),
 });
 http.route({
+  path: "/sync/argument-papers",
+  method: "POST",
+  handler: secretJson((ctx, b) => ctx.runMutation(internal.jevCoding.upsertArgumentPapers, { records: b.records })),
+});
+http.route({
   path: "/sync/clairic-papers",
   method: "POST",
   handler: secretJson((ctx, b) => ctx.runMutation(internal.clairic.upsertPapers, { records: b.records, offset: b.offset })),
