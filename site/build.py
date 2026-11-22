@@ -89,6 +89,8 @@ import discovery
 import viewpoints  # noqa: E402  (question-page charts from the per-paper data points)
 import disagree  # noqa: E402  (question pages: why they disagree, from the crux notes)
 import main_arguments  # noqa: E402  (question pages: the main arguments, from paper_arguments)
+import research_map  # noqa: E402  (question pages: the map of the research, from paper_map)
+import paper_map as paper_map_mod  # noqa: E402  (research/scripts: the map and its AI-written area names)
 import arguments as arguments_mod  # noqa: E402  (research/scripts: the frozen argument lists)
 import indicators as indicators_page  # noqa: E402  (/indicators/: NL, EU and US, after Stanford)
 
@@ -2979,7 +2981,7 @@ def claim_rows(root, claim_notes, stance_latest, graph, crux_notes=None):
 
 def build_debate(claim_notes, stance_latest, graph, papers, papers_by_key, evidence_rows, slugs,
                  datapoints=None, paper_stances=None, essentials=None, crux_notes=None, assumptions=None,
-                 arg_ctx=None):
+                 arg_ctx=None, map_ctx=None):
     d = OUT / "debate"
     d.mkdir(parents=True, exist_ok=True)
     nodes = {n["id"]: n for n in (graph or {}).get("nodes", [])}
@@ -3045,6 +3047,16 @@ def build_debate(claim_notes, stance_latest, graph, papers, papers_by_key, evide
             key_first_order(papers) if (arg_ctx or {}).get(c) else [],
             lambda p: f'../../research/p/{slugs[p["key"]]}/', ai_chip("../.."))
 
+        # the map of the research: a way in by topic (UMAP layout, AI-written area names)
+        map_pts = (map_ctx or {}).get(c) or []
+        map_html = research_map.section(
+            c, map_pts, paper_map_mod.match(c, map_pts, (map_ctx or {}).get("_labels")) if map_pts else {},
+            {p["key"]: p for p in papers if p["key"] in slugs},
+            lambda p: f'../../research/p/{slugs[p["key"]]}/', (arg_ctx or {}).get(c) or {},
+            arguments_mod.ARGUMENTS.get(c),
+            sum(1 for p in papers if c in (((assumptions or {}).get("screens") or {}).get(p["key"]) or {}).get("questions", [])),
+            ai_chip("../.."))
+
         vp_css, vp_head, vp_sides = viewpoints.section(
             c, datapoints or {}, papers, paper_stances or {}, "../..", slugs, stance_bar, fmt_date,
             ai_chip("../.."), headline=True, limit=3)
@@ -3052,6 +3064,8 @@ def build_debate(claim_notes, stance_latest, graph, papers, papers_by_key, evide
             vp_css += disagree.CSS
         if args_html:
             vp_css += main_arguments.CSS
+        if map_html:
+            vp_css += research_map.CSS
 
         # who stands where, grouped by side (leaning positions with their side), firm first
         sides = [("Agree", ["agree", "lean_agree"]), ("It's complicated", ["mixed"]),
@@ -3117,7 +3131,7 @@ def build_debate(claim_notes, stance_latest, graph, papers, papers_by_key, evide
         lib_links = (f'<p class="actions"><a class="ux-primary" href="../../research/?question={c}">All research on '
                      f'this question</a><a href="../../news/?question={c}">News on this question</a></p>')
         jumps = ''.join(f'<a href="#{i}">{t}</a>' for i, t, on in (
-            ("main-arguments", "The main arguments", args_html),
+            ("main-arguments", "The main arguments", args_html), ("research-map", "Map of the research", map_html),
             ("why", "Why they disagree", why_html), ("viewpoints", "The numbers", True),
             ("researchers", "Who says what", True), ("read", "What to read", True)) if on)
         if BACKEND_URL:
@@ -3131,6 +3145,7 @@ def build_debate(claim_notes, stance_latest, graph, papers, papers_by_key, evide
 <p class="small muted">A synthesis of the cited research, not a prediction or a representative consensus.</p></section>
 <nav class="ux-jumps" aria-label="Debate sections">{jumps}</nav>
 {args_html}
+{map_html}
 {why_html}
 <section id="viewpoints" class="vp-section"><h2>The numbers</h2>{vp_head}</section>
 <section id="researchers" class="vp-section"><h2>Who says what</h2>{who_html}</section>
@@ -6061,7 +6076,8 @@ def main():
     ess_blocks = build_essentials(load_essentials(), essentials_ctx(
         papers, slugs, people, stance_latest, datapoint_records, paper_stances, papers_by_key, news))
     build_debate(claim_notes, stance_latest, graph, papers, papers_by_key, evidence_rows, slugs,
-                 datapoint_records, paper_stances, ess_blocks, crux_notes, assumption_ctx, arg_ctx)
+                 datapoint_records, paper_stances, ess_blocks, crux_notes, assumption_ctx, arg_ctx,
+                 {**paper_map_mod.load(), "_labels": paper_map_mod.load_labels()})
     build_paper_pages(papers, slugs, paper_explainers, project_refs, paper_stances, news_by_paper, arg_ctx)
     build_held_paper_stubs(slugs, published)
     build_paper_placeholder()

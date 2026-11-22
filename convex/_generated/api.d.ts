@@ -9,6 +9,7 @@
  */
 
 import type * as analytics from "../analytics.js";
+import type * as argumentList from "../argumentList.js";
 import type * as ask from "../ask.js";
 import type * as askEval from "../askEval.js";
 import type * as clairic from "../clairic.js";
@@ -22,6 +23,7 @@ import type * as jevCoding from "../jevCoding.js";
 import type * as lookup from "../lookup.js";
 import type * as mcp from "../mcp.js";
 import type * as newsletter from "../newsletter.js";
+import type * as paperMap from "../paperMap.js";
 import type * as route from "../route.js";
 import type * as share from "../share.js";
 import type * as sourceLinks from "../sourceLinks.js";
@@ -38,6 +40,7 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   analytics: typeof analytics;
+  argumentList: typeof argumentList;
   ask: typeof ask;
   askEval: typeof askEval;
   clairic: typeof clairic;
@@ -51,6 +54,7 @@ declare const fullApi: ApiFromModules<{
   lookup: typeof lookup;
   mcp: typeof mcp;
   newsletter: typeof newsletter;
+  paperMap: typeof paperMap;
   route: typeof route;
   share: typeof share;
   sourceLinks: typeof sourceLinks;

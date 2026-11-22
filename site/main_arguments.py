@@ -63,13 +63,16 @@ JS = """
     b.addEventListener('click', function (e) {
       e.preventDefault(); show(b.dataset.arg, false);
       history.replaceState(null, '', '#arg-' + b.dataset.arg);
+      document.dispatchEvent(new CustomEvent('argument-selected', {detail: {id: b.dataset.arg}}));
       if (window.__track) window.__track('selected_argument', {argument: b.dataset.arg, question: root.dataset.question});
       var p = document.getElementById('arg-' + b.dataset.arg), r = p.getBoundingClientRect();
       if (r.top > window.innerHeight - 80) p.scrollIntoView({behavior: 'smooth', block: 'start'});
     });
   });
   var hash = (location.hash || '').replace(/^#arg-/, '');
-  if (!(hash && show(hash, true))) show(buttons[0].dataset.arg, false);
+  if (hash && show(hash, true)) {
+    setTimeout(function () { document.dispatchEvent(new CustomEvent('argument-selected', {detail: {id: hash}})); }, 0);
+  } else show(buttons[0].dataset.arg, false);
 })();
 """
 
