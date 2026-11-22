@@ -249,6 +249,8 @@ export const embedPending = internalAction({
         cursor = res.cursor;
       }
     }
+    // the question pages' research maps sit on these embeddings (convex/paperMap.ts)
+    await ctx.scheduler.runAfter(0, internal.paperMap.build, {});
     return { embedded };
   },
 });

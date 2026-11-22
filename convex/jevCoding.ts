@@ -21,6 +21,12 @@
 //                   "research/data/jev_assumptions.jsonl"; they count on the
 //                   site only for drivers where Jev agrees with the session's
 //                   quote-checked coding (assumptions.coded()).
+//   argumentPapers_<question> every published paper on that debate question:
+//                   does it make each of the question's main arguments
+//                   (research/scripts/arguments.py: ARGUMENTS, mirrored in
+//                   convex/argumentList.ts; Bob 2026-11-22)? Answers go to
+//                   "research/data/jev_arguments.jsonl" for
+//                   `arguments.py --agreement`; nothing reaches the site.
 //   assumptionChecks every session-coded assumption with its quote: does the
 //                   quote document that value? Answers go to
 //                   "research/data/jev_assumption_checks.jsonl";
@@ -36,6 +42,7 @@ import { choice, Jevex, noul, type OnJudged, vOnJudgedArgs } from "@mbilskilets/
 import { components, internal } from "./_generated/api";
 import type { DataModel } from "./_generated/dataModel";
 import { internalMutation, internalQuery } from "./_generated/server";
+import { ARGUMENT_LISTS } from "./argumentList";
 import type { MutationCtx } from "./_generated/server";
 
 const jevex = new Jevex<DataModel>(components.jevex);
@@ -56,6 +63,7 @@ export const STANCE_CHECKS_STORE = "network/data/jev_stance_checks.jsonl";
 export const EVIDENCE_CHECKS_STORE = "research/data/jev_evidence_checks.jsonl";
 export const ASSUMPTIONS_STORE = "research/data/jev_assumptions.jsonl";
 export const ASSUMPTION_CHECKS_STORE = "research/data/jev_assumption_checks.jsonl";
+export const ARGUMENTS_STORE = "research/data/jev_arguments.jsonl";
 
 const today = () => new Date().toISOString().slice(0, 10);
 const r2 = (x: number) => Math.round(x * 100) / 100;
@@ -395,6 +403,67 @@ export const assumptionCheckJudged = internalMutation({
   },
 });
 
+// ---- the main arguments: which of its question's arguments does a paper make?
+
+type ArgQuestion = keyof typeof ARGUMENT_LISTS;
+const ARG_QUESTIONS = Object.keys(ARGUMENT_LISTS) as ArgQuestion[];
+const argTable = (q: ArgQuestion) => `argumentPapers_${q}` as const;
+
+const argumentJudgeFor = (q: ArgQuestion) =>
+  jevex.index(argTable(q), {
+    state: ({ title, abstract }) => ({ title, abstract: abstract ?? null }),
+    questions: Object.fromEntries(Object.entries(ARGUMENT_LISTS[q]).map(([id, text]) => [id, noul(
+      `The paper itself makes this argument, as a reason for its answer on ${q}, ` +
+      `or reports a result that is evidence for it (not just mentions the topic): ${text}`)])),
+    onJudged: makeFunctionReference<"mutation">("jevCoding:argumentJudged") as unknown as OnJudged,
+  });
+
+export const argumentJudges = Object.fromEntries(ARG_QUESTIONS.map((q) => [q, argumentJudgeFor(q)])) as
+  Record<ArgQuestion, ReturnType<typeof argumentJudgeFor>>;
+
+export const upsertArgumentPapers = internalMutation({
+  args: { records: v.array(v.object({ key: v.string(), question: v.string(), title: v.string(),
+                                      abstract: v.optional(v.string()) })) },
+  handler: async (ctx, { records }) => {
+    let changed = 0;
+    for (const r of records) {
+      const q = r.question as ArgQuestion;
+      if (!ARGUMENT_LISTS[q]) throw new Error(`argumentPapers: unknown question ${r.question}`);
+      const table = argTable(q);
+      const doc = { key: r.key, title: r.title.slice(0, 500),
+                    abstract: r.abstract ? r.abstract.slice(0, 3000) : undefined };
+      const old = await (ctx.db.query(table) as any).withIndex("by_key", (x: any) => x.eq("key", r.key)).unique();
+      if (old && old.title === doc.title && old.abstract === doc.abstract) continue;
+      const id = old ? (await ctx.db.replace(old._id, doc), old._id) : await ctx.db.insert(table, doc);
+      await (argumentJudges[q] as any).judge(ctx, id, await ctx.db.get(id));
+      changed++;
+    }
+    return { sent: records.length, changed };
+  },
+});
+
+export const argumentJudged = internalMutation({
+  args: vOnJudgedArgs,
+  handler: async (ctx, { docId, answers }) => {
+    let q: ArgQuestion | undefined;
+    let paper: any = null;
+    for (const qq of ARG_QUESTIONS) {
+      const id = ctx.db.normalizeId(argTable(qq), docId as string);
+      if (id) { q = qq; paper = await ctx.db.get(id); break; }
+    }
+    if (!q || !paper || typeof paper.key !== "string") return;
+    const a = argumentJudges[q].answers(answers) as Record<string, { noul: number }>;
+    const scores: Record<string, number> = {};
+    for (const id of Object.keys(ARGUMENT_LISTS[q])) scores[id] = r2(a[id].noul);
+    const sig = Object.keys(scores).map((id) => (scores[id] >= 0.5 ? id : "")).filter(Boolean).join(",") || "none";
+    if (paper.coded === sig) return;
+    await ctx.db.patch(paper._id, { coded: sig });
+    await append(ctx, ARGUMENTS_STORE, `jev:${paper.key}:${q}:${sig}`, {
+      key: paper.key, question: q, arguments: scores, source: "jev", coded: today(), ai_generated: true,
+    });
+  },
+});
+
 // counts per table and judgment state, for checking a backfill (deploy key only)
 export const status = internalQuery({
   args: {},
@@ -413,6 +482,9 @@ export const status = internalQuery({
     await tally("evidenceStudies", await ctx.db.query("evidenceStudies").collect(), evidenceJudge);
     await tally("assumptionPapers", await ctx.db.query("assumptionPapers").collect(), assumptionJudge);
     await tally("assumptionChecks", await ctx.db.query("assumptionChecks").collect(), assumptionCheckJudge);
+    for (const q of ARG_QUESTIONS) {
+      await tally(argTable(q), await (ctx.db.query(argTable(q)) as any).collect(), argumentJudges[q]);
+    }
     return out;
   },
 });

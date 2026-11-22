@@ -88,6 +88,10 @@ import agent_md  # noqa: E402  (index.md beside every page, for agents)
 import discovery
 import viewpoints  # noqa: E402  (question-page charts from the per-paper data points)
 import disagree  # noqa: E402  (question pages: why they disagree, from the crux notes)
+import main_arguments  # noqa: E402  (question pages: the main arguments, from paper_arguments)
+import research_map  # noqa: E402  (question pages: the map of the research, from paper_map)
+import paper_map as paper_map_mod  # noqa: E402  (research/scripts: the map and its AI-written area names)
+import arguments as arguments_mod  # noqa: E402  (research/scripts: the frozen argument lists)
 import indicators as indicators_page  # noqa: E402  (/indicators/: NL, EU and US, after Stanford)
 
 esc = html.escape
@@ -357,6 +361,9 @@ h2 { font-size: 22px; letter-spacing: -0.01em; margin: 56px 0 16px; }
 .paper-debate { margin: 16px 0; }
 .paper-debate ul { list-style: none; padding: 0; margin: 4px 0; }
 .paper-debate li { padding: 4px 0; }
+.paper-debate .paper-args li { padding: 6px 0; }
+.paper-args blockquote, .arg-quote { margin: 2px 0 0; padding: 0 0 0 12px; border-left: 2px solid var(--grid);
+  font-size: 14px; color: var(--ink-2); max-width: var(--measure); }
 .sub { color: var(--ink-2); margin: 0 0 32px; font-size: 16px; max-width: var(--measure); }
 .md p, .md li, main > p, main > ul, main > ol, section > p { max-width: var(--measure); }
 main li + li { margin-top: 4px; }
@@ -1340,8 +1347,9 @@ def key_first_order(papers):
                                           source_rank.TIER_ORDER[paper_standing(p)[0]]))
 
 
-def build_research(papers, slugs):
+def build_research(papers, slugs, arg_ctx=None):
     questions = item_questions()
+    arg_payload = main_arguments.library_payload(arg_ctx or {})
     records = []
     explainers = {r["id"]: r.get("explainer") or {} for r in ux.RECORDS if r["kind"] == "paper"}
     for p in key_first_order(papers):
@@ -1360,11 +1368,15 @@ def build_research(papers, slugs):
                         "summary": p.get("summary") or "", "abstract": p.get("abstract") or "",
                         "citations": p.get("cited_by") or 0, "publication": publication, "review": review,
                         "standing": standing, "standingRank": source_rank.TIER_ORDER[tier],
-                        "explainer": explainers.get(p["key"], {})})
+                        "explainer": explainers.get(p["key"], {}),
+                        **arg_payload.get(p["key"], {})})
     d = OUT / "research"
     d.mkdir(parents=True, exist_ok=True)
     (d / "index.html").write_text(page("Research · AI Fault Line", "research",
-        discovery.browser(records, "paper", LIST_JS)), encoding="utf-8")
+        discovery.browser(records, "paper", LIST_JS,
+                          arguments=main_arguments.options(arguments_mod.ARGUMENTS, arg_ctx or {},
+                                                           {p["key"] for p in papers}))),
+        encoding="utf-8")
 
 
 # Static "how to read this kind of study" copy per explainer method type —
@@ -1456,7 +1468,8 @@ def _timeline_svg(pub_year, collected_year, now_year):
 </svg>"""
 
 
-def build_paper_pages(papers, slugs, paper_explainers, project_refs, paper_stances=None, news_by_paper=None):
+def build_paper_pages(papers, slugs, paper_explainers, project_refs, paper_stances=None, news_by_paper=None,
+                      arg_ctx=None):
     """One self-contained overview page per paper: a ~3-minute read built
     from data the store already holds (tier 0), upgraded with the
     AI-authored structured explainer when one exists (tier 1)."""
@@ -1591,11 +1604,19 @@ not the whole literature.</p>"""
                 rows_.append(f'<li><a href="{root}/debate/{q}/">{esc(CLAIM_QUESTIONS[q])}</a>'
                              + (f' <span class="muted">· {side} (<a href="{root}/debate/{q}/#why">why '
                                 f'studies differ</a>)</span>' if side else "") + '</li>')
+            # the arguments it makes, each linking to that argument on the question page
+            arg_rows = []
+            for q, items in main_arguments.paper_lines(p["key"], arg_ctx or {}, arguments_mod.ARGUMENTS):
+                for a, name, quote in items:
+                    arg_rows.append(f'<li><a href="{root}/debate/{q}/#arg-{a}">{esc(name)}</a>'
+                                    f'<blockquote>“{esc(quote.strip())}”</blockquote></li>')
+            args_ = (f'<p class="label">Arguments it makes {ai_chip(root)}</p>'
+                     f'<ul class="paper-args">{"".join(arg_rows)}</ul>') if arg_rows else ""
             claim_html = (f'<div class="paper-debate"><p class="label">Where this sits in the debate</p>'
                           f'<ul>{"".join(rows_)}</ul>'
                           + ('<p class="small muted">Direction of the finding as read from the abstract by an '
                              f'AI model ({ai_chip(root)}).</p>' if any(coded_st.get(q) for q in qs) else "")
-                          + '</div>')
+                          + args_ + '</div>')
         else:
             claim = THEME_CLAIM.get(p.get("theme"))
             if claim:
@@ -2959,7 +2980,8 @@ def claim_rows(root, claim_notes, stance_latest, graph, crux_notes=None):
 
 
 def build_debate(claim_notes, stance_latest, graph, papers, papers_by_key, evidence_rows, slugs,
-                 datapoints=None, paper_stances=None, essentials=None, crux_notes=None, assumptions=None):
+                 datapoints=None, paper_stances=None, essentials=None, crux_notes=None, assumptions=None,
+                 arg_ctx=None, map_ctx=None):
     d = OUT / "debate"
     d.mkdir(parents=True, exist_ok=True)
     nodes = {n["id"]: n for n in (graph or {}).get("nodes", [])}
@@ -3019,11 +3041,31 @@ def build_debate(claim_notes, stance_latest, graph, papers, papers_by_key, evide
             why_html = (f'<section id="why" class="vp-section"><h2>Why they disagree {ai_chip("../..")}</h2>'
                         f'<div class="ux-reading">{note_html}</div></section>')
 
+        # the main arguments, in plain words, before the assumptions behind them
+        args_html = main_arguments.section(
+            c, arguments_mod.ARGUMENTS.get(c), (arg_ctx or {}).get(c) or {},
+            key_first_order(papers) if (arg_ctx or {}).get(c) else [],
+            lambda p: f'../../research/p/{slugs[p["key"]]}/', ai_chip("../.."))
+
+        # the map of the research: a way in by topic (UMAP layout, AI-written area names)
+        map_pts = (map_ctx or {}).get(c) or []
+        map_html = research_map.section(
+            c, map_pts, paper_map_mod.match(c, map_pts, (map_ctx or {}).get("_labels")) if map_pts else {},
+            {p["key"]: p for p in papers if p["key"] in slugs},
+            lambda p: f'../../research/p/{slugs[p["key"]]}/', (arg_ctx or {}).get(c) or {},
+            arguments_mod.ARGUMENTS.get(c),
+            sum(1 for p in papers if c in (((assumptions or {}).get("screens") or {}).get(p["key"]) or {}).get("questions", [])),
+            ai_chip("../.."))
+
         vp_css, vp_head, vp_sides = viewpoints.section(
             c, datapoints or {}, papers, paper_stances or {}, "../..", slugs, stance_bar, fmt_date,
             ai_chip("../.."), headline=True, limit=3)
         if why_html:
             vp_css += disagree.CSS
+        if args_html:
+            vp_css += main_arguments.CSS
+        if map_html:
+            vp_css += research_map.CSS
 
         # who stands where, grouped by side (leaning positions with their side), firm first
         sides = [("Agree", ["agree", "lean_agree"]), ("It's complicated", ["mixed"]),
@@ -3089,6 +3131,7 @@ def build_debate(claim_notes, stance_latest, graph, papers, papers_by_key, evide
         lib_links = (f'<p class="actions"><a class="ux-primary" href="../../research/?question={c}">All research on '
                      f'this question</a><a href="../../news/?question={c}">News on this question</a></p>')
         jumps = ''.join(f'<a href="#{i}">{t}</a>' for i, t, on in (
+            ("main-arguments", "The main arguments", args_html), ("research-map", "Map of the research", map_html),
             ("why", "Why they disagree", why_html), ("viewpoints", "The numbers", True),
             ("researchers", "Who says what", True), ("read", "What to read", True)) if on)
         if BACKEND_URL:
@@ -3101,6 +3144,8 @@ def build_debate(claim_notes, stance_latest, graph, papers, papers_by_key, evide
 <section class="question-answer"><h2>The short answer {ai_chip("../..")}</h2>{summary}
 <p class="small muted">A synthesis of the cited research, not a prediction or a representative consensus.</p></section>
 <nav class="ux-jumps" aria-label="Debate sections">{jumps}</nav>
+{args_html}
+{map_html}
 {why_html}
 <section id="viewpoints" class="vp-section"><h2>The numbers</h2>{vp_head}</section>
 <section id="researchers" class="vp-section"><h2>Who says what</h2>{who_html}</section>
@@ -6016,6 +6061,9 @@ def main():
                       "screens": debate.latest_scoped(
                           load_optional_jsonl(ROOT / "research" / "data" / "paper_screens.jsonl"))}
     papers = [p for p in papers if p.get("key") in published]
+    # each published paper's coded arguments per question, for "The main arguments"
+    arg_recs = arguments_mod.load()
+    arg_ctx = {q: arguments_mod.by_question(q, arg_recs, published) for q in arguments_mod.ARGUMENTS}
     project_refs = build_project_refs(claim_notes, stance_latest, evidence_rows, graph)
 
     PAPER_HREF.update({k: f"research/p/{slugs[k]}/" for k in published if k in slugs})
@@ -6024,7 +6072,7 @@ def main():
     ux.configure(papers, news, graph, people, stance_latest, claim_notes, paper_explainers, slugs, papers_by_key, evidence_rows, CLAIM_QUESTIONS, api=BACKEND_URL)
     light_authors = plan_author_pages(papers, people, graph)
     mentions, news_by_path, news_by_paper = news_mentions(news, papers, graph)
-    build_research(papers, slugs)
+    build_research(papers, slugs, arg_ctx)
     if news:
         build_news(news, mentions)
     build_sources(papers, news, slugs)
@@ -6044,8 +6092,9 @@ def main():
     ess_blocks = build_essentials(load_essentials(), essentials_ctx(
         papers, slugs, people, stance_latest, datapoint_records, paper_stances, papers_by_key, news))
     build_debate(claim_notes, stance_latest, graph, papers, papers_by_key, evidence_rows, slugs,
-                 datapoint_records, paper_stances, ess_blocks, crux_notes, assumption_ctx)
-    build_paper_pages(papers, slugs, paper_explainers, project_refs, paper_stances, news_by_paper)
+                 datapoint_records, paper_stances, ess_blocks, crux_notes, assumption_ctx, arg_ctx,
+                 {**paper_map_mod.load(), "_labels": paper_map_mod.load_labels()})
+    build_paper_pages(papers, slugs, paper_explainers, project_refs, paper_stances, news_by_paper, arg_ctx)
     build_held_paper_stubs(slugs, published)
     build_paper_placeholder()
     build_data()

@@ -14,7 +14,17 @@ def question_control():
             + '</select></label>')
 
 
-def browser(records, kind, list_js):
+def argument_control(arguments):
+    """The Argument filter (the main arguments on a question, coded per paper)."""
+    if not arguments:
+        return ""
+    return ('<label class="discovery-field">Argument<select id="argument">'
+            '<option value="">All arguments</option>' + ''.join(
+                f'<option value="{html.escape(a, quote=True)}" data-question="{q}">{html.escape(label)}</option>'
+                for q, a, label in arguments) + '</select></label>')
+
+
+def browser(records, kind, list_js, arguments=None):
     paper = kind == "paper"
     intro = ('Find a study, understand its findings, and follow the evidence.' if paper else
              'Follow the latest coverage and podcasts on the five questions.')
@@ -29,7 +39,7 @@ def browser(records, kind, list_js):
 <div class="controls discovery-controls">
 <label class="discovery-field discovery-query">Search {'research' if paper else 'news'}
 <input type="search" id="q" placeholder="{'Title, author or keyword' if paper else 'Title, publisher or keyword'}"></label>
-{question_control()}{filters}
+{question_control()}{argument_control(arguments)}{filters}
 <label class="discovery-field">Sort<select id="sort" data-default="{'collection' if paper else 'newest'}">{'<option value="collection">Key papers first</option>' if paper else ''}<option value="newest">Newest first</option>
 {'<option value="standing">Top sources first</option><option value="cites">Most cited</option>' if paper else '<option value="collection">Collection order</option>'}</select></label>
 {'<label class="chk"><input type="checkbox" id="savedonly"> Saved papers</label>' if paper else ''}
