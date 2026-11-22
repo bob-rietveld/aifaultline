@@ -11,8 +11,9 @@ to, for different reasons: bottlenecks, gains that come late, hidden costs.
 ARGUMENTS is that list per question, written for readers new to the topic,
 each argument on one side of the question. Frozen like the other taxonomies:
 extend it, don't bypass it. Argument ids are unique across questions (the research
-library filters on the id alone). Productivity is coded first; the other questions
-get their own lists when they are coded.
+library filters on the id alone). Productivity was coded first (2026-11-22); jobs,
+inequality, pace and regulation followed the same day, each list drawn from reading
+all the question's published abstracts.
 
 An embedding cluster check (UMAP + k-means on the abstracts, 2026-11-22) found
 topics, not arguments (adjusted Rand 0.2 against hand groups), so the groups
@@ -110,6 +111,242 @@ ARGUMENTS = {
                 "side": "depends", "name": "It depends on who uses it, and how",
                 "explain": ("Skills, digital infrastructure, management and rules decide how much "
                             "AI helps, so gains differ between workers, firms and countries."),
+            },
+        },
+    },
+    "jobs": {
+        "intro": ("Most researchers agree that AI can do part of the work in many jobs. "
+                  "They disagree on whether that means fewer jobs, and these are the reasons they give."),
+        "sides": {
+            "lost": "Why many jobs could be lost",
+            "hold": "Why jobs could hold up",
+            "depends": "Why it varies",
+        },
+        "arguments": {
+            "many_jobs_exposed": {
+                "side": "lost", "name": "AI can do much of the work in many jobs",
+                "explain": ("Counting the tasks AI can already do shows that a large share of jobs, "
+                            "often office jobs, could be partly or fully automated."),
+            },
+            "job_losses_showing": {
+                "side": "lost", "name": "Job losses are already showing",
+                "explain": ("Firms, occupations or regions that use more AI already employ fewer "
+                            "people or post fewer job ads."),
+            },
+            "starter_jobs_first": {
+                "side": "lost", "name": "Starter jobs go first",
+                "explain": ("Young people and new graduates find fewer openings, because AI does "
+                            "the simple tasks that used to be their way in."),
+            },
+            "steered_to_replace": {
+                "side": "lost", "name": "Firms are pushed to replace workers",
+                "explain": ("Taxes, competition and how AI is built make replacing people more "
+                            "attractive than helping them, even when it is not best for society."),
+            },
+            "worse_jobs_left": {
+                "side": "lost", "name": "The jobs that remain get worse",
+                "explain": ("Where people keep their jobs, AI can lower their pay, skills or "
+                            "control over their work."),
+            },
+            "tasks_not_jobs": {
+                "side": "hold", "name": "AI changes tasks, not whole jobs",
+                "explain": ("Most jobs mix tasks AI can do with tasks it can't, so jobs get "
+                            "redesigned rather than disappearing."),
+            },
+            "new_work_appears": {
+                "side": "hold", "name": "New kinds of work appear",
+                "explain": ("Past technologies created new jobs as they removed old ones, and AI "
+                            "is already creating roles that did not exist before."),
+            },
+            "cheaper_more_demand": {
+                "side": "hold", "name": "Firms that use AI hire more",
+                "explain": ("When AI makes a firm more productive it can sell more and grow, so "
+                            "AI-using firms and regions often add workers."),
+            },
+            "no_job_losses_yet": {
+                "side": "hold", "name": "No sign of job losses yet",
+                "explain": ("Employment, hours and earnings have so far changed little, even in "
+                            "the jobs most exposed to AI."),
+            },
+            "jobs_depend": {
+                "side": "depends", "name": "It depends on choices and policy",
+                "explain": ("How firms use AI, retraining and support for workers decide whether "
+                            "jobs are lost or changed, so outcomes differ a lot."),
+            },
+        },
+    },
+    "inequality": {
+        "intro": ("Most researchers agree that AI's gains will not be shared evenly at first. "
+                  "They disagree on whether it widens or narrows gaps between people, firms and "
+                  "countries, and these are the reasons they give."),
+        "sides": {
+            "widen": "Why gaps could widen",
+            "narrow": "Why gaps could narrow",
+            "depends": "Why it varies",
+        },
+        "arguments": {
+            "capital_gains": {
+                "side": "widen", "name": "Owners gain more than workers",
+                "explain": ("When machines do more of the work, a larger share of income goes to "
+                            "the people who own them and a smaller share to wages."),
+            },
+            "skilled_gain_more": {
+                "side": "widen", "name": "The skilled and experienced gain most",
+                "explain": ("Highly educated, senior or well-paid workers get more out of AI, so "
+                            "their pay pulls further ahead."),
+            },
+            "big_firms_gain": {
+                "side": "widen", "name": "Big firms pull ahead",
+                "explain": ("AI rewards scale, data and computing power, so the largest firms "
+                            "capture more of the market and its profits."),
+            },
+            "rich_places_ahead": {
+                "side": "widen", "name": "Rich countries and cities pull ahead",
+                "explain": ("The places with the skills, money and infrastructure to use AI "
+                            "gain first, leaving poorer regions and countries behind."),
+            },
+            "unequal_access": {
+                "side": "widen", "name": "Not everyone gets to use it",
+                "explain": ("Women, older workers, some ethnic groups and small firms use AI "
+                            "less or are treated worse by it, which widens existing gaps."),
+            },
+            "displaced_lose": {
+                "side": "widen", "name": "Workers who lose out fall far behind",
+                "explain": ("People whose work is automated lose income for years, and "
+                            "their children's chances can suffer too."),
+            },
+            "helps_novices_most": {
+                "side": "narrow", "name": "AI helps beginners most",
+                "explain": ("In many studies the least experienced or lowest-performing workers "
+                            "gain the most, which shrinks the gap with the best."),
+            },
+            "hits_high_earners": {
+                "side": "narrow", "name": "AI reaches well-paid work",
+                "explain": ("Unlike earlier machines, AI does tasks of educated, well-paid "
+                            "workers, which can squeeze their pay premium."),
+            },
+            "poorer_catch_up": {
+                "side": "narrow", "name": "Poorer places can catch up",
+                "explain": ("Cheap AI tools can bring expert knowledge to people and countries "
+                            "that could not afford it before."),
+            },
+            "ineq_depends": {
+                "side": "depends", "name": "It depends on policy and institutions",
+                "explain": ("Education, taxes, unions and access to tools decide who gains, so "
+                            "AI can widen or narrow gaps."),
+            },
+        },
+    },
+    "pace": {
+        "intro": ("Most researchers agree that AI is improving quickly in the lab. "
+                  "They disagree on how fast that will change the economy, and these are the "
+                  "reasons they give."),
+        "sides": {
+            "fast": "Why change could come fast",
+            "slow": "Why change could take decades",
+            "depends": "Why it varies",
+        },
+        "arguments": {
+            "capabilities_rising_fast": {
+                "side": "fast", "name": "AI keeps getting better, fast",
+                "explain": ("Measures of what AI can do, and experts' forecasts of when it will "
+                            "match people, keep moving closer."),
+            },
+            "adoption_record_speed": {
+                "side": "fast", "name": "People take it up faster than past technologies",
+                "explain": ("AI reached more users in two years than the personal computer or "
+                            "the internet did in the same time."),
+            },
+            "ai_improves_ai": {
+                "side": "fast", "name": "AI helps build better AI",
+                "explain": ("When AI speeds up research, including research on AI itself, "
+                            "progress can feed on itself and speed up."),
+            },
+            "growth_takeoff": {
+                "side": "fast", "name": "Growth could jump to new levels",
+                "explain": ("If AI can do nearly all work, some models and forecasters expect "
+                            "growth far faster than anything seen before."),
+            },
+            "diffusion_takes_time": {
+                "side": "slow", "name": "Firms need years to adapt",
+                "explain": ("Using AI well means changing how work is organised, training people "
+                            "and investing, which has taken decades for past technologies."),
+            },
+            "weak_links": {
+                "side": "slow", "name": "The slowest steps hold everything back",
+                "explain": ("Tasks AI can't do, and limits such as energy, chips or rules, slow "
+                            "the whole economy down even when AI is fast elsewhere."),
+            },
+            "not_reliable_yet": {
+                "side": "slow", "name": "AI isn't reliable enough yet",
+                "explain": ("Early gains come from easy tasks; harder, messier work needs AI that "
+                            "is more dependable than it is today."),
+            },
+            "slow_so_far": {
+                "side": "slow", "name": "Little has changed in the data so far",
+                "explain": ("Despite fast adoption, figures on productivity, investment and the "
+                            "pace of change show no clear speed-up yet."),
+            },
+            "pace_depends": {
+                "side": "depends", "name": "It depends on how fast AI improves",
+                "explain": ("Forecasts differ mostly because people expect different speeds of "
+                            "progress, so the same models give slow or fast answers."),
+            },
+        },
+    },
+    "regulation": {
+        "intro": ("Most researchers agree that AI raises questions governments will have to answer. "
+                  "They disagree on how much to act now, and these are the reasons they give."),
+        "sides": {
+            "act": "Why governments should act now",
+            "wait": "Why caution about new rules",
+            "depends": "Why it varies",
+        },
+        "arguments": {
+            "prepare_workers": {
+                "side": "act", "name": "Prepare workers before job losses come",
+                "explain": ("Unemployment insurance, retraining and other support take years to "
+                            "build, so they need to be ready before disruption arrives."),
+            },
+            "tax_ai": {
+                "side": "act", "name": "Tax AI to share the gains",
+                "explain": ("If income shifts from wages to profits, taxes on AI or capital can "
+                            "fund support and keep public budgets healthy."),
+            },
+            "steer_ai": {
+                "side": "act", "name": "Steer AI toward helping people",
+                "explain": ("Policy can shape which kinds of AI get built, favouring tools that "
+                            "help workers over tools that only replace them."),
+            },
+            "curb_big_tech": {
+                "side": "act", "name": "Stop a few firms controlling AI",
+                "explain": ("A handful of companies control the chips, cloud and models, so "
+                            "competition rules are needed to keep markets open."),
+            },
+            "serious_risks": {
+                "side": "act", "name": "The risks are serious and hard to undo",
+                "explain": ("Misuse, harm to people and accidents with powerful AI can be large, "
+                            "and companies do not bear the full cost themselves."),
+            },
+            "public_wants_rules": {
+                "side": "act", "name": "Most people want rules",
+                "explain": ("Surveys find most people, and many experts, worry that governments "
+                            "will do too little rather than too much."),
+            },
+            "rules_backfire": {
+                "side": "wait", "name": "Rules can backfire",
+                "explain": ("Badly aimed rules can protect the biggest firms, push innovation "
+                            "elsewhere or cause the harm they meant to prevent."),
+            },
+            "learn_first": {
+                "side": "wait", "name": "Learn first, then act",
+                "explain": ("Because so much is still unknown, a gradual approach that adjusts "
+                            "as evidence comes in can do better than strict rules now."),
+            },
+            "rules_design": {
+                "side": "depends", "name": "It depends on how rules are designed",
+                "explain": ("Different uses of AI carry different risks, so rules need to match "
+                            "the use and the harm rather than treat all AI the same."),
             },
         },
     },
