@@ -694,6 +694,30 @@ writes them. A Jev value counts on the site only where the session has none
 and Jev agrees with the session on that driver >= 75% of >= 10 overlapping
 papers at confidence >= 0.7 (`assumptions.coded()`).
 
+The main arguments (added 2026-11-22 at Bob's request: "a broad overview to
+orient the user in the main arguments for and against", "a guide for people not
+very familiar with the topic"; assessment in the project thread "Group arguments
+for and against productivity gains"). An argument is the reason a paper gives for
+its answer (bottlenecks, gains come late, measured task speed-ups…), unlike a
+driver, which is what it assumes. `research/scripts/arguments.py: ARGUMENTS`
+holds a frozen, plain-language list per question with a side each (only
+productivity so far; ids unique across questions). Each paper is coded with a
+verbatim quote per argument into `research/data/paper_arguments.jsonl`
+(append-only, latest per paper and question wins). They render as "The main
+arguments" on `/debate/<q>/`, before "Why they disagree" (`site/main_arguments.py`:
+two columns by side, counts against the papers read, choosing an argument shows
+its papers with the quoted sentence), as "Arguments it makes" on paper pages, and
+as the research library's Argument filter (`?argument=<id>`). Embedding clusters
+(UMAP + k-means) found topics, not arguments, so the groups are coded, not
+clustered. Daily, after the screens (~30 papers):
+
+```bash
+python3 research/scripts/arguments.py --pending [--question productivity]
+# → {key, question, arguments: [{argument, quote}]} or {key, question, none: true}, then:
+python3 research/scripts/merge_arguments.py <arguments.json>
+python3 research/scripts/arguments.py --ls      # papers per argument
+```
+
 Glossary terms, explainers, learning paths, and the weekly briefing are no
 longer written: the site doesn't show them (see "The public site is
 deliberately small" above). Their scripts and stores stay, so they can be
@@ -760,7 +784,7 @@ freshness check — it is optional enrichment with a permanent backlog by
 design, so a staleness alarm would only be noise. The same holds for
 `research/data/paper_datapoints.jsonl`, the Jev and Clairic stores, the
 newsletter inbox stores (mail arrives only when a newsletter publishes), the
-RePEc snapshot `research/data/source_ranks.jsonl` (rankings move yearly), and for
+RePEc snapshot `research/data/source_ranks.jsonl` (rankings move yearly), `research/data/paper_arguments.jsonl`, and for
 `research/data/paper_appraisals.jsonl`.)
 
 ## File map
@@ -782,6 +806,7 @@ Paths below that hold data are store names in Convex (see "Data stores").
 | `research/data/paper_stances.jsonl` | Jev's coding of each paper's finding on the five claims, written by `convex/jevCoding.ts` only (append-only, latest wins) |
 | `research/data/inbox_mails.jsonl`, `research/data/inbox_triage.jsonl` | newsletter emails received at sources@ with their links (written by `convex/sources.ts` only), and the session's verdict per link (`research/scripts/inbox.py --merge`; append-only, latest per link wins) |
 | `research/data/references.jsonl` | curated reference lists (one per debate question since 2026-10-21: `ai_jobs_forecasts`, `ai_pace_forecasts`, `ai_inequality_evidence`, `ai_regulation_views`, each quote checked at the source and grouped by `forecaster`: economist / ai_insider / ai_researcher / public; plus `ai_growth_forecasts`, the core benchmark set from Tom Cunningham's "Forecasts of AI & Economic Growth", with forecaster group economist/ai_insider, chart name and verbatim full-text excerpts; `ai_productivity_review`), via `research/scripts/references.py` (append-only, latest row per ref_id wins) |
+| `research/scripts/arguments.py`, `research/data/paper_arguments.jsonl` | the frozen main-argument list per debate question and each paper's arguments with verbatim quotes (`merge_arguments.py`; append-only, latest per paper and question wins); feed "The main arguments" (`site/main_arguments.py`) |
 | `research/data/paper_assumptions.jsonl`, `content/data/crux_notes.jsonl` | per-paper coded assumptions with verbatim quotes (`merge_assumptions.py`), and one crux note per debate question (`content/scripts/cruxes.py`), both append-only, latest wins; feed "Why they disagree" (`site/disagree.py`) |
 | `research/data/jev_assumptions.jsonl`, `research/data/jev_assumption_checks.jsonl` | Jev's reading of each paper's assumptions and its check of each session quote, written by `convex/jevCoding.ts` only |
 | `research/data/paper_datapoints.jsonl` | per-paper numbers for the debate charts (claim, measure, unit, value/range, horizon, region, verbatim quote), via `merge_datapoints.py` (append-only) |

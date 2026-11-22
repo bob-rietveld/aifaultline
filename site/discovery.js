@@ -41,6 +41,7 @@
     const terms=norm($('q').value).trim().split(/\s+/).filter(Boolean), question=$('question').value;
     hits=rows.filter(r=>{
       if(question && !(r.questions||[]).includes(question))return false;
+      if($('argument')?.value && !(r.arguments||[]).includes($('argument').value))return false;
       if(isPaper && $('savedonly').checked && !saved.has(r.id))return false;
       for(const key of filterKeys)if($(key)?.value && r[key]!==$(key).value)return false;
       return terms.every(t=>norm([r.title,r.allAuthors||r.authors,r.source,r.summary,r.abstract].join(' ')).includes(t));
@@ -55,16 +56,21 @@
     $('count').innerHTML=(hits.length ? matched+' of '+rows.length+' '+(isPaper?'papers':'items')+(matched!==hits.length?' in '+hits.length+' headline groups':'')+' · showing '+((page-1)*per+1)+'–'+Math.min(page*per,hits.length)
       : (isPaper&&$('savedonly').checked?'No saved papers match. Save a paper from the full collection to find it here.':'No matches. Try a broader keyword or clear your filters.'))
       +(active?' <button type="button" class="ux-clear" id="clear">Clear filters</button>':'');
-    $('question-context').hidden=!question;
-    $('question-context').innerHTML=question?'<a href="../debate/'+question+'/">Read the '+esc(labels[question])+' overview</a> · These items address the question; they do not necessarily agree with the claim.'
+    const arg=$('argument')?.value;
+    $('question-context').hidden=!question&&!arg;
+    $('question-context').innerHTML=arg?'Papers that make this argument, each with the sentence from its abstract that makes it. <a href="../debate/'+esc($('argument').selectedOptions[0].dataset.question)+'/#arg-'+esc(arg)+'">See it among the main arguments</a>'
+      :question?'<a href="../debate/'+question+'/">Read the '+esc(labels[question])+' overview</a> · These items address the question; they do not necessarily agree with the claim.'
       :'Question filters use documented topic tags; they do not imply agreement with a claim.';
     $('list').innerHTML=hits.slice((page-1)*per,page*per).map(r=>{
-      const summary=r.summary||r.abstract||'';
+      const argq=$('argument')?.value&&(r.argQuotes||{})[$('argument').value];
+      let summary=r.summary||r.abstract||'';
+      if(argq&&norm(summary).includes(norm(argq).slice(0,80)))summary=r.summary&&!norm(r.summary).includes(norm(argq).slice(0,80))?r.summary:'';
       const src=r.source?(r.sourceSlug?'<a href="../sources/'+esc(r.sourceSlug)+'/">'+esc(r.source)+'</a>':esc(r.source)):'';
       const who=(r.authorLinks||[]).length?r.authorLinks.map(([n,h])=>h?'<a href="../'+esc(h)+'">'+esc(n)+'</a>':esc(n)).join(', '):esc(r.authors);
       const meta=[who,src,esc(fmtDate(r.date)),esc(r.standing||r.publication),esc(r.review)].filter(Boolean);
       return '<article class="paper discovery-result"><h2 class="t"><a data-no-preview href="'+esc(r.href)+'">'+esc(r.title)+'</a></h2>'
-        +(summary?'<p class="desc">'+(!r.summary?'<span class="excerpt-label">Source excerpt · </span>':'')+esc(clip(summary))+'</p>':'<p class="small muted">A summary is not available. Open the source for its findings.</p>')
+        +(argq?'<blockquote class="arg-quote">“'+esc(argq.trim())+'”</blockquote>':'')
+        +(summary?'<p class="desc">'+(!r.summary?'<span class="excerpt-label">Source excerpt · </span>':'')+esc(clip(summary))+'</p>':argq?'':'<p class="small muted">A summary is not available. Open the source for its findings.</p>')
         +'<p class="meta">'+meta.join(' · ')+'</p>'
         +'<div class="discovery-actions">'+(r.questions||[]).map(q=>'<a class="question-link" href="../debate/'+q+'/">'+esc(labels[q])+'</a>').join('')
         +(isPaper?'<a class="ux-preview-trigger" data-preview href="'+esc(r.href)+'" aria-label="Quick read: '+esc(r.title)+'">Quick read</a>'
