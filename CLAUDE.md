@@ -743,7 +743,10 @@ The research map (added 2026-11-22, Bob: "publish the umap charts to help
 navigation"): `convex/paperMap.ts` lays out each question's published papers
 with UMAP (umap-js, seeded) on their Ask embeddings and groups them with
 k-means (3-6 areas, about one per 35 papers) into the derived doc
-`research/data/paper_map.json`, rebuilt after every embedding run. Area names
+`research/data/paper_map.json`, updated after every embedding run: new papers
+join the area of their 5 nearest neighbours, and a full refit runs weekly or
+when more than 15% of the papers changed (`paperMap.ts: update`), so areas and
+their names stay put between refits. Area names
 are AI-written through pending/merge and stored with their members in
 `research/data/paper_map_labels.jsonl` (append-only; a name follows its area
 when a rebuild renumbers it, member overlap >= 0.5). `site/research_map.py`

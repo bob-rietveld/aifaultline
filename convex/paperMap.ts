@@ -6,7 +6,9 @@
 // abstract), and grouped with k-means on that layout, so papers that use
 // similar words sit close together. Both are seeded, so the same papers give the
 // same map. The result is the derived document "research/data/paper_map.json"
-// (rewritten on every run, after the embeddings refresh that follows each sync);
+// (rewritten on every run, after the embeddings refresh that follows each sync;
+// between weekly refits new papers join the area of their nearest neighbours, so
+// areas and their AI-written names stay stable);
 // research/scripts/paper_map.py names the groups through the pending/merge
 // pattern and site/research_map.py draws them. The map shows topics, not
 // positions: in the 2026-11-22 check the groups matched the hand-coded
@@ -97,6 +99,47 @@ export function layout(keys: string[], vectors: number[][]) {
   return keys.map((key, i) => ({ key, x: pts[i][0], y: pts[i][1], group: groups[i] }));
 }
 
+type Point = { key: string; x: number; y: number; group: number };
+const REFIT_DAYS = 7, REFIT_SHARE = 0.15, NEAR = 5;
+
+/** Keep yesterday's map and place new papers beside their nearest neighbours,
+ * so areas (and their names) stay put between weekly refits. A full UMAP refit
+ * runs when there is no map, it is REFIT_DAYS old, more than REFIT_SHARE of the
+ * papers changed, or the number of areas the size calls for changed. */
+export function update(prev: Point[] | undefined, fitted: string | undefined, today: string,
+                       keys: string[], vectors: number[][]): { points: Point[]; fitted: string } {
+  const n = keys.length;
+  const old = new Map((prev ?? []).map((p) => [p.key, p]));
+  const kept = keys.filter((k) => old.has(k));
+  const changed = n - kept.length + (old.size - kept.length);
+  const age = fitted ? (Date.parse(today) - Date.parse(fitted)) / 86400000 : Infinity;
+  const groups = new Set(kept.map((k) => old.get(k)!.group)).size;
+  if (n < 12 || !prev?.length || age >= REFIT_DAYS || changed > REFIT_SHARE * n
+      || groups !== groupCount(n) || kept.length < NEAR) {
+    return { points: layout(keys, vectors), fitted: today };
+  }
+  const unit = vectors.map(normalize);
+  const idx = new Map(keys.map((k, i) => [k, i]));
+  const points: Point[] = [];
+  for (const k of keys) {
+    const o = old.get(k);
+    if (o) { points.push(o); continue; }
+    const v = unit[idx.get(k)!];
+    const near = kept
+      .map((j) => ({ p: old.get(j)!, s: unit[idx.get(j)!].reduce((a, y, i) => a + y * v[i], 0) }))
+      .sort((a, b) => b.s - a.s).slice(0, NEAR);
+    const votes = new Map<number, number>();
+    for (const { p } of near) votes.set(p.group, (votes.get(p.group) ?? 0) + 1);
+    const group = [...votes.entries()].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0][0];
+    points.push({
+      key: k, group,
+      x: Math.round(near.reduce((a, { p }) => a + p.x, 0) / near.length),
+      y: Math.round(near.reduce((a, { p }) => a + p.y, 0) / near.length),
+    });
+  }
+  return { points, fitted: fitted! };
+}
+
 /** One page of a question's published papers with their embeddings. */
 export const mapInputs = internalQuery({
   args: { question: v.string(), cursor: v.union(v.string(), v.null()) },
@@ -118,8 +161,13 @@ export const mapInputs = internalQuery({
 export const build = internalAction({
   args: {},
   handler: async (ctx): Promise<Record<string, number>> => {
-    const maps: Record<string, unknown[]> = {};
+    const maps: Record<string, Point[]> = {};
     const counts: Record<string, number> = {};
+    const today = new Date().toISOString().slice(0, 10);
+    const prevText: string | null = await ctx.runQuery(internal.store.getDoc, { name: MAP_DOC });
+    let prev: { questions?: Record<string, Point[]>; fitted?: Record<string, string> } = {};
+    try { prev = prevText ? JSON.parse(prevText) : {}; } catch { prev = {}; }
+    const fitted: Record<string, string> = {};
     for (const q of Object.keys(QUESTIONS) as Question[]) {
       const rows: { key: string; embedding: number[] }[] = [];
       let cursor: string | null = null;
@@ -131,12 +179,15 @@ export const build = internalAction({
         cursor = res.cursor;
       }
       rows.sort((a, b) => (a.key < b.key ? -1 : 1));
-      maps[q] = layout(rows.map((r) => r.key), rows.map((r) => r.embedding));
+      const res = update(prev.questions?.[q], prev.fitted?.[q], today,
+                         rows.map((r) => r.key), rows.map((r) => r.embedding));
+      maps[q] = res.points;
+      fitted[q] = res.fitted;
       counts[q] = maps[q].length;
     }
     const text = JSON.stringify({
-      built: new Date().toISOString().slice(0, 10), method: "umap-js + k-means on Ask embeddings",
-      seed: SEED, questions: maps,
+      built: today, method: "umap-js + k-means on Ask embeddings; new papers placed by nearest neighbours between weekly refits",
+      seed: SEED, fitted, questions: maps,
     });
     await ctx.runMutation(internal.store.putDoc, { name: MAP_DOC, part: 0, chunks: [text], last: true });
     return counts;
