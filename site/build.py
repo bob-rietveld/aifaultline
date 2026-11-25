@@ -565,6 +565,9 @@ button.linkish:hover { color: var(--accent-hover); }
 .home-note { margin-top: 16px; }
 .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
   gap: 0 48px; }
+.today-cols { row-gap: 32px; }
+.today-letters { grid-column: 1 / -1; }
+.today-letters ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); column-gap: 48px; }
 ul.latest { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--grid); }
 ul.latest li { padding: 12px 0; border-bottom: 1px solid var(--grid); line-height: 1.35; }
 ul.latest li > a { color: var(--ink-1); text-decoration: none; }
@@ -1893,6 +1896,12 @@ def news_source(a):
     return source_name(a.get("show") or a.get("outlet")) or "Outlet not recorded"
 
 
+def is_newsletter_item(a):
+    """A post from one of the newsletters the guide follows
+    (news/scripts/collect.py: NEWSLETTER_FEEDS)."""
+    return a.get("kind") != "podcast" and str(a.get("source_id") or "").startswith("rss:substack-")
+
+
 def item_sources(papers, news):
     """{("paper" | "news", key): (source name, slug, category)} for every item.
     A source sits in one category: AI labs whenever it publishes lab research
@@ -1903,7 +1912,7 @@ def item_sources(papers, news):
     for a in news:
         sid = str(a.get("source_id") or "")
         cat = ("podcasts" if a.get("kind") == "podcast"
-               else "newsletters" if sid.startswith("rss:substack-") else "news")
+               else "newsletters" if is_newsletter_item(a) else "news")
         raw[("news", a.get("key"))] = (news_source(a), cat)
     counts, names = defaultdict(lambda: defaultdict(int)), {}
     for name, cat in raw.values():
@@ -4695,7 +4704,7 @@ def load_editions(papers=None, news=None):
         return editions
     pub, pub_news, ctx = today_mod.context(papers, news or [])
     rec = today_mod.pick(datetime.now(timezone.utc).date().isoformat(), pub, pub_news, ctx, [])
-    return [rec] if (rec["lead"] or rec["news"]) else []
+    return [rec] if (rec["lead"] or rec["news"] or rec["newsletters"]) else []
 
 
 def today_items(ed, ctx):
@@ -4725,18 +4734,27 @@ def today_items(ed, ctx):
     cp = P.get(ed.get("counter"))
     if cp and cp["key"] in slugs and lead_q:
         out.append(("paper", cp, paper_kicker(cp, "The other side", [lead_q])[0]))
-    for k in ed.get("news") or []:
-        a = N.get(k)
-        if a:
-            aq = ", ".join(QUESTION_LABELS[q] for q in qs.get(("news", k), [])[:2] if q in QUESTION_LABELS)
-            src = ITEM_SOURCE.get(("news", k), (news_source(a),))[0]
-            out.append(("news", a, " · ".join(x for x in (aq, src) if x)))
+    for kind, keys in (("news", ed.get("news")), ("newsletter", ed.get("newsletters"))):
+        for k in keys or []:
+            a = N.get(k)
+            if a:
+                aq = ", ".join(QUESTION_LABELS[q] for q in qs.get(("news", k), [])[:2] if q in QUESTION_LABELS)
+                src = ITEM_SOURCE.get(("news", k), (news_source(a),))[0]
+                out.append((kind, a, " · ".join(x for x in (aq, src) if x)))
     return out
+
+
+def today_what(rows):
+    """'research and news', 'research, news and newsletters', … for the
+    sections an edition has."""
+    names = [n for k, n in (("paper", "research"), ("news", "news"), ("newsletter", "newsletters"))
+             if rows.get(k)]
+    return " and ".join(names) if len(names) < 3 else f"{names[0]}, {names[1]} and {names[2]}"
 
 
 def today_edition_html(ed, ctx, root):
     """One ruled list, one line per item. Returns (html, n_items)."""
-    rows = {"paper": [], "news": []}
+    rows = {"paper": [], "news": [], "newsletter": []}
     for kind, it, kick in today_items(ed, ctx):
         href = f'{root}/{PAPER_HREF.get(it["key"], "research/p/" + ctx["slugs"].get(it["key"], "") + "/")}' \
             if kind == "paper" else (it.get("url") or "")
@@ -4744,14 +4762,18 @@ def today_edition_html(ed, ctx, root):
         rows[kind].append(f'<li data-related="today_{kind}"><span class="kicker">{esc(kick)}</span>'
                           f'<a href="{esc(href)}">{esc(it.get("title") or "")}</a>'
                           + (f'<p>{esc(line)}</p>' if line else "") + '</li>')
-    return today_columns(rows), len(rows["paper"]) + len(rows["news"])
+    return today_columns(rows), sum(len(r) for r in rows.values()), today_what(rows)
 
 
 def today_columns(rows):
-    """Research left, news right (Bob, 2026-11-14); stacked on a phone."""
+    """Research left, news right (Bob, 2026-11-14), newsletters as their own
+    section below across the full width (Bob, 2026-11-25); stacked on a
+    phone. A section with no picks is left out."""
     return '<div class="cols today-cols">' + "".join(
-        f'<div><h3>{label}</h3><ul class="today-list">{"".join(rows[k])}</ul></div>'
-        for k, label in (("paper", "Research"), ("news", "News")) if rows[k]) + '</div>'
+        f'<div{cls}><h3>{label}</h3><ul class="today-list">{"".join(rows[k])}</ul></div>'
+        for k, label, cls in (("paper", "Research", ""), ("news", "News", ""),
+                              ("newsletter", "Newsletters", ' class="today-letters"'))
+        if rows.get(k)) + '</div>'
 
 
 def build_today(editions, papers, news, slugs, datapoint_records, paper_stances):
@@ -4768,7 +4790,7 @@ def build_today(editions, papers, news, slugs, datapoint_records, paper_stances)
         newest = i == len(editions) - 1
         for where in (["today", f"today/{ed['date']}"] if newest else [f"today/{ed['date']}"]):
             root = "/".join([".."] * len(where.split("/")))
-            items, n = today_edition_html(ed, ctx, root)
+            items, n, what = today_edition_html(ed, ctx, root)
             links = []
             if i:
                 links.append(f'<a href="{root}/today/{dates[i - 1]}/">Previous</a>')
@@ -4779,7 +4801,7 @@ def build_today(editions, papers, news, slugs, datapoint_records, paper_stances)
             body = f"""{TODAY_CSS}
 <header class="today-head">
 <h1>Today, {fmt_date(ed['date'])}</h1>
-<p class="sub">{n} picks from the new research and news. Read them and you're done.</p>
+<p class="sub">{n} picks from the new {what}. Read them and you're done.</p>
 </header>
 {items}
 <p class="today-end">That's today. {" · ".join(links)}<br>One-line summaries are
@@ -4815,7 +4837,7 @@ def build_today(editions, papers, news, slugs, datapoint_records, paper_stances)
     (OUT / "today" / "feed.xml").write_text(
         '<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel>'
         f"<title>AI Fault Line: today</title><link>{esc(site)}/today/</link>"
-        "<description>The day's best new research and news on AI and the economy, in five picks."
+        "<description>The day's best new research, news and newsletter posts on AI and the economy, in a few picks."
         "</description>\n"
         f"{body}</channel></rss>\n", encoding="utf-8")
     return {"edition": editions[-1], "ctx": ctx}
@@ -4928,7 +4950,7 @@ def build_index(papers, news, graph, claim_notes, stance_latest, slugs, crux_not
     today_sec = ""
     if picked:  # the daily edition, first and set apart (Bob, 2026-11-14, 2026-11-16):
         ed = today_ed["edition"]  # kicker, title and the summary's first sentence per pick
-        cols = {"paper": [], "news": []}
+        cols = {"paper": [], "news": [], "newsletter": []}
         for kind, it, kick in picked:
             line = first_sentence(it.get("summary"))
             cols[kind].append(
@@ -4937,12 +4959,14 @@ def build_index(papers, news, graph, claim_notes, stance_latest, slugs, crux_not
                 + f'">{esc(it.get("title") or "")}</a>'
                 + (f'<p class="home-sum">{esc(line)}</p>' if line else "") + '</li>')
         rows = today_columns(cols).replace('today-list', 'latest home-latest')
-        n = {1: "One", 2: "Two", 3: "Three", 4: "Four", 5: "Five"}.get(len(picked), str(len(picked)))
+        n = {1: "One", 2: "Two", 3: "Three", 4: "Four", 5: "Five", 6: "Six", 7: "Seven",
+             8: "Eight"}.get(len(picked), str(len(picked)))
+        what = today_what(cols)
         today_sec = section(
             "today", "Daily edition", f"Today, {fmt_date(ed['date'])}",
-            f"{n} picks from the new research and news, one of them a paper that "
+            f"{n} picks from the new {what}, one of them a paper that "
             "reaches the other conclusion. Read them and you're done." if len(cols["paper"]) > 1
-            else f"{n} picks from the new research and news. Read them and you're done.",
+            else f"{n} picks from the new {what}. Read them and you're done.",
             rows + '<p class="home-all"><a href="today/">Open today\'s edition</a> · <a href="today/archive/">Past editions</a></p>'
         ).replace('class="home-sec"', 'class="home-sec home-today"', 1)
     ind = indicators_page.home(esc, ".")

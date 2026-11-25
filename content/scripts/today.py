@@ -13,7 +13,12 @@ be done". Each day after the daily run, one edition of at most five items:
               points the other way (the guide's purpose: same development,
               different conclusion); skipped when there is none;
   3. news     three published news items, highest news score first, one per
-              outlet, never two on one story, spread over the questions.
+              outlet, never two on one story, spread over the questions;
+  4. letters  up to three new posts from the newsletters the guide follows
+              (Bob, 2026-11-25: "a separate today section for the
+              newsletters"), highest news score first, one per newsletter.
+              They pass the same publish gates as news and are left out of
+              the news picks, so nothing shows twice.
 
 Only new items are picked (Bob, 2026-11-17: "only new papers and news from
 the last 24 hours"): news dated today or yesterday, papers dated within the
@@ -48,6 +53,7 @@ import store as datastore  # noqa: E402
 STORE = ROOT / "content" / "data" / "daily_editions.jsonl"
 DECISIONS = "research/data/decisions.csv"
 N_NEWS = 3
+N_NEWSLETTERS = 3
 NEWS_DAYS = 1              # news dated today or yesterday
 PAPER_DAYS = 7             # papers dated within the last week
 ADDED_DAYS = 2             # added to the library today or yesterday
@@ -89,7 +95,7 @@ def featured(editions, since=None):
         if since and e.get("date", "") < since:
             continue
         out |= {k for k in (e.get("lead"), e.get("counter")) if k}
-        out |= set(e.get("news") or [])
+        out |= set(e.get("news") or []) | set(e.get("newsletters") or [])
     return out
 
 
@@ -114,7 +120,9 @@ def pick(day, papers, news, ctx, editions):
                 and back(days) <= (published_on(r.get("date")) or "") <= day]
 
     new_papers = fresh(papers, PAPER_DAYS)
-    new_news = fresh(news, NEWS_DAYS)
+    new_items = fresh(news, NEWS_DAYS)
+    new_news = [a for a in new_items if not build.is_newsletter_item(a)]
+    new_letters = [a for a in new_items if build.is_newsletter_item(a)]
 
     def paper_rank(p):
         decision, tier, score = ctx["rank"][p["key"]]
@@ -154,10 +162,19 @@ def pick(day, papers, news, ctx, editions):
             picks.append(a)
             outlets.add(ctx["outlet"].get(a["key"]))
             covered |= aq
+    # newsletters: best first, one post per newsletter
+    letters, names = [], set()
+    for a in sorted(new_letters, key=lambda a: (-ctx["news_score"].get(a["key"], 0), not a.get("summary"),
+                                                 a["key"])):
+        name = ctx["outlet"].get(a["key"])
+        if len(letters) < N_NEWSLETTERS and name not in names:
+            letters.append(a)
+            names.add(name)
     return {"date": day, "lead": lead["key"] if lead else None,
             "counter": counter["key"] if counter else None,
             "news": [a["key"] for a in picks],
-            "added": {"papers": len(new_papers), "news": len(new_news)},
+            "newsletters": [a["key"] for a in letters],
+            "added": {"papers": len(new_papers), "news": len(new_news), "newsletters": len(new_letters)},
             "quiet": False,
             "since": prev}
 
@@ -208,10 +225,14 @@ def context(papers, news):
 
 
 def load_editions():
-    """Stored editions, one per date (the first stored for a date wins)."""
+    """Stored editions, one per date. The first value stored for a field wins,
+    so a later row can only add a field an edition lacks (the newsletters of
+    an edition stored before they had a section), never change a pick."""
     out = {}
     for e in build.load_optional_jsonl(STORE):
-        out.setdefault(e.get("date"), e)
+        ed = out.setdefault(e.get("date"), {})
+        for k, v in e.items():
+            ed.setdefault(k, v)
     return [out[d] for d in sorted(out)]
 
 
@@ -239,8 +260,9 @@ def main():
             print(f'{e["date"]}  lead={e.get("lead")}  counter={e.get("counter")}  '
                   f'news={len(e.get("news") or [])}  added={e.get("added")}')
         return
+    stored = next((e for e in editions if e["date"] == args.day), None)
     if args.write:
-        if any(e["date"] == args.day for e in editions):
+        if stored and "newsletters" in stored:
             print(json.dumps({"date": args.day, "skipped": "edition already stored"}))
             return
         if evaluated_on() != args.day:
@@ -250,7 +272,15 @@ def main():
     news = build.load_jsonl(ROOT / "news" / "data" / "articles.jsonl")
     pub, pub_news, ctx = context(papers, news)
     rec = pick(args.day, pub, pub_news, ctx, editions)
-    if not rec["lead"] and not rec["news"]:
+    if stored:  # stored before newsletters had a section: add only those
+        rec = {"date": args.day, "supplement": True,
+               "newsletters": [k for k in rec["newsletters"] if k not in featured([stored])]}
+        if args.write:
+            rec["created"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
+            datastore.append_jsonl(STORE, [rec])
+        print(json.dumps(rec, indent=1))
+        return
+    if not rec["lead"] and not rec["news"] and not rec["newsletters"]:
         print(json.dumps({"date": args.day, "skipped": "nothing published to feature"}))
         return
     if args.write:

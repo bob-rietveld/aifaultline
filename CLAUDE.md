@@ -207,7 +207,11 @@ and be done"): `/today/` shows one short edition per day, at most five items: th
 paper (journals, leading working-paper series and labs before preprints; then summary,
 curation tier, a clear coded side, internal score), a new paper whose Jev-coded
 finding on the lead's question points the other way, and three news items (news score, one
-per outlet, one per story, spread over the questions). Only new items (Bob, 2026-11-17:
+per outlet, one per story, spread over the questions), plus a separate Newsletters section
+below them (Bob, 2026-11-25): up to three new published posts from the newsletters the guide
+follows (`build.is_newsletter_item`: the `rss:substack-` feeds in `NEWSLETTER_FEEDS`), one per
+newsletter, never in the news picks; an edition stored before this gets its newsletters from a
+later `supplement` row, which may only add missing fields. Only new items (Bob, 2026-11-17:
 "only new papers and news from the last 24 hours"): news dated today or yesterday, papers
 dated within 7 days (`today.py: PAPER_DAYS`; papers reach the indexes days after release),
 added in the last two days (Jev may publish an item a day late), never featured before; a

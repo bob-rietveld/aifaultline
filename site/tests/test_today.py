@@ -96,6 +96,27 @@ class PickTests(unittest.TestCase):
         e = today.pick("2026-11-14", papers, self.news, self.ctx, [])
         self.assertEqual(e["lead"], "late")
 
+    def test_newsletters_get_their_own_section(self):
+        # Bob, 2026-11-25: a separate Today section for the newsletters
+        letters = [dict(news("l1", "2026-11-14", "Letter A", "Why AI gains come late"), source_id="rss:substack-a"),
+                   dict(news("l2", "2026-11-14", "Letter A", "Second post from A"), source_id="rss:substack-a"),
+                   dict(news("l3", "2026-11-13", "Letter B", "Robots and wages"), source_id="rss:substack-b"),
+                   dict(news("l4", "2026-11-10", "Letter C", "Last week's post"), source_id="rss:substack-c")]
+        self.ctx["news_score"].update({"l1": 50, "l2": 40, "l3": 30, "l4": 99})
+        self.ctx["outlet"].update({a["key"]: a["outlet"] for a in letters})
+        e = today.pick("2026-11-14", self.papers, self.news + letters, self.ctx, [])
+        self.assertEqual(e["newsletters"], ["l1", "l3"])   # one per newsletter, only new posts
+        self.assertFalse(set(e["news"]) & {"l1", "l2", "l3", "l4"})  # never in the news picks
+        again = today.pick("2026-11-15", self.papers, self.news + letters, self.ctx, [e])
+        self.assertFalse(set(again["newsletters"]) & set(e["newsletters"]))
+
+    def test_later_row_only_adds_missing_fields(self):
+        rows = [{"date": "2026-11-14", "lead": "jnl", "news": ["n1"]},
+                {"date": "2026-11-14", "lead": "pre", "newsletters": ["l1"], "supplement": True}]
+        with patch.object(build, "load_optional_jsonl", lambda path: rows):
+            ed = today.load_editions()[0]
+        self.assertEqual((ed["lead"], ed["news"], ed["newsletters"]), ("jnl", ["n1"], ["l1"]))
+
 
 class RenderTests(unittest.TestCase):
     def test_page_and_feed(self):
@@ -118,6 +139,21 @@ class RenderTests(unittest.TestCase):
         self.assertIn("Paper jnl", html_text)
         self.assertNotIn("<details", html_text)
         self.assertNotIn("score", html_text.split("<main")[1].split("</main>")[0].lower())
+        self.assertNotIn("Newsletters", html_text)   # no section without picks
+
+    def test_newsletter_column(self):
+        p = paper("jnl", "2026-11-14")
+        a = news("n1", "2026-11-14", "a", "Jobs report")
+        letter = dict(news("l1", "2026-11-14", "Letter A", "Why AI gains come late"), source_id="rss:substack-a")
+        ed = {"date": "2026-11-14", "lead": "jnl", "counter": None, "news": ["n1"], "newsletters": ["l1"]}
+        with tempfile.TemporaryDirectory() as tmp, patch.object(build, "OUT", Path(tmp)), \
+                patch.object(build, "item_questions", lambda: {("paper", "jnl"): ["jobs"]}):
+            build.build_today([ed], [p], [a, letter], {"jnl": "paper-jnl"}, {}, {})
+            html_text = (Path(tmp) / "today/index.html").read_text()
+        self.assertIn("<h3>Newsletters</h3>", html_text)
+        self.assertIn('data-related="today_newsletter"', html_text)
+        self.assertIn("new research, news and newsletters", html_text)
+        self.assertLess(html_text.index("<h3>News</h3>"), html_text.index("<h3>Newsletters</h3>"))
 
 
 if __name__ == "__main__":
