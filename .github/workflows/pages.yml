@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubicloud-standard-2
     outputs:
       ok: ${{ steps.cfg.outputs.ok }}
     steps:
@@ -68,7 +68,7 @@ jobs:
     # PRs only validate the build (incl. the Quarto render); deploy on push to main
     if: github.event_name != 'pull_request' && needs.build.outputs.ok == 'true'
     needs: build
-    runs-on: ubuntu-latest
+    runs-on: ubicloud-standard-2
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

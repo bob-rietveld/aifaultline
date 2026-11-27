@@ -23,7 +23,7 @@ concurrency:
 
 jobs:
   deploy-and-sync:
-    runs-on: ubuntu-latest
+    runs-on: ubicloud-standard-2
     env:
       CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_DEPLOY_KEY }}
       SYNC_SECRET: ${{ secrets.SYNC_SECRET }}
