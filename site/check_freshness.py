@@ -119,6 +119,7 @@ def main():
         ("essentials (content/data/essentials.jsonl)", t.get("content/data/essentials.jsonl"), ESSENTIALS_MAX_AGE_DAYS, False),
         ("crux notes (content/data/crux_notes.jsonl)", t.get("content/data/crux_notes.jsonl"), CRUX_NOTES_MAX_AGE_DAYS, False),
         ("daily edition (content/data/daily_editions.jsonl)", t.get("content/data/daily_editions.jsonl"), TODAY_MAX_AGE_DAYS, False),
+        ("summary of the day (content/data/daily_summaries.jsonl)", t.get("content/data/daily_summaries.jsonl"), TODAY_MAX_AGE_DAYS + 1, False),
         ("AI economic indicators (indicators/data/evidence.jsonl)", t.get("indicators/data/evidence.jsonl"), INDICATORS_MAX_AGE_DAYS, False),
     ]
     for name, last, max_age, required in checks:

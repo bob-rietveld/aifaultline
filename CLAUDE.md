@@ -221,7 +221,11 @@ picks are frozen in the append-only `content/data/daily_editions.jsonl` store by
 writes once per UTC day, only after that day's `decisions.csv` write (so the daily routine
 needs no extra step); `--ls` lists editions, no flag previews today's picks. Past editions
 stay at `/today/<date>/`, listed newest first at `/today/archive/` (Bob, 2026-11-17), with `/today/feed.xml`; home opens with a "Today" block. No menu
-item. With no edition stored (local or PR preview) the build shows an unsaved preview.
+item. Each edition with a stored summary gets two tabs, Picks and "Summary of the day" (Bob,
+2026-11-27): an AI-written overview of all the day's new published items grouped by topic, each
+sentence citing numbered references (`content/scripts/daily_summary.py`, store
+`content/data/daily_summaries.jsonl`, append-only, latest per date wins; written by the daily run,
+see "Daily pipelines"). The tabs are two pages, not hidden panels. With no edition stored (local or PR preview) the build shows an unsaved preview.
 
 **The public site is deliberately small** (simplified 2026-10-18): home,
 `/essentials/` (added 2026-10-29 at the owner's request: the key papers,
@@ -426,6 +430,26 @@ python3 research/scripts/paper_map.py --merge <labels.json>
 The last four steps (main arguments and map names) are part of every daily
 run since 2026-11-22 (Bob: "Yes run it daily"); both emitters print an empty
 list when nothing is due.
+
+Summary of the day (daily since 2026-11-27, Bob: "a tab in the daily summary
+... a small summary of the articles and news found for that day, include
+references, and try to group topics"): after the news steps below, write the
+Summary tab of `/today/` (`/today/summary/`, `/today/<date>/summary/`):
+
+```bash
+python3 content/scripts/daily_summary.py --pending   # the new published papers + news (JSON, max 40)
+# → {date, groups: [{label (1-5 plain words, a topic), text (1-4 plain sentences
+#   citing the group's items as [1], [2] … by position), items: [key, ...]}]}:
+#   1-6 groups covering every item once, every item cited, grounded only in the
+#   emitted title + text (every number must be stated by an item its sentence
+#   cites), written for readers new to the subject, then:
+python3 content/scripts/daily_summary.py --merge <summary.json>
+```
+
+The pool is published items added in the last 3 days and never summarised
+before (papers dated within 7 days, news within 2), so it is mostly yesterday's
+finds that Jev has screened since; today's finds come tomorrow. `--pending`
+prints an empty list when the day is done or nothing is new.
 
 Source standing (added 2026-11-03 at Bob's request: "rank the research papers
 by source, the site needs to provide a guide to the top research";
@@ -885,6 +909,7 @@ Paths below that hold data are store names in Convex (see "Data stores").
 | `content/PLAN.md` | editorial layer plan (schemas, enums, editorial rules, quotas) |
 | `content/letter.md` | the letter's verbatim text + labeled AI summary (feeds `/about/`) |
 | `content/scripts/essentials.py`, `content/data/essentials.jsonl` | Essentials: candidate ranking, merge validation, and the picks per set (append-only, latest per set id wins; feeds `/essentials/`) |
+| `content/scripts/daily_summary.py`, `content/data/daily_summaries.jsonl` | the Summary tab of `/today/`: the day's new published items, AI-written topic groups with numbered references (pending/merge, append-only, latest per date wins) |
 | `content/scripts/today.py`, `content/data/daily_editions.jsonl` | the daily edition: picker and the frozen keys picked per day (append-only, written by the Render build; feeds `/today/`) |
 | `content/data/` | editorial stores: glossary, explainers, paths, claim_notes, resources (append-only) |
 | `briefing/PLAN.md` | weekly briefing plan (assembly, lede merge, caps) |

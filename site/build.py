@@ -4682,6 +4682,16 @@ TODAY_CSS = """<style>
 .today-list p { margin: 4px 0 0; font-size: 14px; color: var(--ink-2); }
 .today-cols h3 { margin: 0 0 8px; }
 .today-end { margin: 24px 0 0; font-size: 14px; color: var(--ink-2); }
+.today-tabs { display: flex; gap: 24px; margin: 0 0 24px; border-bottom: 1px solid var(--grid); }
+.today-tabs a { padding: 0 0 8px; margin-bottom: -1px; font-size: 14px; text-decoration: none; color: var(--ink-2); }
+.today-tabs a[aria-current] { color: var(--ink); font-weight: 600; border-bottom: 2px solid var(--accent); }
+.today-group { margin: 0 0 32px; }
+.today-group h3 { margin: 0 0 8px; }
+.today-group > p { margin: 0 0 12px; max-width: 46em; }
+.today-group sup a { text-decoration: none; padding: 0 1px; }
+.today-refs { margin: 0; padding: 0 0 0 28px; font-size: 14px; border-top: 1px solid var(--grid); }
+.today-refs li { padding: 8px 0; border-bottom: 1px solid var(--grid); }
+.today-refs .kicker { display: block; font-size: 12px; color: var(--ink-2); }
 </style>"""
 
 
@@ -4776,7 +4786,67 @@ def today_columns(rows):
         if rows.get(k)) + '</div>'
 
 
-def build_today(editions, papers, news, slugs, datapoint_records, paper_stances):
+def load_daily_summaries():
+    """{date: summary record} (content/scripts/daily_summary.py)."""
+    sys.path.insert(0, str(ROOT / "content" / "scripts"))
+    import daily_summary
+    return daily_summary.load_summaries()
+
+
+def today_tabs(root, where, summary_on):
+    """Picks | Summary, as two pages (no hidden panels): `where` is the
+    edition's folder ("today" or "today/<date>")."""
+    return ('<nav class="today-tabs" aria-label="Daily edition">'
+            + "".join(f'<a href="{root}/{where}/{sub}"' + (' aria-current="page"' if on else "") + f'>{label}</a>'
+                      for sub, label, on in (("", "Picks", not summary_on),
+                                             ("summary/", "Summary of the day", summary_on)))
+            + '</nav>')
+
+
+MARKER_RE = re.compile(r"\[(\d+)\]")
+
+
+def today_summary_html(sm, ctx, root):
+    """The day's summary: one block per topic, its sentences citing numbered
+    references listed below it (numbered across the page). An item no longer
+    published keeps its number but loses its link. Returns (html, n_items)."""
+    P, N, slugs = ctx["papers"], ctx["news"], ctx["slugs"]
+    blocks, n = [], 0
+    for g in sm.get("groups") or []:
+        keys = g.get("items") or []
+        first = n + 1
+        nums = {i: n + i for i in range(1, len(keys) + 1)}
+        n += len(keys)
+        text = esc(g.get("text") or "")
+
+        def cite(m):  # [1][2] -> one superscript "1, 2", each linked
+            ns = [nums[int(x)] for x in MARKER_RE.findall(m.group(0)) if int(x) in nums]
+            return ('<sup>' + ", ".join(f'<a href="#ref-{x}">{x}</a>' for x in ns) + '</sup>') if ns else ""
+        text = re.sub(r"\s*(?:\[\d+\])+", cite, text)
+        refs = []
+        for i, k in enumerate(keys, 1):
+            if k in P:
+                it, kind = P[k], "Research"
+                href = f'{root}/{PAPER_HREF.get(k, "research/p/" + slugs.get(k, "") + "/")}' if k in slugs else ""
+                src = ITEM_SOURCE.get(("paper", k), (paper_source(it),))[0]
+            elif k in N:
+                it = N[k]
+                kind = "Newsletter" if is_newsletter_item(it) else "News"
+                href = it.get("url") or ""
+                src = ITEM_SOURCE.get(("news", k), (news_source(it),))[0]
+            else:
+                refs.append(f'<li id="ref-{nums[i]}" class="muted">No longer listed</li>')
+                continue
+            title = esc(it.get("title") or "")
+            refs.append(f'<li id="ref-{nums[i]}" data-related="today_summary_ref">'
+                        f'<span class="kicker">{esc(" · ".join(x for x in (kind, src, fmt_date(it.get("date") or "")) if x))}</span>'
+                        + (f'<a href="{esc(href)}">{title}</a>' if href else title) + '</li>')
+        blocks.append(f'<section class="today-group"><h3>{esc(g.get("label") or "")}</h3><p>{text}</p>'
+                      f'<ol class="today-refs" start="{first}">{"".join(refs)}</ol></section>')
+    return "".join(blocks), n
+
+
+def build_today(editions, papers, news, slugs, datapoint_records, paper_stances, summaries=None):
     """/today/ (the newest edition), /today/<date>/ (every edition) and
     /today/feed.xml. Returns the newest edition's context for the home block."""
     if not editions:
@@ -4785,11 +4855,15 @@ def build_today(editions, papers, news, slugs, datapoint_records, paper_stances)
            "slugs": slugs, "questions": item_questions(), "stances": paper_stances or {}}
     site = _url_env("SITE_URL", "https://aifaultline.com")
     feed_items = []
+    summaries = load_daily_summaries() if summaries is None else summaries
     dates = [e["date"] for e in editions]
     for i, ed in enumerate(editions):
         newest = i == len(editions) - 1
+        sm = summaries.get(ed["date"])
         for where in (["today", f"today/{ed['date']}"] if newest else [f"today/{ed['date']}"]):
             root = "/".join([".."] * len(where.split("/")))
+            if sm:
+                build_today_summary(ed, sm, ctx, where, i, dates, summaries)
             items, n, what = today_edition_html(ed, ctx, root)
             links = []
             if i:
@@ -4803,6 +4877,7 @@ def build_today(editions, papers, news, slugs, datapoint_records, paper_stances)
 <h1>Today, {fmt_date(ed['date'])}</h1>
 <p class="sub">{n} picks from the new {what}. Read them and you're done.</p>
 </header>
+{today_tabs(root, where, False) if sm else ""}
 {items}
 <p class="today-end">That's today. {" · ".join(links)}<br>One-line summaries are
 <a href="{root}/about/">AI-written</a>.</p>"""
@@ -4840,7 +4915,44 @@ def build_today(editions, papers, news, slugs, datapoint_records, paper_stances)
         "<description>The day's best new research, news and newsletter posts on AI and the economy, in a few picks."
         "</description>\n"
         f"{body}</channel></rss>\n", encoding="utf-8")
-    return {"edition": editions[-1], "ctx": ctx}
+    return {"edition": editions[-1], "ctx": ctx, "summary": editions[-1]["date"] in summaries}
+
+
+def build_today_summary(ed, sm, ctx, where, i, dates, summaries):
+    """/today/summary/ and /today/<date>/summary/: the Summary tab."""
+    root = "/".join([".."] * (len(where.split("/")) + 1))
+    blocks, n = today_summary_html(sm, ctx, root)
+    c = sm.get("counts") or {}
+    what = " and ".join(x for x in (
+        f'{c["papers"]} new paper{"s" if c["papers"] != 1 else ""}' if c.get("papers") else "",
+        f'{c["news"]} news item{"s" if c["news"] != 1 else ""}' if c.get("news") else "") if x) \
+        or f"the {n} new items"
+
+    def day_link(d, label):
+        return f'<a href="{root}/today/{d}/{"summary/" if d in summaries else ""}">{label}</a>'
+
+    links = []
+    if i:
+        links.append(day_link(dates[i - 1], "Previous"))
+    if i < len(dates) - 1:
+        links.append(day_link(dates[i + 1], "Next"))
+    links.append(f'<a href="{root}/today/archive/">All editions</a>')
+    more = (f' {c["left_out"]} more new items are in the <a href="{root}/research/">research</a> and '
+            f'<a href="{root}/news/">news</a> libraries.') if c.get("left_out") else ""
+    body = f"""{TODAY_CSS}
+<header class="today-head">
+<h1>Today, {fmt_date(ed['date'])}</h1>
+<p class="sub">A short summary of the {what} the guide added, grouped by topic. Each number leads to its source.{more}</p>
+</header>
+{today_tabs(root, where, True)}
+{blocks}
+<p class="today-end">That's today. {" · ".join(links)}<br>This summary is
+<a href="{root}/about/">AI-written</a> from the items' own titles and summaries; every number in it is stated by the items it cites.</p>"""
+    d = OUT / where / "summary"
+    d.mkdir(parents=True, exist_ok=True)
+    (d / "index.html").write_text(
+        page(f"Summary of the day on {SITE_NAME}, {fmt_date(ed['date'])}", "today", body, root=root),
+        encoding="utf-8")
 
 
 def _latest_list(items, href_of, meta_of, n=5):
@@ -4967,7 +5079,9 @@ def build_index(papers, news, graph, claim_notes, stance_latest, slugs, crux_not
             f"{n} picks from the new {what}, one of them a paper that "
             "reaches the other conclusion. Read them and you're done." if len(cols["paper"]) > 1
             else f"{n} picks from the new {what}. Read them and you're done.",
-            rows + '<p class="home-all"><a href="today/">Open today\'s edition</a> · <a href="today/archive/">Past editions</a></p>'
+            rows + '<p class="home-all"><a href="today/">Open today\'s edition</a>'
+            + (' · <a href="today/summary/">Summary of the day</a>' if today_ed.get("summary") else "")
+            + ' · <a href="today/archive/">Past editions</a></p>'
         ).replace('class="home-sec"', 'class="home-sec home-today"', 1)
     ind = indicators_page.home(esc, ".")
     indicators = section(

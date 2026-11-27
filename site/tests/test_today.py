@@ -10,6 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "content" / "scripts"))
 os.environ.setdefault("STORE_DIR", str(Path(tempfile.gettempdir()) / "guide-test-empty"))
 import build
+import daily_summary
 import today
 
 
@@ -154,6 +155,53 @@ class RenderTests(unittest.TestCase):
         self.assertIn('data-related="today_newsletter"', html_text)
         self.assertIn("new research, news and newsletters", html_text)
         self.assertLess(html_text.index("<h3>News</h3>"), html_text.index("<h3>Newsletters</h3>"))
+
+
+class SummaryTests(unittest.TestCase):
+    """Summary of the day (Bob, 2026-11-27): grouped, every item cited."""
+    items = {"p1": paper("p1", "2026-11-27", "Hiring fell by 29% after adoption."),
+             "n1": news("n1", "2026-11-27", "a", "JP Morgan: 24 million jobs at risk")}
+
+    def rec(self, text, items=("p1", "n1"), label="Jobs and hiring"):
+        return {"date": "2026-11-27", "groups": [{"label": label, "text": text, "items": list(items)}]}
+
+    def test_valid(self):
+        self.assertEqual(daily_summary.validate(self.rec(
+            "Hiring fell by 29% in one study [1], and a bank puts 24 million jobs at risk [2]."), self.items), [])
+
+    def test_rejects(self):
+        v = daily_summary.validate
+        self.assertTrue(v(self.rec("Hiring fell by 35% [1][2]."), self.items))          # number not stated
+        self.assertTrue(v(self.rec("Hiring fell by 29% [1]."), self.items))              # n1 never cited
+        self.assertTrue(v(self.rec("Hiring fell [1][3] and more [2]."), self.items))     # marker out of range
+        self.assertTrue(v(self.rec("A landmark study [1][2]."), self.items))             # ranking word
+        self.assertTrue(v(self.rec("See https://x.org [1][2]."), self.items))            # link
+        self.assertTrue(v(self.rec("Hiring fell [1].", items=("p1",)), self.items))      # n1 in no group
+
+    def test_pool_skips_items_already_summarised(self):
+        ctx = {"order": {}, "news_score": {}}
+        ps, ns, left = daily_summary.pool("2026-11-27", [self.items["p1"]], [self.items["n1"]], ctx,
+                                          {"2026-11-26": {"groups": [{"items": ["n1"]}]}})
+        self.assertEqual(([p["key"] for p in ps], ns, left), (["p1"], [], 0))
+
+    def test_summary_tab(self):
+        p, a = self.items["p1"], self.items["n1"]
+        ed = {"date": "2026-11-27", "lead": "p1", "counter": None, "news": ["n1"]}
+        sm = self.rec("Hiring fell by 29% [1], and a bank puts 24 million jobs at risk [2].")
+        with tempfile.TemporaryDirectory() as tmp, patch.object(build, "OUT", Path(tmp)), \
+                patch.object(build, "item_questions", lambda: {("paper", "p1"): ["jobs"]}):
+            out = build.build_today([ed], [p], [a], {"p1": "paper-p1"}, {}, {}, {"2026-11-27": sm})
+            picks = (Path(tmp) / "today/index.html").read_text()
+            summary = (Path(tmp) / "today/summary/index.html").read_text()
+            self.assertTrue((Path(tmp) / "today/2026-11-27/summary/index.html").exists())
+        self.assertTrue(out["summary"])
+        self.assertIn('href="../today/summary/"', picks)            # the tab
+        self.assertIn('aria-current="page">Summary of the day', summary)
+        self.assertIn('<h3>Jobs and hiring</h3>', summary)
+        self.assertIn('href="#ref-2"', summary)
+        self.assertIn('id="ref-2"', summary)
+        self.assertIn("AI-written", summary)
+        self.assertNotIn("<details", summary)
 
 
 if __name__ == "__main__":
