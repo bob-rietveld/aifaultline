@@ -444,6 +444,18 @@ export default defineSchema({
     notifiedAt: v.optional(v.number()),     // review email sent to the owner
   }).index("by_week", ["week"]),
 
+  // the day's drafted posts for X, mailed to the owner once a day (xPosts.ts);
+  // private, never posted from here: the owner presses Post on X himself
+  xDrafts: defineTable({
+    date: v.string(),
+    drafts: v.array(v.object({
+      slot: v.string(), key: v.string(), title: v.string(), text: v.string(), url: v.string(),
+    })),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+    mailedAt: v.optional(v.number()),
+  }).index("by_date", ["date"]),
+
   // which subscriber got which issue (dedupe + bounce handling)
   deliveries: defineTable({
     issueWeek: v.string(),
