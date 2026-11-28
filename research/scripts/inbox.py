@@ -172,9 +172,10 @@ def merge(items):
         print(f"next: python3 research/scripts/fetch_references.py {LIST}")
 
 
-def add_news(items, today):
+def add_news(items, today, source="newsletter", found_via=LIST):
     """Append news items in the news collector's shape; the news model and both
-    scope screens then decide whether they publish."""
+    scope screens then decide whether they publish. Also used by x_source.py
+    (source "x", found_via "x_accounts")."""
     nc = _module("news_collect", ROOT / "news" / "scripts" / "collect.py")
     store, titles = nc.load_store()
     rows = []
@@ -184,14 +185,14 @@ def add_news(items, today):
         if key in store or nc.title_key(n["title"]) in titles:
             continue
         rec = {
-            "source": "newsletter",
+            "source": source,
             "source_id": newsletter,
             "title": nc.clean_text(n["title"], 300),
             "url": t["url"],
             "outlet": (n.get("outlet") or nc.outlet_from_url(t["url"])).lower(),
             "description": nc.clean_text(n.get("description") or ""),
             "date": nc.parse_date(n.get("date") or (m.get("received") or "")[:10], today),
-            "found_via": LIST,
+            "found_via": found_via,
             "found_in": newsletter,
         }
         # the session judged it on a debate question, so the keyword gate does

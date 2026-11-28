@@ -528,6 +528,34 @@ confirm link, unless the sender's domain is in the Convex env
 `SOURCES_AUTOCONFIRM`; `--pending` also lists confirmations still waiting.
 To subscribe to a new newsletter, sign up `sources@aifaultline.com` on its page.
 
+X accounts (added 2026-11-28 at Bob's request, after checking
+github.com/SamuelZ12/research-sources): researchers and labs often share a new
+paper on X first. `research/scripts/x_source.py` reads the recent posts of the
+accounts in `X_ACCOUNTS` (profiled researchers, writers, labs; each handle
+checked by hand) through FxTwitter's public API (no login, no key; X's own API
+is paid and its search needs a signed-in session, so neither is used) and keeps
+the posts that link outside X in the `research/data/x_posts.jsonl` store. Each
+daily run judges the new links exactly like newsletter links:
+
+```bash
+python3 research/scripts/x_source.py              # last 3 days' posts → x_posts.jsonl
+python3 research/scripts/x_source.py --pending    # unjudged links + post text; known links skipped
+# → {url, verdict: paper|news|skip, reason, ref: {title, ...} | news: {title, ...}}, then:
+python3 research/scripts/x_source.py --merge <triage.json>   # verdicts → x_triage.jsonl,
+                                              #   papers → `x_accounts` list, news → articles.jsonl
+python3 research/scripts/fetch_references.py x_accounts
+python3 research/scripts/x_source.py --ls        # posts and links per account, verdicts
+```
+
+Keep a link only when it is a paper, report or article on one of the five
+debate questions; the post's wording is context, never evidence or anyone's
+position. Posts are never shown on the site. Both kinds are tagged
+`found_via: "x_accounts"` (+ `found_in`: the account) and need both scope
+screens to publish. FxTwitter is unofficial: an account it fails to answer is
+skipped and listed at the end of the run. To follow another account, check
+the handle (FxTwitter `/2/profile/<handle>/statuses` names the right person)
+and add it to `X_ACCOUNTS`.
+
 Summary quota: ~10/day until the backlog clears, prioritizing papers cited in
 the living paper's evidence table or referenced by paths/claim pages, then
 top-scored.
@@ -868,7 +896,8 @@ there. (Deliberate exception: `research/data/paper_explainers.jsonl` has no
 freshness check — it is optional enrichment with a permanent backlog by
 design, so a staleness alarm would only be noise. The same holds for
 `research/data/paper_datapoints.jsonl`, the Jev and Clairic stores, the
-newsletter inbox stores (mail arrives only when a newsletter publishes), the
+newsletter inbox stores (mail arrives only when a newsletter publishes), the X
+source stores (`x_posts`, `x_triage`; posts arrive only when the accounts post), the
 RePEc snapshot `research/data/source_ranks.jsonl` (rankings move yearly), `research/data/paper_arguments.jsonl`, the research map and its labels, and for
 `research/data/paper_appraisals.jsonl`.)
 
@@ -890,6 +919,7 @@ Paths below that hold data are store names in Convex (see "Data stores").
 | `news/data/screens.jsonl`, `news/data/jev_screens.jsonl` | the same two scope screens (Claude, Jev) for news items |
 | `research/data/paper_stances.jsonl` | Jev's coding of each paper's finding on the five claims, written by `convex/jevCoding.ts` only (append-only, latest wins) |
 | `research/data/inbox_mails.jsonl`, `research/data/inbox_triage.jsonl` | newsletter emails received at sources@ with their links (written by `convex/sources.ts` only), and the session's verdict per link (`research/scripts/inbox.py --merge`; append-only, latest per link wins) |
+| `research/scripts/x_source.py`, `research/data/x_posts.jsonl`, `research/data/x_triage.jsonl` | X accounts the guide follows (`X_ACCOUNTS`), their recent posts that link outside X (read through FxTwitter, no key), and the session's verdict per link (append-only, latest per link wins) |
 | `research/data/references.jsonl` | curated reference lists (one per debate question since 2026-10-21: `ai_jobs_forecasts`, `ai_pace_forecasts`, `ai_inequality_evidence`, `ai_regulation_views`, each quote checked at the source and grouped by `forecaster`: economist / ai_insider / ai_researcher / public; plus `ai_growth_forecasts`, the core benchmark set from Tom Cunningham's "Forecasts of AI & Economic Growth", with forecaster group economist/ai_insider, chart name and verbatim full-text excerpts; `ai_productivity_review`), via `research/scripts/references.py` (append-only, latest row per ref_id wins) |
 | `research/scripts/arguments.py`, `research/data/paper_arguments.jsonl` | the frozen main-argument list per debate question and each paper's arguments with verbatim quotes (`merge_arguments.py`; append-only, latest per paper and question wins); feed "The main arguments" (`site/main_arguments.py`) |
 | `convex/paperMap.ts`, `research/data/paper_map.json`, `research/scripts/paper_map.py`, `research/data/paper_map_labels.jsonl` | the research map per question (UMAP + k-means on Ask embeddings, derived, rebuilt by Convex) and its AI-written area names (append-only, matched by members); drawn by `site/research_map.py` |
