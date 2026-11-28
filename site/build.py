@@ -566,8 +566,7 @@ button.linkish:hover { color: var(--accent-hover); }
 .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
   gap: 0 48px; }
 .today-cols { row-gap: 32px; }
-.today-letters { grid-column: 1 / -1; }
-.today-letters ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); column-gap: 48px; }
+.today-cols h3.today-next { margin-top: 32px; }
 ul.latest { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--grid); }
 ul.latest li { padding: 12px 0; border-bottom: 1px solid var(--grid); line-height: 1.35; }
 ul.latest li > a { color: var(--ink-1); text-decoration: none; }
@@ -4685,10 +4684,13 @@ TODAY_CSS = """<style>
 .today-tabs { display: flex; gap: 24px; margin: 0 0 24px; border-bottom: 1px solid var(--grid); }
 .today-tabs a { padding: 0 0 8px; margin-bottom: -1px; font-size: 14px; text-decoration: none; color: var(--ink-2); }
 .today-tabs a[aria-current] { color: var(--ink); font-weight: 600; border-bottom: 2px solid var(--accent); }
-.today-group { margin: 0 0 32px; }
-.today-group h3 { margin: 0 0 8px; }
-.today-group > p { margin: 0 0 12px; max-width: 46em; }
-.today-group sup a { text-decoration: none; padding: 0 1px; }
+.today-read { max-width: 46em; }
+.today-read h3 { margin: 24px 0 4px; }
+.today-read h3:first-child { margin-top: 0; }
+.today-read p { margin: 0 0 16px; }
+.today-read sup a { text-decoration: none; padding: 0 1px; }
+.today-sources { margin: 40px 0 0; max-width: 46em; }
+.today-sources h3 { margin: 0 0 8px; }
 .today-refs { margin: 0; padding: 0 0 0 28px; font-size: 14px; border-top: 1px solid var(--grid); }
 .today-refs li { padding: 8px 0; border-bottom: 1px solid var(--grid); }
 .today-refs .kicker { display: block; font-size: 12px; color: var(--ink-2); }
@@ -4776,14 +4778,15 @@ def today_edition_html(ed, ctx, root):
 
 
 def today_columns(rows):
-    """Research left, news right (Bob, 2026-11-14), newsletters as their own
-    section below across the full width (Bob, 2026-11-25); stacked on a
-    phone. A section with no picks is left out."""
-    return '<div class="cols today-cols">' + "".join(
-        f'<div{cls}><h3>{label}</h3><ul class="today-list">{"".join(rows[k])}</ul></div>'
-        for k, label, cls in (("paper", "Research", ""), ("news", "News", ""),
-                              ("newsletter", "Newsletters", ' class="today-letters"'))
-        if rows.get(k)) + '</div>'
+    """Research left, news right (Bob, 2026-11-14); newsletters in the left
+    column below research (Bob, 2026-11-28); stacked on a phone. A section
+    with no picks is left out."""
+    def sec(k, label, cls=""):
+        return f'<h3{cls}>{label}</h3><ul class="today-list">{"".join(rows[k])}</ul>' if rows.get(k) else ""
+    left = sec("paper", "Research") + sec("newsletter", "Newsletters",
+                                           ' class="today-next"' if rows.get("paper") else "")
+    right = sec("news", "News")
+    return '<div class="cols today-cols">' + "".join(f"<div>{c}</div>" for c in (left, right) if c) + '</div>'
 
 
 def load_daily_summaries():
@@ -4807,14 +4810,15 @@ MARKER_RE = re.compile(r"\[(\d+)\]")
 
 
 def today_summary_html(sm, ctx, root):
-    """The day's summary: one block per topic, its sentences citing numbered
-    references listed below it (numbered across the page). An item no longer
-    published keeps its number but loses its link. Returns (html, n_items)."""
+    """The day's summary as one continuous read: the topics follow each other,
+    their sentences citing numbered references, and one numbered Sources list
+    closes the page (Bob, 2026-11-28: "read it in one go and have the sources
+    at the bottom"). An item no longer published keeps its number but loses
+    its link. Returns (html, n_items)."""
     P, N, slugs = ctx["papers"], ctx["news"], ctx["slugs"]
-    blocks, n = [], 0
+    blocks, refs, n = [], [], 0
     for g in sm.get("groups") or []:
         keys = g.get("items") or []
-        first = n + 1
         nums = {i: n + i for i in range(1, len(keys) + 1)}
         n += len(keys)
         text = esc(g.get("text") or "")
@@ -4823,7 +4827,6 @@ def today_summary_html(sm, ctx, root):
             ns = [nums[int(x)] for x in MARKER_RE.findall(m.group(0)) if int(x) in nums]
             return ('<sup>' + ", ".join(f'<a href="#ref-{x}">{x}</a>' for x in ns) + '</sup>') if ns else ""
         text = re.sub(r"\s*(?:\[\d+\])+", cite, text)
-        refs = []
         for i, k in enumerate(keys, 1):
             if k in P:
                 it, kind = P[k], "Research"
@@ -4841,9 +4844,12 @@ def today_summary_html(sm, ctx, root):
             refs.append(f'<li id="ref-{nums[i]}" data-related="today_summary_ref">'
                         f'<span class="kicker">{esc(" · ".join(x for x in (kind, src, fmt_date(it.get("date") or "")) if x))}</span>'
                         + (f'<a href="{esc(href)}">{title}</a>' if href else title) + '</li>')
-        blocks.append(f'<section class="today-group"><h3>{esc(g.get("label") or "")}</h3><p>{text}</p>'
-                      f'<ol class="today-refs" start="{first}">{"".join(refs)}</ol></section>')
-    return "".join(blocks), n
+        blocks.append(f'<h3>{esc(g.get("label") or "")}</h3><p>{text}</p>')
+    if not blocks:
+        return "", 0
+    return (f'<article class="today-read">{"".join(blocks)}</article>'
+            f'<section class="today-sources"><h3>Sources</h3>'
+            f'<ol class="today-refs">{"".join(refs)}</ol></section>'), n
 
 
 def build_today(editions, papers, news, slugs, datapoint_records, paper_stances, summaries=None):
