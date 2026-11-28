@@ -207,8 +207,8 @@ and be done"): `/today/` shows one short edition per day, at most five items: th
 paper (journals, leading working-paper series and labs before preprints; then summary,
 curation tier, a clear coded side, internal score), a new paper whose Jev-coded
 finding on the lead's question points the other way, and three news items (news score, one
-per outlet, one per story, spread over the questions), plus a separate Newsletters section
-below them (Bob, 2026-11-25): up to three new published posts from the newsletters the guide
+per outlet, one per story, spread over the questions), plus a Newsletters group
+in the left column below Research (Bob, 2026-11-25; moved there 2026-11-28): up to three new published posts from the newsletters the guide
 follows (`build.is_newsletter_item`: the `rss:substack-` feeds in `NEWSLETTER_FEEDS`), one per
 newsletter, never in the news picks; an edition stored before this gets its newsletters from a
 later `supplement` row, which may only add missing fields. Only new items (Bob, 2026-11-17:
@@ -223,7 +223,8 @@ needs no extra step); `--ls` lists editions, no flag previews today's picks. Pas
 stay at `/today/<date>/`, listed newest first at `/today/archive/` (Bob, 2026-11-17), with `/today/feed.xml`; home opens with a "Today" block. No menu
 item. Each edition with a stored summary gets two tabs, Picks and "Summary of the day" (Bob,
 2026-11-27): an AI-written overview of all the day's new published items grouped by topic, each
-sentence citing numbered references (`content/scripts/daily_summary.py`, store
+sentence citing numbered references, read in one go with one Sources list at the bottom
+(Bob, 2026-11-28) (`content/scripts/daily_summary.py`, store
 `content/data/daily_summaries.jsonl`, append-only, latest per date wins; written by the daily run,
 see "Daily pipelines"). The tabs are two pages, not hidden panels. With no edition stored (local or PR preview) the build shows an unsaved preview.
 

@@ -151,10 +151,14 @@ class RenderTests(unittest.TestCase):
                 patch.object(build, "item_questions", lambda: {("paper", "jnl"): ["jobs"]}):
             build.build_today([ed], [p], [a, letter], {"jnl": "paper-jnl"}, {}, {})
             html_text = (Path(tmp) / "today/index.html").read_text()
-        self.assertIn("<h3>Newsletters</h3>", html_text)
+        self.assertIn('<h3 class="today-next">Newsletters</h3>', html_text)
         self.assertIn('data-related="today_newsletter"', html_text)
         self.assertIn("new research, news and newsletters", html_text)
-        self.assertLess(html_text.index("<h3>News</h3>"), html_text.index("<h3>Newsletters</h3>"))
+        # Bob, 2026-11-28: newsletters in the left column, below research
+        left = html_text.split('<div class="cols today-cols"><div>')[1].split("</div>")[0]
+        self.assertLess(left.index("<h3>Research</h3>"), left.index("Newsletters</h3>"))
+        self.assertNotIn("<h3>News</h3>", left)
+        self.assertIn("<h3>News</h3>", html_text)
 
 
 class SummaryTests(unittest.TestCase):
@@ -202,6 +206,10 @@ class SummaryTests(unittest.TestCase):
         self.assertIn('id="ref-2"', summary)
         self.assertIn("AI-written", summary)
         self.assertNotIn("<details", summary)
+        # Bob, 2026-11-28: the text reads in one go, one Sources list at the bottom
+        self.assertEqual(summary.count('<ol class="today-refs"'), 1)
+        self.assertLess(summary.index("jobs at risk"), summary.index("<h3>Sources</h3>"))
+        self.assertLess(summary.index("<h3>Sources</h3>"), summary.index('id="ref-1"'))
 
 
 if __name__ == "__main__":
