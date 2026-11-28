@@ -33,6 +33,10 @@ if [ -n "${CONVEX_DEPLOY_KEY:-}" ] && [ "${IS_PULL_REQUEST:-false}" != "true" ];
     # a no-op on any other deploy that day (content/scripts/today.py)
     python3 content/scripts/today.py --write \
       || echo "render_build: daily edition failed; the site still deploys" >&2
+    # draft today's posts for X from the edition and mail them to the owner
+    # once a day (never posts: the owner presses Post on X himself)
+    python3 scripts/x_posts.py \
+      || echo "render_build: X drafts failed; the site still deploys" >&2
     # refresh this week's newsletter draft (never sends: the owner approves each issue)
     python3 scripts/newsletter_issue.py \
       || echo "render_build: newsletter draft failed; the site still deploys" >&2

@@ -31,6 +31,7 @@ import type * as sources from "../sources.js";
 import type * as stats from "../stats.js";
 import type * as store from "../store.js";
 import type * as sync from "../sync.js";
+import type * as xPosts from "../xPosts.js";
 
 import type {
   ApiFromModules,
@@ -62,6 +63,7 @@ declare const fullApi: ApiFromModules<{
   stats: typeof stats;
   store: typeof store;
   sync: typeof sync;
+  xPosts: typeof xPosts;
 }>;
 
 /**

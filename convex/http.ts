@@ -22,6 +22,7 @@
 //                              /sync/clairic-papers (convex/clairic.ts)
 //                        POST /newsletter/issues, /newsletter/issues/send
 //                        POST /newsletter/issues/notify
+//                        POST /x/drafts                 (the day's X post drafts, mailed to the owner)
 //                        GET  /newsletter/overview, /newsletter/replies
 import { httpRouter } from "convex/server";
 import { api, internal } from "./_generated/api";
@@ -840,6 +841,12 @@ http.route({
   method: "POST",
   handler: secretJson((ctx, b) =>
     ctx.runMutation(internal.newsletter.notifyOwner, { week: b.week, force: Boolean(b.force) })),
+});
+// the day's drafted X posts (scripts/x_posts.py); mails the owner once a day
+http.route({
+  path: "/x/drafts",
+  method: "POST",
+  handler: secretJson((ctx, b) => ctx.runMutation(internal.xPosts.saveDrafts, { date: b.date, drafts: b.drafts })),
 });
 http.route({
   path: "/newsletter/replies",

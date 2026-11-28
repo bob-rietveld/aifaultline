@@ -227,6 +227,17 @@ sentence citing numbered references (`content/scripts/daily_summary.py`, store
 `content/data/daily_summaries.jsonl`, append-only, latest per date wins; written by the daily run,
 see "Daily pipelines"). The tabs are two pages, not hidden panels. With no edition stored (local or PR preview) the build shows an unsaved preview.
 
+**Posts for X** (2026-11-28, Bob: "add my twitter account so i can start posting on twitter
+most interesting research"; he chose a daily email over the X API): after `today.py --write`, the
+Render build runs `scripts/x_posts.py`, which drafts up to two posts from the day's edition (the
+lead paper and the different-answer paper: the debate question, whole summary sentences that fit,
+the paper's page link; 280 characters, links counted as 23) and sends them to `POST /x/drafts`
+(`convex/xPosts.ts`, private `xDrafts` table). The first arrival each day mails them to
+`NEWSLETTER_OWNER_EMAIL`, each with a "Post on X" button (an `x.com/intent/post` link that opens X
+with the text filled in); later deploys that day change nothing. No X API, no X keys: nothing is
+posted unless Bob presses Post on X. `x_posts.py --dry-run [--day D]` previews; Convex env
+`X_DRAFTS=0` turns the email off.
+
 **The public site is deliberately small** (simplified 2026-10-18): home,
 `/essentials/` (added 2026-10-29 at the owner's request: the key papers,
 figures, people and sources per debate question, sized to the reader's time;
@@ -910,6 +921,7 @@ Paths below that hold data are store names in Convex (see "Data stores").
 | `content/letter.md` | the letter's verbatim text + labeled AI summary (feeds `/about/`) |
 | `content/scripts/essentials.py`, `content/data/essentials.jsonl` | Essentials: candidate ranking, merge validation, and the picks per set (append-only, latest per set id wins; feeds `/essentials/`) |
 | `content/scripts/daily_summary.py`, `content/data/daily_summaries.jsonl` | the Summary tab of `/today/`: the day's new published items, AI-written topic groups with numbered references (pending/merge, append-only, latest per date wins) |
+| `scripts/x_posts.py`, `convex/xPosts.ts` | the day's drafted X posts from the edition, mailed to the owner with "Post on X" intent links (private `xDrafts` table; never posts by itself) |
 | `content/scripts/today.py`, `content/data/daily_editions.jsonl` | the daily edition: picker and the frozen keys picked per day (append-only, written by the Render build; feeds `/today/`) |
 | `content/data/` | editorial stores: glossary, explainers, paths, claim_notes, resources (append-only) |
 | `briefing/PLAN.md` | weekly briefing plan (assembly, lede merge, caps) |
