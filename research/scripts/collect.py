@@ -829,6 +829,7 @@ def main():
     known_urls = {r.get("url") for r in store.values()}
     wanted = set(args.sources.split(","))
     candidates = []
+    failed = []
     for name, fn in [("openalex", collect_openalex),
                      ("venues", lambda a, b: collect_top_venues(a, b, args.venue_pages)),
                      ("arxiv", collect_arxiv),
@@ -836,7 +837,12 @@ def main():
                      ("labs", lambda a, b: collect_labs(a, b, known_urls))]:
         if name not in wanted:
             continue
-        got = fn(since, today)
+        try:
+            got = fn(since, today)
+        except Exception as e:  # one failing source must not stop the others
+            print(f"{name}: FAILED ({type(e).__name__}: {str(e)[:120]})")
+            failed.append(name)
+            continue
         print(f"{name}: {len(got)} candidates")
         candidates.extend(got)
 
@@ -864,6 +870,8 @@ def main():
     added = len(new)
 
     print(f"Added {added} new papers (store total: {len(store)})")
+    if failed:
+        print(f"Failed sources: {', '.join(failed)}")
 
 
 if __name__ == "__main__":
