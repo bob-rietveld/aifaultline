@@ -277,7 +277,10 @@ CUNNINGHAM = ('<a href="https://tecunningham.github.io/posts/2025-10-19-forecast
 # it was published, grouped by who made it, each group's middle half shaded
 TIMELINES = {
     "growth": {
-        "test": lambda x: x["unit"] == "pp_per_year" and x["value"] > 0,
+        # growth of output or productivity only (a gap between two task-productivity
+        # growth rates, measure "other", is not a forecast of growth)
+        "test": lambda x: x["unit"] == "pp_per_year" and x["value"] > 0
+        and x["measure"] in ("gdp", "gwp", "tfp", "labor_productivity"),
         "log": True, "axis": "pp a year", "title": "Forecasts of AI’s effect on growth",
         "aria": "Forecasts of extra annual growth from AI by publication date",
         "note": ("Each point is one estimate of extra growth a year from AI, by the date it was published; "
