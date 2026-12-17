@@ -623,6 +623,64 @@ def _lab_record(lab, title, url, text, pub, institute=False):
     return rec
 
 
+ORG_NAME_RE = re.compile(r"\b(lab|labs|research|team|institute|center|centre|economics|staff|"
+                         r"anthropic|openai|deepmind|google|metr|brookings|indeed|glassdoor)\b", re.I)
+
+
+def page_authors(page):
+    """Named people on an article page, in byline order: the page's citation
+    block (BibTeX author = {...}), citation_author meta tags, a Brookings-style
+    byline, then JSON-LD / author meta. Organisations and user handles are
+    dropped, so a page signed only by its institute gives []."""
+    if not page:
+        return []
+
+    def flip(n):
+        n = n.strip().strip("{}")
+        if "," in n:
+            last, first = n.split(",", 1)
+            n = f"{first.strip()} {last.strip()}"
+        return re.sub(r"[{}]", "", n).strip()
+
+    def clean(names):
+        out = []
+        for n in names:
+            n = re.sub(r"\s+", " ", html.unescape(n)).strip(" ,;")
+            if (n and " " in n and len(n) < 60 and not ORG_NAME_RE.search(n)
+                    and n not in out):
+                out.append(n)
+        return out
+
+    text = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", re.sub(
+        r"<(script|style)[^>]*>.*?</\1>", " ", page, flags=re.S))))
+    m = re.search(r"author\s*=\s*\{((?:[^{}]|\{[^{}]*\})+)\}", text)
+    if m:
+        a = m.group(1)
+        parts = re.split(r"\s+and\s+", a)
+        if len(parts) > 1 and all("," in x for x in parts):
+            names = [flip(x) for x in parts]
+        elif len(parts) == 1 and a.count(",") == 1 and len(a.split(",")[0].split()) == 1:
+            names = [flip(a)]
+        else:
+            names = re.split(r",\s*and\s+|,\s*|\s+and\s+", a)
+        if clean(names):
+            return clean(names)
+    cit = re.findall(r'<meta[^>]+name=["\']citation_author["\'][^>]+content=["\']([^"\']+)', page)
+    if clean(flip(c) for c in cit):
+        return clean(flip(c) for c in cit)
+    byline = re.findall(r'aria-describedby="person-tooltip-\d+">([^<]+)', page)  # Brookings
+    if clean(byline):
+        return clean(byline)
+    names = []
+    for j in re.findall(r"<script[^>]+application/ld\+json[^>]*>(.*?)</script>", page, re.S):
+        for a in re.findall(r'"author"\s*:\s*(\[.*?\]|\{.*?\})', j, re.S):
+            names += re.findall(r'"name"\s*:\s*"([^"]+)"', a)
+    names += re.findall(r'<meta[^>]+(?:name|property)=["\'](?:author|parsely-author|article:author)'
+                        r'["\'][^>]+content=["\']([^"\']+)', page)
+    split = [x for n in names for x in re.split(r",\s*(?:and\s+)?|\s+and\s+|\s*&\s*", n)]
+    return clean(split)
+
+
 def _lab_keep(title, text, institute=False):
     blob = f"{title} {text[:600]}"
     return (bool(LAB_ECON_RE.search(blob)) and not CORPORATE_RE.search(title)
@@ -857,6 +915,9 @@ def main():
         # lab items are AI by definition and already passed the stricter
         # LAB_ECON_RE gate, so the keyword gate and score floor don't apply
         lab = rec["source"] == "lab"
+        if lab and not rec["authors"]:  # feeds and sitemaps rarely name people
+            rec["authors"] = [{"name": n, "institutions": []}
+                              for n in page_authors(_fetch_text(rec["url"]))]
         rec = score_and_enrich(rec, seed_authors, seed_insts, force=lab)
         if rec is None or (rec["score"] < 3 and not lab):
             continue
