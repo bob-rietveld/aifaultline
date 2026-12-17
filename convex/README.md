@@ -186,6 +186,8 @@ region (`<name>.eu-west-1.convex.site`); without it every route returns 404.
 | `RESEND_TEST_MODE` | set to `false` to mail real addresses (default: Resend test addresses only) |
 | `POSTHOG_KEY` | PostHog project API key (`phc_…`): logs API, MCP and newsletter activity (`analytics.ts`); unset = no tracking |
 | `POSTHOG_HOST` | PostHog ingestion host (default `https://eu.i.posthog.com`; US projects: `https://us.i.posthog.com`) |
+| `POSTHOG_MCP_TOKEN` | Project token of the PostHog project for MCP Analytics (`mcp.ts`, `@posthog/mcp`): `$mcp_tool_call`, `$mcp_initialize`, `$mcp_tools_list` per `/mcp` request, anonymous, flushed before each response; unset = off. Adds the SDK's `context`, `llm_model` and `conversation_id` arguments to every tool |
+| `POSTHOG_MCP_HOST` | Its ingestion host (default `https://eu.i.posthog.com`) |
 
 Server-side events use the same Activity Schema shape as the site's browser
 events: `requested_api` (endpoint, params, status, result count for search),

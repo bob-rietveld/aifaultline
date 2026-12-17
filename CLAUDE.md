@@ -360,7 +360,9 @@ ingested with `fetch_references.py <list>`). Inputs a session writes for a merge
 - **Activity tracking follows the Activity Schema** (added 2026-10-19 at the
   owner's request). Browser events come from the inline `ANALYTICS_JS` in
   `site/build.py` (no posthog-js); API, MCP and newsletter events from
-  `convex/analytics.ts`. Every event carries `entity`, `activity`, `ts`,
+  `convex/analytics.ts`. The MCP server also sends PostHog MCP Analytics
+  (`$mcp_tool_call` etc., `@posthog/mcp` in `convex/mcp.ts`, Convex env
+  `POSTHOG_MCP_TOKEN`, project 249294; Bob, 2026-12-17), outside the Activity Schema. Every event carries `entity`, `activity`, `ts`,
   `feature_json`, `link`, `anonymous_customer_id` (+ `activity_occurrence` in
   the browser); the event name is the activity in past-tense snake_case
   (`searched`, `clicked_outbound_link`, `called_mcp_tool`), except page views
