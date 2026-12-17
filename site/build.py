@@ -277,6 +277,9 @@ FAVICON = (
     "<path d='" + FAULT_PATH.replace(" ", "%20") + "' transform='translate(0 3)' fill='none' "
     "stroke='white' stroke-width='2.2' stroke-linejoin='round' stroke-linecap='round'/></svg>"
 )
+# the link-preview image (LinkedIn, X, Slack…): a static file in git, copied
+# to /og.png by every build; crawlers need an absolute URL
+OG_IMAGE = (os.environ.get("SITE_URL") or "https://aifaultline.com").rstrip("/") + "/og.png"
 BRAND_MARK = (
     '<svg class="brand-mark" viewBox="0 0 24 18" width="20" height="15" aria-hidden="true">'
     f'<path d="{FAULT_PATH}" fill="none" stroke="currentColor" stroke-width="2" '
@@ -1228,7 +1231,11 @@ def page(title, active, body, root=".."):
 <meta property="og:title" content="{esc(title)}">
 <meta property="og:description" content="{esc(SITE_DESCRIPTION)}">
 <meta property="og:type" content="website">
-<meta name="twitter:card" content="summary">
+<meta property="og:image" content="{OG_IMAGE}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="AI Fault Line: why experts disagree about AI and the economy">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="{FAVICON}">{f'{chr(10)}<link rel="alternate" type="application/rss+xml" title="AI Fault Line" href="{esc(feed_url())}">' if BACKEND_URL else ""}
 <style id="site-style">{BASE_CSS}
 {(Path(__file__).parent / "ux.css").read_text()}</style>
@@ -6334,6 +6341,7 @@ def main():
     build_llms()
     build_redirects()
     build_robots_and_sitemap()
+    shutil.copyfile(Path(__file__).parent / "og.png", OUT / "og.png")
 
     n_files = sum(1 for _ in OUT.rglob("*") if _.is_file())
     total = sum(f.stat().st_size for f in OUT.rglob("*") if f.is_file())

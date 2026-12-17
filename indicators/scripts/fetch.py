@@ -8,7 +8,8 @@ Sources (all public, no key):
   CBS StatLine OData v3     https://opendata.cbs.nl/ODataApi/odata/<table>
   Eurostat JSON-stat        https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/<code>
   ECB data portal (CSV)     https://data-api.ecb.europa.eu/service/data/<flow>/<key>
-  AMECO (HTML table)        https://ec.europa.eu/economy_finance/ameco/wq/series
+  AMECO bulk download      https://ec.europa.eu/economy_finance/db_indicators/ameco/documents/ameco0.zip
+                            (the web query /ameco/wq/series is the fallback; it returns 504 since Dec 2026)
   FRED (CSV, no key)        https://fred.stlouisfed.org/graph/fredgraph.csv?id=<id>
   BEA Fixed Assets flat file https://apps.bea.gov/national/FixedAssets/Release/TXT/FixedAssets.txt
   EIA bulk file             https://www.eia.gov/opendata/bulk/TOTAL.zip
@@ -176,8 +177,59 @@ def ecb(flow, key):
 AMECO_GEO = {"NL": "NLD", "EU": "EU27", "US": "USA"}
 
 
+AMECO_ZIP = "https://ec.europa.eu/economy_finance/db_indicators/ameco/documents/ameco0.zip"
+_ameco_rows = None
+
+
+def ameco_bulk():
+    """Every AMECO series from the bulk download (one ~7 MB zip of
+    semicolon-separated files, one per chapter), read once per run:
+    {"NLD.3.0.0.0.ZVGDF": {year: value}}."""
+    global _ameco_rows
+    if _ameco_rows is None:
+        z = zipfile.ZipFile(io.BytesIO(get(AMECO_ZIP)))
+        rows = {}
+        for name in z.namelist():
+            if not name.upper().endswith(".TXT"):
+                continue
+            lines = z.read(name).decode("utf-8", "replace").splitlines()
+            if not lines:
+                continue
+            head = [h.strip() for h in lines[0].split(";")]
+            for line in lines[1:]:
+                cells = line.split(";")
+                if not cells or not cells[0]:
+                    continue
+                series = {}
+                for h, c in zip(head[5:], cells[5:]):
+                    v = num(c)
+                    if v is not None and h.isdigit():
+                        series[h] = v
+                rows[cells[0].strip()] = series
+        _ameco_rows = rows
+    return _ameco_rows
+
+
 def ameco(variable, geos=("NL", "EU", "US"), first=1995, last=None):
-    """AMECO yearly series per geo: {geo: {year: value}}."""
+    """AMECO yearly series per geo: {geo: {year: value}}. Reads the bulk
+    download; falls back to the web query when the zip can't be read."""
+    last = last or time.gmtime().tm_year + 1
+    try:
+        bulk = ameco_bulk()
+        out = {}
+        for g in geos:
+            s = bulk.get(f"{AMECO_GEO[g]}.{variable}")
+            if s:
+                out[g] = {y: v for y, v in s.items() if first <= int(y) <= last}
+        if out:
+            return out
+    except Exception:
+        pass
+    return ameco_query(variable, geos, first, last)
+
+
+def ameco_query(variable, geos=("NL", "EU", "US"), first=1995, last=None):
+    """The same through AMECO's web query (HTML table)."""
     last = last or time.gmtime().tm_year + 1
     years = ",".join(str(y) for y in range(first, last + 1))
     url = ("https://ec.europa.eu/economy_finance/ameco/wq/series?"
