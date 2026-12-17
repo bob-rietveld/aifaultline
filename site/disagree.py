@@ -26,7 +26,6 @@ import viewpoints
 esc = html.escape
 
 CSS = """
-.wd-spread { font-size: 16px; margin: 0 0 4px; }
 .wd-crux { border-top: 1px solid var(--border); padding: 16px 0 8px; }
 .wd-crux h3 { margin: 0 0 8px; }
 .wd-row { display: grid; grid-template-columns: minmax(150px, 220px) minmax(0, 1fr) 170px; gap: 4px 20px;
@@ -61,6 +60,12 @@ FIELD_LABELS = {"economics": "Economists", "computer_science": "Computer scienti
 STANCE_SIDE = {"agree": "agree", "lean_agree": "agree", "mixed": "mixed",
                "disagree": "disagree", "lean_disagree": "disagree"}
 MIN_FIELD = 5
+TOPICS = {
+    "task_exposure": "Tasks at risk", "adoption_speed": "Adoption",
+    "substitution": "Replacement", "capability_path": "AI capabilities",
+    "reallocation": "New jobs", "bottlenecks": "Barriers",
+    "method": "Evidence", "time_horizon": "Time frame", "distribution": "Who benefits",
+}
 
 
 class Scale:
@@ -210,12 +215,13 @@ def section(claim, note, claim_keys, coded, stances, records, papers_by_key, slu
     for c in note["cruxes"]:
         rows = "".join(side_row(claim, p, c["driver"], claim_keys, coded, stances, scale, slugs, root)
                        for p in c["positions"])
-        cruxes.append(f'<div class="wd-crux"><h3>{esc(c["question"])}</h3>{head}{rows}{axis}'
+        topic = TOPICS.get(c["driver"], c["question"])
+        cruxes.append(f'<div class="wd-crux" data-topic="{esc(topic)}"><h3>{esc(c["question"])}</h3>{head}{rows}{axis}'
                       f'<p class="wd-settle"><span class="muted">Would settle it:</span> {esc(c["settle"])}</p></div>')
     n = len(claim_keys)
     how = (f"Each row is one assumption and the published papers that make it (of {n} on this question). "
            + ("Dots: their estimates, hover for the paper. " if scale.spec else "")
            + "Bar: where their findings point.")
     return (f'<section id="why" class="vp-section"><h2>Why they disagree {ai_chip}</h2>'
-            f'<p class="wd-spread">{esc(note["spread"])}</p><p class="small muted">{how}</p>'
+            f'<p class="small muted">{how}</p>'
             + "".join(cruxes) + field_table(claim, nodes, stance_latest) + '</section>')

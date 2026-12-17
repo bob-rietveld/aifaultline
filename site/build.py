@@ -418,7 +418,7 @@ main li + li { margin-top: 4px; }
   .site-nav .items { display: none; order: 10; flex: 1 0 100%; align-self: auto;
     flex-direction: column; gap: 2px; margin-top: 4px; padding: 8px 0 4px;
     border-top: 1px solid var(--grid); }
-  .site-nav.open .items { display: flex; }
+  .site-nav.open .items { display: flex; max-height: calc(100dvh - 116px); overflow-y: auto; }
   .site-nav .items a.item { padding: 10px 8px; font-size: 16px; border-radius: var(--radius); }
   .site-nav .items a.item.on { box-shadow: inset 2px 0 0 var(--accent); background: var(--accent-soft); }
   .site-nav .has-sub { flex-direction: column; }
@@ -777,6 +777,17 @@ THEME_JS = """
     var open = btn.closest('.site-nav').classList.toggle('open');
     btn.setAttribute('aria-expanded', open ? 'true' : 'false');
   };
+  document.addEventListener('focusin', function (e) {
+    var nav = document.querySelector('.site-nav.open');
+    if (nav && !nav.contains(e.target)) window.__toggleNav(nav.querySelector('.nav-toggle'));
+  });
+  document.addEventListener('keydown', function (e) {
+    var toggle = document.querySelector('.site-nav.open .nav-toggle');
+    if (e.key === 'Escape' && toggle) {
+      window.__toggleNav(toggle);
+      toggle.focus();
+    }
+  });
   window.__toggleTheme = function () {
     var cur = document.documentElement.dataset.theme;
     if (cur !== 'dark' && cur !== 'light')
@@ -1033,10 +1044,10 @@ def nav_html(active, root):
     return (
         '<nav class="site-nav"><div class="row">'
         f'<a class="brand" href="{root}/index.html" title="{SITE_NAME}: {SITE_TAGLINE[0].lower() + SITE_TAGLINE[1:]}">{BRAND_MARK}{SITE_NAME}</a>'
-        f'<div class="items" id="site-menu">{"".join(items)}{search_form_html(root)}</div>'
         f'<a class="nav-mobile-search" href="{root}/search/">Search</a>'
         '<button class="nav-toggle" aria-expanded="false" aria-controls="site-menu" '
         'onclick="__toggleNav(this)">Menu</button>'
+        f'<div class="items" id="site-menu">{"".join(items)}{search_form_html(root)}</div>'
         '<button class="theme-btn" onclick="__toggleTheme()" title="Switch light/dark" '
         f'aria-label="Switch between light and dark mode">{THEME_ICONS}</button>'
         '<noscript><style>.site-nav .items{display:flex!important}'
@@ -2987,6 +2998,66 @@ def claim_rows(root, claim_notes, stance_latest, graph, crux_notes=None):
     return f'<div class="claim-rows">{"".join(rows)}</div>'
 
 
+POSITION_LABELS = {
+    "jobs": "Expect net job losses",
+    "productivity": "Expect substantial gains",
+    "inequality": "Expect wider gaps without policy action",
+    "regulation": "Support action now",
+    "pace": "Expect major change within a decade",
+}
+
+
+def question_overview(claim, finding, counts, total, studies, slugs):
+    """Keep the text and the dot positions on the same scale as the three groups below."""
+    rows = []
+    coded = sum(counts)
+    if coded:
+        # The longest track represents the largest group, not the entire network.
+        scale = max(counts)
+        for label, count in zip((POSITION_LABELS[claim], "Mixed views", "Disagree with the claim"), counts):
+            rows.append(f'<li><span>{esc(label)}</span>'
+                        f'<span class="position-track" aria-hidden="true" style="--at:{count / scale:.3%}"></span>'
+                        f'<strong>{count}</strong></li>')
+        coverage = f'{coded} of {total} researchers' if total >= coded else f'{coded} researchers'
+        if coded == 1 and total <= 1:
+            coverage = 'One researcher'
+        verb = "has" if coded == 1 else "have"
+        positions = (f'<ul class="position-plot" role="list">{"".join(rows)}</ul>'
+                     f'<p class="small muted">{coverage} {verb} a documented view. '
+                     'This group is not a representative sample.</p>'
+                     '<a href="#researchers">See who said what</a>')
+    else:
+        positions = '<p class="muted">No researcher positions documented yet.</p>'
+
+    # Show the newest and oldest of the curated picks. Keep undated papers
+    # available as fallbacks without treating them as the oldest study.
+    ordered = sorted(studies, key=lambda p: paper_year(p.get("date")) or 0, reverse=True)
+    dated = [p for p in ordered if paper_year(p.get("date"))]
+    selected = [dated[0], dated[-1]] if len(dated) >= 2 else ordered[:2]
+    links = []
+    for paper in selected:
+        title = paper["title"]
+        short = re.split(r": |(?<=\?) ", title, maxsplit=1)[0]
+        if len(short) < 12 or sum(p["title"].startswith(short) for p in studies) > 1:
+            short = title
+        year = paper_year(paper.get("date")) or ""
+        links.append(f'<li><a href="../../research/p/{esc(slugs[paper["key"]])}/" '
+                     f'aria-label="{esc(title)}" data-no-preview>{esc(short)}</a>'
+                     f'<span class="muted">{year}</span></li>')
+    key_studies = ('<section id="key-studies"><h2>Key studies</h2>'
+                   f'<ul role="list">{"".join(links)}</ul></section>') if links else ""
+    target = "#key-studies" if links else "#read"
+    answer = (f'{finding}<a class="small muted" href="../../about/">AI-written</a>'
+              if finding else '<p class="muted">No synthesis is available yet.</p>')
+    return f"""
+<div class="question-summary">
+  <section class="question-answer"><h2>What studies find</h2>{answer}
+    <a href="{target}">See the studies</a></section>
+  <section><h2>Where researchers stand</h2>{positions}</section>
+</div>
+{key_studies}"""
+
+
 def build_debate(claim_notes, stance_latest, graph, papers, papers_by_key, evidence_rows, slugs,
                  datapoints=None, paper_stances=None, essentials=None, crux_notes=None, assumptions=None,
                  arg_ctx=None, map_ctx=None):
@@ -3030,7 +3101,12 @@ def build_debate(claim_notes, stance_latest, graph, papers, papers_by_key, evide
         # the claim note's other parts sit inside the "why" section: the case made
         # for the claim first, then (without a crux note) where views differ, then
         # what is still open, then the note's sources
-        note_parts = []
+        summary = emd((note or {}).get("summary_md"), "../..")
+        # Use the same short evidence lead as the homepage, preserving the full
+        # claim note alongside its sources instead of repeating its tally here.
+        spread = ((crux_notes or {}).get(c) or {}).get("spread")
+        finding = f'<p>{esc(spread)}</p>' if spread else summary
+        note_parts = [f'<div class="md">{summary}</div>'] if spread and summary else []
         if note:
             if note.get("agree_md"):
                 note_parts.append(f'<h3 id="arguments">The case made for the claim</h3>'
@@ -3088,9 +3164,10 @@ def build_debate(claim_notes, stance_latest, graph, papers, papers_by_key, evide
             return (f'<a href="{root}/authors/{aid}/">{esc(name)}</a>'
                     if (OUT / "authors" / aid).exists() else esc(name))
 
-        who_full, who_cols = [], []
+        who_full, who_cols, counts = [], [], []
         for side, keys in sides:
             members = side_members(keys)
+            counts.append(len(members))
             if not members:
                 continue
             rows_, lis = [], []
@@ -3108,19 +3185,22 @@ def build_debate(claim_notes, stance_latest, graph, papers, papers_by_key, evide
             who_full.append(f'<h3>{side} <span class="muted">({len(members)})</span></h3>{"".join(rows_)}')
             who_cols.append(f'<div><h3>{side} <span class="muted">({len(members)})</span></h3>'
                             f'<ul>{"".join(lis)}</ul></div>')
-        who_note = (f'<p class="small muted">Documented positions only, coded with cited evidence by an AI agent:'
+        claim_note = (f'<p class="sub">Claim assessed: <em>“{esc(claim_texts[c])}”</em></p>'
+                      if claim_texts.get(c) else '')
+        who_note = (claim_note + f'<p class="small muted">Documented positions only, coded with cited evidence by an AI agent:'
                     f' {coded} of {n_nodes} mapped researchers so far. Everyone else is <em>unknown</em>: no'
                     f' reviewed evidence, which is neither agreement nor neutrality.</p>'
                     f'{stance_bar({s: len(v) for s, v in groups.items()}, n_nodes)}')
         if who_cols:
-            who_html = (who_note + f'<div class="vp-sides who-cols">{"".join(who_cols)}</div>'
+            who_html = (claim_note + '<p class="small muted">Positions are AI-classified from cited sources. '
+                        'Researchers who lean one way are grouped with that side.</p>'
+                        f'<div class="vp-sides who-cols">{"".join(who_cols)}</div>'
                         + field_html +
                         f'<p class="vp-more"><a href="people/">Each position with the researcher’s reasoning '
                         f'and cited evidence</a></p>')
         else:
             who_html = '<p class="muted">No positions coded for this claim yet.</p>'
 
-        summary = emd((note or {}).get("summary_md"), "../..") or '<p>No synthesis is available yet. Explore the cited evidence below.</p>'
         starters = []
         published_by_key = {p["key"]: p for p in papers}
         for ref in (note or {}).get("sources") or []:
@@ -3128,29 +3208,31 @@ def build_debate(claim_notes, stance_latest, graph, papers, papers_by_key, evide
             paper = published_by_key.get(key)
             if not paper and ref.get("url"):
                 paper = next((p for p in papers if p.get("url") == ref["url"]), None)
-            if paper and paper["key"] not in {p["key"] for p in starters}:
+            if paper and paper.get("title") and slugs.get(paper["key"]) and paper["key"] not in {p["key"] for p in starters}:
                 starters.append(paper)
         starting = ''.join(f'<li><a href="../../research/p/{slugs[p["key"]]}/" data-no-preview>{esc(p.get("title") or "")}</a>'
                            f'<p class="small muted">Cited in this overview · {esc(paper_source(p))} · {esc(fmt_date(p.get("date")))}</p></li>' for p in starters[:3])
         reading = ('<section class="question-reading"><h2>Start with the cited research</h2><ul class="latest">' + starting + '</ul></section>') if starting else ''
+        studies = starters[:3]
         if (essentials or {}).get(c):
-            reading = essentials[c]
+            reading, picks = essentials[c]
+            studies = picks or studies
         reading = re.sub(r"<h2>(.*?)</h2>", r"<h3>\1</h3>", reading, count=1)  # a part of "What to read"
         lib_links = (f'<p class="actions"><a class="ux-primary" href="../../research/?question={c}">All research on '
                      f'this question</a><a href="../../news/?question={c}">News on this question</a></p>')
+        overview = question_overview(c, finding, counts, n_nodes, studies, slugs)
         jumps = ''.join(f'<a href="#{i}">{t}</a>' for i, t, on in (
+            ("key-studies", "Key studies", studies),
             ("main-arguments", "The main arguments", args_html), ("research-map", "Map of the research", map_html),
             ("why", "Why they disagree", why_html), ("viewpoints", "The numbers", True),
             ("researchers", "Who says what", True), ("read", "What to read", True)) if on)
         if BACKEND_URL:
             jumps += '<a href="#ask" hidden>Ask a question</a>'
         body = f"""
-<p class="back"><a href="../../index.html#h-questions">All five questions</a></p>
+<p class="back question-back"><a href="../../index.html#h-questions">All five questions</a></p>
 <h1>{esc(CLAIM_QUESTIONS[c])}</h1>
-<p class="sub">The claim, as coded: <em>“{esc(claim_texts.get(c, c))}”</em></p>
 <style>{vp_css}{QUESTION_CSS}</style>
-<section class="question-answer"><h2>The short answer {ai_chip("../..")}</h2>{summary}
-<p class="small muted">A synthesis of the cited research, not a prediction or a representative consensus.</p></section>
+{overview}
 <nav class="ux-jumps" aria-label="Debate sections">{jumps}</nav>
 {args_html}
 {map_html}
@@ -5143,7 +5225,7 @@ ESS_CSS = """<style>
 @media (max-width: 520px) { .ess-row .label { flex-basis: 100%%; margin: 0; } }
 .question-reading.ess h3 { margin: 24px 0 8px; }
 .ess-note { color: var(--ink-2); font-size: 14px; margin: 8px 0 0; }
-.ess-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 0 40px; }
+.ess-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%%, 300px), 1fr)); gap: 0 40px; }
 .ess-grid section { min-width: 0; }
 .ess-grid h2 { font-size: 22px; margin: 40px 0 12px; }
 .ess li p { margin: 4px 0 0; max-width: var(--measure); }
@@ -5406,7 +5488,8 @@ are refreshed every two weeks{f", last on {esc(updated)}" if updated else ""}. T
             f"Essentials: {QUESTION_LABELS[set_id]} · AI Fault Line"
         (d / "index.html").write_text(page(title, "essentials", body, root=depth), encoding="utf-8")
         if set_id != "all":
-            blocks[set_id] = essentials_block(set_id, items, ctx)
+            blocks[set_id] = (essentials_block(set_id, items, ctx),
+                              [p for _, p in items["papers"][:3] if p.get("title")])
     return blocks
 
 
@@ -5421,9 +5504,9 @@ def essentials_block(set_id, items, ctx, root="../.."):
     sources = "".join(_ess_source(it, s, root) for it, s in items["sources"][:1])
     return (f'{ESS_CSS % _ess_budget_css()}<section class="question-reading ess" data-t="1h"><h2>Essentials on {esc(QUESTION_LABELS[set_id].lower())}</h2>'
             f'<div class="ess-grid">'
-            f'<div><h3>Read</h3><ul class="latest">{papers}</ul></div>'
-            f'<div><h3>Know</h3><ul class="latest">{figures}</ul></div>'
-            f'<div><h3>Follow</h3><ul class="latest">{people}{sources}</ul></div></div>'
+            f'<div><h3>Studies</h3><ul class="latest">{papers}</ul></div>'
+            f'<div><h3>Figures</h3><ul class="latest">{figures}</ul></div>'
+            f'<div><h3>People &amp; sources</h3><ul class="latest">{people}{sources}</ul></div></div>'
             f'<p class="small"><a href="{root}/essentials/{set_id}/">All essentials on '
             f'{esc(QUESTION_LABELS[set_id].lower())}, for 10 minutes to an afternoon</a></p></section>')
 
