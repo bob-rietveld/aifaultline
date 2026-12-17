@@ -127,7 +127,136 @@ if(main){
  controls.forEach(el=>{if(params.has(el.id)){if(el.type==='checkbox')el.checked=params.get(el.id)==='1';else el.value=params.get(el.id);el.dispatchEvent(new Event('input',{bubbles:true}))}});
  controls.forEach(el=>el.addEventListener('input',()=>{const u=new URL(location.href);controls.forEach(c=>{const value=c.type==='checkbox'?(c.checked?'1':''):c.value;if(value)u.searchParams.set(c.id,value);else u.searchParams.delete(c.id)});history.replaceState(null,'',u)}));
  const headings=[...main.querySelectorAll(':scope > h2')];
- if(headings.length>2&&!main.querySelector('.ux-hero,[data-no-jumps]')){const nav=document.createElement('nav');nav.className='ux-jumps';nav.setAttribute('aria-label','On this page');headings.forEach((h,i)=>{if(!h.id)h.id='section-'+i;const a=document.createElement('a');a.href='#'+h.id;a.textContent=h.textContent.replace('AI-written','').trim();nav.append(a)});const marks=main.querySelectorAll('[data-jumps-after]');const sub=marks[marks.length-1]||main.querySelector(':scope > .sub')||main.querySelector('h1');sub?.after(nav)}
+ if(headings.length>2&&!main.querySelector('.ux-hero,[data-no-jumps],.ux-jumps')){
+  const nav=document.createElement('nav');
+  nav.className='ux-jumps';
+  headings.forEach((h,i)=>{
+   if(!h.id)h.id='section-'+i;
+   const a=document.createElement('a');
+   a.href='#'+h.id;
+   a.textContent=h.textContent.replace('AI-written','').trim();
+   nav.append(a);
+  });
+  main.prepend(nav);
+ }
+ const index=main.querySelector('.ux-jumps');
+ if(index && index.querySelectorAll('a').length>1) pageIndex(index);
+ if(main.querySelector('.question-summary')){
+  groupChoices('#why > .wd-crux','Compare assumptions',true);
+  groupChoices('#researchers .who-cols > div','Researcher positions');
+  groupChoices('#read .ess-grid > div','Reading list');
+ }
+}
+
+// Keep ordinary fragment links and browser history. The same list acts as a
+// margin index on wide screens and a disclosure below the header elsewhere.
+function pageIndex(nav){
+ const top=document.createElement('a');
+ top.href='#main';
+ top.textContent='Overview';
+ const menu=document.createElement('div');
+ menu.id='page-sections';
+ menu.append(top,...nav.children);
+ const button=document.createElement('button');
+ button.type='button';
+ button.setAttribute('aria-controls',menu.id);
+ button.setAttribute('aria-expanded','false');
+ button.innerHTML='On this page <span>Overview</span>';
+ nav.className='page-index';
+ nav.setAttribute('aria-label','On this page');
+ nav.append(button,menu);
+ main.before(nav);
+ const entries=[...menu.children].map(link=>[link,document.getElementById(link.hash.slice(1))])
+  .filter(([,target])=>target);
+ const close=()=>button.setAttribute('aria-expanded','false');
+ const open=()=>button.getAttribute('aria-expanded')==='true';
+ button.addEventListener('click',()=>button.setAttribute('aria-expanded',String(!open())));
+ nav.addEventListener('keydown',e=>{
+  if(e.key==='Escape' && open()){close();button.focus();}
+ });
+ document.addEventListener('pointerdown',e=>{if(!nav.contains(e.target))close();});
+ document.addEventListener('focusin',e=>{if(open()&&!nav.contains(e.target))close();});
+ menu.addEventListener('click',e=>{
+  if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+  const target=entries.find(([link])=>link===e.target)?.[1];
+  if(!target)return;
+  close();
+  target.tabIndex=-1;
+  target.focus({preventScroll:true});
+ });
+ const header=document.querySelector('.site-nav');
+ let current, frame;
+ function update(){
+  frame=0;
+  // A short final section may never reach the sticky header.
+  const atEnd=scrollY>0 && scrollY+innerHeight>=document.documentElement.scrollHeight-1;
+  const edge=atEnd ? innerHeight : nav.getBoundingClientRect().bottom+36;
+  let active=top;
+  for(const [link,section] of entries){
+   if(!link.hidden && section.getClientRects().length && section.getBoundingClientRect().top<=edge)active=link;
+  }
+  if(current===active)return;
+  current?.removeAttribute('aria-current');
+  current=active;
+  active.setAttribute('aria-current','location');
+  button.querySelector('span').textContent=active.textContent;
+ }
+ function schedule(){if(!frame)frame=requestAnimationFrame(update);}
+ const resize=new ResizeObserver(()=>{
+  if(!header.classList.contains('open')){
+   document.documentElement.style.setProperty('--site-height',header.offsetHeight+'px');
+  }
+  schedule();
+ });
+ resize.observe(header);
+ resize.observe(main);
+ window.addEventListener('scroll',schedule,{passive:true});
+ window.addEventListener('resize',schedule);
+ update();
+}
+
+// Short, switchable groups with an explicit way to read everything. Keep all
+// content in the document for printing, no-JS readers and incoming fragments.
+function groupChoices(selector,label,byTopic=false){
+ const groups=[...main.querySelectorAll(selector)];
+ if(groups.length<2)return;
+ const controls=document.createElement('div');
+ controls.className='group-choices';
+ controls.setAttribute('role','group');
+ controls.setAttribute('aria-label',label);
+ const titles=groups.map(group=>group.querySelector('h3').textContent.trim());
+ const parent=groups[0].parentElement;
+ const status=document.createElement('span');
+ status.className='group-status';
+ status.setAttribute('role','status');
+ function choose(selected){
+  groups.forEach((group,i)=>group.hidden=selected!==-1 && i!==selected);
+  for(const b of controls.querySelectorAll('button')){
+   b.setAttribute('aria-pressed',String(Number(b.value)===selected));
+  }
+  parent.classList.toggle('one-group',selected!==-1);
+  status.textContent=selected===-1?'Showing all groups':titles[selected];
+ }
+ for(let i=0;i<=groups.length;i++){
+  const b=document.createElement('button');
+  b.type='button';
+  b.value=i===groups.length?-1:i;
+  b.textContent=i===groups.length?'Show all':groups[i].dataset.topic||titles[i];
+  if(byTopic && i<groups.length)b.title=titles[i];
+  b.addEventListener('click',()=>choose(Number(b.value)));
+  controls.append(b);
+ }
+ controls.append(status);
+ if(byTopic)groups[0].before(controls);
+ else parent.before(controls);
+ function revealFragment(){
+  const target=document.getElementById(location.hash.slice(1));
+  const i=groups.findIndex(group=>group.contains(target));
+  if(i>=0 && groups[i].hidden){choose(i);target.scrollIntoView();}
+ }
+ choose(byTopic || matchMedia('(max-width: 720px)').matches ? 0 : -1);
+ revealFragment();
+ window.addEventListener('hashchange',revealFragment);
 }
 // Hero search: full-text search through the Convex API.
 const form=document.querySelector('.ux-search'), input=document.getElementById('ux-query'), resultBox=document.getElementById('ux-results');

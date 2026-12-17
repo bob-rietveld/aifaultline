@@ -76,7 +76,7 @@ JS = """
 })();
 """
 
-SHOW = 6  # papers listed per argument; the rest are in the research library
+SHOW = 3  # a short sample per argument; the complete filtered library is linked below
 
 
 def section(question, spec, coded, order, paper_href, ai_chip, root="../.."):

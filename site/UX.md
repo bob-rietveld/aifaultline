@@ -1,6 +1,6 @@
 # Shared reading interface
 
-The production generator keeps the public routes and follows the site's design system (tokens in `BASE_CSS`; see the design-system note in `CLAUDE.md`): `ux.css` uses only those tokens and the six type sizes, ghost buttons for secondary actions, ruled sections for charts and lists, and no arrows or shadows. `ux.py` builds source-backed charts and homepage sections. `ux.js` routes homepage search to the dedicated search page and provides explicit Quick read dialogs, persistent directory filters, and accessible control labels. Nothing is folded away: no `<details>`; long lists are paged. Mixed search is a bounded overview; selecting one content type enables cursor-based continuation. `ux.css` defines the shared responsive layout.
+The production generator keeps the public routes and uses the design tokens in `BASE_CSS`. The shared layout in `ux.css` uses ghost buttons for secondary actions and ruled sections for charts and lists. Question page section headings use semibold type at 22px through 800px and 26px on wider screens. `ux.py` builds source-backed charts and homepage sections. `ux.js` routes homepage search to the dedicated search page and provides Quick read dialogs, persistent directory filters and accessible control labels. Long directory lists are paged. Mixed search shows a short overview. Selecting one content type enables cursor-based continuation.
 
 Shared navigation carries no content payload. Collection pages embed a published-only projection for local filtering. Search and the reading panels fetch the published records from the Convex API (`/api/search`, `/api/papers/<id>`, `/api/authors/<id>`, `/api/claims/<id>`; the backend URL is the `data-api` attribute on `#ux-data`, from `CONVEX_SITE_URL` at build time). Those endpoints carry only published records without scores. Calls are marked `src=site` so they count as visitor activity. Without a backend the hero search is hidden and every link stays a plain link to its page.
 
@@ -14,7 +14,9 @@ Render runs `wrap_paper.py` after Quarto so the manuscript retains the shared na
 
 Saved paper IDs stay in browser local storage. Comparison holds up to three papers for the current visit and shows only available summaries, methods, findings, limitations, and publication context. Missing information stays explicit. News grouping requires close headline overlap with matching date, subject, format and numbers; every grouped source stays visible. This is headline grouping, not semantic event detection.
 
-Question pages lead with the existing cited overview, a short starting reading list, and links to filtered research/news. Source tables retain precise measures, units, horizons, regions and quotations alongside charts.
+Question pages lead with a short finding, the distribution of documented researcher positions and two studies when available. They show three papers per argument and link to the full filtered library. Readers can compare assumptions, researcher positions and reading suggestions one group at a time or choose **Show all**. The map has a keyboard shortcut to skip the paper links and an alternative list view. Source tables retain precise measures, units, horizons, regions and quotations alongside charts.
+
+On long pages, **On this page** uses the supplied section links or the main article's top-level section headings. It sits in the margin from 1,360 CSS pixels upwards and opens below the site header on narrower screens. Section links use standard URL fragments. With JavaScript disabled, the question page keeps its inline links and displays all groups.
 
 ## Validation
 
