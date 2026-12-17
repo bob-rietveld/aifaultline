@@ -5225,7 +5225,7 @@ ESS_CSS = """<style>
 @media (max-width: 520px) { .ess-row .label { flex-basis: 100%%; margin: 0; } }
 .question-reading.ess h3 { margin: 24px 0 8px; }
 .ess-note { color: var(--ink-2); font-size: 14px; margin: 8px 0 0; }
-.ess-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 0 40px; }
+.ess-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%%, 300px), 1fr)); gap: 0 40px; }
 .ess-grid section { min-width: 0; }
 .ess-grid h2 { font-size: 22px; margin: 40px 0 12px; }
 .ess li p { margin: 4px 0 0; max-width: var(--measure); }

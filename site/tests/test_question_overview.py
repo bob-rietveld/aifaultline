@@ -68,6 +68,21 @@ class QuestionOverviewTests(unittest.TestCase):
         self.assertIn('research/p/2023/', fallback)
         self.assertNotIn('not-published', fallback)
 
+    def test_essentials_build_feeds_question_page(self):
+        paper = {"key": "study", "title": "Work and employment", "date": "2025"}
+        picks = {"papers": [{"key": paper["key"]}]}
+        with tempfile.TemporaryDirectory() as tmp, patch.object(build, "OUT", Path(tmp)), \
+                patch.object(build.datastore, "_backend", build.datastore.FileBackend(Path(tmp))):
+            ctx = build.essentials_ctx([paper], {"study": "study"}, {}, {}, {}, {}, {"study": paper}, [])
+            blocks = build.build_essentials({"all": picks, "jobs": picks}, ctx)
+            standalone = (Path(tmp) / "essentials/jobs/index.html").read_text()
+        page = self.pages(papers=[paper], essentials=blocks)["jobs"]
+        for html in (standalone, page):
+            self.assertIn("min(100%, 300px)", html)
+            self.assertIn("Work and employment", html)
+        self.assertIn('id="key-studies"', page)
+        self.assertIn('<h3>People &amp; sources</h3>', page)
+
     def test_mobile_menu_and_map_skip_link_follow_keyboard_order(self):
         nav = build.nav_html("debate/jobs", "../..")
         self.assertLess(nav.index('aria-controls="site-menu"'), nav.index('id="site-menu"'))
