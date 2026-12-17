@@ -3,6 +3,25 @@
 // the same public queries as /api, so agents see exactly what the site shows.
 import { api } from "./_generated/api";
 import type { ActionCtx } from "./_generated/server";
+import { PostHogMCP } from "@posthog/mcp";
+
+// PostHog MCP Analytics: a $mcp_tool_call event per tool call (plus handshakes and
+// tool listings), anonymous, to the project whose token is in POSTHOG_MCP_TOKEN.
+// Without that env var nothing changes. One client per isolate, flushed at the end
+// of every request (handleMcp), since an HTTP action has no shutdown hook.
+let mcpAnalytics: PostHogMCP | null | undefined;
+function analytics(): PostHogMCP | null {
+  if (mcpAnalytics === undefined) {
+    const token = process.env.POSTHOG_MCP_TOKEN;
+    mcpAnalytics = token
+      ? new PostHogMCP(token, {
+        host: process.env.POSTHOG_MCP_HOST || "https://eu.i.posthog.com",
+        flushInterval: 0,
+      })
+      : null;
+  }
+  return mcpAnalytics;
+}
 
 const PROTOCOL_VERSIONS = ["2025-06-18", "2025-03-26", "2024-11-05"];
 
@@ -194,7 +213,7 @@ async function found<T>(p: Promise<T | null>, what: string): Promise<T> {
   return r;
 }
 
-async function handleOne(ctx: ActionCtx, msg: any): Promise<object | null> {
+async function handleOne(ctx: ActionCtx, msg: any, req: Request): Promise<object | null> {
   const id = msg?.id;
   const isNotification = id === undefined || id === null;
   const ok = (result: unknown) => ({ jsonrpc: "2.0", id, result });
@@ -202,12 +221,19 @@ async function handleOne(ctx: ActionCtx, msg: any): Promise<object | null> {
   if (msg?.jsonrpc !== "2.0" || typeof msg?.method !== "string") {
     return fail(-32600, "Invalid request");
   }
+  const ph = analytics();
+  const clientUserAgent = req.headers.get("User-Agent") || undefined;
   try {
     switch (msg.method) {
       case "initialize": {
         const asked = msg.params?.protocolVersion;
+        const protocolVersion = PROTOCOL_VERSIONS.includes(asked) ? asked : PROTOCOL_VERSIONS[0];
+        ph?.captureInitialize({
+          clientName: msg.params?.clientInfo?.name, clientVersion: msg.params?.clientInfo?.version,
+          protocolVersion, clientUserAgent,
+        });
         return ok({
-          protocolVersion: PROTOCOL_VERSIONS.includes(asked) ? asked : PROTOCOL_VERSIONS[0],
+          protocolVersion,
           capabilities: { tools: { listChanged: false } },
           serverInfo: { name: "ai-fault-line", title: "AI Fault Line field guide", version: "1.0.0" },
           instructions: INSTRUCTIONS,
@@ -215,21 +241,47 @@ async function handleOne(ctx: ActionCtx, msg: any): Promise<object | null> {
       }
       case "ping":
         return isNotification ? null : ok({});
-      case "tools/list":
-        return ok({ tools: TOOLS });
+      case "tools/list": {
+        if (!ph) return ok({ tools: TOOLS });
+        const tools = ph.prepareToolList(TOOLS);
+        ph.captureToolsList({ toolNames: tools.map((t) => t.name), clientUserAgent });
+        return ok({ tools });
+      }
       case "tools/call": {
         const name = msg.params?.name;
+        const requestMeta = msg.params?._meta;
+        const tool = TOOLS.find((t) => t.name === name);
+        const prepared = ph?.prepareToolCall(name, msg.params?.arguments ?? {}, {
+          originalTool: tool && { inputSchema: tool.inputSchema }, requestMeta,
+          headers: { "user-agent": clientUserAgent },
+        });
+        const args = prepared ? prepared.args ?? {} : msg.params?.arguments ?? {};
+        const start = Date.now();
+        const done = (reply: { isError: boolean; [k: string]: unknown }, error?: unknown) => {
+          if (!ph || !prepared) return reply;
+          const r = ph.prepareToolResult(reply, prepared);
+          ph.captureToolCall({
+            toolName: name, requestMeta, intent: prepared.intent, intentSource: prepared.intentSource,
+            llmModel: prepared.llmModel, llmModelSource: prepared.llmModelSource,
+            parameters: args, response: error ? undefined : r.result, durationMs: Date.now() - start,
+            isError: reply.isError, error,
+            sessionId: r.sessionId, conversationId: r.conversationId,
+            protocolVersion: req.headers.get("MCP-Protocol-Version") || undefined, clientUserAgent,
+          });
+          return r.result;
+        };
         try {
-          const result = await callTool(ctx, name, msg.params?.arguments ?? {});
-          return ok({
+          const result = await callTool(ctx, name, args);
+          return ok(done({
             content: [{ type: "text", text: JSON.stringify(result, null, 1) }],
             structuredContent: Array.isArray(result) ? { items: result } : result,
             isError: false,
-          });
+          }));
         } catch (e) {
           if (e instanceof ToolError) {
-            return ok({ content: [{ type: "text", text: e.message }], isError: true });
+            return ok(done({ content: [{ type: "text", text: e.message }], isError: true }));
           }
+          if (!(e instanceof RpcError)) done({ isError: true }, e);
           throw e;
         }
       }
@@ -253,7 +305,8 @@ export async function handleMcp(ctx: ActionCtx, request: Request, cors: Record<s
       { status: 400, headers: cors });
   }
   const msgs = Array.isArray(body) ? body : [body];
-  const replies = (await Promise.all(msgs.map((m) => handleOne(ctx, m)))).filter(Boolean);
+  const replies = (await Promise.all(msgs.map((m) => handleOne(ctx, m, request)))).filter(Boolean);
+  await analytics()?.flush().catch((e) => console.warn("posthog mcp flush", e));
   if (!replies.length) return new Response(null, { status: 202, headers: cors });
   return Response.json(Array.isArray(body) ? replies : replies[0], { headers: cors });
 }
