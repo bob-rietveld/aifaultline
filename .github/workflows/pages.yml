@@ -1,0 +1,77 @@
+name: Deploy site to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubicloud-standard-2
+    outputs:
+      ok: ${{ steps.cfg.outputs.ok }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check configuration
+        id: cfg
+        env:
+          CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_DEPLOY_KEY }}
+        run: |
+          # the data stores live in Convex; the build reads them with the deploy key
+          if [ -z "$CONVEX_DEPLOY_KEY" ]; then
+            echo "::notice::CONVEX_DEPLOY_KEY secret not set; skipping the Pages build (Render hosts the site)"
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Build static site
+        if: steps.cfg.outputs.ok == 'true'
+        env:
+          CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_DEPLOY_KEY }}
+          # turns on search, the newsletter signup and the agent docs (Convex backend)
+          CONVEX_SITE_URL: ${{ vars.CONVEX_SITE_URL }}
+          # anonymous activity tracking (PostHog); unset = none
+          POSTHOG_KEY: ${{ vars.POSTHOG_KEY }}
+          POSTHOG_HOST: ${{ vars.POSTHOG_HOST }}
+        run: python3 site/build.py
+      - name: Set up Quarto
+        if: steps.cfg.outputs.ok == 'true'
+        uses: quarto-dev/quarto-actions/setup@v2
+      - name: Render living paper
+        if: steps.cfg.outputs.ok == 'true'
+        run: |
+          quarto render research/paper/paper.qmd --to html
+          mkdir -p _site/paper
+          mv research/paper/paper.html _site/paper/index.html
+      - uses: actions/configure-pages@v5
+        if: steps.cfg.outputs.ok == 'true'
+      - uses: actions/upload-pages-artifact@v3
+        if: steps.cfg.outputs.ok == 'true'
+        with:
+          path: _site
+
+  deploy:
+    # PRs only validate the build (incl. the Quarto render); deploy on push to main
+    if: github.event_name != 'pull_request' && needs.build.outputs.ok == 'true'
+    needs: build
+    runs-on: ubicloud-standard-2
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

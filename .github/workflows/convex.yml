@@ -1,0 +1,59 @@
+name: Convex backend
+
+# Deploys convex/ and mirrors the published content into it after every push
+# to main (the daily routine's data commits included), and drafts the weekly
+# newsletter issue on Sundays. Drafts are never sent from here: sending is a
+# separate, approved step (see convex/README.md).
+#
+# Needs repository secrets CONVEX_DEPLOY_KEY and SYNC_SECRET and the repository
+# variable CONVEX_SITE_URL; without them every job skips with a notice.
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "0 16 * * 0"   # Sunday 16:00 UTC: draft this week's issue
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: convex
+  cancel-in-progress: false
+
+jobs:
+  deploy-and-sync:
+    runs-on: ubicloud-standard-2
+    env:
+      CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_DEPLOY_KEY }}
+      SYNC_SECRET: ${{ secrets.SYNC_SECRET }}
+      CONVEX_SITE_URL: ${{ vars.CONVEX_SITE_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check configuration
+        id: cfg
+        run: |
+          if [ -z "$CONVEX_DEPLOY_KEY" ] || [ -z "$SYNC_SECRET" ] || [ -z "$CONVEX_SITE_URL" ]; then
+            echo "::notice::Convex not configured (CONVEX_DEPLOY_KEY, SYNC_SECRET, CONVEX_SITE_URL); skipping"
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-node@v4
+        if: steps.cfg.outputs.ok == 'true'
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-python@v5
+        if: steps.cfg.outputs.ok == 'true'
+        with:
+          python-version: "3.12"
+      - name: Deploy functions and schema
+        if: steps.cfg.outputs.ok == 'true' && github.event_name != 'schedule'
+        run: npm ci && npx convex deploy
+      - name: Mirror published content
+        if: steps.cfg.outputs.ok == 'true' && github.event_name != 'schedule'
+        run: python3 scripts/convex_sync.py
+      - name: Draft this week's newsletter issue
+        if: steps.cfg.outputs.ok == 'true' && github.event_name != 'push'
+        run: python3 scripts/newsletter_issue.py

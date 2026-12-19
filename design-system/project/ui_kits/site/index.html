@@ -1,0 +1,32 @@
+<!-- @dsCard group="Website" viewport="1100x800" name="Field guide site" subtitle="Home, debate, claim, research and authors — click through" -->
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI & the Economy — UI kit</title>
+<link rel="stylesheet" href="../../styles.css">
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" crossorigin></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" crossorigin></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" crossorigin></script>
+<script src="../../ds-loader.js"></script>
+<script src="data.js"></script>
+</head><body><div id="root"></div>
+<script type="text/babel" src="Home.jsx"></script>
+<script type="text/babel" src="Debate.jsx"></script>
+<script type="text/babel" src="Claim.jsx"></script>
+<script type="text/babel" src="Research.jsx"></script>
+<script type="text/babel" src="Authors.jsx"></script>
+<script type="text/babel">
+function App() {
+  const { SiteNav, Footer } = NS;
+  const [r, setR] = React.useState(() => { try { return JSON.parse(localStorage.getItem('wma_kit_route')) || { p: 'home' }; } catch (e) { return { p: 'home' }; } });
+  const go = (p, id) => { const n = { p, id }; setR(n); try { localStorage.setItem('wma_kit_route', JSON.stringify(n)); } catch (e) {} window.scrollTo(0, 0); };
+  const [theme, setTheme] = React.useState(() => document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+  const toggle = () => { const n = theme === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = n; setTheme(n); };
+  const active = r.p === 'claim' ? 'debate' : r.p;
+  const page = { home: <Home go={go} />, debate: <Debate go={go} />, claim: <Claim id={r.id} go={go} />, research: <Research />, authors: <Authors /> }[r.p]
+    || <div><h1>Not recreated</h1><p style={{ color: 'var(--ink-2)' }}>This section isn't part of the UI kit. <a href="#" onClick={e => { e.preventDefault(); go('home'); }}>Back home</a>.</p></div>;
+  return <>
+    <SiteNav active={active} onNavigate={k => go(k)} onToggleTheme={toggle} theme={theme} />
+    <main style={{ maxWidth: 'var(--wrap-max)', margin: '0 auto', padding: '0 var(--wrap-gutter)' }}>{page}<Footer /></main>
+  </>;
+}
+dsReady.then(() => ReactDOM.createRoot(document.getElementById('root')).render(<App />));
+</script></body></html>

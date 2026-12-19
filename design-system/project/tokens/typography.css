@@ -1,0 +1,28 @@
+/* One family, Stripe-style: light weight at display sizes, tracking tightens as size grows.
+   Stripe uses sohne-var (licensed); system-ui is the stand-in. */
+:root {
+  --font-sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+
+  --fs-12: 12px;   /* uppercase labels */
+  --fs-14: 14px;   /* meta, controls, tables */
+  --fs-16: 16px;   /* body, card titles */
+  --fs-22: 22px;   /* h2 */
+  --fs-32: 32px;   /* h1 */
+  --fs-48: 48px;   /* stat numbers */
+
+  --fw-light: 300;    /* h1, h2, stats */
+  --fw-regular: 400;  /* body, nav, buttons */
+  --fw-bold: 600;     /* small titles ≤16px only — kept for scanability */
+
+  --lh-body: 1.6;
+  --lh-heading: 1.15;
+  --lh-tight: 1.03;
+  --tracking-label: 0.05em;
+  --tracking-h2: -0.01em;
+  --tracking-h1: -0.02em;
+  --tracking-display: -0.025em;
+  --font-features: "tnum" on;
+
+  --measure: 68ch;
+}

@@ -1,0 +1,30 @@
+{
+  "name": "wemustactnow-backend",
+  "private": true,
+  "description": "Convex backend for the wemustactnow field guide: store mirror, search, agent API, MCP server, newsletter",
+  "type": "module",
+  "scripts": {
+    "dev": "convex dev",
+    "deploy": "convex deploy",
+    "typecheck": "tsc -p convex --noEmit"
+  },
+  "dependencies": {
+    "@convex-dev/agent": "^0.7.8",
+    "@convex-dev/ai-sdk-provider": "^0.3.0",
+    "@convex-dev/rate-limiter": "^0.4.2",
+    "@convex-dev/resend": "^0.2.10",
+    "@mbilskilets/jevex": "^0.1.2",
+    "@posthog/mcp": "^1.16.2",
+    "@typesafe-ai/sdk": "^0.6.0",
+    "ai": "^7.0.148",
+    "convex": "^1.47.0",
+    "posthog-node": "^6.10.3",
+    "svix": "^1.99.1",
+    "umap-js": "^1.4.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.5",
+    "typescript": "^5.9.3"
+  }
+}

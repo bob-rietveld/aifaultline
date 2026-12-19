@@ -1,0 +1,69 @@
+# Render Blueprint: the public site as a Render static site (replaces GitHub
+# Pages once the domain moves; see convex/README.md). Render builds on every
+# push to main; the daily run, which no longer commits data, redeploys it with
+# `python3 scripts/store.py rebuild` (Convex env RENDER_DEPLOY_HOOK_URL).
+services:
+  - type: web
+    runtime: static
+    # Must match the live service's name ("Ai Fault Line" since the 2026-11-01
+    # rebrand, srv-dbaubqe7bikc73b16r8g): Render matches Blueprint services by
+    # name, so any other name makes a Blueprint sync create a second static site
+    # with no Convex key, whose every build fails (happened 2026-10-20 and twice
+    # on 2026-11-01). Rename both together, or not at all.
+    name: Ai Fault Line
+    repo: https://github.com/bob-rietveld/aifaultline
+    branch: main
+    buildCommand: bash site/render_build.sh
+    staticPublishPath: _site
+    pullRequestPreviewsEnabled: true
+    envVars:
+      # https://api.aifaultline.com (the Convex HTTP-actions custom domain; the
+      # .convex.site URL also works, never .convex.cloud) — turns on search,
+      # newsletter signup, agent docs
+      - key: CONVEX_SITE_URL
+        sync: false
+      # the public address of the site, with https:// (https://aifaultline.com)
+      - key: SITE_URL
+        sync: false
+      # old hosts whose pages send visitors to SITE_URL, same path
+      # (wemustactnow.onrender.com); set only once SITE_URL serves the site
+      - key: REDIRECT_FROM_HOSTS
+        sync: false
+      # PostHog project API key (phc_…): turns on anonymous activity tracking
+      # (site/build.py: ANALYTICS_JS); leave unset for no tracking
+      - key: POSTHOG_KEY
+        sync: false
+      # where browser events go: PostHog's managed reverse proxy on our own
+      # subdomain (PostHog > Settings > Managed reverse proxy, CNAME at
+      # Cloudflare); it wins over POSTHOG_PROXY_PATH (site/build.py)
+      - key: POSTHOG_HOST
+        value: https://t.aifaultline.com
+      # Convex PRODUCTION deploy key (prod:scintillating-mole-733|…): every
+      # deploy of main runs `npx convex deploy` + scripts/convex_sync.py first
+      # (site/render_build.sh; the sync secret is read from the deployment);
+      # PR previews skip it. Never commit the value.
+      - key: CONVEX_PROD_DEPLOYMENT
+        sync: false
+      - key: NODE_VERSION
+        value: "22"
+      - key: PYTHON_VERSION
+        value: "3.12.7"
+    routes:
+      # the earlier first-party proxy (POSTHOG_PROXY_PATH=/rel, replaced by
+      # t.aifaultline.com on 2026-11-01); kept for pages still cached in browsers
+      - type: rewrite
+        source: /rel/*
+        destination: https://eu.i.posthog.com/*
+    headers:
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /llms.txt
+        name: Content-Type
+        value: text/plain; charset=utf-8
+      - path: /robots.txt
+        name: Content-Type
+        value: text/plain; charset=utf-8
+      - path: /sitemap.xml
+        name: Content-Type
+        value: application/xml; charset=utf-8

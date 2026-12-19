@@ -1,0 +1,40 @@
+name: Data freshness
+
+# Dead-man's switch for the data pipelines: runs after the daily jobs
+# (signatures ~06:00 UTC, research ~07:00 UTC) should have pushed, and fails
+# if any store is staler than its pipeline's cadence allows (daily stores
+# 2-3 days, weekly artifacts 9 days, claim notes 16 days). The claim-notes
+# and weekly-briefing checks skip with a warning until their stores exist,
+# then harden automatically (see site/check_freshness.py). A failed
+# scheduled run makes GitHub email the repository owner.
+on:
+  schedule:
+    - cron: "30 9 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubicloud-standard-2
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check every data store was updated recently
+        env:
+          CONVEX_SITE_URL: ${{ vars.CONVEX_SITE_URL }}
+        run: python3 site/check_freshness.py
+      - name: Check the network statistics (deterministic, connected clusters)
+        env:
+          CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_DEPLOY_KEY }}
+        run: |
+          # graph.json is a private store in Convex; reading it needs the deploy key
+          if [ -z "$CONVEX_DEPLOY_KEY" ]; then
+            echo "::notice::CONVEX_DEPLOY_KEY secret not set; skipping (site/build.py recomputes the stats on every build)"
+          else
+            python3 network/scripts/graph_stats.py --check
+          fi
+      - name: Check the Convex mirror was synced recently
+        env:
+          CONVEX_SITE_URL: ${{ vars.CONVEX_SITE_URL }}
+        run: python3 site/check_freshness.py --convex
