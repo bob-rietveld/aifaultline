@@ -11,7 +11,7 @@ services:
     # with no Convex key, whose every build fails (happened 2026-10-20 and twice
     # on 2026-11-01). Rename both together, or not at all.
     name: Ai Fault Line
-    repo: https://github.com/bob-rietveld/wemustactnow
+    repo: https://github.com/bob-rietveld/aifaultline
     branch: main
     buildCommand: bash site/render_build.sh
     staticPublishPath: _site

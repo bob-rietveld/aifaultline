@@ -1198,7 +1198,7 @@ def footer_html(root):
     data = li(f"{root}/data/", "Downloads")
     if BACKEND_URL:
         data += li(f"{root}/data/api/", "API &amp; MCP")
-    data += li("https://github.com/bob-rietveld/wemustactnow", "Source code")
+    data += li("https://github.com/bob-rietveld/aifaultline", "Source code")
     subscribe = ""
     if BACKEND_URL:
         subscribe = (f'<div><h2>Subscribe</h2><ul>'
@@ -2963,14 +2963,14 @@ evidence — it is not neutrality, and it is not agreement. Every stance display
 denominator.</li>
 <li><strong>Append-only.</strong> Records are never silently rewritten; revisions append a new
 dated record, so every change is in the <a
-href="https://github.com/bob-rietveld/wemustactnow">public git history</a>.</li>
+href="https://github.com/bob-rietveld/aifaultline">public git history</a>.</li>
 </ul>
 
 {agents_about_html()}
 {analytics_about_html()}
 <h2>Corrections</h2>
 <p>If something about you or your work is wrong, please
-<a href="https://github.com/bob-rietveld/wemustactnow/issues">open an issue</a> — corrections
+<a href="https://github.com/bob-rietveld/aifaultline/issues">open an issue</a> — corrections
 are applied as new dated records, and the history stays auditable.</p>
 """
     (d / "index.html").write_text(
@@ -4302,7 +4302,7 @@ def build_authors(people, graph, stance_latest, papers, papers_by_key, news=(), 
 {heard_html}
 {follow_html}
 <p><span class="small muted">Something wrong? <a
-href="https://github.com/bob-rietveld/wemustactnow/issues">Request a correction</a>.</span></p>
+href="https://github.com/bob-rietveld/aifaultline/issues">Request a correction</a>.</span></p>
 """
         (pd / "index.html").write_text(feed_head(
             page(f'{p.get("name") or aid} · AI Fault Line', "authors", body, root="../.."),
@@ -4745,7 +4745,7 @@ micro vs. macro tiers, regenerated statistics and figures.</p>
 <p>This page is rendered by Quarto in the deployment pipeline. You are looking at a local
 build; read it on <a href="https://aifaultline.com/paper/">the live
 site</a>, or the source at
-<a href="https://github.com/bob-rietveld/wemustactnow/tree/main/research/paper">research/paper/</a>.</p>
+<a href="https://github.com/bob-rietveld/aifaultline/tree/main/research/paper">research/paper/</a>.</p>
 """
     (d / "index.html").write_text(
         page("Living paper · AI Fault Line", "research", body), encoding="utf-8")

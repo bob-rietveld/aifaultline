@@ -14,8 +14,8 @@ to be made from a live session):
 
 ---
 
-You are running the weekly "living paper" update for the wemustactnow repo
-(bob-rietveld/wemustactnow, already cloned in your working directory; run
+You are running the weekly "living paper" update for the aifaultline repo
+(bob-rietveld/aifaultline, already cloned in your working directory; run
 everything from the repo root with python3).
 
 The living paper is "The Impact of Artificial Intelligence on Productivity

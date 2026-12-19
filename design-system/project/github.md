@@ -1,4 +1,4 @@
-repo: bob-rietveld/wemustactnow
+repo: bob-rietveld/aifaultline
 branch: main
 
 ## Last sync

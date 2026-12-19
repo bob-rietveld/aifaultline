@@ -7,7 +7,7 @@ Design system for **"AI & the Economy — a field guide"**, an unofficial, neutr
 **Goal of this system: maximum usefulness and readability.** The source is already a plain, document-first UI: one system font, one accent, no decoration. Keep it that way.
 
 ## Sources
-- Repo: https://github.com/bob-rietveld/wemustactnow (branch `main`, commit tree `de7875dd79c9`). All CSS lives in `site/build.py` (`BASE_CSS`, `AUTHORS_CSS`, `NETWORK_CSS`). The comment there says it shares its tokens with `report/index.html`.
+- Repo: https://github.com/bob-rietveld/aifaultline (branch `main`, commit tree `de7875dd79c9`). All CSS lives in `site/build.py` (`BASE_CSS`, `AUTHORS_CSS`, `NETWORK_CSS`). The comment there says it shares its tokens with `report/index.html`.
 - Live site: https://wemustactnow.onrender.com/index.html (also https://bob-rietveld.github.io/wemustactnow/)
 - Sample copy: `content/letter.md`, `news/digests/2026-10-19.md`, `research/digests/2026-10-19.md`, `research/paper/evidence_table.csv`
 
