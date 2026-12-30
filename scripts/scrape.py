@@ -67,7 +67,7 @@ def fetch_page():
             raise
         print(f"direct fetch failed ({exc}); retrying via Firecrawl", file=sys.stderr)
         req = urllib.request.Request(
-            "https://api.firecrawl.dev/v1/scrape",
+            "https://api.firecrawl.dev/v2/scrape",
             data=json.dumps({"url": PAGE_URL, "formats": ["rawHtml"]}).encode(),
             headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
         )
